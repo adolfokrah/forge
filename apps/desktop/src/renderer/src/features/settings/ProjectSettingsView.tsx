@@ -316,7 +316,7 @@ const LEVELS: { id: PermissionLevel; label: string; hint: string; icon: string }
   {
     id: 'ask',
     label: 'Always ask',
-    hint: 'The AI edits project files on its own. Forge shows a card before it runs code, installs packages or opens a web page. Safest.',
+    hint: 'The AI edits project files on its own. Forge shows a card before the AI runs commands, installs packages or opens a web page, and before the preview runs changed start commands, scripts or config files. Code the AI writes still runs in the live preview. Safest.',
     icon: 'shield'
   },
   {

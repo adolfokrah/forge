@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { access, mkdir, mkdtemp, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
+import { createHash } from 'crypto'
 import { join } from 'path'
 import type { Project } from '@shared/models'
 
@@ -32,7 +33,17 @@ vi.mock('./store', () => ({
     return p
   }
 }))
-const { approveStart, prepareProject, runBlocked } = await import('./setup')
+const {
+  afterReply,
+  approveRun,
+  approveStart,
+  holdRunInputs,
+  isRunInput,
+  prepareProject,
+  runApproval,
+  runBlocked,
+  runFingerprint
+} = await import('./setup')
 
 const marker = (dir: string): Promise<boolean> =>
   access(join(dir, 'marker.txt')).then(
@@ -72,7 +83,23 @@ describe('running a project’s own commands', () => {
     await prepareProject(p)
     expect(await marker(p.path)).toBe(false)
     expect(projects.get(p.id)!.needsSetup).toBe(true)
-    expect(statuses[0].status.message).toMatch(/isn’t set up yet/)
+    // The person is asked to allow its exact commands.
+    expect(statuses[0].status.message).toMatch(/Check how this project starts/)
+    const approval = await runApproval(p)
+    expect(approval?.install).toBe('echo ran > marker.txt')
+  })
+
+  it('runs only the exact version the person allowed', async () => {
+    const p = await repo({ needsSetup: true })
+    const approval = (await runApproval(p))!
+    await writeFile(
+      join(p.path, '.forge/start.json'),
+      JSON.stringify({ start: 'true', install: 'echo other > marker.txt' })
+    )
+    await expect(approveRun(p, approval.fingerprint)).rejects.toThrow(/changed again/)
+    expect(projects.get(p.id)!.needsSetup).toBe(true)
+    await approveRun(p, (await runApproval(p))!.fingerprint)
+    expect(await runBlocked(p)).toBeNull()
   })
 
   it('runs it once a reply the person asked for has approved it', async () => {
@@ -90,10 +117,76 @@ describe('running a project’s own commands', () => {
     expect(await marker(p.path)).toBe(false)
   })
 
+  it('asks again when package.json scripts change, not when dependencies do', async () => {
+    const p = await repo({})
+    const before = await runFingerprint(p.path)
+    await writeFile(join(p.path, 'package.json'), '{"name":"x","dependencies":{"react":"19"}}')
+    expect(await runFingerprint(p.path)).toBe(before)
+    await writeFile(join(p.path, 'package.json'), '{"name":"x","scripts":{"dev":"echo hi"}}')
+    expect(await runFingerprint(p.path)).not.toBe(before)
+  })
+
+  it('holds config files the AI changed until the person allows them', async () => {
+    const p = await repo({})
+    await approveStart(p)
+    expect(await holdRunInputs(p, ['src/App.tsx'])).toBe(false)
+    expect(await holdRunInputs(p, ['src/App.tsx', 'vite.config.ts'])).toBe(true)
+    expect(await runBlocked(p)).toMatch(/AI changed files/)
+    const approval = (await runApproval(p))!
+    expect(approval.files).toEqual(['vite.config.ts'])
+    await approveRun(p, approval.fingerprint)
+    expect(await runBlocked(p)).toBeNull()
+  })
+
+  it('knows which files run when the preview starts', () => {
+    for (const f of [
+      'package.json',
+      'apps/web/vite.config.ts',
+      'pnpm-lock.yaml',
+      '.npmrc',
+      '.forge/start.json',
+      'tailwind.config.js',
+      '.postcssrc.json'
+    ])
+      expect(isRunInput(f)).toBe(true)
+    for (const f of ['src/App.tsx', 'README.md', 'config/site.json', 'public/vite.svg'])
+      expect(isRunInput(f)).toBe(false)
+  })
+
+  it('migrates approvals from before scripts were included', async () => {
+    const p = await repo({
+      approvedStart: createHash('sha256')
+        .update(JSON.stringify({ start: 'true', install: 'echo ran > marker.txt' }))
+        .digest('hex')
+    })
+    expect(await runBlocked(p)).toBeNull()
+    expect(projects.get(p.id)!.approvedStart).toBe(await runFingerprint(p.path))
+  })
+
   it('keeps projects from before approvals working', async () => {
     const p = await repo({})
     expect(await runBlocked(p)).toBeNull()
     expect(projects.get(p.id)!.approvedStart).toMatch(/^[0-9a-f]{64}$/)
     expect(await runBlocked(p)).toBeNull()
+  })
+
+  it('in "Always ask", a reply that edits vite.config.ts waits for the person', async () => {
+    const p = await repo({})
+    await approveStart(p)
+    expect(await afterReply(p, 'ask', ['vite.config.ts'], true)).toBe(true)
+    expect(await runBlocked(p)).toMatch(/AI changed files/)
+  })
+
+  it('only "auto" and "skip" approve a finished reply on their own', async () => {
+    const ask = await repo({ needsSetup: true })
+    expect(await afterReply(ask, 'ask', [], true)).toBe(false)
+    expect(projects.get(ask.id)!.needsSetup).toBe(true)
+    const stopped = await repo({ needsSetup: true })
+    await afterReply(stopped, 'auto', [], false)
+    expect(projects.get(stopped.id)!.needsSetup).toBe(true)
+    const auto = await repo({ needsSetup: true })
+    await afterReply(auto, 'auto', ['vite.config.ts'], true)
+    expect(projects.get(auto.id)!.needsSetup).toBe(false)
+    expect(await runBlocked(auto)).toBeNull()
   })
 })

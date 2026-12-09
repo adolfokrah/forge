@@ -5,10 +5,10 @@ import { getProject } from '../projects/store'
 import { getChat, setChatSession } from '../chats/store'
 import { recordAttachments } from '../chats/attachments'
 import { isBlocked, whenText } from '../usage/usage'
-import { saveVersion } from '../history/git'
+import { saveVersionFiles } from '../history/git'
 import { autoBackup } from '../github/projects'
 import { previewStatus } from '../preview/dev-server'
-import { approveStart, prepareProject } from '../projects/setup'
+import { afterReply, prepareProject } from '../projects/setup'
 import { agentInstructions } from './instructions'
 import { browserServerUrl, CLAUDE_TOOL_NAMES, grant, SERVER_NAME } from '../browser/mcp-server'
 
@@ -27,7 +27,7 @@ const SETUP_NOTE = `
 
 ## This project isn't set up yet
 
-It was just opened from GitHub, so Forge hasn't run anything in it. Before anything else, follow "Projects opened from GitHub". If \`.forge/start.json\` already exists, it came with the repository: read it, check its commands only install packages and start a local dev server, and rewrite it if they do anything else. Forge runs it when you finish.`
+It was just opened from GitHub, so Forge hasn't run anything in it. Before anything else, follow "Projects opened from GitHub". If \`.forge/start.json\` already exists, it came with the repository: read it, check its commands only install packages and start a local dev server, and rewrite it if they do anything else. When you finish, Forge shows the person the commands to allow before it runs them.`
 import { getPermissionLevel } from '../settings/permissions'
 import { runConnectors } from '../connectors/run-config'
 import { readEnv } from '../settings/project-settings'
@@ -125,7 +125,10 @@ export async function sendMessage({
   if (slash)
     asked = `Use the "${slash[1]}" skill for this request.\n\n${slash[2]?.trim() || 'Apply it to the current site.'}`
   const prompt = promptWithAttachments(asked, saved)
+  // Whether the reply finished on its own (not stopped, not failed).
+  let finished = false
   const onEvent = (raw: AgentEvent): void => {
+    if (raw.type === 'done') finished = raw.ok
     // A run that fails because the plan's limit was hit gets a plain explanation.
     const failed = raw.type === 'done' && !raw.ok
     const limit = failed ? isBlocked(agent) : null
@@ -228,13 +231,13 @@ export async function sendMessage({
   void handle.done.then(async () => {
     active.delete(projectId)
     browser.revoke()
-    if (await saveVersion(project.path, projectId, text, lastText))
-      void autoBackup(projectId, project.path)
-    // The AI may have just set the project up, changed how it starts, or fixed what
-    // stopped the preview. The person asked for this reply, so its start file is approved.
+    const changed = await saveVersionFiles(project.path, projectId, text, lastText)
+    if (changed?.length) void autoBackup(projectId, project.path)
     const latest = await getProject(projectId).catch(() => null)
     if (!latest) return
-    await approveStart(latest).catch(() => null)
+    // The AI may have just set the project up, changed how it starts, or fixed what
+    // stopped the preview. Whether that runs without asking follows the permission level.
+    if (await afterReply(latest, getPermissionLevel(projectId), changed, finished)) return
     if (previewStatus(projectId).state !== 'running') void prepareProject(latest)
   })
 }

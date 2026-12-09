@@ -9,6 +9,7 @@ import { cn } from '@renderer/lib/cn'
 import { useUi } from '@renderer/stores/ui'
 import { AnnotateOverlay } from './AnnotateOverlay'
 import { PagePicker } from './PagePicker'
+import { RunApprovalCard } from './RunApprovalCard'
 
 function rectOf(el: HTMLElement): FrameRect {
   const r = el.getBoundingClientRect()
@@ -222,7 +223,13 @@ export function PreviewPane({
       ) : (
         <div className="preview-empty">
           <div>
-            {status?.state === 'failed' && aiWorking ? (
+            {status?.state === 'failed' && status.approve && !aiWorking ? (
+              <RunApprovalCard
+                key={status.message}
+                projectId={projectId}
+                message={status.message}
+              />
+            ) : status?.state === 'failed' && aiWorking ? (
               <>
                 <Icon name="loading" spin size={24} />
                 Forge is getting this project ready…

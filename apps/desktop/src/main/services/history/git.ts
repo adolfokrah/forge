@@ -1,8 +1,8 @@
 import type { Version, VersionFile } from '@shared/models'
-import { run } from '../../lib/process'
 import { emit } from '../../lib/events'
 import { getUserEnv, which } from '../agents/shell-env'
 import { describeFile } from '../agents/claude/parse'
+import { safeGit } from './safe-git'
 
 // Every agent turn is saved as a git commit. History reads them back as
 // "versions". Restoring never rewrites history: it adds a new commit whose
@@ -22,7 +22,7 @@ async function git(dir: string, args: string[]): Promise<string> {
   const env = await getUserEnv()
   const bin = await which('git', env)
   if (!bin) throw new Error('Versions need git, which is not installed on this Mac.')
-  const res = await run(bin, args, { cwd: dir, env, timeoutMs: 30_000 })
+  const res = await safeGit(bin, dir, args, { env, timeoutMs: 30_000 })
   if (res.code !== 0) throw new Error(res.stderr.trim().split('\n').pop() || 'git failed')
   return res.stdout
 }
@@ -35,17 +35,37 @@ export async function saveVersion(
   summary?: string | null,
   notify = true
 ): Promise<boolean> {
+  return !!(await saveVersionFiles(dir, projectId, title, summary, notify))?.length
+}
+
+/**
+ * Like saveVersion, but returns the files the new version changed (relative to the
+ * project): [] when nothing changed, null when it couldn't be saved (no git, for example).
+ */
+export async function saveVersionFiles(
+  dir: string,
+  projectId: string,
+  title: string,
+  summary?: string | null,
+  notify = true
+): Promise<string[] | null> {
   try {
     await git(dir, ['add', '-A', '--', '.'])
-    if (!(await git(dir, ['status', '--porcelain', '--', '.'])).trim()) return false
+    const files = (
+      await git(dir, ['diff', '--cached', '--relative', '--name-only', '--no-renames', '--', '.'])
+    )
+      .split('\n')
+      .map((f) => f.trim())
+      .filter(Boolean)
+    if (!files.length) return []
     const subject = title.replace(/\s+/g, ' ').trim().slice(0, 100) || 'Changes'
     const body = summary?.trim() ? ['-m', summary.trim().slice(0, 4000)] : []
     // "-- ." commits only this folder, even if other files in the repo are staged.
-    await git(dir, [...AUTHOR, 'commit', '-q', '-m', subject, ...body, '--', '.'])
+    await git(dir, [...AUTHOR, 'commit', '--no-verify', '-q', '-m', subject, ...body, '--', '.'])
     if (notify) emit('history:changed', { projectId })
-    return true
+    return files
   } catch {
-    return false
+    return null
   }
 }
 

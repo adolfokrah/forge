@@ -30,6 +30,7 @@ import type {
   PermissionLevel,
   PickedElement,
   PreviewStatus,
+  RunApproval,
   Project,
   ProjectSettings,
   PromptAnswer,
@@ -94,6 +95,10 @@ export type IpcChannelMap = {
   'projects:can-trash': { args: [id: string]; return: IpcResult<boolean> }
   'projects:remove': { args: [id: string]; return: IpcResult<null> }
   'projects:trash': { args: [id: string]; return: IpcResult<null> }
+  /** What starting the preview would run, when the person has to allow it first. */
+  'projects:run-approval': { args: [id: string]; return: IpcResult<RunApproval | null> }
+  /** Allows exactly what run-approval showed (its fingerprint), then starts the preview. */
+  'projects:approve-run': { args: [id: string, fingerprint: string]; return: IpcResult<null> }
   'preview:status': { args: [projectId: string]; return: IpcResult<PreviewStatus> }
   /** Pick one element, or several (Shift-click, or every click when `multi`). Empty if cancelled. */
   'preview:pick': {

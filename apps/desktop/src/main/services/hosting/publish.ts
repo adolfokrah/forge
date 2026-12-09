@@ -14,7 +14,8 @@ import type {
 import { getDb } from '../../lib/db'
 import { emit } from '../../lib/events'
 import { requireToken } from '../github/auth'
-import { getUserEnv } from '../agents/shell-env'
+import { getUserEnv, which } from '../agents/shell-env'
+import { safeGit } from '../history/safe-git'
 import { findPackageManager } from '../projects/package-manager'
 import { readEnv } from '../settings/project-settings'
 import { ensureIgnored } from '../projects/gitignore'
@@ -124,14 +125,10 @@ function remember(projectId: string, site: PublishedSite | null): void {
 /** The project's latest saved version: the newest commit that touched its folder. */
 export async function currentVersion(dir: string): Promise<string | null> {
   const env = await getUserEnv()
-  const head = await new Promise<string>((resolve) => {
-    const p = spawn('git', ['log', '-1', '--format=%H', '--', '.'], { cwd: dir, env })
-    let out = ''
-    p.stdout.on('data', (d: Buffer) => (out += d.toString()))
-    p.on('error', () => resolve(''))
-    p.on('exit', (code) => resolve(code === 0 ? out.trim() : ''))
-  })
-  return head || null
+  const bin = await which('git', env)
+  if (!bin) return null
+  const res = await safeGit(bin, dir, ['log', '-1', '--format=%H', '--', '.'], { env })
+  return (res.code === 0 && res.stdout.trim()) || null
 }
 
 /** True when the project has a newer saved version than the one that is live. */

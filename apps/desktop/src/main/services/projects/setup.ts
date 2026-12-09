@@ -4,7 +4,7 @@ import { createInterface } from 'readline'
 import { access, readFile } from 'fs/promises'
 import { createHash } from 'crypto'
 import { join } from 'path'
-import type { Project } from '@shared/models'
+import type { PermissionLevel, Project, RunApproval } from '@shared/models'
 import { emit } from '../../lib/events'
 import { getUserEnv } from '../agents/shell-env'
 import { startPreview } from '../preview/dev-server'
@@ -45,7 +45,7 @@ async function hasDependencies(dir: string): Promise<boolean> {
   return (await has('node_modules')) || !(await has('package.json'))
 }
 
-/** SHA-256 of the project's .forge/start.json, or '' when it has none. */
+/** What older versions of Forge approved: SHA-256 of the start file alone, '' for none. */
 async function startFileHash(dir: string): Promise<string> {
   try {
     return createHash('sha256')
@@ -56,29 +56,132 @@ async function startFileHash(dir: string): Promise<string> {
   }
 }
 
-/**
- * Why Forge won't run this project's commands yet, or null when it may. A project
- * opened from GitHub waits until the AI has set it up, and a start file Forge hasn't
- * approved (one that came with the clone, or changed in a pull) never runs unchecked.
- */
-export async function runBlocked(project: Project): Promise<string | null> {
-  const fresh = await getProject(project.id).catch(() => project)
-  if (fresh.needsSetup)
-    return 'This project isn’t set up yet. Ask Forge to “get this project running”.'
-  const hash = await startFileHash(project.path)
-  // Projects from before approvals existed: trust what they already ran.
-  if (fresh.approvedStart === undefined) {
-    await updateProject(project.id, { approvedStart: hash })
+/** package.json's scripts, or null when there's no package.json or it doesn't parse. */
+async function readScripts(dir: string): Promise<Record<string, string> | null> {
+  try {
+    const pkg = JSON.parse(await readFile(join(dir, 'package.json'), 'utf-8')) as {
+      scripts?: Record<string, unknown>
+    }
+    return Object.fromEntries(
+      Object.entries(pkg.scripts ?? {}).filter(
+        (e): e is [string, string] => typeof e[1] === 'string'
+      )
+    )
+  } catch {
     return null
   }
-  if (fresh.approvedStart !== hash)
-    return 'How this project starts has changed. Ask Forge to “check how this project starts” before it runs.'
-  return null
 }
 
 /**
- * Approves the project's current start file. Called after an AI reply the person asked
- * for (the AI set the project up or changed how it starts), and when they open a folder.
+ * Fingerprint of what starting the preview runs: the start file and package.json's
+ * scripts. Dependencies aren't part of it, so adding a package needs no new approval.
+ * `startDir` is where the start file comes from (an old version runs the project's).
+ */
+export async function runFingerprint(dir: string, startDir = dir): Promise<string> {
+  const start = await readFile(join(startDir, START_FILE), 'utf-8').catch(() => null)
+  // A package.json that doesn't parse still counts, byte for byte.
+  const scripts =
+    (await readScripts(dir)) ??
+    (await readFile(join(dir, 'package.json'), 'utf-8').catch(() => null))
+  return createHash('sha256').update(JSON.stringify({ start, scripts })).digest('hex')
+}
+
+/**
+ * Files whose changes decide what runs when the preview starts: package files and
+ * lockfiles, package-manager settings, tool config files, Forge's start file and
+ * installed packages. A config file can also import other files the AI changed; those
+ * aren't tracked, and a dev server that's already running reloads its config by itself.
+ */
+export function isRunInput(path: string): boolean {
+  const p = path.replace(/\\/g, '/')
+  const name = p.split('/').pop() ?? ''
+  return (
+    p.startsWith('.forge/') ||
+    p.split('/').includes('node_modules') ||
+    /^(package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|yarn\.lock|bun\.lockb?|bunfig\.toml|\.npmrc|\.yarnrc(\.yml)?)$/.test(
+      name
+    ) ||
+    /\.config\.(js|cjs|mjs|ts|mts|cts)$/.test(name) ||
+    /^\.(postcssrc|babelrc)(\.\w+)?$/.test(name)
+  )
+}
+
+type Blocked = { message: string; approve: boolean }
+
+async function check(project: Project): Promise<Blocked | null> {
+  const fresh = await getProject(project.id).catch(() => project)
+  const config = await readStartConfig(project.path)
+  if (fresh.needsSetup && !config)
+    return {
+      message: 'This project isn’t set up yet. Ask Forge to “get this project running”.',
+      approve: false
+    }
+  if (fresh.needsSetup)
+    return { message: 'Check how this project starts before Forge runs it.', approve: true }
+  if (fresh.pendingRun?.length)
+    return {
+      message:
+        'The AI changed files that run when the preview starts. Check them before Forge runs them.',
+      approve: true
+    }
+  const fingerprint = await runFingerprint(project.path)
+  // Projects from before approvals existed, or approved by an older Forge that only
+  // checked the start file: trust what they already ran.
+  if (
+    fresh.approvedStart === undefined ||
+    fresh.approvedStart === (await startFileHash(project.path))
+  ) {
+    await updateProject(project.id, { approvedStart: fingerprint })
+    return null
+  }
+  if (fresh.approvedStart !== fingerprint)
+    return {
+      message: 'How this project starts has changed. Check it before Forge runs it.',
+      approve: true
+    }
+  return null
+}
+
+/** Why Forge won't run this project's commands yet, or null when it may. */
+export async function runBlocked(project: Project): Promise<string | null> {
+  return (await check(project))?.message ?? null
+}
+
+/** What the person is asked to allow, or null when nothing is waiting. */
+export async function runApproval(project: Project): Promise<RunApproval | null> {
+  const blocked = await check(project)
+  if (!blocked?.approve) return null
+  const fresh = await getProject(project.id).catch(() => project)
+  const config = await readStartConfig(project.path)
+  const scripts = (await readScripts(project.path)) ?? {}
+  const shown = Object.fromEntries(
+    Object.entries(scripts).filter(([k]) =>
+      /^(pre|post)?(dev|start|install|prepare|build|preview)$/.test(k)
+    )
+  )
+  return {
+    fingerprint: await runFingerprint(project.path),
+    install: config?.install ?? null,
+    start: config?.start ?? null,
+    scripts: shown,
+    files: fresh.pendingRun ?? []
+  }
+}
+
+/**
+ * The person allowed what the card showed. Only that exact version is approved: if
+ * anything changed since, they're asked again.
+ */
+export async function approveRun(project: Project, fingerprint: string): Promise<void> {
+  if ((await runFingerprint(project.path)) !== fingerprint)
+    throw new Error('How this project starts changed again. Check the new version.')
+  await updateProject(project.id, { needsSetup: false, approvedStart: fingerprint, pendingRun: [] })
+}
+
+/**
+ * Approves what the project runs now, without asking. Only for when the person chose
+ * it themselves: they opened the folder, or let the AI act without asking ("auto" and
+ * "skip" permissions) and its reply finished.
  */
 export async function approveStart(project: Project): Promise<void> {
   const fresh = await getProject(project.id).catch(() => project)
@@ -87,8 +190,46 @@ export async function approveStart(project: Project): Promise<void> {
   if (fresh.needsSetup && !config) return
   await updateProject(project.id, {
     needsSetup: false,
-    approvedStart: await startFileHash(project.path)
+    approvedStart: await runFingerprint(project.path),
+    pendingRun: []
   })
+}
+
+/** In "Always ask" mode, files the AI changed that run on start wait for the person. */
+export async function holdRunInputs(project: Project, changed: string[]): Promise<boolean> {
+  const files = changed.filter(isRunInput)
+  if (!files.length) return false
+  const fresh = await getProject(project.id).catch(() => project)
+  const pending = [...new Set([...(fresh.pendingRun ?? []), ...files])].sort()
+  await updateProject(project.id, { pendingRun: pending })
+  emit('preview:status', {
+    projectId: project.id,
+    status: {
+      state: 'failed' as const,
+      message:
+        'The AI changed files that run when the preview starts. Check them before Forge runs them.',
+      approve: true
+    }
+  })
+  return true
+}
+
+/**
+ * After an AI reply, decides whether what it changed may run. "Always ask": scripts,
+ * config files and lockfiles it changed wait for the person on a card (a start file or
+ * script that changed some other way is caught by the fingerprint). "Auto" and "skip"
+ * let the AI act on its own, so a reply that finished approves what it left. Returns
+ * true when the preview must wait instead of starting.
+ */
+export async function afterReply(
+  project: Project,
+  level: PermissionLevel,
+  changed: string[] | null,
+  finished: boolean
+): Promise<boolean> {
+  if (level === 'ask') return !!changed && (await holdRunInputs(project, changed))
+  if (finished) await approveStart(project).catch(() => null)
+  return false
 }
 
 /**
@@ -107,11 +248,11 @@ export function prepareProject(project: Project): Promise<void> {
       message?: string
     ): void => emit('project:setup', { projectId: project.id, step: s, state, message })
 
-    const blocked = await runBlocked(project)
+    const blocked = await check(project)
     if (blocked) {
       emit('preview:status', {
         projectId: project.id,
-        status: { state: 'failed' as const, message: blocked }
+        status: { state: 'failed' as const, message: blocked.message, approve: blocked.approve }
       })
       return
     }
