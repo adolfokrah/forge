@@ -1,34 +1,71 @@
-# Builds the Forge installers when a version tag is pushed (e.g. `git tag v0.1.0 && git push --tags`)
-# and uploads them to a DRAFT GitHub Release, to check before publishing.
+# Builds the Forge installers when a version tag is pushed (e.g. `git tag v0.1.2 && git push --tags`)
+# and uploads them to a DRAFT GitHub Release, to check before publishing. Publishing the draft
+# makes it the latest release: the website's download links and installed copies' update checks
+# (both through Forge Cloud, apps/cloud/src/downloads.ts) then point to it.
+# The tag must match the version in apps/desktop/package.json.
 #
 # Linux: AppImage + .deb (x64, arm64). Windows: NSIS installer (x64, arm64), unsigned
 # for now, so SmartScreen warns until a Windows code-signing certificate is added.
 #
 # macOS: signed with the HOGANAM LTD Developer ID certificate and notarized by Apple.
-# Secrets (Settings > Secrets and variables > Actions), never in the code:
+# Secrets live in the "release" environment (Settings > Environments > release), never in
+# the code or in plain repo secrets. The environment only lets `v*` tags deploy, so no branch
+# or pull request workflow can read them:
 #   MAC_CERT_P12       base64 of the Developer ID Application certificate + private key (.p12)
 #   MAC_CERT_PASSWORD  the password chosen when exporting that .p12
 #   APPLE_API_KEY_P8   contents of the App Store Connect API key (AuthKey_XXXX.p8)
 #   APPLE_API_KEY_ID   that key's ID
 #   APPLE_API_ISSUER   the Issuer ID from App Store Connect
+#
+# Third-party actions are pinned to commit SHAs (a moved tag can't change what runs here).
 name: Release
 
 on:
   push:
     tags: ['v*']
-  workflow_dispatch:
 
-permissions:
-  contents: write # to create the draft release
+permissions: {} # each job asks for what it needs
+
+concurrency:
+  group: release-${{ github.ref }}
 
 jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # to create the draft release
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Check the tag matches the app version
+        run: |
+          version=$(node -p "require('./apps/desktop/package.json').version")
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match apps/desktop/package.json version $version"
+            exit 1
+          fi
+      - name: Create the draft release
+        run: |
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "Forge ${GITHUB_REF_NAME#v}" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   mac:
+    needs: draft
     runs-on: macos-14
     timeout-minutes: 60
+    environment: release
+    permissions:
+      contents: write # to upload to the draft release
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: pnpm
@@ -40,7 +77,7 @@ jobs:
           echo "APPLE_API_KEY=$RUNNER_TEMP/keys/AuthKey.p8" >> "$GITHUB_ENV"
         env:
           APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
-      - name: Build, sign, notarize and upload
+      - name: Build, sign and notarize
         working-directory: apps/desktop
         run: pnpm exec electron-vite build && pnpm exec electron-builder --mac --publish never
         env:
@@ -48,38 +85,62 @@ jobs:
           CSC_KEY_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Remove the notarization key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
+      - name: Upload to the draft release
+        working-directory: apps/desktop/dist
+        run: gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" *.dmg *.zip *.blockmap latest-mac.yml --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   linux:
+    needs: draft
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: write # to upload to the draft release
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Build and upload
+      - name: Build
         working-directory: apps/desktop
         run: pnpm exec electron-vite build && pnpm exec electron-builder --linux --publish never
+      - name: Upload to the draft release
+        working-directory: apps/desktop/dist
+        run: gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" *.AppImage *.deb latest-linux*.yml --clobber
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
 
   windows:
+    needs: draft
     runs-on: windows-latest
     timeout-minutes: 45
+    permissions:
+      contents: write # to upload to the draft release
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Build and upload
+      - name: Build
         working-directory: apps/desktop
         run: pnpm exec electron-vite build && pnpm exec electron-builder --win --publish never
+      - name: Upload to the draft release
+        working-directory: apps/desktop/dist
+        shell: bash
+        run: gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" *.exe *.blockmap latest.yml --clobber
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
