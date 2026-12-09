@@ -35,7 +35,15 @@ describe('connectors', () => {
 
   it('ships every connector with a valid manifest and skill', async () => {
     const all = await reg.manifests()
-    expect(all.map((m) => m.id).sort()).toEqual(['cashiar', 'neon', 'paystack', 'stripe'])
+    expect(all.map((m) => m.id).sort()).toEqual([
+      'anedai',
+      'atlassian',
+      'cashiar',
+      'linear',
+      'neon',
+      'paystack',
+      'stripe'
+    ])
     for (const m of all) {
       expect(m.icon).toMatch(/^data:image\/svg\+xml;base64,/)
       const skill = await readFile(join(m.dir, 'skills', `forge-${m.id}`, 'SKILL.md'), 'utf-8')
@@ -75,7 +83,7 @@ describe('connectors', () => {
     expect(run.mcp).toEqual([])
     expect(run.instructions).toMatch(/Neon is added but not connected/)
     expect(run.instructions).toMatch(/Cashiar needs Cashiar store key/)
-    expect(run.instructions).toMatch(/Available in Forge but not added: Paystack .*Stripe/)
+    expect(run.instructions).toMatch(/Available in Forge but not added: .*Paystack .*Stripe/)
 
     await reg.setAccountToken('neon', 'napi_secret')
     run = await runConnectors(P, new Set(['VITE_CASHIAR_KEY']))
@@ -90,6 +98,43 @@ describe('connectors', () => {
     expect(run.alwaysTools).toContain('mcp__neon__get_database_tables')
     expect(run.pluginDirs).toHaveLength(2)
     expect(run.instructions).not.toMatch(/not connected|needs Cashiar/)
+  })
+
+  it('work connectors sign in with OAuth and only read without asking', async () => {
+    const all = await reg.manifests()
+    // Anything that changes data must ask first in Always ask, so it can't be pre-allowed.
+    const writes =
+      /^(create|update|delete|edit|add|transition|move|assign|set|remove|archive|show)|^execute(Write|Destructive)|comment(?!s$)/i
+    for (const id of ['linear', 'atlassian', 'anedai']) {
+      const m = all.find((c) => c.id === id)!
+      expect(m.oauth).toBe(true)
+      expect(m.mcp?.url).toMatch(/^https:\/\//)
+      for (const t of m.mcp!.always) expect(t, `${id}: ${t}`).not.toMatch(writes)
+    }
+    expect(all.find((c) => c.id === 'linear')!.mcp!.always).toContain('list_comments')
+  })
+
+  it('an OAuth connector is "not connected" until signed in, then gets its token', async () => {
+    await reg.addConnector(P, 'linear')
+    let run = await runConnectors(P, new Set())
+    expect(run.instructions).toMatch(/Linear is added but not connected/)
+    expect(run.mcp).toEqual([])
+    kv.set(
+      'connector-oauth:linear',
+      Buffer.from(
+        `enc:${JSON.stringify({ clientId: 'c', tokenEndpoint: 'https://mcp.linear.app/token', resource: 'https://mcp.linear.app/mcp', accessToken: 'lin_oauth', expiresAt: Date.now() + 3_600_000 })}`
+      ).toString('base64')
+    )
+    run = await runConnectors(P, new Set())
+    expect(run.mcp).toEqual([
+      { name: 'linear', url: 'https://mcp.linear.app/mcp', envVar: 'FORGE_MCP_LINEAR' }
+    ])
+    expect(run.env.FORGE_MCP_LINEAR).toBe('lin_oauth')
+    expect(run.alwaysTools).toContain('mcp__linear__get_issue')
+    const linear = (await reg.listConnectors(P, await mkdtemp(join(tmpdir(), 'forge-cx-')))).find(
+      (c) => c.id === 'linear'
+    )!
+    expect(linear.accountConnected).toBe(true)
   })
 
   it.each(['uploadthing', 'sign-in'])(

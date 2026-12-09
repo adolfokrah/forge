@@ -7,6 +7,7 @@ import { clearSecret, loadSecret, saveSecret } from '../../lib/secure-store'
 import { FORGE_PLUGIN_DIR } from '../agents/instructions'
 import { readEnv, writeEnv } from '../settings/project-settings'
 import { secretProblem } from '@shared/connector-secrets'
+import { loadOAuth, oauthToken } from './mcp-oauth'
 
 // Connectors ship with Forge in resources/connectors/<id>/: connector.json (what
 // the Connectors tab shows and what the AI gets), icon.svg, and a Claude plugin
@@ -54,7 +55,9 @@ const Manifest = z.object({
   mcp: z
     .object({ url: z.string().url(), always: z.array(z.string()).default([]) })
     .nullable()
-    .default(null)
+    .default(null),
+  /** "Connect with <name>": sign in through the MCP server's own OAuth (mcp-oauth.ts). */
+  oauth: z.boolean().default(false)
 })
 
 export type ConnectorManifest = z.infer<typeof Manifest> & { dir: string; icon: string }
@@ -151,9 +154,15 @@ export function accountToken(id: string): string | null {
   return loadSecret(accountKey(id))
 }
 
+/** The token an AI run uses: a pasted key first, else the "Connect with" sign-in (refreshed). */
+export async function connectorToken(id: string): Promise<string | null> {
+  return accountToken(id) ?? (await oauthToken(id))
+}
+
 export async function setAccountToken(id: string, token: string | null): Promise<void> {
   const m = (await manifests()).find((c) => c.id === id)
-  if (!m?.account) throw new Error('This connector has no account to connect.')
+  if (!m?.account && !(m?.oauth && !token))
+    throw new Error('This connector has no account to connect.')
   if (token) saveSecret(accountKey(id), token.trim())
   else clearSecret(accountKey(id))
 }
@@ -203,7 +212,9 @@ export async function listConnectors(projectId: string, dir: string): Promise<Co
     requires: m.requires,
     needsServer: m.needsServer,
     added: added.has(m.id),
-    accountConnected: !!m.account && !!accountToken(m.id),
+    oauth: m.oauth,
+    oauthAccount: m.oauth ? (loadOAuth(m.id)?.account ?? null) : null,
+    accountConnected: (!!m.account && !!accountToken(m.id)) || (m.oauth && !!loadOAuth(m.id)),
     secretsMissing: m.secrets.filter((s) => !s.optional && !env.has(s.name)).map((s) => s.name),
     secretsUnset: m.secrets.filter((s) => !env.has(s.name)).map((s) => s.name)
   }))

@@ -1,5 +1,5 @@
 import { join } from 'path'
-import { accountToken, addedIds, manifests } from './registry'
+import { addedIds, connectorToken, manifests } from './registry'
 
 /** What one AI run gets from the project's connectors. */
 export interface RunConnectors {
@@ -49,8 +49,9 @@ export async function runConnectors(
   for (const m of on) {
     out.pluginDirs.push(m.dir)
     out.skillRoots.push(join(m.dir, 'skills'))
-    const token = m.account ? accountToken(m.id) : null
-    if (m.account && !token)
+    const signIn = !!m.account || m.oauth
+    const token = signIn ? await connectorToken(m.id) : null
+    if (signIn && !token)
       notes.push(
         `- ${m.name} is added but not connected to an account yet. Before doing ${m.name} work, say so in one plain sentence, then put [connect:${m.id}] on its own line and stop.`
       )

@@ -2,6 +2,7 @@ import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { basename } from 'path'
 import { AccountSearch, AuthUserId, Bucket, Key, Upload } from './storage-args'
 import { authStatus, deleteAuthUser, setUpAuth } from '../services/connectors/auth'
+import { connectOAuth, disconnectOAuth } from '../services/connectors/mcp-oauth'
 import { z } from 'zod'
 import { err, toResult } from '../lib/result'
 import { getProject } from '../services/projects/store'
@@ -199,6 +200,31 @@ export function registerConnectorHandlers(): void {
       'CONNECTORS_ACCOUNT_FAILED',
       async () => (await setAccountToken(...a.data), null)
     )
+  })
+
+  // "Connect with <service>": the service's own sign-in in the browser; tokens stay here.
+  let signingIn: string | null = null
+  ipcMain.handle('connectors:oauth-connect', (_e, id: unknown) => {
+    const a = ConnectorId.safeParse(id)
+    if (!a.success) return err('Unknown connector.', 'INVALID_ID')
+    return toResult('CONNECTORS_OAUTH_FAILED', async () => {
+      const m = (await manifests()).find((c) => c.id === a.data)
+      if (!m?.oauth || !m.mcp) throw new Error('This connector has no sign-in.')
+      if (signingIn) throw new Error('Finish the other sign-in in your browser first.')
+      signingIn = m.id
+      try {
+        // Only the service's own https sign-in page is opened (mcp-oauth checks the address).
+        const s = await connectOAuth(m.id, m.mcp.url, (url) => shell.openExternal(url))
+        return { account: s.account ?? null }
+      } finally {
+        signingIn = null
+      }
+    })
+  })
+  ipcMain.handle('connectors:oauth-disconnect', (_e, id: unknown) => {
+    const a = ConnectorId.safeParse(id)
+    if (!a.success) return err('Unknown connector.', 'INVALID_ID')
+    return toResult('CONNECTORS_OAUTH_FAILED', async () => (await disconnectOAuth(a.data), null))
   })
 
   // Keys the site needs go to the project's .env.local; the preview restarts to read them.

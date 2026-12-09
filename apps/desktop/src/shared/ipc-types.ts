@@ -190,6 +190,8 @@ export type IpcChannelMap = {
   'connectors:add': { args: [projectId: string, id: string]; return: IpcResult<ConnectorInfo[]> }
   'connectors:remove': { args: [projectId: string, id: string]; return: IpcResult<ConnectorInfo[]> }
   'connectors:set-account': { args: [id: string, token: string | null]; return: IpcResult<null> }
+  'connectors:oauth-connect': { args: [id: string]; return: IpcResult<{ account: string | null }> }
+  'connectors:oauth-disconnect': { args: [id: string]; return: IpcResult<null> }
   'connectors:set-secrets': {
     args: [projectId: string, id: string, values: Record<string, string>]
     return: IpcResult<ConnectorInfo[]>
