@@ -676,6 +676,12 @@ export const siteDomains = (projectId: string): Promise<SiteDomains> =>
 export const connectDomain = (projectId: string, hostname: string): Promise<SiteDomain> =>
   cloud<SiteDomain>(sitePath(projectId), { method: 'POST', body: JSON.stringify({ hostname }) })
 
+/** Asks Forge Cloud to look for the domain's TXT proof now. */
+export const checkDomain = (projectId: string, hostname: string): Promise<SiteDomain> =>
+  cloud<SiteDomain>(`${sitePath(projectId)}/${encodeURIComponent(hostname)}/check`, {
+    method: 'POST'
+  })
+
 export async function disconnectDomain(projectId: string, hostname: string): Promise<void> {
   await cloud(`${sitePath(projectId)}/${encodeURIComponent(hostname)}`, { method: 'DELETE' })
 }

@@ -145,6 +145,10 @@ export type IpcChannelMap = {
     args: [projectId: string, hostname: string]
     return: IpcResult<SiteDomain>
   }
+  'hosting:domain-check': {
+    args: [projectId: string, hostname: string]
+    return: IpcResult<SiteDomain>
+  }
   'hosting:domain-remove': { args: [projectId: string, hostname: string]; return: IpcResult<null> }
   'db:status': { args: [projectId: string]; return: IpcResult<DbStatus> }
   'db:tables': { args: [projectId: string]; return: IpcResult<DbTable[]> }

@@ -16,12 +16,13 @@ import { FILES, LATEST_PAGE, latestFile, latestVersion, releaseFile } from './do
 import { cf, CF, graphql, HttpError } from './cf'
 import { getSite, ownerKey, putSite, siteKey, sitesOf, type SiteRecord } from './sites'
 import {
-  addDomain,
   checkHostname,
+  claimDomain,
   domainsReady,
   domainStatus,
   MAX_DOMAINS_PER_SITE,
-  removeDomain
+  removeDomain,
+  verifyDomain
 } from './domains'
 import {
   dailyUsageJob,
@@ -623,7 +624,8 @@ app.get('/v1/sites/:name/domains', async (c) => {
     plan,
     target: c.env.SAAS_TARGET ?? null,
     max: MAX_DOMAINS_PER_SITE,
-    domains: await Promise.all((site.domains ?? []).map((h) => domainStatus(c.env, h)))
+    // Domains still waiting for their TXT proof are checked again on every look.
+    domains: await Promise.all((site.domains ?? []).map((h) => domainStatus(c.env, h, site.owner, site.name, plan === 'pro')))
   })
 })
 
@@ -641,10 +643,21 @@ app.post('/v1/sites/:name/domains', async (c) => {
   const domains = site.domains ?? []
   if (!domains.includes(checked.host) && domains.length >= MAX_DOMAINS_PER_SITE)
     throw new HttpError(400, `A site can have up to ${MAX_DOMAINS_PER_SITE} domains. Remove one first.`)
-  const status = await addDomain(c.env, checked.host, site.name, user.id, workerName(site.name))
+  const status = await claimDomain(c.env, checked.host, site.name, user.id)
   if (!domains.includes(checked.host))
     await putSite(c.env, { ...site, domains: [...domains, checked.host], updatedAt: new Date().toISOString() })
   return c.json(status)
+})
+
+/** Checks a domain's TXT proof now (the app also checks on its own every half minute). */
+app.post('/v1/sites/:name/domains/:host/check', async (c) => {
+  const user = c.get('user')
+  const site = await ownedSite(c, c.req.param('name'))
+  const host = c.req.param('host').toLowerCase()
+  if (!(site.domains ?? []).includes(host)) throw new HttpError(404, 'That domain isn’t on this site.')
+  if ((await planFor(c.env, user, true)).plan !== 'pro')
+    throw new HttpError(402, 'Your own domain is part of Forge Pro. Upgrade, then connect it here.', 'upgrade')
+  return c.json(await verifyDomain(c.env, host, user.id, site.name))
 })
 
 app.delete('/v1/sites/:name/domains/:host', async (c) => {

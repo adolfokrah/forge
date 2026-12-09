@@ -11,9 +11,15 @@ const USERS: Record<string, { id: number; login: string }> = {
   ghu_other: { id: 2, login: 'other' }
 }
 let calls: { method: string; url: string }[] = []
+/** TXT records the fake DNS publishes, by name. */
+let dns: Record<string, string[]> = {}
+/** What Cloudflare says about any custom hostname. */
+let chStatus = 'pending'
 
 beforeEach(() => {
   calls = []
+  dns = {}
+  chStatus = 'pending'
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input)
     calls.push({ method: init?.method ?? 'GET', url })
@@ -22,8 +28,12 @@ beforeEach(() => {
       const u = USERS[token]
       return u ? Response.json(u) : new Response('{}', { status: 401 })
     }
+    if (url.startsWith('https://cloudflare-dns.com/dns-query')) {
+      const name = new URL(url).searchParams.get('name') ?? ''
+      return Response.json({ Answer: (dns[name] ?? []).map((v) => ({ type: 16, data: `"${v}"` })) })
+    }
     if (url.startsWith('https://api.cloudflare.com/'))
-      return Response.json({ success: true, result: url.includes('custom_hostnames/') ? { id: 'ch', status: 'pending' } : { id: 'x' } })
+      return Response.json({ success: true, result: url.includes('custom_hostnames/') ? { id: 'ch', status: chStatus } : { id: 'x' } })
     throw new Error(`unexpected fetch ${url}`)
   })
 })
@@ -98,10 +108,9 @@ describe('site list', () => {
 })
 
 describe('domains', () => {
-  const claim = (createdAt: string) => ({
-    hostname: 'www.bakery.test', site: 'squat', owner: 2, customHostnameId: 'ch', routeId: 'rt', createdAt
-  })
-  // The caller is on Pro: Stripe (asked fresh) has an active Forge Pro subscription.
+  const HOST = 'www.bakery.test'
+  const TXT = `_forge-verify.${HOST}`
+  // Both callers are on Pro: Stripe (asked fresh) has an active Forge Pro subscription.
   const onPro = (): void => {
     const orig = globalThis.fetch
     vi.stubGlobal('fetch', async (i: RequestInfo | URL, init?: RequestInit) =>
@@ -110,21 +119,97 @@ describe('domains', () => {
         : orig(i, init)
     )
   }
-  it("an unconfirmed claim older than 72 hours no longer locks the real owner out", async () => {
-    const e = env({
-      'site:shop': site(), 'site:squat': site({ name: 'squat', owner: 2, domains: ['www.bakery.test'] }),
-      'domain:www.bakery.test': claim(new Date(Date.now() - 80 * 3_600_000).toISOString())
-    })
-    await e.SITES.put('customer:1', 'cus_1')
+  const twoSites = (seed: Record<string, unknown> = {}): Env =>
+    env({ 'site:shop': site(), 'site:squat': site({ name: 'squat', owner: 2 }), 'customer:1': 'cus_1', 'customer:2': 'cus_2', ...seed })
+  type Status = { state: string; records: { type: string; name: string; value: string }[] }
+  const add = async (e: Env, token: string, siteName: string): Promise<Status> =>
+    (await (await call(e, 'POST', `/v1/sites/${siteName}/domains`, token, { hostname: HOST })).json()) as Status
+  const check = async (e: Env, token: string, siteName: string): Promise<Status> =>
+    (await (await call(e, 'POST', `/v1/sites/${siteName}/domains/${HOST}/check`, token)).json()) as Status
+  const proof = (s: Status): string => s.records.find((r) => r.type === 'TXT')!.value
+  const lock = (e: Env) => e.SITES.get<{ owner: number; site: string; token?: string }>(`domain:${HOST}`, 'json')
+  const pendingFor = (e: Env, owner: number) => e.SITES.get(`domain-pending:${HOST}:${owner}`)
+
+  it('gives each person their own TXT record, and pending claims block nobody', async () => {
+    const e = twoSites()
     onPro()
-    const res = await call(e, 'POST', '/v1/sites/shop/domains', 'ghu_owner', { hostname: 'www.bakery.test' })
-    expect(res.status).toBe(200)
-    expect((await e.SITES.get<{ owner: number }>('domain:www.bakery.test', 'json'))?.owner).toBe(1)
+    const squatter = await add(e, 'ghu_other', 'squat')
+    const owner = await add(e, 'ghu_owner', 'shop')
+    expect(squatter.state).toBe('verify')
+    expect(owner.state).toBe('verify')
+    expect(owner.records.map((r) => [r.type, r.name])).toEqual([['TXT', TXT], ['CNAME', HOST]])
+    expect(proof(owner)).not.toBe(proof(squatter))
+    expect(await lock(e)).toBeNull()
+    expect(calls.some((c) => c.url.includes('/custom_hostnames') && c.method === 'POST')).toBe(false)
+  })
+
+  it('a missing or wrong TXT record proves nothing', async () => {
+    const e = twoSites()
+    onPro()
+    await add(e, 'ghu_owner', 'shop')
+    expect((await check(e, 'ghu_owner', 'shop')).state).toBe('verify')
+    dns[TXT] = ['forge-verify=not-the-token']
+    expect((await check(e, 'ghu_owner', 'shop')).state).toBe('verify')
+    expect(await lock(e)).toBeNull()
+  })
+
+  it('the right TXT record connects the domain and drops everyone else’s claims', async () => {
+    const e = twoSites()
+    onPro()
+    await add(e, 'ghu_other', 'squat')
+    const mine = await add(e, 'ghu_owner', 'shop')
+    dns[TXT] = [proof(mine)]
+    const done = await check(e, 'ghu_owner', 'shop')
+    expect(done.state).toBe('dns')
+    expect(await lock(e)).toMatchObject({ owner: 1, site: 'shop', token: proof(mine).replace('forge-verify=', '') })
+    expect(await pendingFor(e, 2)).toBeNull()
+    expect(await pendingFor(e, 1)).toBeNull()
+    expect(calls.some((c) => c.url.endsWith('/custom_hostnames') && c.method === 'POST')).toBe(true)
+  })
+
+  it('a proven domain moves only once its holder’s TXT record is gone', async () => {
+    const e = twoSites({
+      'site:squat': site({ name: 'squat', owner: 2, domains: [HOST] }),
+      [`domain:${HOST}`]: { hostname: HOST, site: 'squat', owner: 2, customHostnameId: 'ch', routeId: 'rt', createdAt: '', token: 'theirs' }
+    })
+    onPro()
+    const mine = await add(e, 'ghu_owner', 'shop')
+    dns[TXT] = ['forge-verify=theirs', proof(mine)]
+    expect((await check(e, 'ghu_owner', 'shop')).state).toBe('verify')
+    expect((await lock(e))?.owner).toBe(2)
+    dns[TXT] = [proof(mine)]
+    expect((await check(e, 'ghu_owner', 'shop')).state).toBe('dns')
+    expect((await lock(e))?.owner).toBe(1)
     expect((await e.SITES.get<SiteRecord>('site:squat', 'json'))?.domains).toEqual([])
   })
-  it('a recent claim still blocks others', async () => {
-    const e = env({ 'site:shop': site(), 'domain:www.bakery.test': claim(new Date().toISOString()), 'customer:1': 'cus_1' })
+
+  it('a domain connected before proofs moves only while it isn’t pointing here', async () => {
+    const legacy = { hostname: HOST, site: 'squat', owner: 2, customHostnameId: 'ch', routeId: 'rt', createdAt: '' }
+    const e = twoSites({ 'site:squat': site({ name: 'squat', owner: 2, domains: [HOST] }), [`domain:${HOST}`]: legacy })
     onPro()
-    expect((await call(e, 'POST', '/v1/sites/shop/domains', 'ghu_owner', { hostname: 'www.bakery.test' })).status).toBe(409)
+    const mine = await add(e, 'ghu_owner', 'shop')
+    dns[TXT] = [proof(mine)]
+    chStatus = 'active'
+    expect((await check(e, 'ghu_owner', 'shop')).state).toBe('verify')
+    expect((await lock(e))?.owner).toBe(2)
+    chStatus = 'pending'
+    expect((await check(e, 'ghu_owner', 'shop')).state).toBe('dns')
+    expect((await lock(e))?.owner).toBe(1)
+  })
+
+  it('keeps an owner’s own domain from before proofs, and checks pending ones on every look', async () => {
+    const legacy = { hostname: HOST, site: 'shop', owner: 1, customHostnameId: 'ch', routeId: 'rt', createdAt: '' }
+    const e = env({ 'site:shop': site({ domains: [HOST] }), [`domain:${HOST}`]: legacy, 'customer:1': 'cus_1' })
+    onPro()
+    const body = (await (await call(e, 'GET', '/v1/sites/shop/domains')).json()) as { domains: Status[] }
+    expect(body.domains.map((d) => d.state)).toEqual(['dns'])
+
+    const e2 = twoSites()
+    const mine = await add(e2, 'ghu_owner', 'shop')
+    await e2.SITES.put('site:shop', JSON.stringify(site({ domains: [HOST] })))
+    dns[TXT] = [proof(mine)]
+    const looked = (await (await call(e2, 'GET', '/v1/sites/shop/domains')).json()) as { domains: Status[] }
+    expect(looked.domains.map((d) => d.state)).toEqual(['dns'])
+    expect((await lock(e2))?.owner).toBe(1)
   })
 })

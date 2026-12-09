@@ -54,6 +54,8 @@ const forge = {
       invoke('hosting:domain-add', projectId, hostname),
     removeDomain: (projectId: string, hostname: string) =>
       invoke('hosting:domain-remove', projectId, hostname),
+    checkDomain: (projectId: string, hostname: string) =>
+      invoke('hosting:domain-check', projectId, hostname),
     onProgress: (cb: (p: IpcEventMap['hosting:progress']) => void) => on('hosting:progress', cb)
   },
   db: {

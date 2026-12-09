@@ -21,6 +21,12 @@ import { stopAllPreviews } from './services/preview/dev-server'
 import { stopLeftovers } from './services/preview/leftovers'
 import { startUpdates } from './services/updates/updater'
 import { cancelAll } from './services/agents/runner'
+import { e2eHome } from './lib/e2e'
+import { seedForE2E } from './services/projects/e2e-seed'
+
+// End-to-end tests keep Electron's own data (local storage, caches) in their temp folder too.
+const testHome = e2eHome()
+if (testHome) app.setPath('userData', join(testHome, 'user-data'))
 
 // Same policy as the <meta> tag in index.html. Sent as a header in production,
 // where it also covers subframes. In dev the Vite server needs the looser meta tag.
@@ -97,7 +103,7 @@ function registerHandlers(): void {
   registerHostingHandlers()
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   electronApp.setAppUserModelId('com.forge.app')
   // Previews left running by a Forge that was force-quit would block new ones.
   stopLeftovers()
@@ -118,6 +124,7 @@ app.whenReady().then(() => {
   openDb(dbFile())
   void cleanupVersionPreviews()
   registerHandlers()
+  if (testHome) await seedForE2E()
   createWindow()
   startUpdates()
 

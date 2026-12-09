@@ -5,6 +5,7 @@ import { getProject } from '../services/projects/store'
 import { loadToken } from '../services/github/auth'
 import { isBusy } from '../services/agents/runner'
 import {
+  checkDomain,
   checkName,
   connectDomain,
   disconnectDomain,
@@ -115,6 +116,12 @@ export function registerHostingHandlers(): void {
     const a = z.tuple([Id, z.string().min(1).max(300)]).safeParse([projectId, hostname])
     if (!a.success) return err('Type your domain, like www.bakery.com.', 'INVALID_ARG')
     return toResult('HOSTING_DOMAIN_FAILED', () => connectDomain(...a.data))
+  })
+
+  ipcMain.handle('hosting:domain-check', (_e, projectId: unknown, hostname: unknown) => {
+    const a = z.tuple([Id, z.string().min(1).max(300)]).safeParse([projectId, hostname])
+    if (!a.success) return err('Unknown domain.', 'INVALID_ARG')
+    return toResult('HOSTING_DOMAIN_FAILED', () => checkDomain(...a.data))
   })
 
   ipcMain.handle('hosting:domain-remove', (_e, projectId: unknown, hostname: unknown) => {

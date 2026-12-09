@@ -69,6 +69,20 @@ export class HostingError extends Error {
   }
 }
 
+/** Looks for a domain's TXT proof right away, instead of waiting for the next check. */
+export function useDomainCheck(
+  projectId: string
+): UseMutationResult<unknown, HostingError, string> {
+  return useMutation({
+    mutationFn: async (hostname: string) => {
+      const r = await window.forge.hosting.checkDomain(projectId, hostname)
+      if (!r.success) throw new HostingError(r.error.message, r.error.code)
+      return r.data
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: domainsKey(projectId) })
+  })
+}
+
 /** Connects or disconnects one of the site's own domains. */
 export function useDomainChange(
   projectId: string

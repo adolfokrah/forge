@@ -530,14 +530,26 @@ export type UpdateStatus =
   /** A Linux .deb install: it can't update itself, so the person downloads it. */
   | { state: 'manual'; version: string; url: string }
 
+/** A DNS record to add at the domain provider. */
+export interface DnsRecord {
+  type: 'TXT' | 'CNAME'
+  name: string
+  value: string
+}
+
 /** A customer domain (like www.bakery.com) connected to a published site. */
 export interface SiteDomain {
   hostname: string
-  /** dns: waiting for the CNAME; certificate: getting https; live; failed. */
-  state: 'dns' | 'certificate' | 'live' | 'failed'
+  /**
+   * verify: waiting for the TXT record that proves it's theirs (nothing is connected
+   * yet); dns: waiting for the CNAME; certificate: getting https; live; failed.
+   */
+  state: 'verify' | 'dns' | 'certificate' | 'live' | 'failed'
   message: string
-  /** The record to add at their domain provider. */
-  record: { type: 'CNAME'; name: string; value: string }
+  /** The CNAME to add at their domain provider. */
+  record: DnsRecord & { type: 'CNAME' }
+  /** Every record to add (the TXT proof while it's needed, then the CNAME). Older servers omit it. */
+  records?: DnsRecord[]
   /** A root domain (bakery.com), which needs a provider that allows a CNAME there. */
   apex: boolean
 }
