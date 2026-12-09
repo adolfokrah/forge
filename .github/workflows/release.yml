@@ -1,18 +1,19 @@
-# Builds the Forge installers when a version tag is pushed (e.g. `git tag v0.1.2 && git push --tags`)
-# and uploads them to a DRAFT GitHub Release, to check before publishing. Publishing the draft
-# makes it the latest release: the website's download links and installed copies' update checks
-# (both through Forge Cloud, apps/cloud/src/downloads.ts) then point to it.
-# The tag must match the version in apps/desktop/package.json, and something in apps/desktop
-# must have changed since the previous release: website or Forge Cloud changes ship on their
-# own and never need a new app version.
+# Releases Forge when a new version reaches main: bump "version" in apps/desktop/package.json,
+# merge, and this builds the installers into a DRAFT GitHub Release. Nothing is public until
+# you press "Publish release" on the draft; that also creates the v<version> tag. Publishing
+# makes it the latest release: the website's download links and installed copies' update
+# checks (both through Forge Cloud, apps/cloud/src/downloads.ts) then point to it.
+# "Run workflow" on the Actions tab builds the current version again (for a failed build).
+# Something in apps/desktop must have changed since the previous release: website or Forge
+# Cloud changes ship on their own and never need a new app version.
 #
 # Linux: AppImage + .deb (x64, arm64). Windows: NSIS installer (x64, arm64), unsigned
 # for now, so SmartScreen warns until a Windows code-signing certificate is added.
 #
 # macOS: signed with the HOGANAM LTD Developer ID certificate and notarized by Apple.
 # Secrets live in the "release" environment (Settings > Environments > release), never in
-# the code or in plain repo secrets. The environment only lets `v*` tags deploy, so no branch
-# or pull request workflow can read them:
+# the code or in plain repo secrets. The environment only lets main (and `v*` tags) deploy,
+# so pull requests and other branches can't read them:
 #   MAC_CERT_P12       base64 of the Developer ID Application certificate + private key (.p12)
 #   MAC_CERT_PASSWORD  the password chosen when exporting that .p12
 #   APPLE_API_KEY_P8   contents of the App Store Connect API key (AuthKey_XXXX.p8)
@@ -24,7 +25,9 @@ name: Release
 
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['apps/desktop/package.json']
+  workflow_dispatch:
 
 permissions: {} # each job asks for what it needs
 
@@ -37,42 +40,53 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write # to create the draft release
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      go: ${{ steps.plan.outputs.go }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
           fetch-depth: 0 # every tag, to compare with the previous release
-      - name: Check the tag matches the app version
+      - name: Work out what to release
+        id: plan
         run: |
           version=$(node -p "require('./apps/desktop/package.json').version")
-          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME doesn't match apps/desktop/package.json version $version"
-            exit 1
+          tag="v$version"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          # Never upload over a release people can already download. A package.json change
+          # that isn't a new version (a dependency, a script) just releases nothing.
+          if draft=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft -q .isDraft 2>/dev/null); then
+            if [ "$draft" != "true" ]; then
+              echo "$tag is already published, so there is nothing to release."
+              echo "go=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
           fi
-      - name: Check the desktop app changed since the last release
-        run: |
-          prev=$(git describe --tags --abbrev=0 --match 'v*' "$GITHUB_REF_NAME^" 2>/dev/null || true)
-          if [ -n "$prev" ] && git diff --quiet "$prev" "$GITHUB_REF_NAME" -- apps/desktop; then
+          prev=$(git describe --tags --abbrev=0 --match 'v*' --exclude "$tag" HEAD 2>/dev/null || true)
+          if [ -n "$prev" ] && git diff --quiet "$prev" HEAD -- apps/desktop; then
             echo "::error::Nothing in apps/desktop changed since $prev, so there is no new app to release."
             exit 1
           fi
-      - name: Create the draft release
+          echo "go=true" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Create or update the draft release
+        if: steps.plan.outputs.go == 'true'
         run: |
-          # Never upload over a release people can already download.
-          if draft=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft -q .isDraft 2>/dev/null); then
-            if [ "$draft" != "true" ]; then
-              echo "::error::$GITHUB_REF_NAME is already published. Release a new version instead."
-              exit 1
-            fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
           else
-            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "Forge ${GITHUB_REF_NAME#v}" --generate-notes
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "Forge ${TAG#v}" --generate-notes
           fi
         env:
+          TAG: ${{ steps.plan.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
 
   mac:
     needs: draft
-    runs-on: macos-14
+    if: needs.draft.outputs.go == 'true'
+    runs-on: macos-latest # macos-14 runners are retired
     timeout-minutes: 60
     environment: release
     permissions:
@@ -107,12 +121,14 @@ jobs:
         run: rm -rf "$RUNNER_TEMP/keys"
       - name: Upload to the draft release
         working-directory: apps/desktop/dist
-        run: gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" *.dmg *.zip *.blockmap latest-mac.yml --clobber
+        run: gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" ./*.dmg ./*.zip ./*.blockmap latest-mac.yml --clobber
         env:
+          TAG: ${{ needs.draft.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
 
   linux:
     needs: draft
+    if: needs.draft.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -132,12 +148,14 @@ jobs:
         run: pnpm exec electron-vite build && pnpm exec electron-builder --linux --publish never
       - name: Upload to the draft release
         working-directory: apps/desktop/dist
-        run: gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" *.AppImage *.deb latest-linux*.yml --clobber
+        run: gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" ./*.AppImage ./*.deb ./latest-linux*.yml --clobber
         env:
+          TAG: ${{ needs.draft.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
 
   windows:
     needs: draft
+    if: needs.draft.outputs.go == 'true'
     runs-on: windows-latest
     timeout-minutes: 45
     permissions:
@@ -158,6 +176,7 @@ jobs:
       - name: Upload to the draft release
         working-directory: apps/desktop/dist
         shell: bash
-        run: gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" *.exe *.blockmap latest.yml --clobber
+        run: gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" ./*.exe ./*.blockmap latest.yml --clobber
         env:
+          TAG: ${{ needs.draft.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
