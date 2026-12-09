@@ -1,66 +1,32 @@
 import { create } from 'zustand'
 import { useUi } from './ui'
 import type { PreviewStatus, Project, SetupStep, StepState } from '@shared/models'
+import { queryClient } from '@renderer/lib/query'
+import { projectsKey } from '@renderer/queries/projects'
 
 type Setup = Record<SetupStep, StepState>
 
 interface ProjectsState {
-  projects: Project[]
+  /** The open project. The list itself is a query (queries/projects.ts). */
   currentId: string | null
   setup: Record<string, Setup>
   preview: Record<string, PreviewStatus>
   logs: Record<string, string[]>
-  error: string | null
-  load: () => Promise<void>
-  create: (prompt: string) => Promise<Project | null>
-  openFolder: () => Promise<Project | null>
+  /** A project Forge just made: open it, with its first setup steps still to come. */
+  started: (id: string) => void
   open: (id: string) => void
 }
 
 const LOG_LIMIT = 500
+const FIRST_STEPS: Setup = { files: 'done', install: 'pending', preview: 'pending' }
 
 export const useProjects = create<ProjectsState>((set, get) => ({
-  projects: [],
   currentId: null,
   setup: {},
   preview: {},
   logs: {},
-  error: null,
 
-  load: async () => {
-    const res = await window.forge.projects.list()
-    if (res.success) set({ projects: res.data })
-  },
-
-  create: async (prompt) => {
-    set({ error: null })
-    const res = await window.forge.projects.create(prompt)
-    if (!res.success) {
-      set({ error: res.error.message })
-      return null
-    }
-    const p = res.data
-    set((s) => ({
-      projects: [p, ...s.projects.filter((x) => x.id !== p.id)],
-      currentId: p.id,
-      setup: { ...s.setup, [p.id]: { files: 'done', install: 'pending', preview: 'pending' } }
-    }))
-    return p
-  },
-
-  openFolder: async () => {
-    set({ error: null })
-    const res = await window.forge.projects.openFolder()
-    if (!res.success) {
-      set({ error: res.error.message })
-      return null
-    }
-    if (res.data) {
-      const p = res.data
-      set((s) => ({ projects: [p, ...s.projects.filter((x) => x.id !== p.id)], currentId: p.id }))
-    }
-    return res.data
-  },
+  started: (id) => set((s) => ({ currentId: id, setup: { ...s.setup, [id]: FIRST_STEPS } })),
 
   open: (id) => {
     set({ currentId: id })
@@ -68,10 +34,7 @@ export const useProjects = create<ProjectsState>((set, get) => ({
     void window.forge.preview.status(id).then((res) => {
       if (res.success) set((s) => ({ preview: { ...s.preview, [id]: res.data } }))
     })
-    if (!get().setup[id])
-      set((s) => ({
-        setup: { ...s.setup, [id]: { files: 'done', install: 'pending', preview: 'pending' } }
-      }))
+    if (!get().setup[id]) set((s) => ({ setup: { ...s.setup, [id]: FIRST_STEPS } }))
   }
 }))
 
@@ -80,8 +43,9 @@ export function subscribeProjectEvents(): () => void {
   const offs = [
     // A project was removed (here or elsewhere): refresh, and leave it if it was open.
     window.forge.projects.onChanged(async () => {
-      await useProjects.getState().load()
-      const { currentId, projects } = useProjects.getState()
+      await queryClient.invalidateQueries({ queryKey: projectsKey })
+      const projects = queryClient.getQueryData<Project[]>(projectsKey) ?? []
+      const { currentId } = useProjects.getState()
       if (currentId && !projects.some((p) => p.id === currentId)) {
         useProjects.setState({ currentId: null })
         useUi.getState().go('home')
@@ -92,7 +56,7 @@ export function subscribeProjectEvents(): () => void {
         setup: {
           ...s.setup,
           [projectId]: {
-            ...(s.setup[projectId] ?? { files: 'done', install: 'pending', preview: 'pending' }),
+            ...(s.setup[projectId] ?? FIRST_STEPS),
             [step]: state
           }
         }

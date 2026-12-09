@@ -1,8 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Icon } from '@renderer/components/ui/Icon'
 import { ModelPicker } from '@renderer/components/ModelPicker'
 import { useProjects } from '@renderer/stores/projects'
-import { useModels, currentModel } from '@renderer/stores/models'
+import {
+  rememberProject,
+  useCreateProject,
+  useOpenFolder,
+  useProjectList
+} from '@renderer/queries/projects'
+import { useGitHubAccount } from '@renderer/queries/github'
+import { useCurrentModel } from '@renderer/queries/models'
 import { useChat } from '@renderer/stores/chat'
 import { useUi } from '@renderer/stores/ui'
 import { timeAgo } from '@renderer/lib/format'
@@ -11,7 +18,7 @@ import { ProjectMenu, RenameInput } from '@renderer/features/projects/ProjectMen
 import { useGitHub } from '@renderer/stores/github'
 import { setUpProject } from '@renderer/features/github/setUpProject'
 import { LimitNotice } from '@renderer/features/chat/LimitNotice'
-import { useBlocked } from '@renderer/stores/usage'
+import { useBlocked } from '@renderer/queries/usage'
 import { AttachButton, AttachmentTray } from '@renderer/features/attachments/Attachments'
 import { dropHandlers, toSent, useAttachments } from '@renderer/features/attachments/useAttachments'
 import { COMPUTER } from '../lib/osWords'
@@ -48,28 +55,27 @@ const STARTERS: [icon: string, label: string, prompt: string][] = [
 
 export function Home(): React.JSX.Element {
   const [prompt, setPrompt] = useState('')
-  const [busy, setBusy] = useState(false)
   const [githubOpen, setGithubOpen] = useState(false)
   const [renaming, setRenaming] = useState<string | null>(null)
-  const { account, startSignIn } = useGitHub()
+  const { account } = useGitHubAccount()
+  const startSignIn = useGitHub((s) => s.startSignIn)
   const att = useAttachments('home')
-  const { projects, error, load, create, openFolder, open } = useProjects()
-  const { options, selectedId } = useModels()
-  const model = currentModel(options, selectedId)
+  const { projects } = useProjectList()
+  const open = useProjects((s) => s.open)
+  const create = useCreateProject()
+  const openFolder = useOpenFolder()
+  const busy = create.isPending
+  const error = (create.error ?? openFolder.error)?.message ?? null
+  const model = useCurrentModel()
   const blocked = useBlocked(model)
   const send = useChat((s) => s.send)
   const go = useUi((s) => s.go)
 
-  useEffect(() => {
-    void load()
-  }, [load])
-
   const start = async (): Promise<void> => {
     const text = prompt.trim()
     if (!text || !model || busy || blocked) return
-    setBusy(true)
-    const project = await create(text)
-    setBusy(false)
+    openFolder.reset()
+    const project = await create.mutateAsync(text).catch(() => null)
     if (!project) return
     const inputs = att.toInputs()
     const shown = toSent(att.drafts)
@@ -91,7 +97,7 @@ export function Home(): React.JSX.Element {
           onClose={() => setGithubOpen(false)}
           onOpened={(p) => {
             setGithubOpen(false)
-            void load()
+            rememberProject(p)
             open(p.id)
             go('project')
             if (model) void setUpProject(p.id, model.id)
@@ -163,7 +169,8 @@ export function Home(): React.JSX.Element {
                 <a
                   className="link"
                   onClick={async () => {
-                    const p = await openFolder()
+                    create.reset()
+                    const p = await openFolder.mutateAsync().catch(() => null)
                     if (p) go('project')
                   }}
                 >

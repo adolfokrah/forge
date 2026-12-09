@@ -18,10 +18,6 @@ interface UiState {
   palette: boolean
   /** Dark Modern, Light Modern, or follow macOS. Remembered across launches. */
   theme: 'dark' | 'light' | 'system'
-  /** Bumped when a project's connectors change (tabs like Database depend on them). */
-  connectorsVersion: number
-  /** Bumped when a project is published or unpublished (the Analytics tab depends on it). */
-  hostingVersion: number
   /** Hosting & billing: which section, and why it opened (e.g. site too big). Null when closed. */
   billing: { n: number; tab: BillingTab; reason: string | null } | null
   /** Rename / remove / trash the open project, started from the palette. */
@@ -36,8 +32,6 @@ interface UiState {
   setDraft: (text: string) => void
   setPalette: (open: boolean) => void
   setTheme: (theme: 'dark' | 'light' | 'system') => void
-  bumpConnectors: () => void
-  bumpHosting: () => void
   openBilling: (tab?: BillingTab, reason?: string | null) => void
   closeBilling: () => void
   startProjectAction: (kind: 'rename' | 'remove' | 'trash' | null) => void
@@ -57,8 +51,6 @@ export const useUi = create<UiState>()(
       draft: { n: 0, text: '' },
       palette: false,
       theme: 'dark',
-      connectorsVersion: 0,
-      hostingVersion: 0,
       billing: null,
       projectAction: null,
       tabRequest: { n: 0, tab: 'preview' },
@@ -71,8 +63,6 @@ export const useUi = create<UiState>()(
       setDraft: (text) => set((s) => ({ draft: { n: s.draft.n + 1, text } })),
       setPalette: (palette) => set({ palette }),
       setTheme: (theme) => set({ theme }),
-      bumpConnectors: () => set((s) => ({ connectorsVersion: s.connectorsVersion + 1 })),
-      bumpHosting: () => set((s) => ({ hostingVersion: s.hostingVersion + 1 })),
       openBilling: (tab = 'plan', reason = null) =>
         set((s) => ({ billing: { n: (s.billing?.n ?? 0) + 1, tab, reason } })),
       closeBilling: () => set({ billing: null }),

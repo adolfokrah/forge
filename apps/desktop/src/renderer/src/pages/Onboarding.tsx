@@ -1,9 +1,9 @@
-import { useEffect } from 'react'
 import type { AgentStatus, SetupProgress, ToolStatus } from '@shared/models'
 import logo from '@renderer/assets/logo.png'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
-import { useAgents, defaultAgent } from '@renderer/stores/agents'
+import { useAgentList, defaultAgent } from '@renderer/queries/agents'
+import { useSetupTools } from '@renderer/queries/setup'
 import { useSetup, setupComplete, ONBOARDED } from '@renderer/stores/setup'
 import { useUi } from '@renderer/stores/ui'
 import { COMPUTER } from '../lib/osWords'
@@ -157,21 +157,18 @@ function missingList(tools: ToolStatus[] | null, agentReady: boolean): string[] 
 }
 
 export function Onboarding(): React.JSX.Element {
-  const { agents, checking, error, detect } = useAgents()
-  const { tools, checkTools } = useSetup()
+  const { agents, checking, error, detect } = useAgentList()
+  // Checked again each time this page opens.
+  const { tools, checkTools } = useSetupTools({ fresh: true })
   const go = useUi((s) => s.go)
   const ready = defaultAgent(agents)
   const complete = setupComplete(tools, !!ready)
   const nodeOk = !!tools?.find((t) => t.id === 'node')?.ok
 
-  useEffect(() => {
-    void checkTools()
-  }, [checkTools])
-
   const recheck = (): void => {
     if (checking) return
-    void detect()
-    void checkTools()
+    detect()
+    checkTools()
   }
 
   return (

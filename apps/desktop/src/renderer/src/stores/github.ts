@@ -1,35 +1,25 @@
 import { create } from 'zustand'
-import type { GitHubAccount, GitHubSync } from '@shared/models'
+import { queryClient } from '@renderer/lib/query'
+import { githubAccountKey, refreshGitHubStatus } from '@renderer/queries/github'
 
 interface DeviceCode {
   userCode: string
   verificationUri: string
 }
 
+// The sign-in code dialog. The account and each project's sync state are queries
+// (queries/github.ts).
 interface GitHubState {
-  account: GitHubAccount | null
-  checked: boolean
   /** Showing the sign-in code dialog. */
   signIn: DeviceCode | null
   signInError: string | null
-  status: Record<string, GitHubSync>
-  loadAccount: () => Promise<void>
   startSignIn: () => Promise<void>
   cancelSignIn: () => void
-  signOut: () => Promise<void>
-  refresh: (projectId: string) => Promise<void>
 }
 
-export const useGitHub = create<GitHubState>((set, get) => ({
-  account: null,
-  checked: false,
+export const useGitHub = create<GitHubState>((set) => ({
   signIn: null,
   signInError: null,
-  status: {},
-  loadAccount: async () => {
-    const res = await window.forge.github.account()
-    set({ account: res.success ? res.data : null, checked: true })
-  },
   startSignIn: async () => {
     set({ signInError: null })
     const res = await window.forge.github.signIn()
@@ -39,27 +29,22 @@ export const useGitHub = create<GitHubState>((set, get) => ({
   cancelSignIn: () => {
     void window.forge.github.cancelSignIn()
     set({ signIn: null })
-  },
-  signOut: async () => {
-    await window.forge.github.signOut()
-    set({ account: null, status: {} })
-  },
-  refresh: async (projectId) => {
-    if (!get().account) return
-    const res = await window.forge.github.status(projectId)
-    if (res.success) set((s) => ({ status: { ...s.status, [projectId]: res.data } }))
   }
 }))
 
 export function subscribeGitHub(): () => void {
   const offs = [
-    window.forge.github.onChanged(({ account }) => useGitHub.setState({ account, signIn: null })),
+    window.forge.github.onChanged(({ account }) => {
+      queryClient.setQueryData(githubAccountKey, account)
+      if (!account) queryClient.removeQueries({ queryKey: ['github', 'status'] })
+      // Hosting uses the GitHub sign-in, so sites and plan may look different now.
+      void queryClient.invalidateQueries({ queryKey: ['hosting'] })
+      useGitHub.setState({ signIn: null })
+    }),
     window.forge.github.onSignInFailed(({ message }) =>
       useGitHub.setState({ signIn: null, signInError: message })
     ),
-    window.forge.github.onProjectChanged(
-      ({ projectId }) => void useGitHub.getState().refresh(projectId)
-    )
+    window.forge.github.onProjectChanged(({ projectId }) => void refreshGitHubStatus(projectId))
   ]
   return () => offs.forEach((off) => off())
 }

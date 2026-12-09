@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { queryClient, unwrap } from '@renderer/lib/query'
+import { connectorsKey, refreshConnectors } from '@renderer/queries/connectors'
 import type { ConnectorInfo } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
@@ -115,7 +118,6 @@ function Setup({
     if (!res.success) return setError(res.error.message)
     setToken('')
     onChange()
-    useUi.getState().bumpConnectors()
   }
   const saveSecret = async (name: string): Promise<void> => {
     setBusy(true)
@@ -128,7 +130,6 @@ function Setup({
     setValues((v) => ({ ...v, [name]: '' }))
     setReplacing((r) => ({ ...r, [name]: false }))
     onChange(res.data)
-    useUi.getState().bumpConnectors()
   }
 
   return (
@@ -261,7 +262,6 @@ function Detail({
     const res = await fn()
     if (res.success) {
       onChange(res.data)
-      useUi.getState().bumpConnectors()
     }
   }
 
@@ -435,29 +435,20 @@ export function ConnectorsView({
   /** Opens this connector when the tab is asked for it (e.g. from chat). */
   focus: string | null
 }): React.JSX.Element {
-  const [list, setList] = useState<ConnectorInfo[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const listQ = useQuery({
+    queryKey: connectorsKey(projectId),
+    queryFn: () => unwrap(window.forge.connectors.list(projectId))
+  })
+  const list = listQ.data ?? null
+  const error = listQ.error?.message ?? null
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState<string | null>(focus)
 
+  // A change returns the new list; use it right away, then let every view look again.
   const load = (next?: ConnectorInfo[]): void => {
-    if (next) return setList(next)
-    void window.forge.connectors.list(projectId).then((res) => {
-      if (res.success) setList(res.data)
-      else setError(res.error.message)
-    })
+    if (next) queryClient.setQueryData(connectorsKey(projectId), next)
+    void refreshConnectors(projectId)
   }
-  useEffect(() => {
-    let alive = true
-    void window.forge.connectors.list(projectId).then((res) => {
-      if (!alive) return
-      if (res.success) setList(res.data)
-      else setError(res.error.message)
-    })
-    return () => {
-      alive = false
-    }
-  }, [projectId])
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -471,10 +462,7 @@ export function ConnectorsView({
   const add = async (id: string): Promise<void> => {
     setPicked(id)
     const res = await window.forge.connectors.add(projectId, id)
-    if (res.success) {
-      setList(res.data)
-      useUi.getState().bumpConnectors()
-    }
+    if (res.success) load(res.data)
   }
   const row = (c: ConnectorInfo): React.JSX.Element => (
     <Row

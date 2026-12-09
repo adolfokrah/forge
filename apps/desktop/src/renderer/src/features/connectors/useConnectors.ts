@@ -1,19 +1,9 @@
-import { useEffect, useState } from 'react'
 import type { ConnectorInfo } from '@shared/models'
-import { useUi } from '@renderer/stores/ui'
+import { useConnectorList } from '@renderer/queries/connectors'
 
 /** The project's connectors, refreshed whenever one is added, removed or set up. */
 export function useConnectors(projectId: string): ConnectorInfo[] | null {
-  const version = useUi((s) => s.connectorsVersion)
-  const [list, setList] = useState<ConnectorInfo[] | null>(null)
-  useEffect(() => {
-    let alive = true
-    void window.forge.connectors.list(projectId).then((r) => alive && r.success && setList(r.data))
-    return () => {
-      alive = false
-    }
-  }, [projectId, version])
-  return list
+  return useConnectorList(projectId)
 }
 
 /** Splits an AI reply around [connect:<id>] lines. Exported for tests. */

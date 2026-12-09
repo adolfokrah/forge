@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { unwrap } from '@renderer/lib/query'
 import type { GitHubRepo, Project } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button, IconButton } from '@renderer/components/ui/Button'
@@ -14,19 +16,17 @@ export function OpenFromGitHub({
   onClose: () => void
   onOpened: (p: Project) => void
 }): React.JSX.Element {
-  const [repos, setRepos] = useState<GitHubRepo[] | null>(null)
+  const reposQ = useQuery({
+    queryKey: ['github', 'repos'],
+    queryFn: () => unwrap(window.forge.github.repos())
+  })
+  const repos: GitHubRepo[] | null = reposQ.data ?? null
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const load = (): void => {
-    void window.forge.github.repos().then((res) => {
-      if (res.success) setRepos(res.data)
-      else setError(res.error.message)
-    })
-  }
-  useEffect(load, [])
+  const [actionError, setError] = useState<string | null>(null)
+  const error = actionError ?? reposQ.error?.message ?? null
+  const load = (): void => void reposQ.refetch()
 
   const shown = (repos ?? []).filter((r) => r.fullName.toLowerCase().includes(query.toLowerCase()))
 

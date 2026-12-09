@@ -4,10 +4,13 @@ import type { GitHubOwner, ReviewRequest, SyncResult } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button, IconButton } from '@renderer/components/ui/Button'
 import { Popover } from '@renderer/components/ui/Popover'
+import { useQuery } from '@tanstack/react-query'
 import { useGitHub } from '@renderer/stores/github'
-import { useProjects } from '@renderer/stores/projects'
+import { unwrap } from '@renderer/lib/query'
+import { useProject } from '@renderer/queries/projects'
+import { refreshGitHubStatus, useGitHubAccount, useGitHubStatus } from '@renderer/queries/github'
 import { useChat } from '@renderer/stores/chat'
-import { useModels, currentModel } from '@renderer/stores/models'
+import { useCurrentModel } from '@renderer/queries/models'
 import { timeAgo } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/cn'
 
@@ -29,22 +32,20 @@ function PublishDialog({
   anchor: HTMLElement | null
   onClose: () => void
 }): React.JSX.Element {
-  const project = useProjects((s) => s.projects.find((p) => p.id === projectId))
-  const refresh = useGitHub((s) => s.refresh)
-  const [owners, setOwners] = useState<GitHubOwner[]>([])
-  const [owner, setOwner] = useState('')
+  const project = useProject(projectId)
+  const ownersQ = useQuery({
+    queryKey: ['github', 'owners'],
+    queryFn: () => unwrap(window.forge.github.owners())
+  })
+  const owners: GitHubOwner[] = ownersQ.data ?? []
+  // The person's pick, else the first account or organisation.
+  const [picked, setOwner] = useState('')
+  const owner = picked || owners[0]?.login || ''
   const [name, setName] = useState(() => repoName(project?.name ?? 'my-site'))
   const [isPrivate, setPrivate] = useState(true)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    void window.forge.github.owners().then((res) => {
-      if (!res.success) return setError(res.error.message)
-      setOwners(res.data)
-      setOwner((o) => o || res.data[0]?.login || '')
-    })
-  }, [])
+  const [saveError, setError] = useState<string | null>(null)
+  const error = saveError ?? ownersQ.error?.message ?? null
 
   const save = async (): Promise<void> => {
     setBusy(true)
@@ -52,7 +53,7 @@ function PublishDialog({
     const res = await window.forge.github.publish(projectId, { owner, name, private: isPrivate })
     setBusy(false)
     if (!res.success) return setError(res.error.message)
-    await refresh(projectId)
+    await refreshGitHubStatus(projectId)
     onClose()
   }
 
@@ -156,8 +157,7 @@ function ConflictDialog({
   onClose: (result?: SyncResult) => void
 }): React.JSX.Element {
   const send = useChat((s) => s.send)
-  const { options, selectedId } = useModels()
-  const model = currentModel(options, selectedId)
+  const model = useCurrentModel()
   const [busy, setBusy] = useState<null | 'mine' | 'ai'>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -259,11 +259,11 @@ function ReviewDialog({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<ReviewRequest | null>(null)
-  const [list, setList] = useState<ReviewRequest[]>([])
-
-  useEffect(() => {
-    void window.forge.github.reviews(projectId).then((res) => res.success && setList(res.data))
-  }, [projectId, done])
+  const list =
+    useQuery({
+      queryKey: ['github', 'reviews', projectId, done?.number ?? null],
+      queryFn: () => unwrap(window.forge.github.reviews(projectId))
+    }).data ?? NO_REVIEWS
 
   const sendIt = async (): Promise<void> => {
     setBusy(true)
@@ -375,12 +375,16 @@ function ReviewDialog({
 
 /* ---------- the control in the project's tab bar ---------- */
 
+const NO_REVIEWS: ReviewRequest[] = []
+
 const changes = (n: number): string => `${n} change${n === 1 ? '' : 's'}`
 const updates = (n: number): string => `${n} update${n === 1 ? '' : 's'}`
 
 export function GitHubBar({ projectId }: { projectId: string }): React.JSX.Element {
-  const { account, status, refresh, startSignIn } = useGitHub()
-  const s = status[projectId]
+  const { account } = useGitHubAccount()
+  const { status: s } = useGitHubStatus(projectId)
+  const startSignIn = useGitHub((st) => st.startSignIn)
+  const refresh = (id: string): Promise<void> => refreshGitHubStatus(id)
   const [dialog, setDialog] = useState<null | 'publish' | 'review'>(null)
   const [conflict, setConflict] = useState<string[] | null>(null)
   const [busy, setBusy] = useState(false)
@@ -397,12 +401,6 @@ export function GitHubBar({ projectId }: { projectId: string }): React.JSX.Eleme
     const r = ref.current.getBoundingClientRect()
     setAnchor({ top: r.bottom + 4, right: Math.max(8, window.innerWidth - r.right) })
   }, [menu])
-
-  useEffect(() => {
-    void refresh(projectId)
-    const t = setInterval(() => void refresh(projectId), 60_000)
-    return () => clearInterval(t)
-  }, [projectId, refresh, account])
 
   useEffect(() => {
     if (!menu) return

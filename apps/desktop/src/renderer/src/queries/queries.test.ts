@@ -1,0 +1,41 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import type { AgentStatus, AgentUsage, Project } from '@shared/models'
+import { queryClient } from '@renderer/lib/query'
+import { projectsKey, rememberProject } from './projects'
+import { setAgentUsage, usageKey } from './usage'
+import { defaultAgent } from './agents'
+
+afterEach(() => queryClient.clear())
+
+const project = (id: string): Project => ({ id, name: id }) as Project
+
+describe('cached projects list', () => {
+  it('puts a new or opened project at the top, once', () => {
+    queryClient.setQueryData(projectsKey, [project('a'), project('b')])
+    rememberProject(project('b'))
+    expect(queryClient.getQueryData<Project[]>(projectsKey)?.map((p) => p.id)).toEqual(['b', 'a'])
+  })
+})
+
+describe('AI plan usage pushed by main', () => {
+  it('updates one agent and keeps the other', () => {
+    const claude = { agent: 'claude', windows: [], blocked: false } as unknown as AgentUsage
+    const codex = { agent: 'codex', windows: [], blocked: true } as unknown as AgentUsage
+    setAgentUsage(claude)
+    setAgentUsage(codex)
+    expect(queryClient.getQueryData(usageKey)).toEqual({ claude, codex })
+  })
+})
+
+describe('default agent', () => {
+  it('prefers Claude when it is ready', () => {
+    const agents = [
+      { id: 'codex', installed: true, loggedIn: true },
+      { id: 'claude', installed: true, loggedIn: true }
+    ] as AgentStatus[]
+    expect(defaultAgent(agents)?.id).toBe('claude')
+    expect(
+      defaultAgent([{ id: 'claude', installed: true, loggedIn: false }] as AgentStatus[])
+    ).toBe(null)
+  })
+})

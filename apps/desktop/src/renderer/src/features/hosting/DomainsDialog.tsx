@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
+import { queryClient } from '@renderer/lib/query'
+import { domainsKey, useDomainsInfo } from '@renderer/queries/hosting'
 import type { SiteDomain, SiteDomains } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button, IconButton } from '@renderer/components/ui/Button'
@@ -63,27 +65,16 @@ export function DomainsDialog({
   anchor: HTMLElement | null
   onClose: () => void
 }): React.JSX.Element | null {
-  const [info, setInfo] = useState<SiteDomains | null>(null)
+  // Until every domain is live, it checks again every 30 seconds (queries/hosting.ts).
+  const infoQ = useDomainsInfo(projectId)
+  const info: SiteDomains | null = infoQ.data ?? null
   const [host, setHost] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [actionError, setError] = useState<string | null>(null)
+  const error = actionError ?? infoQ.error?.message ?? null
   const [needsPro, setNeedsPro] = useState(false)
   const [removing, setRemoving] = useState<string | null>(null)
-
-  const load = useCallback((): void => {
-    void window.forge.hosting.domains(projectId).then((r) => {
-      if (r.success) setInfo(r.data)
-      else setError(r.error.message)
-    })
-  }, [projectId])
-
-  useEffect(() => load(), [load])
-  // Until every domain is live, check again every 30 seconds.
-  useEffect(() => {
-    if (!info?.domains.some((d) => d.state !== 'live')) return
-    const t = setInterval(load, 30_000)
-    return () => clearInterval(t)
-  }, [info, load])
+  const load = (): void => void queryClient.invalidateQueries({ queryKey: domainsKey(projectId) })
 
   const add = async (): Promise<void> => {
     setBusy(true)

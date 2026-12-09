@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { queryClient, unwrap } from '@renderer/lib/query'
 import type { FrameRect } from '@shared/ipc-types'
 import { Icon } from '@renderer/components/ui/Icon'
 import { IconButton } from '@renderer/components/ui/Button'
@@ -28,7 +30,6 @@ export function PreviewPane({
   const [reloadKey, setReloadKey] = useState(0)
   // Select: each click adds a part of the page; Done, Enter or the Select icon attaches them.
   const [picking, setPicking] = useState(false)
-  const [pickedCount, setPickedCount] = useState(0)
   const [drawing, setDrawing] = useState(false)
   const [note, setNote] = useState<string | null>(null)
   const frame = useRef<HTMLIFrameElement>(null)
@@ -76,8 +77,8 @@ export function PreviewPane({
       return
     }
     if (!frame.current) return
+    queryClient.setQueryData(['preview', projectId, 'pick-count'], 0)
     setPicking(true)
-    setPickedCount(0)
     const res = await window.forge.preview.pick(projectId, rectOf(frame.current), true)
     setPicking(false)
     if (!res.success) return flash(res.error.message)
@@ -90,16 +91,15 @@ export function PreviewPane({
       )
   }
 
-  // How many are selected so far, for the Done button.
-  useEffect(() => {
-    if (!picking) return
-    const t = setInterval(() => {
-      void window.forge.preview
-        .pickCount(projectId)
-        .then((r) => r.success && setPickedCount(r.data))
-    }, 250)
-    return () => clearInterval(t)
-  }, [picking, projectId])
+  // How many are selected so far, for the Done button: asked four times a second while picking.
+  const pickedCount =
+    useQuery({
+      queryKey: ['preview', projectId, 'pick-count'],
+      queryFn: () => unwrap(window.forge.preview.pickCount(projectId)),
+      enabled: picking,
+      refetchInterval: 250,
+      refetchOnWindowFocus: false
+    }).data ?? 0
 
   /** Draw: mark up the live page; the screenshot includes the drawing. */
   const attachDrawing = async (): Promise<void> => {
