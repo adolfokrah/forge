@@ -37,8 +37,18 @@ export interface AuthConfig {
 
 export type Fetch = typeof fetch
 
-/** Path segments, each encoded (object keys may hold slashes). */
-const seg = (...parts: string[]): string => parts.map(encodeURIComponent).join('/')
+/**
+ * Path segments, each encoded (object keys may hold slashes). Encoding leaves '.' and
+ * '..' alone and URLs resolve them, so those (and empty parts) are refused outright:
+ * a stored id or file name of '..' must never point a request at its parent.
+ */
+export const seg = (...parts: string[]): string =>
+  parts
+    .map((p) => {
+      if (p === '' || p === '.' || p === '..') throw new Error('That name can’t be used here.')
+      return encodeURIComponent(p)
+    })
+    .join('/')
 
 export interface NeonApi {
   call<T>(method: string, path: string, body?: unknown): Promise<T>

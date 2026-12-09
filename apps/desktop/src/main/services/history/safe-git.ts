@@ -21,7 +21,13 @@ async function baseFlags(): Promise<string[]> {
     ...['-c', 'core.sshCommand=ssh'],
     // An empty value clears the whole helper list, including the repository's own.
     ...['-c', 'credential.helper='],
-    ...['-c', 'commit.gpgSign=false']
+    ...['-c', 'commit.gpgSign=false'],
+    // Showing signatures would run the repository's chosen gpg program.
+    ...['-c', 'log.showSignature=false'],
+    ...['-c', 'gpg.program='],
+    ...['-c', 'gpg.openpgp.program='],
+    ...['-c', 'gpg.x509.program='],
+    ...['-c', 'gpg.ssh.program=']
   ]
 }
 

@@ -32,7 +32,10 @@ export async function putSite(env: { SITES: KVNamespace }, site: SiteRecord): Pr
   await env.SITES.put(siteKey(site.name), JSON.stringify(site))
 }
 
-/** One person's sites. */
+/**
+ * One person's sites. An index key can outlive its site (a name that changed hands, or two
+ * first publishes racing), so only records that still belong to them count.
+ */
 export async function sitesOf(env: { SITES: KVNamespace }, owner: number): Promise<SiteRecord[]> {
   const names: string[] = []
   let cursor: string | undefined
@@ -41,7 +44,9 @@ export async function sitesOf(env: { SITES: KVNamespace }, owner: number): Promi
     names.push(...page.keys.map((k) => k.name.split(':')[2]))
     cursor = page.list_complete ? undefined : page.cursor
   } while (cursor)
-  return (await Promise.all(names.map((n) => getSite(env, n)))).filter((s): s is SiteRecord => !!s)
+  return (await Promise.all(names.map((n) => getSite(env, n)))).filter(
+    (s): s is SiteRecord => !!s && s.owner === owner
+  )
 }
 
 /** Everyone who has a published site. */
@@ -58,3 +63,42 @@ export async function allOwners(env: { SITES: KVNamespace }): Promise<number[]> 
 
 /** Only server code costs anything; plain pages and files are free. */
 export const isBillable = (s: SiteRecord): boolean => (s.serverBytes ?? 0) > 0
+
+/* ---------- reserving a new name ---------- */
+
+// Taking a name is a read then a write, and KV has no compare-and-set, so two first
+// publishes of the same new name could both pass the check and the later one would replace
+// the earlier one's Worker. A short claim, re-read after a pause, makes that window tiny:
+// whoever's claim is still there after the pause gets the name; the other is refused.
+
+export const claimKey = (name: string): string => `claim:${name}`
+
+interface Claim {
+  owner: number
+  at: string
+}
+
+const pause = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
+
+/** True when this owner may take the new name now; false when someone else is taking it. */
+export async function reserveName(
+  env: { SITES: KVNamespace },
+  name: string,
+  owner: number,
+  settleMs = 750
+): Promise<boolean> {
+  const held = await env.SITES.get<Claim>(claimKey(name), 'json')
+  if (held && held.owner !== owner) return false
+  await env.SITES.put(claimKey(name), JSON.stringify({ owner, at: new Date().toISOString() }), {
+    expirationTtl: 120
+  })
+  await pause(settleMs)
+  const [site, claim] = await Promise.all([getSite(env, name), env.SITES.get<Claim>(claimKey(name), 'json')])
+  return !(site && site.owner !== owner) && !(claim && claim.owner !== owner)
+}
+
+/** Drops this owner's claim once their site record is written. */
+export async function releaseName(env: { SITES: KVNamespace }, name: string, owner: number): Promise<void> {
+  const claim = await env.SITES.get<Claim>(claimKey(name), 'json')
+  if (claim?.owner === owner) await env.SITES.delete(claimKey(name))
+}

@@ -4,12 +4,16 @@ import { z } from 'zod'
 
 export const Bucket = z.string().regex(/^[a-z0-9][a-z0-9.-]{1,253}[a-z0-9]$/)
 
-/** An object key: any name up to 1 KB, no control characters. */
+/** No part of a name may be '.' or '..': URLs resolve those to the folder above. */
+const noDotParts = (k: string): boolean => !k.split('/').some((p) => p === '.' || p === '..')
+
+/** An object key: any name up to 1 KB, no control characters, no '.'/'..' parts. */
 export const Key = z
   .string()
   .min(1)
   .max(1024)
   .refine((k) => ![...k].some((c) => c.charCodeAt(0) < 32), 'Bad file name.')
+  .refine(noDotParts, 'Bad file name.')
 /** Files uploaded from the Neon tab, up to 100 MB. */
 export const Upload = z.object({
   name: Key,
@@ -23,6 +27,7 @@ export const AuthUserId = z
   .min(1)
   .max(200)
   .refine((k) => ![...k].some((c) => c.charCodeAt(0) < 32 || c === '/'), 'Bad account.')
+  .refine(noDotParts, 'Bad account.')
 
 /** What the Accounts section searches for. */
 export const AccountSearch = z.string().max(200)

@@ -7,12 +7,14 @@ export interface RunConnectors {
   pluginDirs: string[]
   /** The same skills as folders Codex scans for skills. */
   skillRoots: string[]
-  /** Remote MCP servers; the token travels in `envVar`, never on a command line. */
-  mcp: { name: string; url: string; envVar: string }[]
+  /**
+   * Remote MCP servers and their keys. Keys never go on a command line or into the AI's
+   * environment as a whole: Claude reads them from a private file it gets once, and
+   * Codex from `envVar`, which it keeps out of the commands it runs.
+   */
+  mcp: { name: string; url: string; token: string; envVar: string }[]
   /** MCP tools that run without asking (read-only ones), as `mcp__<name>__<tool>`. */
   alwaysTools: string[]
-  /** Environment for the AI process: the MCP tokens. */
-  env: Record<string, string>
   /** Added to the AI's instructions. */
   instructions: string
   /**
@@ -22,7 +24,9 @@ export interface RunConnectors {
   reminder: string
 }
 
-const envVarFor = (id: string): string => `FORGE_MCP_${id.toUpperCase().replace(/[^A-Z0-9]/g, '_')}`
+/** Named …_TOKEN so Codex's command environment leaves it out by default too. */
+export const envVarFor = (id: string): string =>
+  `FORGE_MCP_${id.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_TOKEN`
 
 export async function runConnectors(
   projectId: string,
@@ -37,7 +41,6 @@ export async function runConnectors(
     skillRoots: [],
     mcp: [],
     alwaysTools: [],
-    env: {},
     instructions: '',
     reminder: ''
   }
@@ -52,9 +55,7 @@ export async function runConnectors(
         `- ${m.name} is added but not connected to an account yet. Before doing ${m.name} work, say so in one plain sentence, then put [connect:${m.id}] on its own line and stop.`
       )
     if (m.mcp && token) {
-      const envVar = envVarFor(m.id)
-      out.mcp.push({ name: m.id, url: m.mcp.url, envVar })
-      out.env[envVar] = token
+      out.mcp.push({ name: m.id, url: m.mcp.url, token, envVar: envVarFor(m.id) })
       out.alwaysTools.push(...m.mcp.always.map((t) => `mcp__${m.id}__${t}`))
     }
     if (m.id === 'neon' && token && secretsSet.has('DATABASE_URL'))

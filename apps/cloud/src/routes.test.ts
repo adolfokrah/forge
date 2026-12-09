@@ -15,11 +15,17 @@ let calls: { method: string; url: string }[] = []
 let dns: Record<string, string[]> = {}
 /** What Cloudflare says about any custom hostname. */
 let chStatus = 'pending'
+/** When true, DNS over HTTPS lookups fail. */
+let dnsDown = false
+/** When true, Cloudflare's custom-hostname lookups fail. */
+let cfDown = false
 
 beforeEach(() => {
   calls = []
   dns = {}
   chStatus = 'pending'
+  dnsDown = false
+  cfDown = false
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input)
     calls.push({ method: init?.method ?? 'GET', url })
@@ -28,6 +34,13 @@ beforeEach(() => {
       const u = USERS[token]
       return u ? Response.json(u) : new Response('{}', { status: 401 })
     }
+    if (url.startsWith('https://api.github.com/applications/')) {
+      const { access_token } = JSON.parse(String(init?.body)) as { access_token: string }
+      return USERS[access_token] ? Response.json({ app: { client_id: 'Iv23lifZhnNgATyt20Pj' } }) : new Response('{}', { status: 404 })
+    }
+    if (dnsDown && url.startsWith('https://cloudflare-dns.com/')) return new Response('down', { status: 503 })
+    if (cfDown && url.includes('custom_hostnames/') && (init?.method ?? 'GET') === 'GET')
+      return Response.json({ success: false, errors: [{ code: 1, message: 'down' }] }, { status: 503 })
     if (url.startsWith('https://cloudflare-dns.com/dns-query')) {
       const name = new URL(url).searchParams.get('name') ?? ''
       return Response.json({ Answer: (dns[name] ?? []).map((v) => ({ type: 16, data: `"${v}"` })) })
@@ -40,7 +53,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 const env = (seed: Record<string, unknown> = {}): Env =>
-  ({ SITES: fakeKV(seed), VISIT_SALT: 'salt', ACCOUNT_ID: 'acc', SUBDOMAIN: 'forge-live', CF_API_TOKEN: 't', STRIPE_SECRET_KEY: 'sk', SAAS_ZONE_ID: 'z', SAAS_TARGET: 'sites.forge-app.site' }) as unknown as Env
+  ({ SITES: fakeKV(seed), VISIT_SALT: 'salt', ACCOUNT_ID: 'acc', SUBDOMAIN: 'forge-live', CF_API_TOKEN: 't', STRIPE_SECRET_KEY: 'sk', GITHUB_CLIENT_SECRET: 'gh-secret', SAAS_ZONE_ID: 'z', SAAS_TARGET: 'sites.forge-app.site' }) as unknown as Env
 const ctx = { waitUntil: () => undefined, passThroughOnException: () => undefined } as unknown as ExecutionContext
 const call = (e: Env, method: string, path: string, token = 'ghu_owner', body?: unknown) =>
   worker.fetch(
@@ -72,6 +85,13 @@ describe('sign-in', () => {
     expect((await call(env(), 'GET', '/v1/sites', 'ghp_personal')).status).toBe(401)
     expect((await call(env(), 'GET', '/v1/sites', 'gho_oauthapp')).status).toBe(401)
     expect((await call(env(), 'GET', '/v1/sites')).status).toBe(200)
+  })
+  it('refuses a ghu_ token that was not issued to Forge’s app', async () => {
+    expect((await call(env(), 'GET', '/v1/sites', 'ghu_stranger')).status).toBe(401)
+  })
+  it('refuses everything when it can’t check which app a sign-in came from', async () => {
+    const e = { ...env(), GITHUB_CLIENT_SECRET: undefined } as unknown as Env
+    expect((await call(e, 'GET', '/v1/sites')).status).toBe(503)
   })
 })
 
@@ -181,6 +201,29 @@ describe('domains', () => {
     expect((await check(e, 'ghu_owner', 'shop')).state).toBe('dns')
     expect((await lock(e))?.owner).toBe(1)
     expect((await e.SITES.get<SiteRecord>('site:squat', 'json'))?.domains).toEqual([])
+  })
+
+  it('never takes a domain over when the lookups fail', async () => {
+    const proven = { hostname: HOST, site: 'squat', owner: 2, customHostnameId: 'ch', routeId: 'rt', createdAt: '', token: 'theirs' }
+    // A failed DNS lookup proves nothing for anyone.
+    let e = twoSites({ 'site:squat': site({ name: 'squat', owner: 2, domains: [HOST] }), [`domain:${HOST}`]: proven })
+    onPro()
+    let mine = await add(e, 'ghu_owner', 'shop')
+    dns[TXT] = [proof(mine)]
+    dnsDown = true
+    expect((await check(e, 'ghu_owner', 'shop')).state).toBe('verify')
+    expect((await lock(e))?.owner).toBe(2)
+    dnsDown = false
+    // A domain from before proofs whose Cloudflare status can't be read stays with its holder.
+    e = twoSites({ 'site:squat': site({ name: 'squat', owner: 2, domains: [HOST] }), [`domain:${HOST}`]: { ...proven, token: undefined } })
+    mine = await add(e, 'ghu_owner', 'shop')
+    dns[TXT] = [proof(mine)]
+    cfDown = true
+    expect((await check(e, 'ghu_owner', 'shop')).state).toBe('verify')
+    expect((await lock(e))?.owner).toBe(2)
+    cfDown = false
+    expect((await check(e, 'ghu_owner', 'shop')).state).toBe('dns')
+    expect((await lock(e))?.owner).toBe(1)
   })
 
   it('a domain connected before proofs moves only while it isn’t pointing here', async () => {

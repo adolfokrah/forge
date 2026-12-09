@@ -51,6 +51,8 @@ export interface Project {
    * start file alone ('' for none); those are upgraded on first run.
    */
   approvedStart?: string
+  /** 2 once approvedStart is a run fingerprint; older start-file hashes are upgraded once. */
+  approvalVersion?: number
   /**
    * Files the AI changed in "Always ask" mode that run when the preview starts (scripts,
    * config files, .forge/). The preview waits until the person allows them.

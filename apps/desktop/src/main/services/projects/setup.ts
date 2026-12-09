@@ -108,6 +108,8 @@ export function isRunInput(path: string): boolean {
 
 type Blocked = { message: string; approve: boolean }
 
+const APPROVAL_VERSION = 2
+
 async function check(project: Project): Promise<Blocked | null> {
   const fresh = await getProject(project.id).catch(() => project)
   const config = await readStartConfig(project.path)
@@ -126,12 +128,17 @@ async function check(project: Project): Promise<Blocked | null> {
     }
   const fingerprint = await runFingerprint(project.path)
   // Projects from before approvals existed, or approved by an older Forge that only
-  // checked the start file: trust what they already ran.
+  // checked the start file: trust what they already ran, once. After that only the
+  // fingerprint counts (a start file can't be made to look like an old approval).
   if (
-    fresh.approvedStart === undefined ||
-    fresh.approvedStart === (await startFileHash(project.path))
+    fresh.approvalVersion !== APPROVAL_VERSION &&
+    (fresh.approvedStart === undefined ||
+      fresh.approvedStart === (await startFileHash(project.path)))
   ) {
-    await updateProject(project.id, { approvedStart: fingerprint })
+    await updateProject(project.id, {
+      approvedStart: fingerprint,
+      approvalVersion: APPROVAL_VERSION
+    })
     return null
   }
   if (fresh.approvedStart !== fingerprint)
@@ -175,7 +182,12 @@ export async function runApproval(project: Project): Promise<RunApproval | null>
 export async function approveRun(project: Project, fingerprint: string): Promise<void> {
   if ((await runFingerprint(project.path)) !== fingerprint)
     throw new Error('How this project starts changed again. Check the new version.')
-  await updateProject(project.id, { needsSetup: false, approvedStart: fingerprint, pendingRun: [] })
+  await updateProject(project.id, {
+    needsSetup: false,
+    approvedStart: fingerprint,
+    approvalVersion: APPROVAL_VERSION,
+    pendingRun: []
+  })
 }
 
 /**
@@ -191,14 +203,39 @@ export async function approveStart(project: Project): Promise<void> {
   await updateProject(project.id, {
     needsSetup: false,
     approvedStart: await runFingerprint(project.path),
+    approvalVersion: APPROVAL_VERSION,
     pendingRun: []
   })
 }
 
-/** In "Always ask" mode, files the AI changed that run on start wait for the person. */
-export async function holdRunInputs(project: Project, changed: string[]): Promise<boolean> {
-  const files = changed.filter(isRunInput)
-  if (!files.length) return false
+/** True when what the project would run now is already approved (taken before an AI reply). */
+export async function runApprovedNow(project: Project): Promise<boolean> {
+  const fresh = await getProject(project.id).catch(() => project)
+  if (fresh.needsSetup || fresh.pendingRun?.length) return false
+  return (await check(fresh)) === null
+}
+
+/** Shown on the card when Forge can't list what the AI changed (no git, or git failed). */
+export const UNLISTED_CHANGES = 'Forge couldn’t tell what the AI changed'
+
+/**
+ * In "Always ask" mode, files the AI changed that run on start wait for the person.
+ * `extra` entries (files git can't see, or a note that the changes couldn't be listed)
+ * always hold.
+ */
+export async function holdRunInputs(
+  project: Project,
+  changed: string[],
+  extra: string[] = []
+): Promise<boolean> {
+  const all = [...changed.filter(isRunInput), ...extra]
+  if (!all.length) return false
+  // Installed packages are listed as one line, not one per package.
+  const inModules = (f: string): boolean =>
+    f.replace(/\\/g, '/').split('/').includes('node_modules')
+  const packages = all.filter(inModules).length
+  const files = all.filter((f) => !inModules(f))
+  if (packages) files.push(`node_modules (installed packages, ${packages} changed)`)
   const fresh = await getProject(project.id).catch(() => project)
   const pending = [...new Set([...(fresh.pendingRun ?? []), ...files])].sort()
   await updateProject(project.id, { pendingRun: pending })
@@ -214,21 +251,37 @@ export async function holdRunInputs(project: Project, changed: string[]): Promis
   return true
 }
 
+/** What a reply changed that git can't show, and whether the project was approved before it. */
+export interface TurnRunState {
+  /** Run inputs that changed outside git's view (node_modules, configs in non-git folders); null when unknown. */
+  hidden: string[] | null
+  /** What the project ran was approved when the reply started. */
+  approvedBefore: boolean
+}
+
 /**
- * After an AI reply, decides whether what it changed may run. "Always ask": scripts,
- * config files and lockfiles it changed wait for the person on a card (a start file or
- * script that changed some other way is caught by the fingerprint). "Auto" and "skip"
- * let the AI act on its own, so a reply that finished approves what it left. Returns
- * true when the preview must wait instead of starting.
+ * After an AI reply, decides whether what it changed may run. `level` is the permission
+ * level when the reply started. "Always ask": scripts, config files, lockfiles and
+ * installed packages it changed wait for the person on a card, and so does everything
+ * when Forge can't tell what changed. "Skip" lets the AI act on its own, so a finished
+ * reply approves what it left. "Auto" does too, but only on top of a project that was
+ * already approved, so changes that came some other way (a pull) still need the person.
+ * Returns true when the preview must wait instead of starting.
  */
 export async function afterReply(
   project: Project,
   level: PermissionLevel,
   changed: string[] | null,
-  finished: boolean
+  finished: boolean,
+  turn: TurnRunState = { hidden: [], approvedBefore: true }
 ): Promise<boolean> {
-  if (level === 'ask') return !!changed && (await holdRunInputs(project, changed))
-  if (finished) await approveStart(project).catch(() => null)
+  if (level === 'ask') {
+    const extra = [...(turn.hidden ?? [])]
+    if (changed === null || turn.hidden === null) extra.push(UNLISTED_CHANGES)
+    return holdRunInputs(project, changed ?? [], extra)
+  }
+  if (finished && (level === 'skip' || turn.approvedBefore))
+    await approveStart(project).catch(() => null)
   return false
 }
 

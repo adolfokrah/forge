@@ -7,17 +7,12 @@ import type { AskUser } from '../runner'
 import { withdraw } from '../prompts'
 import type { RunConnectors } from '../../connectors/run-config'
 import { recordClaudeRateLimit } from '../../usage/usage'
+import { writeMcpConfig } from '../mcp-config'
 
-// Commands the agent may run without a card in every mode: none of them can run
-// other code or send anything off the machine.
-const SAFE_TOOLS = [
-  'Bash(git status:*)',
-  'Bash(git diff:*)',
-  'Bash(git log:*)',
-  'Bash(ls:*)',
-  'Bash(mkdir:*)',
-  'Skill'
-]
+// Commands the agent may run without a card in every mode: none of them can run other
+// code, write a file's contents or send anything off the machine. (git log and git diff
+// aren't here: their --output option writes any text to any path.)
+const SAFE_TOOLS = ['Bash(git status:*)', 'Bash(ls:*)', 'Bash(mkdir:*)', 'Skill']
 
 // Package managers, Node and web pages can run any code or reach any site, so "Always
 // ask" shows a card for them. The other modes already let the agent act on its own.
@@ -88,6 +83,9 @@ export function runClaude(opts: {
   ask: AskUser
   onEvent: (e: AgentEvent) => void
 }): ClaudeRun {
+  const mcpFile = opts.connectors.mcp.length
+    ? writeMcpConfig(opts.connectors.mcp.map(({ name, url, token }) => ({ name, url, token })))
+    : null
   const args = [
     '-p',
     '--output-format',
@@ -108,21 +106,9 @@ export function runClaude(opts: {
     ...(opts.effort ? ['--effort', EFFORT[opts.effort]] : []),
     '--allowedTools',
     allowedTools(opts.permissions, opts.connectors.alwaysTools),
-    // Connector skills, and their tools with the account key read from the environment.
+    // Connector skills, and their tools (keys in a private file read once at start).
     ...opts.connectors.pluginDirs.flatMap((d) => ['--plugin-dir', d, '--add-dir', d]),
-    ...(opts.connectors.mcp.length
-      ? [
-          '--mcp-config',
-          JSON.stringify({
-            mcpServers: Object.fromEntries(
-              opts.connectors.mcp.map((m) => [
-                m.name,
-                { type: 'http', url: m.url, headers: { Authorization: `Bearer \${${m.envVar}}` } }
-              ])
-            )
-          })
-        ]
-      : []),
+    ...(mcpFile ? ['--mcp-config', mcpFile.path] : []),
     '--append-system-prompt',
     opts.instructions,
     // Forge's built-in design skills, and permission to read them.
@@ -134,7 +120,8 @@ export function runClaude(opts: {
   ]
   const proc = spawn(opts.binary, args, {
     cwd: opts.cwd,
-    env: { ...opts.env, ...opts.connectors.env },
+    // No connector keys here: commands the AI runs inherit this environment.
+    env: opts.env,
     stdio: 'pipe'
   })
   const write = (o: unknown): void => {
@@ -250,6 +237,8 @@ export function runClaude(opts: {
   const stderr: string[] = []
   const parse = createClaudeParser(opts.cwd)
   createInterface({ input: proc.stdout }).on('line', (line) => {
+    // Claude has read its settings by the time it says anything: remove the keys file.
+    mcpFile?.remove()
     // Claude withdrew a question (e.g. it was answered another way).
     if (line.startsWith('{"type":"control_cancel_request"')) {
       try {
@@ -288,7 +277,9 @@ export function runClaude(opts: {
   proc.stdin.on('error', () => null)
 
   const done = new Promise<void>((resolve) => {
+    proc.on('exit', () => mcpFile?.remove())
     proc.on('error', (e) => {
+      mcpFile?.remove()
       finished = true
       opts.onEvent({ type: 'done', ok: false, message: e.message })
       resolve()

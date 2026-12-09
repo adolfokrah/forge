@@ -9,7 +9,8 @@ import { saveVersionFiles, unsavedFiles } from '../history/git'
 import { getAppSettings } from '../settings/app-settings'
 import { autoBackup } from '../github/projects'
 import { previewStatus } from '../preview/dev-server'
-import { afterReply, prepareProject } from '../projects/setup'
+import { afterReply, prepareProject, runApprovedNow } from '../projects/setup'
+import { snapshotChanges, snapshotRunInputs } from '../projects/run-snapshot'
 import { agentInstructions } from './instructions'
 import { browserServerUrl, CLAUDE_TOOL_NAMES, grant, SERVER_NAME } from '../browser/mcp-server'
 
@@ -145,6 +146,11 @@ export async function sendMessage({
   }
 
   const permissions = getPermissionLevel(projectId)
+  // What runs on start before the reply, so changes git can't see (installed packages,
+  // configs in folders that aren't git repos) still wait for the person in "Always ask".
+  const approvedBefore = await runApprovedNow(project).catch(() => false)
+  const before =
+    permissions === 'ask' ? await snapshotRunInputs(project.path).catch(() => null) : null
   // Neon file storage comes with the database; set it up first so the AI can use it.
   await ensureStorage(projectId, project.path, project.name).catch(() => undefined)
   // Sign-in too, when this message asks for accounts.
@@ -157,9 +163,9 @@ export async function sendMessage({
   connectors.mcp.push({
     name: SERVER_NAME,
     url: await browserServerUrl(),
+    token: browser.token,
     envVar: 'FORGE_BROWSER_TOKEN'
   })
-  connectors.env.FORGE_BROWSER_TOKEN = browser.token
   connectors.alwaysTools.push(...CLAUDE_TOOL_NAMES)
   const instructions =
     (await agentInstructions()) +
@@ -247,7 +253,13 @@ export async function sendMessage({
     if (!latest) return
     // The AI may have just set the project up, changed how it starts, or fixed what
     // stopped the preview. Whether that runs without asking follows the permission level.
-    if (await afterReply(latest, getPermissionLevel(projectId), changed, finished)) return
+    // Decided by the level the reply started with, not one switched to mid-reply.
+    let hidden: string[] | null = []
+    if (permissions === 'ask') {
+      const after = await snapshotRunInputs(project.path).catch(() => null)
+      hidden = before && after ? snapshotChanges(before, after) : null
+    }
+    if (await afterReply(latest, permissions, changed, finished, { hidden, approvedBefore })) return
     if (previewStatus(projectId).state !== 'running') void prepareProject(latest)
   })
 }

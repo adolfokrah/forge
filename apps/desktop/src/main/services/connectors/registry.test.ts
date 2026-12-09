@@ -80,9 +80,13 @@ describe('connectors', () => {
     await reg.setAccountToken('neon', 'napi_secret')
     run = await runConnectors(P, new Set(['VITE_CASHIAR_KEY']))
     expect(run.mcp).toEqual([
-      { name: 'neon', url: 'https://mcp.neon.tech/mcp', envVar: 'FORGE_MCP_NEON' }
+      {
+        name: 'neon',
+        url: 'https://mcp.neon.tech/mcp',
+        token: 'napi_secret',
+        envVar: 'FORGE_MCP_NEON_TOKEN'
+      }
     ])
-    expect(run.env).toEqual({ FORGE_MCP_NEON: 'napi_secret' })
     expect(run.alwaysTools).toContain('mcp__neon__get_database_tables')
     expect(run.pluginDirs).toHaveLength(2)
     expect(run.instructions).not.toMatch(/not connected|needs Cashiar/)

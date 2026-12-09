@@ -198,7 +198,12 @@ export async function releaseAttached(projectId: string, dir: string): Promise<b
   const ours = await stillRunsFrom(pid, port, dir)
   stopPreview(projectId)
   if (!ours) return false
-  killTree(pid)
+  // Only the process that was checked: its terminal job may hold other things.
+  try {
+    process.kill(pid, 'SIGTERM')
+  } catch {
+    // already gone
+  }
   // Give it a moment to let go of the port.
   for (let i = 0; i < 15; i++) {
     try {

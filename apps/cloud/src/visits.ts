@@ -61,20 +61,51 @@ async function recordVisit(request, env) {
 }`
 }
 
-/** For a site with its own server code: record, then hand over to that code, without the counter's own bindings. */
+/**
+ * For a site with its own server code: record, then hand over to that code, without the
+ * counter's own bindings. Every way a Worker can export its handlers gets the trimmed env: an
+ * object (each handler: fetch, scheduled, queue, …) or a class (WorkerEntrypoint style).
+ * The full env stays in a private WeakMap the site's code can't reach.
+ */
 export function wrapperModule(main: string, site: string, tag: string): string {
   const from = './' + main.replace(/^\.?\//, '')
   return `import * as site from ${JSON.stringify(from)}
 export * from ${JSON.stringify(from)}
 ${recorder(site, tag)}
 const app = site.default
-const wrapped = typeof app === 'object' && app && typeof app.fetch === 'function'
-  ? { ...app, fetch(request, env, ctx) {
-      ctx.waitUntil(recordVisit(request, env))
-      const { ${VISITS_BINDING}, FORGE_VISIT_SALT, ...siteEnv } = env
-      return app.fetch(request, siteEnv, ctx)
-    } }
-  : app
+function trim(env) {
+  if (!env || typeof env !== 'object') return env
+  const { ${VISITS_BINDING}, FORGE_VISIT_SALT, ...siteEnv } = env
+  return siteEnv
+}
+let wrapped = app
+if (typeof app === 'function' && app.prototype) {
+  const full = new WeakMap()
+  wrapped = class extends app {
+    constructor(ctx, env) {
+      super(ctx, trim(env))
+      full.set(this, { ctx, env })
+    }
+  }
+  if (typeof app.prototype.fetch === 'function')
+    wrapped.prototype.fetch = function (request) {
+      const own = full.get(this)
+      if (own && own.ctx && own.ctx.waitUntil) own.ctx.waitUntil(recordVisit(request, own.env))
+      return app.prototype.fetch.call(this, request)
+    }
+} else if (typeof app === 'object' && app) {
+  wrapped = {}
+  for (const key of Object.keys(app)) {
+    const handler = app[key]
+    wrapped[key] = typeof handler !== 'function' ? handler
+      : key === 'fetch'
+        ? function (request, env, ctx) {
+            ctx.waitUntil(recordVisit(request, env))
+            return handler.call(app, request, trim(env), ctx)
+          }
+        : function (event, env, ctx) { return handler.call(app, event, trim(env), ctx) }
+  }
+}
 export default wrapped
 `
 }

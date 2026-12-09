@@ -1,5 +1,10 @@
-import { mkdir, readdir, readFile, rm, writeFile } from 'fs/promises'
-import { join } from 'path'
+import {
+  mkdirInProject,
+  readProjectDir,
+  readProjectFile,
+  removeFromProject,
+  writeProjectFile
+} from '../files/safe-write'
 import type { EnvVar, ProjectSettings, Skill } from '@shared/models'
 import { ensureIgnored } from '../projects/gitignore'
 
@@ -41,7 +46,7 @@ export function formatEnv(vars: EnvVar[]): string {
 }
 
 export async function readEnv(dir: string): Promise<EnvVar[]> {
-  return parseEnv(await readFile(join(dir, '.env.local'), 'utf-8').catch(() => ''))
+  return parseEnv((await readProjectFile(dir, '.env.local')) ?? '')
 }
 
 export async function writeEnv(dir: string, vars: EnvVar[]): Promise<EnvVar[]> {
@@ -53,7 +58,7 @@ export async function writeEnv(dir: string, vars: EnvVar[]): Promise<EnvVar[]> {
   })
   // Make sure the secrets file can never be committed, even in projects Forge did not create.
   await ensureIgnored(dir, '.env*')
-  await writeFile(join(dir, '.env.local'), formatEnv(clean), { mode: 0o600 })
+  await writeProjectFile(dir, '.env.local', formatEnv(clean), { mode: 0o600 })
   return clean
 }
 
@@ -78,17 +83,15 @@ export function formatSkill(skill: Skill): string {
   return `---\nname: ${skill.slug}\ndescription: ${q(skill.description)}\n---\n\n${skill.body.trim()}\n`
 }
 
-const skillsDir = (dir: string): string => join(dir, '.claude', 'skills')
+const SKILLS = '.claude/skills'
 
 export async function listSkills(dir: string): Promise<Skill[]> {
-  const entries = await readdir(skillsDir(dir), { withFileTypes: true }).catch(() => [])
+  const entries = await readProjectDir(dir, SKILLS)
   const skills = await Promise.all(
     entries
       .filter((e) => e.isDirectory() && SKILL_SLUG.test(e.name))
       .map(async (e) => {
-        const text = await readFile(join(skillsDir(dir), e.name, 'SKILL.md'), 'utf-8').catch(
-          () => null
-        )
+        const text = await readProjectFile(dir, `${SKILLS}/${e.name}/SKILL.md`)
         return text === null ? null : parseSkill(e.name, text)
       })
   )
@@ -98,15 +101,14 @@ export async function listSkills(dir: string): Promise<Skill[]> {
 export async function saveSkill(dir: string, skill: Skill): Promise<Skill[]> {
   if (!SKILL_SLUG.test(skill.slug))
     throw new Error('Skill names can use lowercase letters, numbers and dashes.')
-  const folder = join(skillsDir(dir), skill.slug)
-  await mkdir(folder, { recursive: true })
-  await writeFile(join(folder, 'SKILL.md'), formatSkill(skill))
+  await mkdirInProject(dir, `${SKILLS}/${skill.slug}`)
+  await writeProjectFile(dir, `${SKILLS}/${skill.slug}/SKILL.md`, formatSkill(skill))
   return listSkills(dir)
 }
 
 export async function deleteSkill(dir: string, slug: string): Promise<Skill[]> {
   if (!SKILL_SLUG.test(slug)) throw new Error('Unknown skill.')
-  await rm(join(skillsDir(dir), slug), { recursive: true, force: true })
+  await removeFromProject(dir, `${SKILLS}/${slug}`)
   return listSkills(dir)
 }
 
@@ -116,17 +118,17 @@ const NOTES_HEADER =
   '<!-- Notes for the AI that builds this project. Edited in Forge, Project settings. -->'
 
 export async function readNotes(dir: string): Promise<string> {
-  const text = await readFile(join(dir, 'AGENTS.md'), 'utf-8').catch(() => '')
+  const text = (await readProjectFile(dir, 'AGENTS.md')) ?? ''
   return text.replace(NOTES_HEADER, '').trim()
 }
 
 export async function writeNotes(dir: string, notes: string): Promise<void> {
-  await writeFile(join(dir, 'AGENTS.md'), `${NOTES_HEADER}\n\n${notes.trim()}\n`)
+  await writeProjectFile(dir, 'AGENTS.md', `${NOTES_HEADER}\n\n${notes.trim()}\n`)
   // Claude Code reads CLAUDE.md, Codex reads AGENTS.md: point one at the other.
-  const claudeMd = join(dir, 'CLAUDE.md')
-  const existing = await readFile(claudeMd, 'utf-8').catch(() => null)
-  if (existing === null) await writeFile(claudeMd, '@AGENTS.md\n')
-  else if (!existing.includes('@AGENTS.md')) await writeFile(claudeMd, `@AGENTS.md\n\n${existing}`)
+  const existing = await readProjectFile(dir, 'CLAUDE.md')
+  if (existing === null) await writeProjectFile(dir, 'CLAUDE.md', '@AGENTS.md\n')
+  else if (!existing.includes('@AGENTS.md'))
+    await writeProjectFile(dir, 'CLAUDE.md', `@AGENTS.md\n\n${existing}`)
 }
 
 export async function readSettings(dir: string): Promise<Omit<ProjectSettings, 'permissions'>> {

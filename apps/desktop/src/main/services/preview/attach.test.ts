@@ -26,6 +26,12 @@ const { startPreview, stopPreview, previewStatus, releaseAttached } = await impo
 describe('a dev server that was already running', () => {
   beforeEach(() => {
     killed.length = 0
+    // Only the checked process is signalled (not its process group).
+    vi.spyOn(process, 'kill').mockImplementation(((pid: number, sig?: string | number) => {
+      if (sig === 'SIGTERM') killed.push(pid)
+      else if (sig === 0) throw new Error('gone')
+      return true
+    }) as typeof process.kill)
     spawned = 0
     stillOurs = true
   })
@@ -52,6 +58,7 @@ describe('a dev server that was already running', () => {
     await startPreview('p3', '/a/shop', '/a/shop', { attach: true })
     expect(await releaseAttached('p3', '/a/shop')).toBe(true)
     expect(killed).toEqual([999_999])
+    vi.restoreAllMocks()
   })
 
   it('is left running if its process moved to another folder or port', async () => {

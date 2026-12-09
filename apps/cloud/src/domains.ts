@@ -77,21 +77,27 @@ function newToken(): string {
   return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-/** The TXT values published for `_forge-verify.<host>`, read through Cloudflare's DNS over HTTPS. */
-export async function proofRecords(host: string): Promise<string[]> {
+/**
+ * The TXT values published for `_forge-verify.<host>`, read through Cloudflare's DNS over
+ * HTTPS; null when the lookup itself failed (as opposed to finding no record).
+ */
+export async function proofRecords(host: string): Promise<string[] | null> {
   const url = `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(proofName(host))}&type=TXT`
   const res = await fetch(url, { headers: { accept: 'application/dns-json' } }).catch(() => null)
-  if (!res?.ok) return []
-  const body = (await res.json().catch(() => null)) as { Answer?: { type: number; data: string }[] } | null
+  if (!res?.ok) return null
+  const body = (await res.json().catch(() => null)) as { Status?: number; Answer?: { type: number; data: string }[] } | null
+  // DNS status 0 is an answer and 3 (NXDOMAIN) is "no such record"; anything else is a failed lookup.
+  if (!body || (body.Status !== undefined && body.Status !== 0 && body.Status !== 3)) return null
   // A TXT answer is one or more quoted strings ("a" "b"); join them like resolvers do.
   return (body?.Answer ?? [])
     .filter((a) => a.type === 16)
     .map((a) => (a.data.match(/"((?:[^"\\]|\\.)*)"/g) ?? [a.data]).map((p) => p.replace(/^"|"$/g, '')).join(''))
 }
 
-/** True when the domain publishes this exact token. */
-export async function proves(host: string, token: string): Promise<boolean> {
-  return (await proofRecords(host)).includes(proofValue(token))
+/** True when the domain publishes this exact token; null when DNS couldn't be checked. */
+export async function proves(host: string, token: string): Promise<boolean | null> {
+  const records = await proofRecords(host)
+  return records === null ? null : records.includes(proofValue(token))
 }
 
 export const domainsReady = (env: DomainEnv): boolean => !!env.SAAS_ZONE_ID && !!env.SAAS_TARGET
@@ -160,6 +166,15 @@ function describe(host: string, ch: CustomHostname | null, env: DomainEnv, token
   }
 }
 
+/** Whether a domain connected before proofs existed is active; a failed lookup counts as active. */
+async function activeOrUnknown(env: DomainEnv, rec: DomainRecord): Promise<boolean> {
+  try {
+    return (await cfZone<CustomHostname>(env, `/custom_hostnames/${rec.customHostnameId}`)).status === 'active'
+  } catch {
+    return true
+  }
+}
+
 async function cfStatus(env: DomainEnv, rec: DomainRecord): Promise<CustomHostname | null> {
   return cfZone<CustomHostname>(env, `/custom_hostnames/${rec.customHostnameId}`).catch(() => null)
 }
@@ -223,11 +238,13 @@ export async function verifyDomain(env: DomainEnv, host: string, owner: number, 
     if (rec && rec.owner === owner && rec.site === site) return describe(host, await cfStatus(env, rec), env, rec.token)
     throw new HttpError(404, 'Add the domain again to get its records.')
   }
-  if (!(await proves(host, claim.token))) return pendingStatus(host, env, claim.token)
+  // Only a successful lookup showing the token proves control; a failed one proves nothing.
+  if ((await proves(host, claim.token)) !== true) return pendingStatus(host, env, claim.token)
 
   const held = await env.SITES.get<DomainRecord>(domainKey(host), 'json')
   if (held && !(held.owner === owner && held.site === site)) {
-    const stillTheirs = held.token ? await proves(host, held.token) : (await cfStatus(env, held))?.status === 'active'
+    // When a lookup fails, the current holder keeps the domain: never take it over on an error.
+    const stillTheirs = held.token ? (await proves(host, held.token)) !== false : await activeOrUnknown(env, held)
     if (stillTheirs) {
       return {
         ...pendingStatus(host, env, claim.token),

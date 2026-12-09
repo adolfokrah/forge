@@ -14,7 +14,7 @@ import {
 } from './billing'
 import { FILES, LATEST_PAGE, latestFile, latestVersion, releaseFile } from './downloads'
 import { cf, CF, graphql, HttpError } from './cf'
-import { getSite, ownerKey, putSite, siteKey, sitesOf, type SiteRecord } from './sites'
+import { getSite, ownerKey, putSite, releaseName, reserveName, siteKey, sitesOf, type SiteRecord } from './sites'
 import {
   checkHostname,
   claimDomain,
@@ -29,6 +29,7 @@ import {
   monthOf,
   monthRange,
   pausedOwner,
+  endScriptUse,
   recordScriptUse,
   resumeSites,
   setSpendingCap,
@@ -158,7 +159,11 @@ app.use('/v1/*', async (c, next) => {
   const key = `gh:${await sha256(token)}`
   let user = (await c.env.SITES.get<User>(key, 'json')) ?? null
   if (!user) {
-    if (c.env.GITHUB_CLIENT_SECRET && !(await issuedToForge(c.env, token)))
+    // Without the app's secret Forge can't tell its own sign-ins from any other GitHub app's,
+    // so it refuses rather than trusting every ghu_ token.
+    if (!c.env.GITHUB_CLIENT_SECRET)
+      throw new HttpError(503, 'Forge hosting isn’t set up to check sign-ins right now. Try again later.')
+    if (!(await issuedToForge(c.env, token)))
       throw new HttpError(401, 'Your GitHub sign-in expired. Connect GitHub again in Forge.')
     const res = await fetch('https://api.github.com/user', {
       headers: {
@@ -488,6 +493,9 @@ app.post('/v1/sites/:name/deploy/finish', async (c) => {
       type: 'application/javascript+module'
     })
   )
+  // A new name: hold it while the upload runs, so two first publishes can't both take it.
+  if (!existing && !(await reserveName(c.env, name, user.id)))
+    throw new HttpError(409, `${name} is being taken by someone else right now. Try another name.`)
   // Before uploading, so usage is counted even if the owner deletes the site later.
   if (worker) await recordScriptUse(c.env, user.id, script)
   await cf(c.env, `/workers/scripts/${script}`, { method: 'PUT', body: form })
@@ -511,6 +519,7 @@ app.post('/v1/sites/:name/deploy/finish', async (c) => {
   }
   await putSite(c.env, record)
   await c.env.SITES.put(ownerKey(user.id, name), '1')
+  if (!existing) await releaseName(c.env, name, user.id)
   return c.json({ ...record, url: siteUrl(name, c.env.SUBDOMAIN) })
 })
 
@@ -555,7 +564,9 @@ app.get('/v1/sites/:name/analytics', async (c) => {
   })
   // Page views by country, page, referrer and device, from the visit counter.
   const visits = await readVisits(c.env, site, days)
-  return c.json({ days, series, visits })
+  // Sites last published before visits were tagged count rows by name alone, which other
+  // sites' code could add to; republishing protects them.
+  return c.json({ days, series, visits, visitsProtected: !!site.visitTagSince })
 })
 
 type Row = { key: string; visits: number; visitors: number; country?: string; lat?: number; lon?: number }
@@ -683,6 +694,8 @@ app.delete('/v1/sites/:name', async (c) => {
   )
   await c.env.SITES.delete(siteKey(name))
   await c.env.SITES.delete(ownerKey(user.id, name))
+  // Its usage stays theirs up to now, even if someone else takes the name later this month.
+  await endScriptUse(c.env, user.id, workerName(name))
   return c.json({ ok: true })
 })
 

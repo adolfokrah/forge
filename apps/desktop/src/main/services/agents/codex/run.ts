@@ -169,7 +169,10 @@ export function runCodex(opts: {
 
   const done = (async () => {
     try {
-      server = await CodexAppServer.start(opts.binary, { ...opts.env, ...opts.connectors.env })
+      // Codex reads connector keys from its own environment (bearer_token_env_var); the
+      // shell policy below keeps them out of every command it runs.
+      const keys = Object.fromEntries(opts.connectors.mcp.map((m) => [m.envVar, m.token]))
+      server = await CodexAppServer.start(opts.binary, { ...opts.env, ...keys })
       {
         server.onNotification((method, params) => {
           const p = params as Record<string, unknown>
@@ -300,7 +303,16 @@ export function runCodex(opts: {
         // Installing packages needs the network. "Always ask" asks before going online.
         config: {
           sandbox_workspace_write: { network_access: opts.permissions !== 'ask' },
-          // Connector tools; the account key is read from the app-server's environment.
+          // Commands never see connector keys (Codex also drops *_TOKEN names by default).
+          shell_environment_policy: {
+            inherit: 'all',
+            exclude: [
+              'FORGE_MCP_*',
+              'FORGE_BROWSER_TOKEN',
+              ...opts.connectors.mcp.map((m) => m.envVar)
+            ]
+          },
+          // Connector tools; the account key comes from the app-server's environment.
           mcp_servers: Object.fromEntries(
             opts.connectors.mcp.map((m) => [
               m.name,

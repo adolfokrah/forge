@@ -9,7 +9,7 @@ The person's customers pay through **Stripe Checkout** (Stripe's hosted payment 
 
 ## What is already set up
 
-- `.env.local` has `STRIPE_SECRET_KEY` (`sk_test_…`, `sk_live_…`, or a restricted `rk_…` key): a **server secret**. Read it only in server code with `serverEnv('STRIPE_SECRET_KEY')`. Never import it in components, send it to the browser or log it. Forge publishes it as a Worker secret and refuses to publish if it shows up in the site's files.
+- `.env.local` has `STRIPE_SECRET_KEY` (`sk_test_…`, `sk_live_…`, or a restricted `rk_…` key): a **server secret**. Read it only in server code with `serverEnv('STRIPE_SECRET_KEY')`. Never import it in components, send it to the browser or log it. Forge publishes it as a Worker secret, and stops a publish if it finds the key written out in the site's files. That check is a last safety net, not a guarantee (an encoded or split key gets past it): keeping the key in server code is what protects it.
 - `.env.local` has `VITE_STRIPE_PUBLISHABLE_KEY` (`pk_…`): safe in the browser; only needed for Stripe.js features. Plain Checkout redirects don't need it.
 - `STRIPE_WEBHOOK_SECRET` (`whsec_…`) may be missing at first: it only exists after the site is published and a webhook endpoint is added in Stripe. Until then, confirm payments on the return page (below). Same rules for it as the secret key.
 - Test keys mean test mode: no real money moves. Build and try everything in test mode. Tell the person when it's ready to switch to live keys (Connectors tab → Stripe → Replace), and never switch for them.
@@ -18,8 +18,8 @@ The person's customers pay through **Stripe Checkout** (Stripe's hosted payment 
 
 1. **Prices come from the server.** The browser sends what was ordered (product ids and quantities), never amounts. Build `line_items` on the server from the database or a server-side list (or Stripe Price ids).
 2. **Amounts are in the smallest unit** (cents): $15.00 is `1500`. Integers only.
-3. **Paid means Stripe says so.** Fulfil only after retrieving the Checkout Session on the server and seeing `payment_status` of `paid` (or `no_payment_required`), or from a verified webhook. Never trust the success page URL alone.
-4. **Fulfil once.** The return page and the webhook can both run, even at the same time. Make fulfilment idempotent: keep a `status` on the order keyed by the session id and only move `pending → paid` once (a conditional update).
+3. **Paid means Stripe says the money arrived.** Fulfil only after retrieving the Checkout Session on the server and seeing `payment_status` of `paid` (or `no_payment_required`). That check is inside `fulfilOnce`, so it applies on every path: the return page **and** webhooks. A verified webhook only proves the event came from Stripe, not that the payment went through: bank debits and vouchers complete Checkout while still `unpaid` and can fail later. Never trust the success page URL alone.
+4. **Fulfil once.** The return page and the webhook can both run, even at the same time. Make fulfilment idempotent: keep a `status` on the order keyed by the session id and only move `pending → paid` once (a conditional update). `fulfilOnce(session)` returns `{ paid: false }` and changes nothing unless `session.payment_status` is `paid` or `no_payment_required`. A payment that fails later (`checkout.session.async_payment_failed`) moves the order `pending → failed` and is never fulfilled.
 5. **Save orders** in the database when Neon is added (an `orders` table: id, stripe_session_id unique, items, amount, currency, email, status, paid_at). Without a database, say plainly that orders won't be kept and recommend Neon [connect:neon].
 
 ## Stripe on Cloudflare Workers
@@ -47,7 +47,11 @@ import { stripe } from '@/lib/stripe'
 
 export const startCheckout = createServerFn({ method: 'POST' })
   .inputValidator((d: unknown) =>
-    z.object({ items: z.array(z.object({ id: z.string(), qty: z.number().int().min(1).max(99) })) }).parse(d)
+    z
+      .object({
+        items: z.array(z.object({ id: z.string(), qty: z.number().int().min(1).max(99) }))
+      })
+      .parse(d)
   )
   .handler(async ({ data }) => {
     const lines = await priceLines(data.items) // [{ name, unitAmount, qty }] from the server, currency from the shop
@@ -73,8 +77,7 @@ export const confirmCheckout = createServerFn({ method: 'POST' })
   .inputValidator((d: unknown) => z.object({ sessionId: z.string().startsWith('cs_') }).parse(d))
   .handler(async ({ data }) => {
     const s = await stripe().checkout.sessions.retrieve(data.sessionId, { expand: ['line_items'] })
-    if (s.payment_status === 'unpaid') return { paid: false }
-    return fulfilOnce(s) // matches the order by s.id / metadata, idempotent
+    return fulfilOnce(s) // checks payment_status, matches the order by s.id / metadata, idempotent
   })
 ```
 
@@ -82,7 +85,7 @@ In the browser: `const { url } = await startCheckout({ data: { items } }); windo
 
 ## Subscriptions
 
-Create Products and Prices in Stripe (ask the person, or create them with the API in test mode and tell them), then `mode: 'subscription'` with `line_items: [{ price: priceId, quantity: 1 }]`. Store the customer id and subscription status per account (pairs well with Neon sign-in). For "manage my plan", create a Billing Portal session on the server (`stripe().billingPortal.sessions.create({ customer, return_url })`) and redirect to its `url`. Keep access in sync from webhooks (`customer.subscription.updated` / `deleted`, `invoice.paid`).
+Create Products and Prices in Stripe (ask the person, or create them with the API in test mode and tell them), then `mode: 'subscription'` with `line_items: [{ price: priceId, quantity: 1 }]`. Store the customer id and subscription status per account (pairs well with Neon sign-in). Access depends on that stored status (`active` or `trialing`), never on Checkout finishing: a subscription can start `incomplete` and expire unpaid. For "manage my plan", create a Billing Portal session on the server (`stripe().billingPortal.sessions.create({ customer, return_url })`) and redirect to its `url`. Keep access in sync from webhooks (`customer.subscription.updated` / `deleted`, `invoice.paid`).
 
 ## Webhook (once published)
 
@@ -102,12 +105,18 @@ try {
 } catch {
   return new Response('bad signature', { status: 400 })
 }
-if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded')
-  await fulfilOnce(await stripe().checkout.sessions.retrieve(event.data.object.id, { expand: ['line_items'] }))
+const session = (id: string) => stripe().checkout.sessions.retrieve(id, { expand: ['line_items'] })
+if (
+  event.type === 'checkout.session.completed' ||
+  event.type === 'checkout.session.async_payment_succeeded'
+)
+  await fulfilOnce(await session(event.data.object.id)) // fulfils only if payment_status is paid
+else if (event.type === 'checkout.session.async_payment_failed')
+  await markFailed(event.data.object.id) // pending → failed; never fulfilled
 return new Response('ok')
 ```
 
-Answer 2xx quickly and keep handlers idempotent (Stripe can send an event more than once). Tell the person, after publishing: in Stripe → Developers → Webhooks, add `https://<their site>/api/webhooks/stripe` with those events, then paste the signing secret in Forge (Connectors → Stripe). The preview's local address can't receive webhooks; until the secret is set, the `/paid` page is what confirms payments.
+Answer 2xx quickly and keep handlers idempotent (Stripe can send an event more than once). Tell the person, after publishing: in Stripe → Developers → Webhooks, add `https://<their site>/api/webhooks/stripe` with these events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` (plus `customer.subscription.updated`, `customer.subscription.deleted` and `invoice.paid` for subscriptions), then paste the signing secret in Forge (Connectors → Stripe). The preview's local address can't receive webhooks; until the secret is set, the `/paid` page is what confirms payments.
 
 ## Testing
 

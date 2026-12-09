@@ -1,6 +1,6 @@
 import { spawnTool as spawn } from '../../lib/spawn'
 import { createHash } from 'crypto'
-import { access, readdir, readFile, realpath, rm, stat } from 'fs/promises'
+import { access, readdir, readFile, realpath, stat } from 'fs/promises'
 import { extname, isAbsolute, join, relative, resolve, sep } from 'path'
 import { shell } from 'electron'
 import type {
@@ -18,6 +18,7 @@ import { getUserEnv, which } from '../agents/shell-env'
 import { safeGit } from '../history/safe-git'
 import { findPackageManager } from '../projects/package-manager'
 import { readEnv } from '../settings/project-settings'
+import { removeFromProject } from '../files/safe-write'
 import { ensureIgnored } from '../projects/gitignore'
 
 // Publishing to Forge hosting (Forge Cloud on Cloudflare). The app builds the site,
@@ -318,9 +319,10 @@ async function wranglerBundle(
   dir: string,
   cfg: Record<string, unknown>
 ): Promise<Built> {
-  const out = join(dir, '.forge', 'build')
   await ensureIgnored(dir, '.forge/')
-  await rm(out, { recursive: true, force: true })
+  // Checked part by part, so a .forge link can't point the delete somewhere else.
+  await removeFromProject(dir, '.forge/build')
+  const out = join(dir, '.forge', 'build')
   progress(projectId, 'Bundling the server code…')
   const code = await runIn(projectId, dir, 'npx', [
     '--yes',
@@ -551,8 +553,17 @@ export async function findLeaks(
   const values = Object.entries(secrets).filter(([k, v]) => v.length >= 8 && !NOT_SECRET.has(k))
   const leaks: string[] = []
   for (const a of assets) {
-    if (!/\.(m?js|html?|css|json|txt|map|xml|svg)$/i.test(a.file)) continue
-    const text = await readFile(a.file, 'utf-8').catch(() => '')
+    // Every file is searched byte for byte, whatever its extension, except media whose
+    // bytes can't hold readable text worth finding (images, fonts, audio, video).
+    if (
+      /\.(png|jpe?g|gif|webp|avif|ico|bmp|woff2?|ttf|otf|eot|mp3|mp4|m4a|wav|ogg|webm|mov|pdf)$/i.test(
+        a.file
+      )
+    )
+      continue
+    const bytes = await readFile(a.file).catch(() => null)
+    if (!bytes || bytes.length > 50 * 1024 * 1024) continue
+    const text = bytes.toString('latin1')
     const hit =
       values.find(([, v]) => text.includes(v))?.[0] ??
       (SECRET_PATTERNS.some((re) => re.test(text)) ? 'a private key' : null)

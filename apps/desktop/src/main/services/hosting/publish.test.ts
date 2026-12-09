@@ -30,6 +30,18 @@ describe('publishing', () => {
 describe('publishing sites with a server', async () => {
   const { findLeaks, findWorkerBuild } = await import('./publish')
 
+  it('searches every non-media file for secrets, whatever its extension', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-leak2-'))
+    const secret = 'super-secret-value-123'
+    const files = { 'chunk.cjs': `x="${secret}"`, LICENSE: secret, 'logo.png': secret }
+    for (const [f, t] of Object.entries(files)) await writeFile(join(dir, f), t)
+    const leaks = await findLeaks(
+      Object.keys(files).map((f) => ({ path: `/${f}`, file: join(dir, f) })),
+      { API_SECRET: secret }
+    )
+    expect(leaks).toEqual(['/chunk.cjs (API_SECRET)', '/LICENSE (API_SECRET)'])
+  })
+
   it('finds a Cloudflare build: server modules, settings and public files', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'forge-wk-'))
     await mkdir(join(dir, 'dist', 'server', 'assets'), { recursive: true })

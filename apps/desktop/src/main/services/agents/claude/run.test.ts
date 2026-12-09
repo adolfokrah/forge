@@ -13,11 +13,72 @@ describe('what Claude may do without a card', () => {
     expect(ask).toContain('mcp__forge-browser__look')
   })
 
+  it('never pre-approves git commands that can write files (--output)', () => {
+    for (const level of ['ask', 'auto', 'skip'] as const) {
+      const tools = allowedTools(level, []).split(',')
+      expect(tools).not.toContain('Bash(git log:*)')
+      expect(tools).not.toContain('Bash(git diff:*)')
+    }
+  })
+
   it('lets the other modes install and run things on their own', () => {
     for (const level of ['auto', 'skip'] as const) {
       const tools = allowedTools(level, []).split(',')
       expect(tools).toContain('Bash(npm:*)')
       expect(tools).toContain('WebFetch')
     }
+  })
+})
+
+describe('connector keys never reach the AI environment', () => {
+  it('passes them in a file Claude reads once, not in env or argv', async () => {
+    const { EventEmitter } = await import('events')
+    const { PassThrough } = await import('stream')
+    const { existsSync } = await import('fs')
+    const calls: { args: string[]; env: NodeJS.ProcessEnv }[] = []
+    const procs: InstanceType<typeof EventEmitter>[] = []
+    vi.doMock('../../../lib/spawn', () => ({
+      spawnTool: (_bin: string, args: string[], o: { env: NodeJS.ProcessEnv }) => {
+        calls.push({ args, env: o.env })
+        const p = Object.assign(new EventEmitter(), {
+          stdout: new PassThrough(),
+          stderr: new PassThrough(),
+          stdin: new PassThrough(),
+          kill: () => true
+        })
+        procs.push(p)
+        return p
+      }
+    }))
+    vi.resetModules()
+    const { runClaude } = await import('./run')
+    runClaude({
+      binary: 'claude',
+      env: { PATH: '/usr/bin' },
+      cwd: '/tmp',
+      prompt: 'hi',
+      model: 'opus',
+      instructions: '',
+      connectors: {
+        pluginDirs: [],
+        skillRoots: [],
+        mcp: [
+          { name: 'neon', url: 'https://x', token: 'napi_secret', envVar: 'FORGE_MCP_NEON_TOKEN' }
+        ],
+        alwaysTools: [],
+        instructions: '',
+        reminder: ''
+      },
+      permissions: 'ask',
+      ask: () => ({ id: 'x', answer: new Promise(() => null) }),
+      onEvent: () => null
+    } as unknown as Parameters<typeof runClaude>[0])
+    const { args, env } = calls[0]
+    expect(JSON.stringify(env)).not.toContain('napi_secret')
+    expect(args.join(' ')).not.toContain('napi_secret')
+    const file = args[args.indexOf('--mcp-config') + 1]
+    expect(existsSync(file)).toBe(true)
+    procs[0].emit('exit', 0, null)
+    expect(existsSync(file)).toBe(false)
   })
 })

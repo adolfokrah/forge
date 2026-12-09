@@ -1,5 +1,6 @@
-import { copyFile, mkdir, writeFile } from 'fs/promises'
+import { copyFile } from 'fs/promises'
 import { basename, extname, join } from 'path'
+import { mkdirInProject, projectPath, writeProjectFile } from '../files/safe-write'
 import { randomUUID } from 'crypto'
 import type { AttachmentInput, AttachmentMime } from '@shared/models'
 import { captureSite } from './screenshot'
@@ -55,14 +56,16 @@ export async function saveAttachments(
   inputs: AttachmentInput[]
 ): Promise<SavedAttachment[]> {
   if (!inputs.length) return []
-  const dir = join(projectDir, ATTACHMENT_DIR)
-  await mkdir(dir, { recursive: true })
+  // Never through a link: the project may be a cloned repo with .forge pointing elsewhere.
+  await mkdirInProject(projectDir, ATTACHMENT_DIR)
+  const put = (file: string, data: Uint8Array): Promise<void> =>
+    writeProjectFile(projectDir, `${ATTACHMENT_DIR}/${file}`, data)
 
   return Promise.all(
     inputs.map(async (a): Promise<SavedAttachment> => {
       if (a.kind === 'element') {
         const file = `element-${a.tag.replace(/[^a-z0-9]/gi, '')}-${randomUUID().slice(0, 6)}.png`
-        await writeFile(join(dir, file), a.image)
+        await put(file, a.image)
         return {
           kind: 'element',
           path: `${ATTACHMENT_DIR}/${file}`,
@@ -76,7 +79,7 @@ export async function saveAttachments(
         await checkFigFile(a.path)
         const stem = safeFileName(a.name, 'image/png').replace(/\.png$/, '')
         const file = `${ATTACHMENT_DIR}/${stem}.fig`
-        await copyFile(a.path, join(projectDir, file))
+        await copyFile(a.path, await projectPath(projectDir, file))
         const root = `${ATTACHMENT_DIR}/figma-${stem}`
         const screens: { id: string; name: string; dir: string }[] = []
         for (const sc of a.screens) {
@@ -87,14 +90,14 @@ export async function saveAttachments(
               .replace(/^-|-$/g, '')
               .slice(0, 40) || 'screen'
           const dir = `${root}/${slug}-${sc.id.replace(/[^0-9]+/g, '-')}`
-          await bundleScreen(join(projectDir, file), sc.id, join(projectDir, dir))
+          await bundleScreen(join(projectDir, file), sc.id, await mkdirInProject(projectDir, dir))
           screens.push({ id: sc.id, name: sc.name, dir })
         }
         return { kind: 'figma', name: a.name, file, dir: root, screens }
       }
       if (a.kind === 'file') {
         const file = safeFileName(a.name, a.mime)
-        await writeFile(join(dir, file), a.data)
+        await put(file, a.data)
         return { kind: 'file', name: a.name, path: `${ATTACHMENT_DIR}/${file}` }
       }
       // Figma pages need a login, so a screenshot would only show the sign-in screen.
@@ -102,7 +105,7 @@ export async function saveAttachments(
       if (figma) return { kind: 'link', url: a.url, screenshot: null, figma }
       try {
         const file = `site-${randomUUID().slice(0, 8)}.png`
-        await writeFile(join(dir, file), await captureSite(a.url))
+        await put(file, await captureSite(a.url))
         return { kind: 'link', url: a.url, screenshot: `${ATTACHMENT_DIR}/${file}`, figma }
       } catch {
         return { kind: 'link', url: a.url, screenshot: null, figma }
