@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-// What the Neon tab's Files section may send to the main process.
+// What the Neon tab's Storage section may send to the main process.
 
 export const Bucket = z.string().regex(/^[a-z0-9][a-z0-9.-]{1,253}[a-z0-9]$/)
 

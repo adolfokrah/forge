@@ -21,7 +21,7 @@ export const STORAGE_ENV = {
   publicUrl: 'VITE_NEON_STORAGE_PUBLIC_URL'
 } as const
 
-/** Images the Files section shows as thumbnails, up to this size. */
+/** Images the Storage section shows as thumbnails, up to this size. */
 const THUMB_MAX = 2 * 1024 * 1024
 const IMAGE = /\.(png|jpe?g|gif|webp|avif|svg)$/i
 
@@ -184,7 +184,7 @@ export async function ensureStorage(
   ])
 }
 
-/* ---------- the Files section ---------- */
+/* ---------- the Storage section ---------- */
 
 async function ready(projectId: string, dir: string, fetchImpl?: Fetch): Promise<Context> {
   const found = await context(projectId, dir, fetchImpl)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Bucket, Key, Upload } from './storage-args'
 
-describe('Files section arguments', () => {
+describe('Storage section arguments', () => {
   it('accepts bucket names Forge creates and refuses others', () => {
     expect(Bucket.safeParse('my-bakery-files').success).toBe(true)
     expect(Bucket.safeParse('My Bucket').success).toBe(false)
