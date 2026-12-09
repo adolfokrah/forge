@@ -357,6 +357,26 @@ export async function dailyUsageJob(env: UsageEnv, now = new Date()): Promise<vo
   }
 }
 
+/**
+ * When this month's server usage started: the earliest billable site published this month,
+ * or the first day with usage if that is earlier (a site deleted since). Sites older than
+ * the month count from the 1st.
+ */
+export function runningSince(sites: SiteRecord[], daily: Map<string, Used>, start: Date): Date {
+  const times = sites.filter(isBillable).map((s) => Date.parse(s.createdAt))
+  const firstUse = [...daily.keys()].sort()[0]
+  if (firstUse) times.push(Date.parse(`${firstUse}T00:00:00Z`))
+  const known = times.filter(Number.isFinite)
+  return new Date(Math.max(start.getTime(), known.length ? Math.min(...known) : start.getTime()))
+}
+
+/** The whole month at the pace the sites have run so far (not spread over days before they existed). */
+export function estimateMonth(used: { requests: number; cpuMs: number }, since: Date, now: Date, end: Date) {
+  const ran = Math.max(1 / 24, (now.getTime() - since.getTime()) / 86_400_000)
+  const span = (end.getTime() - since.getTime()) / 86_400_000
+  return { requests: (used.requests / ran) * span, cpuMs: (used.cpuMs / ran) * span }
+}
+
 /** This month so far, the estimate for the whole month, per site and per day. */
 export async function usageReport(env: UsageEnv, owner: { id: number; login: string }, now = new Date()) {
   const sites = await sitesOf(env, owner.id)
@@ -367,8 +387,7 @@ export async function usageReport(env: UsageEnv, owner: { id: number; login: str
   const { bySite, daily } = await measure(env, measured, start, now)
   const used = total(bySite, measured)
   const elapsed = Math.max(1 / 24, (now.getTime() - start.getTime()) / 86_400_000)
-  const days = (end.getTime() - start.getTime()) / 86_400_000
-  const estimate = { requests: (used.requests / elapsed) * days, cpuMs: (used.cpuMs / elapsed) * days }
+  const estimate = estimateMonth(used, runningSince(measured, daily, start), now, end)
   if (!Number.isFinite(estimate.requests)) throw new HttpError(500, 'Could not estimate usage.')
   return {
     plan,
