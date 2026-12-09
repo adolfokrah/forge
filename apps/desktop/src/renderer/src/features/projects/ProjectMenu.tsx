@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom'
 import type { Project } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button, IconButton } from '@renderer/components/ui/Button'
-import { useProjects } from '@renderer/stores/projects'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { queryClient, unwrap } from '@renderer/lib/query'
+import { projectsKey } from '@renderer/queries/projects'
 import { COMPUTER, FILE_MANAGER, TRASH } from '../../lib/osWords'
 
 type Confirm = null | 'remove' | 'trash'
@@ -24,14 +26,20 @@ export function ProjectMenu({
 }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const [anchor, setAnchor] = useState<{ top: number; left: number } | null>(null)
-  const [canTrash, setCanTrash] = useState(false)
   const [confirm, setConfirm] = useState<Confirm>(null)
   const ref = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
 
+  // Whether the folder can go to the Trash (Forge made it), asked when the menu opens.
+  const canTrash =
+    useQuery({
+      queryKey: ['projects', project.id, 'can-trash'],
+      queryFn: () => unwrap(window.forge.projects.canTrash(project.id)),
+      enabled: open
+    }).data ?? false
+
   useEffect(() => {
     if (!open) return
-    void window.forge.projects.canTrash(project.id).then((r) => setCanTrash(r.success && r.data))
     const close = (e: MouseEvent): void => {
       const t = e.target as Node
       if (!ref.current?.contains(t) && !menuRef.current?.contains(t)) setOpen(false)
@@ -111,18 +119,19 @@ export function ConfirmDialog({
   kind: 'remove' | 'trash'
   onClose: () => void
 }): React.JSX.Element {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const run = async (): Promise<void> => {
-    setBusy(true)
-    const res =
-      kind === 'trash'
-        ? await window.forge.projects.trash(project.id)
-        : await window.forge.projects.remove(project.id)
-    setBusy(false)
-    if (!res.success) return setError(res.error.message)
-    onClose()
-  }
+  // The list refreshes when main says projects changed (stores/projects.ts).
+  const remove = useMutation({
+    mutationFn: () =>
+      unwrap(
+        kind === 'trash'
+          ? window.forge.projects.trash(project.id)
+          : window.forge.projects.remove(project.id)
+      ),
+    onSuccess: onClose
+  })
+  const busy = remove.isPending
+  const error = remove.error?.message ?? null
+  const run = (): void => remove.mutate()
   return createPortal(
     <div className="modal-overlay open" onClick={(e) => e.stopPropagation()}>
       <div className="modal" role="dialog" aria-labelledby="pm-t" style={{ width: 440 }}>
@@ -169,11 +178,10 @@ export function RenameInput({
 }): React.JSX.Element {
   const [name, setName] = useState(project.name)
   const cancelled = useRef(false)
-  const load = useProjects((s) => s.load)
   const save = async (): Promise<void> => {
     if (!cancelled.current && name.trim() && name.trim() !== project.name) {
       const res = await window.forge.projects.rename(project.id, name)
-      if (res.success) await load()
+      if (res.success) await queryClient.invalidateQueries({ queryKey: projectsKey })
     }
     onDone()
   }

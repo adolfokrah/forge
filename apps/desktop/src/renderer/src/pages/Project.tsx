@@ -1,4 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useHostingStatus } from '@renderer/queries/hosting'
+import { useConnectorList } from '@renderer/queries/connectors'
 import { useDefaultLayout, usePanelRef } from 'react-resizable-panels'
 import { Icon } from '@renderer/components/ui/Icon'
 import {
@@ -17,7 +19,8 @@ import { GitHubBar } from '@renderer/features/github/GitHubBar'
 import { PublishButton } from '@renderer/features/hosting/PublishButton'
 import { ConnectorsView } from '@renderer/features/connectors/ConnectorsView'
 import { BillingView } from '@renderer/features/hosting/BillingView'
-import { DatabaseView } from '@renderer/features/database/DatabaseView'
+import { NeonView } from '@renderer/features/neon/NeonView'
+import { useNeonRefresh } from '@renderer/lib/query'
 import { AnalyticsView } from '@renderer/features/hosting/AnalyticsView'
 
 // Monaco is large; load it the first time someone opens the Code tab.
@@ -26,10 +29,10 @@ const CodeView = lazy(() =>
 )
 
 type Tab =
-  'preview' | 'code' | 'history' | 'database' | 'analytics' | 'settings' | 'connectors' | 'billing'
+  'preview' | 'code' | 'history' | 'neon' | 'analytics' | 'settings' | 'connectors' | 'billing'
 
 const TABS: {
-  id: Exclude<Tab, 'settings' | 'connectors' | 'database' | 'analytics' | 'billing'>
+  id: Exclude<Tab, 'settings' | 'connectors' | 'neon' | 'analytics' | 'billing'>
   icon: string
   label: string
 }[] = [
@@ -39,39 +42,16 @@ const TABS: {
 ]
 
 export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Element {
+  // Keeps the Neon tab's cached data fresh even while another tab is showing.
+  useNeonRefresh(projectId)
   // Remembers the chat width across launches, like VS Code's sidebar.
   const layout = useDefaultLayout({ id: 'forge.workspace', storage: localStorage })
   const chatPanel = usePanelRef()
-  const {
-    chatHidden,
-    settingsRequest,
-    connectorsRequest,
-    tabRequest,
-    connectorsVersion,
-    hostingVersion
-  } = useUi()
+  const { chatHidden, settingsRequest, connectorsRequest, tabRequest } = useUi()
   // The Analytics tab exists only while the site is published on Forge hosting.
-  const [isLive, setIsLive] = useState(false)
-  useEffect(() => {
-    let alive = true
-    void window.forge.hosting.status(projectId).then((r) => {
-      if (alive && r.success) setIsLive(!!r.data.site)
-    })
-    return () => {
-      alive = false
-    }
-  }, [projectId, hostingVersion])
-  // The Database tab exists only in projects with Neon added.
-  const [hasNeon, setHasNeon] = useState(false)
-  useEffect(() => {
-    let alive = true
-    void window.forge.connectors.list(projectId).then((r) => {
-      if (alive && r.success) setHasNeon(r.data.some((c) => c.id === 'neon' && c.added))
-    })
-    return () => {
-      alive = false
-    }
-  }, [projectId, connectorsVersion])
+  const isLive = !!useHostingStatus(projectId)?.site
+  // The Neon tab (database and storage) exists only in projects with Neon added.
+  const hasNeon = !!useConnectorList(projectId)?.some((c) => c.id === 'neon' && c.added)
   const [tab, setTab] = useState<Tab>('preview')
   // Keep the Code tab mounted once opened, so open files and scroll survive tab switches.
   const [codeOpened, setCodeOpened] = useState(false)
@@ -172,12 +152,12 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
             {hasNeon && (
               <div
                 role="tab"
-                aria-selected={tab === 'database'}
-                className={cn('tab', tab === 'database' && 'active')}
-                onClick={() => show('database')}
+                aria-selected={tab === 'neon'}
+                className={cn('tab', tab === 'neon' && 'active')}
+                onClick={() => show('neon')}
               >
                 <Icon name="database" />
-                Database
+                Neon
               </div>
             )}
             {isLive && (
@@ -293,9 +273,9 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
               <ProjectSettingsView projectId={projectId} />
             </div>
           )}
-          {tab === 'database' && hasNeon && (
+          {tab === 'neon' && hasNeon && (
             <div className="tab-view active">
-              <DatabaseView projectId={projectId} />
+              <NeonView projectId={projectId} />
             </div>
           )}
           {tab === 'analytics' && isLive && (

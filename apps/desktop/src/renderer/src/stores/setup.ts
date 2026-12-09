@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { Installable, SetupProgress, ToolStatus } from '@shared/models'
-import { useAgents } from './agents'
+import { detectAgents } from '@renderer/queries/agents'
+import { recheckTools } from '@renderer/queries/setup'
 
 type Target = SetupProgress['target']
 
@@ -15,21 +16,15 @@ export function wasOnboarded(): boolean {
   }
 }
 
+// Install progress pushed by main. Which tools are present is a query (queries/setup.ts).
 interface SetupState {
-  tools: ToolStatus[] | null
   progress: Partial<Record<Target, SetupProgress>>
-  checkTools: () => Promise<void>
   install: (target: Installable) => Promise<void>
   signIn: (agent: 'claude' | 'codex') => Promise<void>
 }
 
 export const useSetup = create<SetupState>((set) => ({
-  tools: null,
   progress: {},
-  checkTools: async () => {
-    const res = await window.forge.setup.tools()
-    if (res.success) set({ tools: res.data })
-  },
   install: async (target) => {
     set((s) => ({
       progress: {
@@ -56,14 +51,14 @@ export function subscribeSetup(): () => void {
   const off = window.forge.setup.onProgress((p) => {
     useSetup.setState((s) => ({ progress: { ...s.progress, [p.target]: p } }))
     if (p.state === 'done') {
-      void useSetup.getState().checkTools()
-      void useAgents.getState().detect()
+      void recheckTools()
+      detectAgents()
     }
     // Apple's git installer runs outside Forge: check every few seconds until git shows up.
     if (p.target === 'git' && p.state === 'waiting' && !polling) {
       polling = setInterval(async () => {
-        await useSetup.getState().checkTools()
-        if (useSetup.getState().tools?.find((t) => t.id === 'git')?.ok) {
+        const tools = await recheckTools().catch(() => [])
+        if (tools.find((t) => t.id === 'git')?.ok) {
           clearInterval(polling!)
           polling = null
           useSetup.setState((s) => ({
@@ -77,7 +72,7 @@ export function subscribeSetup(): () => void {
     }
     // Sign-in happens in the browser; check again once it finishes.
     if ((p.target === 'claude-login' || p.target === 'codex-login') && p.state !== 'running')
-      void useAgents.getState().detect()
+      detectAgents()
   })
   return () => {
     off()

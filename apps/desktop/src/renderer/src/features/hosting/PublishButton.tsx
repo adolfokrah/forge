@@ -1,10 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { HostingPlan, HostingStatus, SiteDomain } from '@shared/models'
+import type { HostingStatus, SiteDomain } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button, IconButton } from '@renderer/components/ui/Button'
 import { Popover } from '@renderer/components/ui/Popover'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useGitHub } from '@renderer/stores/github'
+import { unwrap } from '@renderer/lib/query'
+import {
+  refreshHosting,
+  useHostingPlan,
+  useHostingStatus,
+  useSiteDomains
+} from '@renderer/queries/hosting'
 import { useUi } from '@renderer/stores/ui'
 import { cn } from '@renderer/lib/cn'
 import { DomainsDialog } from './DomainsDialog'
@@ -14,20 +22,7 @@ const SUFFIX = '.forge-live.workers.dev'
 type Check = { state: 'idle' | 'checking' } | { state: 'ok' | 'bad'; reason: string | null }
 
 /** The site's own domains (Pro), loaded for a published site. */
-function useDomains(projectId: string, published: boolean): SiteDomain[] {
-  const [domains, setDomains] = useState<SiteDomain[]>([])
-  useEffect(() => {
-    if (!published) return
-    let alive = true
-    void window.forge.hosting.domains(projectId).then((r) => {
-      if (alive && r.success) setDomains(r.data.domains)
-    })
-    return () => {
-      alive = false
-    }
-  }, [projectId, published])
-  return domains
-}
+const useDomains = useSiteDomains
 
 /** "Live" for a working domain, else where it's up to. */
 const domainNote = (d: SiteDomain): string =>
@@ -71,7 +66,6 @@ function PublishDialog({
 }): React.JSX.Element | null {
   const updating = !!status.site
   const [name, setName] = useState(status.site?.name ?? status.suggested)
-  const [check, setCheck] = useState<Check>({ state: 'idle' })
   const [step, setStep] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   // The site needs Pro: offer the upgrade, then publishing again.
@@ -83,25 +77,31 @@ function PublishDialog({
   const startSignIn = useGitHub((s) => s.startSignIn)
 
   // Is the name free? Checked a moment after typing stops.
+  const [typed, setTyped] = useState(name)
   useEffect(() => {
-    if (updating) return
-    let alive = true
-    const t = setTimeout(async () => {
-      setCheck({ state: 'checking' })
-      const res = await window.forge.hosting.check(name)
-      if (!alive) return
-      if (!res.success) return setCheck({ state: 'bad', reason: res.error.message })
-      setCheck(
-        res.data.available
-          ? { state: 'ok', reason: res.data.mine ? 'You already use this name.' : null }
-          : { state: 'bad', reason: res.data.reason }
-      )
-    }, 400)
-    return () => {
-      alive = false
-      clearTimeout(t)
-    }
-  }, [name, updating])
+    const t = setTimeout(() => setTyped(name), 400)
+    return () => clearTimeout(t)
+  }, [name])
+  const nameQ = useQuery({
+    queryKey: ['hosting', 'name', typed],
+    queryFn: () => unwrap(window.forge.hosting.check(typed)),
+    enabled: !updating,
+    staleTime: 0,
+    gcTime: 60_000,
+    // The last answer stays up while the next name is checked.
+    placeholderData: keepPreviousData
+  })
+  const check: Check = updating
+    ? { state: 'idle' }
+    : nameQ.isFetching
+      ? { state: 'checking' }
+      : nameQ.error
+        ? { state: 'bad', reason: nameQ.error.message }
+        : !nameQ.data
+          ? { state: 'idle' }
+          : nameQ.data.available
+            ? { state: 'ok', reason: nameQ.data.mine ? 'You already use this name.' : null }
+            : { state: 'bad', reason: nameQ.data.reason }
 
   useEffect(
     () =>
@@ -285,48 +285,22 @@ function PublishDialog({
 
 /** "Publish" in the project's tab bar; once live, the site's address with a small menu. */
 export function PublishButton({ projectId }: { projectId: string }): React.JSX.Element | null {
-  const [status, setStatus] = useState<HostingStatus | null>(null)
+  const status = useHostingStatus(projectId)
   const [dialog, setDialog] = useState(false)
   const [domains, setDomains] = useState(false)
   const [menu, setMenu] = useState<{ top: number; right: number } | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirmOff, setConfirmOff] = useState(false)
-  const [plan, setPlan] = useState<HostingPlan | null>(null)
-  const account = useGitHub((s) => s.account)
   const menuRef = useRef<HTMLDivElement>(null)
   const siteDomains = useDomains(projectId, !!status?.site && !!menu)
   const [anchor, setAnchor] = useState<HTMLSpanElement | null>(null)
 
-  const load = (): void => {
-    void window.forge.hosting.status(projectId).then((r) => r.success && setStatus(r.data))
-    useUi.getState().bumpHosting()
-  }
-  useEffect(() => {
-    let alive = true
-    void window.forge.hosting.status(projectId).then((r) => alive && r.success && setStatus(r.data))
-    return () => {
-      alive = false
-    }
-  }, [projectId, account])
+  // Published, unpublished: every view of this site looks again (the Analytics tab too).
+  // Each AI change saves a version, which also refreshes it (lib/query-events.ts).
+  const load = (): void => void refreshHosting(projectId)
 
-  // Each AI change saves a version; check again whether the live site is behind.
-  useEffect(
-    () =>
-      window.forge.history.onChanged(({ projectId: id }) => {
-        if (id === projectId) load()
-      }),
-    [projectId] // eslint-disable-line react-hooks/exhaustive-deps
-  )
-
-  // The plan shows in the site menu; asked for each time the menu opens.
-  useEffect(() => {
-    if (!menu) return
-    let alive = true
-    void window.forge.hosting.plan(false).then((r) => alive && r.success && setPlan(r.data))
-    return () => {
-      alive = false
-    }
-  }, [menu])
+  // The plan shows in the site menu; asked for when the menu opens.
+  const plan = useHostingPlan(!!menu)
 
   useEffect(() => {
     if (!menu) return

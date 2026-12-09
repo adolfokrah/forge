@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { unwrap } from '@renderer/lib/query'
 import type { EnvVar, PermissionLevel, ProjectSettings, Skill } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { cn } from '@renderer/lib/cn'
@@ -396,20 +398,17 @@ function Permissions({
 }
 
 export function ProjectSettingsView({ projectId }: { projectId: string }): React.JSX.Element {
-  const [settings, setSettings] = useState<ProjectSettings | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let alive = true
-    void window.forge.settings.get(projectId).then((res) => {
-      if (!alive) return
-      if (res.success) setSettings(res.data)
-      else setError(res.error.message)
-    })
-    return () => {
-      alive = false
-    }
-  }, [projectId])
+  // The editors below start from these values, so they're read fresh each time the view
+  // opens rather than from an older copy (no cache kept after it closes).
+  const q = useQuery({
+    queryKey: ['settings', projectId],
+    queryFn: () => unwrap(window.forge.settings.get(projectId)),
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false
+  })
+  const settings: ProjectSettings | null = q.data ?? null
+  const error = q.error?.message ?? null
 
   return (
     <div className="settings-main project-settings">

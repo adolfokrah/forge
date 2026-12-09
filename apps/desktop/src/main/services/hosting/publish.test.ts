@@ -65,6 +65,20 @@ describe('publishing sites with a server', async () => {
       '/b.js (a private key)'
     ])
   })
+
+  it('allows the Neon storage address in pages, but never the storage key', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-leak-'))
+    const url = 'https://br-x.storage.c-2.us-east-2.aws.neon.tech'
+    await writeFile(join(dir, 'img.js'), `const src = "${url}/shop-public/cup.jpg"`)
+    await writeFile(join(dir, 'key.js'), 'const k = "neon-storage-secret-abc"')
+    const files = ['img.js', 'key.js'].map((f) => ({ path: `/${f}`, file: join(dir, f) }))
+    const secrets = {
+      NEON_STORAGE_URL: url,
+      NEON_STORAGE_BUCKET: 'shop-files',
+      NEON_STORAGE_SECRET: 'neon-storage-secret-abc'
+    }
+    expect(await findLeaks(files, secrets)).toEqual(['/key.js (NEON_STORAGE_SECRET)'])
+  })
 })
 
 describe('Cloudflare project settings', async () => {

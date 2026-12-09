@@ -1,4 +1,6 @@
 import { create } from 'zustand'
+import { queryClient } from '@renderer/lib/query'
+import { chatsKey, fetchChat, fetchChatList, setChatList } from '@renderer/queries/chats'
 import type {
   AgentEvent,
   AgentPrompt,
@@ -32,9 +34,9 @@ export type AssistantMessage = {
 export type Message =
   { role: 'user'; text: string; attachments: SentAttachment[] } | AssistantMessage
 
+// Live chat state: which chat is open and its messages as replies stream in. The chat list
+// and saved chats are queries (queries/chats.ts).
 interface ChatState {
-  /** Chat list per project, newest first. */
-  chats: Record<string, ChatSummary[]>
   /** Open chat per project. */
   currentChat: Record<string, string>
   /** Messages per chat id. */
@@ -160,7 +162,6 @@ function updateLastAssistant(list: Message[], fn: (m: AssistantMessage) => Messa
 }
 
 export const useChat = create<ChatState>((set, get) => ({
-  chats: {},
   currentChat: {},
   messages: {},
 
@@ -184,10 +185,10 @@ export const useChat = create<ChatState>((set, get) => ({
 
   openChat: async (projectId, chatId) => {
     if (!get().messages[chatId]) {
-      const res = await window.forge.chats.get(projectId, chatId)
-      if (!res.success) return
+      const chat = await fetchChat(projectId, chatId).catch(() => null)
+      if (!chat) return
       set((s) => ({
-        messages: { ...s.messages, [chatId]: fromStorage(res.data.messages as Message[]) }
+        messages: { ...s.messages, [chatId]: fromStorage(chat.messages as Message[]) }
       }))
     }
     set((s) => ({ currentChat: { ...s.currentChat, [projectId]: chatId } }))
@@ -196,8 +197,8 @@ export const useChat = create<ChatState>((set, get) => ({
   deleteChat: async (projectId, chatId) => {
     const res = await window.forge.chats.delete(projectId, chatId)
     if (!res.success) return
-    const remaining = (get().chats[projectId] ?? []).filter((c) => c.id !== chatId)
-    set((s) => ({ chats: { ...s.chats, [projectId]: remaining } }))
+    setChatList(projectId, (list) => list.filter((c) => c.id !== chatId))
+    const remaining = queryClient.getQueryData<ChatSummary[]>(chatsKey(projectId)) ?? []
     if (get().currentChat[projectId] === chatId) {
       set((s) => ({ currentChat: { ...s.currentChat, [projectId]: '' } }))
       if (remaining[0]) await get().openChat(projectId, remaining[0].id)
@@ -249,13 +250,11 @@ const loads = new Map<string, Promise<void>>()
 const creating = new Map<string, Promise<string | null>>()
 
 async function loadChats(projectId: string): Promise<void> {
-  const { getState: get, setState: set } = useChat
-  const res = await window.forge.chats.list(projectId)
-  if (!res.success) return
-  set((s) => ({ chats: { ...s.chats, [projectId]: res.data } }))
-  if (get().currentChat[projectId]) return
+  const { getState: get } = useChat
+  const chats = await fetchChatList(projectId).catch(() => null)
+  if (!chats || get().currentChat[projectId]) return
   // Reopen the latest chat, or start the first one.
-  const latest = res.data[0]
+  const latest = chats[0]
   if (latest) await get().openChat(projectId, latest.id)
   else await get().newChat(projectId)
 }
@@ -269,11 +268,8 @@ async function createChat(projectId: string): Promise<string | null> {
   const res = await window.forge.chats.create(projectId)
   if (!res.success) return null
   const { id, title, createdAt, updatedAt } = res.data
+  setChatList(projectId, (list) => [{ id, title, createdAt, updatedAt }, ...list])
   set((s) => ({
-    chats: {
-      ...s.chats,
-      [projectId]: [{ id, title, createdAt, updatedAt }, ...(s.chats[projectId] ?? [])]
-    },
     currentChat: { ...s.currentChat, [projectId]: id },
     messages: { ...s.messages, [id]: [] }
   }))
@@ -285,12 +281,7 @@ async function persist(projectId: string, chatId: string): Promise<void> {
   const messages = forStorage(useChat.getState().messages[chatId] ?? [])
   const res = await window.forge.chats.saveMessages(projectId, chatId, messages)
   if (!res.success) return
-  useChat.setState((s) => ({
-    chats: {
-      ...s.chats,
-      [projectId]: [res.data, ...(s.chats[projectId] ?? []).filter((c) => c.id !== chatId)]
-    }
-  }))
+  setChatList(projectId, (list) => [res.data, ...list.filter((c) => c.id !== chatId)])
 }
 
 /** Streams agent events into the right chat and saves it when a reply finishes. */

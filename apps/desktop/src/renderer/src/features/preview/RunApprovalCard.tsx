@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { queryClient, unwrap } from '@renderer/lib/query'
 import type { RunApproval } from '@shared/models'
 import { Button } from '@renderer/components/ui/Button'
 import { Icon } from '@renderer/components/ui/Icon'
@@ -16,31 +18,30 @@ export function RunApprovalCard({
   projectId: string
   message: string
 }): React.JSX.Element {
-  const [approval, setApproval] = useState<RunApproval | null | undefined>(undefined)
+  // What would run, read fresh each time (it must match what's on disk right now).
+  const key = ['projects', projectId, 'run-approval']
+  const approval: RunApproval | null | undefined = useQuery({
+    queryKey: key,
+    queryFn: async (): Promise<RunApproval | null> => {
+      const res = await window.forge.projects.runApproval(projectId)
+      return res.success ? res.data : null
+    },
+    staleTime: 0,
+    gcTime: 0
+  }).data
   const [later, setLater] = useState(false)
-  const [sending, setSending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let live = true
-    void window.forge.projects.runApproval(projectId).then((res) => {
-      if (live) setApproval(res.success ? res.data : null)
-    })
-    return () => {
-      live = false
-    }
-  }, [projectId])
+  const approve = useMutation({
+    mutationFn: (fingerprint: string) =>
+      unwrap(window.forge.projects.approveRun(projectId, fingerprint)),
+    // Refused (the files changed since the card showed): show what's there now.
+    onError: () => void queryClient.invalidateQueries({ queryKey: key })
+  })
+  const sending = approve.isPending
+  const error = approve.error?.message ?? null
 
   const allow = async (): Promise<void> => {
     if (!approval) return
-    setSending(true)
-    const res = await window.forge.projects.approveRun(projectId, approval.fingerprint)
-    setSending(false)
-    if (!res.success) {
-      setError(res.error.message)
-      const fresh = await window.forge.projects.runApproval(projectId)
-      setApproval(fresh.success ? fresh.data : null)
-    }
+    await approve.mutateAsync(approval.fingerprint).catch(() => undefined)
   }
 
   if (!approval || later)

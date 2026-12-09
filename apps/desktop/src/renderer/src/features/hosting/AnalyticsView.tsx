@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { unwrap } from '@renderer/lib/query'
 import type { SiteAnalytics, VisitRow } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { cn } from '@renderer/lib/cn'
@@ -28,30 +30,17 @@ const byVisitors = (rows: VisitRow[] = []): { key: string; visits: number }[] =>
 /** A Datadog-style dashboard for a site on Forge hosting. */
 export function AnalyticsView({ projectId }: { projectId: string }): React.JSX.Element {
   const [days, setDays] = useState(7)
-  const [data, setData] = useState<SiteAnalytics | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [tick, setTick] = useState(0)
   const [place, setPlace] = useState<'countries' | 'cities'>('countries')
-
-  useEffect(() => {
-    let alive = true
-    void window.forge.hosting.analytics(projectId, days).then((r) => {
-      if (!alive) return
-      if (r.success) {
-        setData(r.data)
-        setError(null)
-      } else setError(r.error.message)
-    })
-    return () => {
-      alive = false
-    }
-  }, [projectId, days, tick])
-
-  // New visits take a minute or two to arrive; keep the numbers fresh while the tab is open.
-  useEffect(() => {
-    const t = setInterval(() => setTick((n) => n + 1), 60_000)
-    return () => clearInterval(t)
-  }, [])
+  const q = useQuery({
+    queryKey: ['hosting', projectId, 'analytics', days],
+    queryFn: () => unwrap(window.forge.hosting.analytics(projectId, days)),
+    // New visits take a minute or two to arrive; keep the numbers fresh while the tab is open.
+    refetchInterval: 60_000,
+    // The last numbers stay up while another range loads.
+    placeholderData: keepPreviousData
+  })
+  const data: SiteAnalytics | null = q.data ?? null
+  const error = q.error?.message ?? null
 
   const view = useMemo(() => {
     if (!data) return null
@@ -98,12 +87,7 @@ export function AnalyticsView({ projectId }: { projectId: string }): React.JSX.E
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          className="icon-btn"
-          title="Refresh"
-          onClick={() => setTick((t) => t + 1)}
-        >
+        <button type="button" className="icon-btn" title="Refresh" onClick={() => void q.refetch()}>
           <Icon name="refresh" />
         </button>
       </div>

@@ -13,7 +13,7 @@ test('Connectors tab lists the built-in connectors with their detail pages', asy
 
   await win.getByTitle(/^Connectors/).click()
   const side = win.locator('.cx-side')
-  for (const name of ['Cashiar', 'Neon', 'Sign-in', 'UploadThing'])
+  for (const name of ['Cashiar', 'Neon', 'Sign-in'])
     await expect(side.locator('.cx-row b', { hasText: new RegExp(`^${name}$`) })).toBeVisible()
 
   await side.locator('.cx-row', { hasText: 'Cashiar' }).click()
@@ -29,5 +29,6 @@ test('Connectors tab lists the built-in connectors with their detail pages', asy
   // Search replaces the sections with a flat list, like VS Code.
   await win.getByPlaceholder('Search connectors').fill('upload')
   await expect(side.locator('.cx-row')).toHaveCount(1)
+  await expect(side.locator('.cx-row b', { hasText: /^Neon$/ })).toBeVisible()
   await app.close()
 })

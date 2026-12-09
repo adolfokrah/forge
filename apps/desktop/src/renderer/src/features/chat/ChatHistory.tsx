@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ChatSummary } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { IconButton } from '@renderer/components/ui/Button'
 import { useChat } from '@renderer/stores/chat'
+import { useChatList } from '@renderer/queries/chats'
 import { timeAgo } from '@renderer/lib/format'
-
-const NO_CHATS: ChatSummary[] = []
 
 /** History button: past chats in this project, newest first. */
 export function ChatHistory({ projectId }: { projectId: string }): React.JSX.Element {
-  const chats = useChat((s) => s.chats[projectId] ?? NO_CHATS)
+  const chats = useChatList(projectId)
   const current = useChat((s) => s.currentChat[projectId])
   const { openChat, deleteChat } = useChat()
   const [open, setOpen] = useState(false)

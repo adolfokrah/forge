@@ -367,7 +367,7 @@ export interface FigmaScreen {
   hint: string | null
 }
 
-/** A service the AI can build with (database, sign-in, uploads, a store), per project. */
+/** A service the AI can build with (database, files, sign-in, a store), per project. */
 export interface ConnectorInfo {
   id: string
   name: string
@@ -412,6 +412,49 @@ export interface DbRows {
   total: number
   page: number
   pageSize: number
+}
+
+/**
+ * Neon file storage for a project: off (no Neon), no-account / no-database (Neon isn't
+ * connected or has no database yet), unavailable (the project's Neon region has no
+ * storage), not-set-up, or ready with its buckets.
+ */
+export type StorageStatus =
+  | { state: 'off' | 'no-account' | 'no-database' | 'unavailable' | 'not-set-up' }
+  | { state: 'ready'; buckets: StorageBucket[] }
+
+export interface StorageBucket {
+  name: string
+  /** Anyone can read its files (product photos); otherwise only the site can. */
+  public: boolean
+}
+
+export interface StorageFile {
+  key: string
+  size: number
+  modified: string
+  image: boolean
+}
+
+export interface StorageList {
+  files: StorageFile[]
+  /** Pass back to load the next page; null when there are no more. */
+  cursor: string | null
+}
+
+/** What the Code tab compares files with: the version before the latest AI reply, or the last saved version. */
+export type ChangeBase = 'reply' | 'saved'
+
+export interface FileChange {
+  /** Relative to the project. */
+  path: string
+  status: 'added' | 'modified' | 'deleted'
+}
+
+export interface ProjectChanges {
+  /** The commit compared with; null when there's nothing to compare (no git, no earlier version). */
+  base: string | null
+  files: FileChange[]
 }
 
 /** A project published on Forge hosting. */

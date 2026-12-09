@@ -1,15 +1,29 @@
 import '@renderer/lib/monaco'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import Editor from '@monaco-editor/react'
-import type { FileNode } from '@shared/models'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import Editor, { DiffEditor, type OnMount } from '@monaco-editor/react'
+import type { ChangeBase, FileChange, FileNode, ProjectChanges } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { useResolvedTheme } from '@renderer/lib/theme'
 import { IconButton } from '@renderer/components/ui/Button'
 import { languageFor } from '@renderer/lib/monaco'
 import { cn } from '@renderer/lib/cn'
+import { changeMarkers } from '@renderer/lib/line-diff'
+import { unwrap } from '@renderer/lib/query'
+
+type CodeEditor = Parameters<OnMount>[0]
+
+const BADGE: Record<FileChange['status'], { letter: string; title: string }> = {
+  added: { letter: 'A', title: 'Added' },
+  modified: { letter: 'M', title: 'Changed' },
+  deleted: { letter: 'D', title: 'Deleted' }
+}
 
 // Read-only on purpose: people look at the code here, and changes go through chat,
 // so a stray keystroke can never break the site.
+const NO_NODES: FileNode[] = []
+const NO_CHANGES: ProjectChanges = { base: null, files: [] }
+
 interface OpenFile {
   path: string
   value: string
@@ -31,7 +45,8 @@ function Tree({
   expanded,
   toggle,
   active,
-  onOpen
+  onOpen,
+  changes
 }: {
   nodes: FileNode[]
   depth: number
@@ -39,12 +54,17 @@ function Tree({
   toggle: (path: string) => void
   active: string | null
   onOpen: (path: string) => void
+  /** Changed files by path, for A/M badges like VS Code's explorer. */
+  changes: Map<string, FileChange['status']>
 }): React.JSX.Element {
   return (
     <>
       {nodes.map((n) => {
         const isOpen = expanded.has(n.path)
         const fi = fileIcon(n.name)
+        const change = n.kind === 'file' ? changes.get(n.path) : undefined
+        const inside =
+          n.kind === 'dir' && [...changes.keys()].some((p) => p.startsWith(`${n.path}/`))
         return (
           <div key={n.path}>
             <div
@@ -72,7 +92,15 @@ function Tree({
                   <Icon name={fi.icon} className={fi.cls} size={14} />
                 </>
               )}
-              <span className="tree-name">{n.name}</span>
+              <span className={cn('tree-name', change && `ch-${change}`, inside && 'ch-inside')}>
+                {n.name}
+              </span>
+              {change && (
+                <span className={cn('ch-badge', `ch-${change}`)} title={BADGE[change].title}>
+                  {BADGE[change].letter}
+                </span>
+              )}
+              {inside && <span className="ch-dot" title="Has changes" />}
             </div>
             {n.kind === 'dir' && isOpen && n.children && (
               <Tree
@@ -82,6 +110,7 @@ function Tree({
                 toggle={toggle}
                 active={active}
                 onOpen={onOpen}
+                changes={changes}
               />
             )}
           </div>
@@ -92,65 +121,106 @@ function Tree({
 }
 
 export function CodeView({ projectId }: { projectId: string }): React.JSX.Element {
-  const [tree, setTree] = useState<FileNode[]>([])
+  const client = useQueryClient()
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(['src', 'src/components']))
-  const [files, setFiles] = useState<OpenFile[]>([])
-  const [active, setActive] = useState<string | null>(null)
-  // Latest open files for async callbacks; synced after each render.
-  const filesRef = useRef(files)
-  useEffect(() => {
-    filesRef.current = files
-  }, [files])
+  // Open tabs; the main page opens first so the editor is never empty. Their contents are
+  // queries, refreshed when files change on disk (lib/query-events.ts).
+  const [openPaths, setOpenPaths] = useState<string[]>(['src/App.tsx'])
+  const [active, setActive] = useState<string | null>('src/App.tsx')
+  // Change markers: what changed since the version before the AI's latest reply (or the
+  // last saved version), refreshed whenever files or versions change.
+  const [base, setBase] = useState<ChangeBase>('reply')
+  const [showDiff, setShowDiff] = useState(false)
+  const editorRef = useRef<CodeEditor | null>(null)
+  const decorations = useRef<ReturnType<CodeEditor['createDecorationsCollection']> | null>(null)
+  // Bumped when an editor mounts, so its markers are drawn.
+  const [mounted, setMounted] = useState(0)
 
-  const loadTree = useCallback(async () => {
-    const res = await window.forge.files.tree(projectId)
-    if (res.success) setTree(res.data)
-  }, [projectId])
+  const tree =
+    useQuery({
+      queryKey: ['code', projectId, 'tree'],
+      queryFn: () => unwrap(window.forge.files.tree(projectId))
+    }).data ?? NO_NODES
+  const reads = useQueries({
+    queries: openPaths.map((path) => ({
+      queryKey: ['code', projectId, 'file', path],
+      queryFn: async (): Promise<Omit<OpenFile, 'path'>> => {
+        const res = await window.forge.files.read(projectId, path)
+        return res.success
+          ? { value: res.data, error: null }
+          : { value: '', error: res.error.message }
+      }
+    }))
+  })
+  // A tab shows once its file has been read.
+  const files: OpenFile[] = openPaths.flatMap((path, i) => {
+    const read = reads[i]?.data
+    return read ? [{ path, ...read }] : []
+  })
+  const changes =
+    useQuery({
+      queryKey: ['code', projectId, 'changes', base],
+      queryFn: async (): Promise<ProjectChanges> => {
+        const r = await window.forge.changes.list(projectId, base)
+        return r.success ? r.data : NO_CHANGES
+      }
+    }).data ?? NO_CHANGES
 
-  const open = useCallback(
-    async (path: string) => {
-      setActive(path)
-      if (filesRef.current.some((f) => f.path === path)) return
-      const res = await window.forge.files.read(projectId, path)
-      const text = res.success ? res.data : ''
-      setFiles((fs) => [
-        ...fs,
-        { path, value: text, error: res.success ? null : res.error.message }
-      ])
-    },
-    [projectId]
-  )
+  const open = (path: string): void => {
+    setActive(path)
+    setOpenPaths((ps) => (ps.includes(path) ? ps : [...ps, path]))
+  }
 
   const close = (path: string): void => {
     const remaining = files.filter((f) => f.path !== path)
-    setFiles(remaining)
+    setOpenPaths((ps) => ps.filter((p) => p !== path))
     if (active === path) setActive(remaining[remaining.length - 1]?.path ?? null)
   }
 
-  // First load: the tree, plus the main page so the editor is never empty.
-  // Deferred a tick so no state is set during the effect itself.
-  useEffect(() => {
-    const t = setTimeout(() => void loadTree().then(() => open('src/App.tsx')), 0)
-    return () => clearTimeout(t)
-  }, [loadTree, open])
+  const refresh = (): void => void client.invalidateQueries({ queryKey: ['code', projectId] })
 
-  // Files changed on disk (usually the agent): refresh the tree and open files.
-  useEffect(
+  const byPath = useMemo(
+    () => new Map(changes.files.map((f) => [f.path, f.status] as const)),
+    [changes]
+  )
+  const current = files.find((f) => f.path === active) ?? null
+  const status = current ? byPath.get(current.path) : undefined
+  const theme = useResolvedTheme() === 'light' ? 'forge-light' : 'forge-dark'
+
+  // The open file as it was in the base version (only for changed files; new files have
+  // no base, they're all added).
+  const baseText = useQuery({
+    queryKey: ['code', projectId, 'base', changes.base, current?.path],
+    queryFn: async (): Promise<string | null> => {
+      const r = await window.forge.changes.baseFile(projectId, changes.base!, current!.path)
+      return r.success ? r.data : null
+    },
+    enabled: !!current && !!changes.base && !!status && status !== 'added'
+  }).data
+  const hasCurrent = !!current
+  const compareWith = useMemo(
     () =>
-      window.forge.files.onChanged(async (e) => {
-        if (e.projectId !== projectId) return
-        void loadTree()
-        for (const f of filesRef.current) {
-          const res = await window.forge.files.read(projectId, f.path)
-          if (res.success && res.data !== f.value)
-            setFiles((fs) => fs.map((x) => (x.path === f.path ? { ...x, value: res.data } : x)))
-        }
-      }),
-    [projectId, loadTree]
+      hasCurrent && status === 'added'
+        ? { text: null }
+        : hasCurrent && status && baseText !== undefined
+          ? { text: baseText }
+          : null,
+    [hasCurrent, status, baseText]
   )
 
-  const current = files.find((f) => f.path === active) ?? null
-  const theme = useResolvedTheme() === 'light' ? 'forge-light' : 'forge-dark'
+  // Gutter markers: green added, blue changed, red triangle where lines were deleted.
+  useEffect(() => {
+    const editor = editorRef.current
+    if (!editor || showDiff) return
+    const marks =
+      current && status && compareWith ? changeMarkers(compareWith.text, current.value) : []
+    const list = marks.map((m) => ({
+      range: { startLineNumber: m.start, startColumn: 1, endLineNumber: m.end, endColumn: 1 },
+      options: { isWholeLine: true, linesDecorationsClassName: `cm-gutter cm-${m.kind}` }
+    }))
+    if (decorations.current) decorations.current.set(list)
+    else decorations.current = editor.createDecorationsCollection(list)
+  }, [current, status, compareWith, showDiff, mounted])
 
   return (
     <div className="tab-view active">
@@ -158,7 +228,7 @@ export function CodeView({ projectId }: { projectId: string }): React.JSX.Elemen
         <div className="explorer">
           <div className="pane-head">
             <span className="section-label title">Files</span>
-            <IconButton title="Refresh" onClick={() => void loadTree()}>
+            <IconButton title="Refresh" onClick={refresh}>
               <Icon name="refresh" size={14} />
             </IconButton>
           </div>
@@ -176,7 +246,8 @@ export function CodeView({ projectId }: { projectId: string }): React.JSX.Elemen
                 })
               }
               active={active}
-              onOpen={(p) => void open(p)}
+              onOpen={open}
+              changes={byPath}
             />
           </div>
         </div>
@@ -221,6 +292,22 @@ export function CodeView({ projectId }: { projectId: string }): React.JSX.Elemen
               <span className="read-only">
                 <Icon name="lock" size={12} /> Read only · ask in chat to change it
               </span>
+              <label className="ch-base" title="What the change markers compare with">
+                Changes since
+                <select value={base} onChange={(e) => setBase(e.target.value as ChangeBase)}>
+                  <option value="reply">last AI reply</option>
+                  <option value="saved">last saved version</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                className={cn('ch-toggle', showDiff && 'on')}
+                disabled={!status || !compareWith}
+                title={status ? 'Compare this file side by side' : 'This file has no changes'}
+                onClick={() => setShowDiff((v) => !v)}
+              >
+                <Icon name="diff" size={12} /> {showDiff ? 'Hide changes' : 'Show changes'}
+              </button>
             </div>
           )}
           <div className="code-host">
@@ -231,6 +318,25 @@ export function CodeView({ projectId }: { projectId: string }): React.JSX.Elemen
                   {current.error}
                 </div>
               </div>
+            ) : current && showDiff && status && compareWith ? (
+              <DiffEditor
+                key={`diff:${current.path}`}
+                language={languageFor(current.path)}
+                original={compareWith.text ?? ''}
+                modified={current.value}
+                theme={theme}
+                options={{
+                  readOnly: true,
+                  originalEditable: false,
+                  renderSideBySide: true,
+                  useInlineViewWhenSpaceIsLimited: true,
+                  fontSize: 13,
+                  fontFamily: 'SF Mono, Menlo, Monaco, Consolas, monospace',
+                  minimap: { enabled: false },
+                  scrollBeyondLastLine: false,
+                  automaticLayout: true
+                }}
+              />
             ) : current ? (
               <Editor
                 key={current.path}
@@ -238,6 +344,11 @@ export function CodeView({ projectId }: { projectId: string }): React.JSX.Elemen
                 language={languageFor(current.path)}
                 value={current.value}
                 theme={theme}
+                onMount={(editor) => {
+                  editorRef.current = editor
+                  decorations.current = null
+                  setMounted((n) => n + 1)
+                }}
                 options={{
                   readOnly: true,
                   domReadOnly: true,

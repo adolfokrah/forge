@@ -57,6 +57,12 @@ export async function runConnectors(
       out.env[envVar] = token
       out.alwaysTools.push(...m.mcp.always.map((t) => `mcp__${m.id}__${t}`))
     }
+    if (m.id === 'neon' && token && secretsSet.has('DATABASE_URL'))
+      notes.push(
+        secretsSet.has('NEON_STORAGE_URL')
+          ? '- Neon file storage is set up for this site (NEON_STORAGE_* in .env.local). Use it for every upload, photo and file; follow forge-neon-storage.'
+          : "- Neon file storage isn't available for this site (its Neon region doesn't offer it yet, or setting it up failed). If the person asks for uploads or files, say so in one plain sentence and point them to the Neon tab's Storage section; don't use another provider."
+      )
     const missing = m.secrets.filter((s) => !secretsSet.has(s.name))
     if (missing.length)
       notes.push(

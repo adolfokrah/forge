@@ -3211,3 +3211,167 @@ button.tool-row {
 .preview-attached .link:hover {
   text-decoration: underline;
 }
+
+/* The Neon tab: Database and Storage sections. */
+.neon-view {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.neon-tabs {
+  flex: none;
+  padding: 0 12px;
+}
+.neon-body {
+  flex: 1;
+  min-height: 0;
+}
+/* Empty states fill the section so their content sits in the middle. */
+.neon-body > .preview-empty {
+  height: 100%;
+}
+.files-art {
+  margin-bottom: 8px;
+}
+.files-art .back {
+  fill: color-mix(in oklab, var(--fg) 12%, var(--editor-bg, #1e1e1e));
+}
+.files-art .front {
+  fill: color-mix(in oklab, var(--fg) 20%, var(--editor-bg, #1e1e1e));
+}
+.files-main.dragging {
+  outline: 2px dashed var(--focus-border, #0078d4);
+  outline-offset: -6px;
+}
+.files-grid td {
+  vertical-align: middle;
+}
+.files-thumb {
+  display: block;
+  width: 28px;
+  height: 28px;
+  object-fit: cover;
+  border-radius: 3px;
+}
+.files-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Code tab change markers, like VS Code: green added, blue changed, red deleted. */
+.cm-gutter {
+  margin-left: 3px;
+}
+.cm-added {
+  border-left: 3px solid var(--ch-added, #2ea043);
+}
+.cm-modified {
+  border-left: 3px solid var(--ch-modified, #1b81a8);
+}
+.cm-deleted::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  border-left: 5px solid var(--ch-deleted, #f14c4c);
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+}
+.tree .ch-badge {
+  margin-left: auto;
+  padding: 0 8px 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.tree .ch-added {
+  color: var(--ch-added-fg, #81b88b);
+}
+.tree .ch-modified {
+  color: var(--ch-modified-fg, #e2c08d);
+}
+.tree .ch-deleted {
+  color: var(--ch-deleted-fg, #c74e39);
+}
+.tree .ch-inside {
+  color: var(--ch-modified-fg, #e2c08d);
+}
+.tree .ch-dot {
+  width: 6px;
+  height: 6px;
+  margin: 0 10px 0 auto;
+  border-radius: 50%;
+  background: var(--ch-modified-fg, #e2c08d);
+  opacity: 0.8;
+}
+[data-theme='light'] .tree .ch-added {
+  --ch-added-fg: #587c0c;
+}
+[data-theme='light'] .tree .ch-modified,
+[data-theme='light'] .tree .ch-inside {
+  --ch-modified-fg: #895503;
+}
+[data-theme='light'] .tree .ch-dot {
+  --ch-modified-fg: #895503;
+}
+.breadcrumbs .ch-base {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 12px;
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+.breadcrumbs .ch-base select {
+  height: 20px;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--input-bg, transparent);
+  color: var(--fg);
+  font: inherit;
+}
+.breadcrumbs .ch-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  margin-left: 8px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.breadcrumbs .ch-toggle.on {
+  background: var(--selection);
+}
+.breadcrumbs .ch-toggle:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Forge's tooltips (components/ui/Tooltips.tsx), VS Code's hover look. */
+.tooltip {
+  position: fixed;
+  z-index: 1000;
+  max-width: 280px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--widget-bg);
+  box-shadow: var(--widget-shadow);
+  color: var(--fg);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  white-space: normal;
+  pointer-events: none;
+  animation: tooltip-in 0.08s ease-out;
+}
+@keyframes tooltip-in {
+  from {
+    opacity: 0;
+  }
+}

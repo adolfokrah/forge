@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useQueries, useQuery } from '@tanstack/react-query'
+import { unwrap } from '@renderer/lib/query'
 import type { FigmaScreen } from '@shared/models'
 import { MAX_ATTACHMENTS } from '@shared/constants'
 import { Icon } from '@renderer/components/ui/Icon'
@@ -16,23 +18,40 @@ const KINDS: { id: FigmaScreen['kind']; label: string }[] = [
   { id: 'component', label: 'Components' }
 ]
 
-/** Screen pictures load a few at a time, in list order. */
+/** Runs at most `n` jobs at once, in the order they were asked for. */
+function limiter(n: number): <T>(job: () => Promise<T>) => Promise<T> {
+  let running = 0
+  const waiting: (() => void)[] = []
+  return async (job) => {
+    if (running >= n) await new Promise<void>((go) => waiting.push(go))
+    running++
+    try {
+      return await job()
+    } finally {
+      running--
+      waiting.shift()?.()
+    }
+  }
+}
+const thumbSlot = limiter(THUMB_CONCURRENCY)
+
+/** Screen pictures load a few at a time, in list order, and are kept while the file is open. */
 function useThumbnails(path: string, ids: string[]): Record<string, string | null> {
-  const [thumbs, setThumbs] = useState<Record<string, string | null>>({})
-  useEffect(() => {
-    let alive = true
-    const queue = [...ids]
-    const worker = async (): Promise<void> => {
-      for (let id = queue.shift(); id && alive; id = queue.shift()) {
-        const res = await window.forge.figma.thumbnail(path, id)
-        if (alive) setThumbs((t) => ({ ...t, [id!]: res.success ? res.data : null }))
-      }
-    }
-    for (let i = 0; i < THUMB_CONCURRENCY; i++) void worker()
-    return () => {
-      alive = false
-    }
-  }, [path, ids])
+  const results = useQueries({
+    queries: ids.map((id) => ({
+      queryKey: ['figma', path, 'thumb', id],
+      queryFn: () =>
+        thumbSlot(async () => {
+          const res = await window.forge.figma.thumbnail(path, id)
+          return res.success ? res.data : null
+        }),
+      staleTime: Infinity
+    }))
+  })
+  const thumbs: Record<string, string | null> = {}
+  ids.forEach((id, i) => {
+    if (results[i]?.isSuccess) thumbs[id] = results[i].data ?? null
+  })
   return thumbs
 }
 
@@ -43,8 +62,13 @@ export function FigmaPicker({ scope }: { scope: string }): React.JSX.Element | n
 }
 
 function Picker({ scope, path }: { scope: string; path: string }): React.JSX.Element {
-  const [file, setFile] = useState<{ name: string; screens: FigmaScreen[] } | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const fileQ = useQuery({
+    queryKey: ['figma', path, 'screens'],
+    queryFn: () => unwrap(window.forge.figma.screens(path)),
+    staleTime: Infinity
+  })
+  const file = fileQ.data ?? null
+  const error = fileQ.error?.message ?? null
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState<string[]>([])
   const [kind, setKind] = useState<FigmaScreen['kind'] | null>(null)
@@ -56,13 +80,6 @@ function Picker({ scope, path }: { scope: string; path: string }): React.JSX.Ele
   // Open on the kind most likely to be what gets built: website pages, then phone screens.
   const tab = kind ?? KINDS.find((k) => counts[k.id] > 0)?.id ?? 'website'
   const close = (): void => openFigma(scope, null)
-
-  useEffect(() => {
-    void window.forge.figma.screens(path).then((res) => {
-      if (res.success) setFile(res.data)
-      else setError(res.error.message)
-    })
-  }, [path])
 
   const shown = useMemo(
     () =>

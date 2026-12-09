@@ -1,6 +1,5 @@
-import { useEffect } from 'react'
 import { Icon } from '@renderer/components/ui/Icon'
-import { useUsage, tightest } from '@renderer/stores/usage'
+import { useAgentUsage, tightest } from '@renderer/queries/usage'
 import { whenText } from '@renderer/lib/format'
 import type { ModelOption } from '@shared/models'
 
@@ -11,11 +10,7 @@ const NAME = { claude: 'Claude', codex: 'ChatGPT' } as const
  * notice when it is used up, so an empty reply never looks like a broken app.
  */
 export function LimitNotice({ model }: { model: ModelOption | null }): React.JSX.Element | null {
-  const { usage, load } = useUsage()
-
-  useEffect(() => {
-    void load()
-  }, [load])
+  const { usage } = useAgentUsage()
 
   if (!model) return null
   const u = usage[model.agent]

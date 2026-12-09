@@ -9,7 +9,11 @@ import type {
   ChatSummary,
   ConnectorInfo,
   DbRows,
+  ChangeBase,
   DbStatus,
+  ProjectChanges,
+  StorageList,
+  StorageStatus,
   DbTable,
   Effort,
   EnvVar,
@@ -144,6 +148,32 @@ export type IpcChannelMap = {
     args: [projectId: string, schema: string, table: string, opts: { page: number; search: string }]
     return: IpcResult<DbRows>
   }
+  'storage:status': { args: [projectId: string]; return: IpcResult<StorageStatus> }
+  'storage:setup': { args: [projectId: string]; return: IpcResult<StorageStatus> }
+  'storage:list': {
+    args: [projectId: string, bucket: string, opts: { cursor: string | null; search: string }]
+    return: IpcResult<StorageList>
+  }
+  'storage:thumbnail': {
+    args: [projectId: string, bucket: string, key: string]
+    return: IpcResult<string | null>
+  }
+  'storage:upload': {
+    args: [
+      projectId: string,
+      bucket: string,
+      file: { name: string; type: string; data: Uint8Array }
+    ]
+    return: IpcResult<null>
+  }
+  'storage:download': {
+    args: [projectId: string, bucket: string, key: string]
+    return: IpcResult<boolean>
+  }
+  'storage:delete': {
+    args: [projectId: string, bucket: string, key: string]
+    return: IpcResult<null>
+  }
   'connectors:list': { args: [projectId: string]; return: IpcResult<ConnectorInfo[]> }
   'connectors:add': { args: [projectId: string, id: string]; return: IpcResult<ConnectorInfo[]> }
   'connectors:remove': { args: [projectId: string, id: string]; return: IpcResult<ConnectorInfo[]> }
@@ -176,6 +206,11 @@ export type IpcChannelMap = {
   }
   'chats:delete': { args: [projectId: string, chatId: string]; return: IpcResult<null> }
   'history:list': { args: [projectId: string]; return: IpcResult<Version[]> }
+  'changes:list': { args: [projectId: string, base: ChangeBase]; return: IpcResult<ProjectChanges> }
+  'changes:base-file': {
+    args: [projectId: string, base: string, path: string]
+    return: IpcResult<string | null>
+  }
   'history:files': { args: [projectId: string, hash: string]; return: IpcResult<VersionFile[]> }
   'history:diff': {
     args: [projectId: string, hash: string, path: string]

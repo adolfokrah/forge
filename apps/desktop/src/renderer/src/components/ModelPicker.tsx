@@ -3,6 +3,7 @@ import type { ModelOption } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { BrandIcon } from '@renderer/components/ui/BrandIcon'
 import { useModels, currentModel } from '@renderer/stores/models'
+import { useModelOptions } from '@renderer/queries/models'
 
 const FAMILY = {
   claude: { name: 'Claude' },
@@ -11,14 +12,11 @@ const FAMILY = {
 
 /** One list of Claude and GPT models. Users pick a model, never a tool. */
 export function ModelPicker({ up = false }: { up?: boolean }): React.JSX.Element {
-  const { options, selectedId, select, load } = useModels()
+  const { selectedId, select } = useModels()
+  const { options } = useModelOptions()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const current = currentModel(options, selectedId)
-
-  useEffect(() => {
-    if (!options) load()
-  }, [options, load])
 
   useEffect(() => {
     if (!open) return

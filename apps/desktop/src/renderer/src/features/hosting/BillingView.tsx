@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { unwrap } from '@renderer/lib/query'
+import { refreshHosting } from '@renderer/queries/hosting'
 import type { BillingUsage, HostingPlan } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
@@ -41,30 +44,27 @@ export function BillingView({
 }): React.JSX.Element {
   const close = useUi((s) => s.closeBilling)
   const [tab, setTab] = useState<BillingTab>(billing.tab)
-  const [plan, setPlan] = useState<HostingPlan | null>(null)
-  const [usage, setUsage] = useState<BillingUsage | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  // Asked fresh from Stripe each time, and again when the window comes back (from paying
+  // or managing billing in the browser), so the new plan and invoices show.
+  const planQ = useQuery({
+    queryKey: ['hosting', 'plan', 'fresh'],
+    queryFn: () => unwrap(window.forge.hosting.plan(true)),
+    staleTime: 0,
+    refetchOnWindowFocus: 'always'
+  })
+  const usageQ = useQuery({
+    queryKey: ['hosting', 'usage'],
+    queryFn: () => unwrap(window.forge.hosting.usage()),
+    staleTime: 0,
+    refetchOnWindowFocus: 'always'
+  })
+  const plan: HostingPlan | null = planQ.data ?? null
+  const usage: BillingUsage | null = usageQ.data ?? null
+  const [actionError, setError] = useState<string | null>(null)
+  const error = actionError ?? planQ.error?.message ?? usageQ.error?.message ?? null
   const [opening, setOpening] = useState(false)
   const [sent, setSent] = useState(false)
-
-  const load = useCallback((fresh: boolean): void => {
-    void window.forge.hosting.plan(fresh).then((r) => {
-      if (r.success) setPlan(r.data)
-      else setError(r.error.message)
-    })
-    void window.forge.hosting.usage().then((r) => {
-      if (r.success) setUsage(r.data)
-      else setError(r.error.message)
-    })
-  }, [])
-
-  useEffect(() => load(false), [load])
-  // Back from Stripe in the browser: show the new plan and invoices.
-  useEffect(() => {
-    const onFocus = (): void => load(true)
-    window.addEventListener('focus', onFocus)
-    return () => window.removeEventListener('focus', onFocus)
-  }, [load])
+  const load = (): void => void refreshHosting()
 
   const stripe = async (kind: 'upgrade' | 'manage'): Promise<void> => {
     setOpening(true)
@@ -213,7 +213,7 @@ export function BillingView({
               usage={usage}
               plan={plan}
               onUpgrade={() => void stripe('upgrade')}
-              onChanged={() => load(true)}
+              onChanged={load}
             />
           )}
 

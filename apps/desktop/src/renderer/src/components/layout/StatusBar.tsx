@@ -4,17 +4,28 @@ import { useUi } from '@renderer/stores/ui'
 import { useResolvedTheme } from '@renderer/lib/theme'
 import { OS_NAME } from '../../lib/osWords'
 import { useEffect, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { unwrap } from '@renderer/lib/query'
 import type { UpdateStatus } from '@shared/models'
+
+const IDLE: UpdateStatus = { state: 'idle' }
 
 /** Forge's own update, when there is one: downloading, ready to restart, or (Linux .deb) to download. */
 function UpdateItem(): React.JSX.Element | null {
-  const [s, setS] = useState<UpdateStatus>({ state: 'idle' })
+  // Where Forge's own update is up to; main pushes each change.
+  const client = useQueryClient()
+  const s =
+    useQuery({
+      queryKey: ['updates'],
+      queryFn: () => unwrap(window.forge.updates.status()),
+      staleTime: Infinity
+    }).data ?? IDLE
+  useEffect(
+    () => window.forge.updates.onStatus((next) => client.setQueryData(['updates'], next)),
+    [client]
+  )
   // Set while answering "Check for Updates" from the palette, then cleared.
   const [asked, setAsked] = useState<string | null>(null)
-  useEffect(() => {
-    void window.forge.updates.status().then((r) => r.success && setS(r.data))
-    return window.forge.updates.onStatus(setS)
-  }, [])
   useEffect(() => {
     const onAsk = (): void => {
       void window.forge.updates.check().then((r) => {

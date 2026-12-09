@@ -523,6 +523,18 @@ export async function serverSecrets(dir: string): Promise<Record<string, string>
 }
 
 /**
+ * Server settings that aren't secret: Neon storage's address, region and bucket names. The
+ * public bucket's address (VITE_NEON_STORAGE_PUBLIC_URL) contains the storage address, so
+ * finding it in a page is expected.
+ */
+const NOT_SECRET = new Set([
+  'NEON_STORAGE_URL',
+  'NEON_STORAGE_REGION',
+  'NEON_STORAGE_BUCKET',
+  'NEON_STORAGE_PUBLIC_BUCKET'
+])
+
+/**
  * Refuses to publish when a public file contains a secret: a known key format,
  * or the literal value of a server secret from .env.local. Exported for tests.
  */
@@ -530,7 +542,7 @@ export async function findLeaks(
   assets: { path: string; file: string }[],
   secrets: Record<string, string>
 ): Promise<string[]> {
-  const values = Object.entries(secrets).filter(([, v]) => v.length >= 8)
+  const values = Object.entries(secrets).filter(([k, v]) => v.length >= 8 && !NOT_SECRET.has(k))
   const leaks: string[] = []
   for (const a of assets) {
     if (!/\.(m?js|html?|css|json|txt|map|xml|svg)$/i.test(a.file)) continue

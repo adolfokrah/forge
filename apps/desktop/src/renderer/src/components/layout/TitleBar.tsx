@@ -78,7 +78,7 @@ export function TitleBar({
               <Icon name={logsOpen ? 'layout-panel' : 'layout-panel-off'} />
             </IconButton>
             <IconButton
-              title="Connectors: database, sign-in, uploads, your shop"
+              title="Connectors: Neon, sign-in and your shop"
               onClick={() => openConnectors()}
             >
               <Icon name="plug" />

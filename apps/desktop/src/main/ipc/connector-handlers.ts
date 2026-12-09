@@ -1,10 +1,21 @@
-import { ipcMain, shell } from 'electron'
+import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { basename } from 'path'
+import { Bucket, Key, Upload } from './storage-args'
 import { z } from 'zod'
 import { err, toResult } from '../lib/result'
 import { getProject } from '../services/projects/store'
 import { prepareProject } from '../services/projects/setup'
 import { stopPreview } from '../services/preview/dev-server'
 import { dbRows, dbStatus, dbTables } from '../services/connectors/database'
+import {
+  deleteFile,
+  fileThumbnail,
+  listFiles,
+  saveFile,
+  setUpStorage,
+  storageStatus,
+  uploadFile
+} from '../services/connectors/storage'
 import {
   addConnector,
   listConnectors,
@@ -16,7 +27,6 @@ import {
 
 const Id = z.string().uuid()
 const ConnectorId = z.string().regex(/^[a-z][a-z0-9-]{0,40}$/)
-
 export function registerConnectorHandlers(): void {
   ipcMain.handle('db:status', (_e, projectId: unknown) => {
     const p = Id.safeParse(projectId)
@@ -49,6 +59,77 @@ export function registerConnectorHandlers(): void {
       )
     }
   )
+
+  // Neon file storage (the Neon tab's Storage section). The Neon API key stays in here.
+  ipcMain.handle('storage:status', (_e, projectId: unknown) => {
+    const p = Id.safeParse(projectId)
+    if (!p.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('STORAGE_STATUS_FAILED', async () =>
+      storageStatus(p.data, (await getProject(p.data)).path)
+    )
+  })
+  ipcMain.handle('storage:setup', (_e, projectId: unknown) => {
+    const p = Id.safeParse(projectId)
+    if (!p.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('STORAGE_SETUP_FAILED', async () => {
+      const project = await getProject(p.data)
+      return setUpStorage(project.id, project.path, project.name)
+    })
+  })
+  ipcMain.handle('storage:list', (_e, projectId: unknown, bucket: unknown, opts: unknown) => {
+    const a = z
+      .tuple([
+        Id,
+        Bucket,
+        z.object({ cursor: z.string().max(2048).nullable(), search: z.string().max(200) })
+      ])
+      .safeParse([projectId, bucket, opts])
+    if (!a.success) return err('Unknown bucket.', 'INVALID_BUCKET')
+    return toResult('STORAGE_LIST_FAILED', async () =>
+      listFiles(a.data[0], (await getProject(a.data[0])).path, a.data[1], a.data[2])
+    )
+  })
+  ipcMain.handle('storage:thumbnail', (_e, projectId: unknown, bucket: unknown, key: unknown) => {
+    const a = z.tuple([Id, Bucket, Key]).safeParse([projectId, bucket, key])
+    if (!a.success) return err('Unknown file.', 'INVALID_FILE')
+    return toResult('STORAGE_THUMBNAIL_FAILED', async () =>
+      fileThumbnail(a.data[0], (await getProject(a.data[0])).path, a.data[1], a.data[2])
+    )
+  })
+  ipcMain.handle('storage:upload', (_e, projectId: unknown, bucket: unknown, file: unknown) => {
+    const a = z.tuple([Id, Bucket, Upload]).safeParse([projectId, bucket, file])
+    if (!a.success) return err('That file can’t be uploaded (100 MB at most).', 'INVALID_FILE')
+    return toResult('STORAGE_UPLOAD_FAILED', async () => {
+      await uploadFile(a.data[0], (await getProject(a.data[0])).path, a.data[1], a.data[2])
+      return null
+    })
+  })
+  ipcMain.handle('storage:download', (e, projectId: unknown, bucket: unknown, key: unknown) => {
+    const a = z.tuple([Id, Bucket, Key]).safeParse([projectId, bucket, key])
+    if (!a.success) return err('Unknown file.', 'INVALID_FILE')
+    return toResult('STORAGE_DOWNLOAD_FAILED', async () => {
+      const win = BrowserWindow.fromWebContents(e.sender)
+      const opts = { defaultPath: basename(a.data[2]) }
+      const pick = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
+      if (pick.canceled || !pick.filePath) return false
+      await saveFile(
+        a.data[0],
+        (await getProject(a.data[0])).path,
+        a.data[1],
+        a.data[2],
+        pick.filePath
+      )
+      return true
+    })
+  })
+  ipcMain.handle('storage:delete', (_e, projectId: unknown, bucket: unknown, key: unknown) => {
+    const a = z.tuple([Id, Bucket, Key]).safeParse([projectId, bucket, key])
+    if (!a.success) return err('Unknown file.', 'INVALID_FILE')
+    return toResult('STORAGE_DELETE_FAILED', async () => {
+      await deleteFile(a.data[0], (await getProject(a.data[0])).path, a.data[1], a.data[2])
+      return null
+    })
+  })
 
   ipcMain.handle('connectors:list', (_e, projectId: unknown) => {
     const p = Id.safeParse(projectId)
