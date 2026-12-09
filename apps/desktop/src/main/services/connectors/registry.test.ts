@@ -126,10 +126,10 @@ describe('connectors', () => {
       ).toString('base64')
     )
     run = await runConnectors(P, new Set())
+    // The OAuth token travels with the MCP entry (a private config file), never in the env.
     expect(run.mcp).toEqual([
-      { name: 'linear', url: 'https://mcp.linear.app/mcp', envVar: 'FORGE_MCP_LINEAR' }
+      expect.objectContaining({ name: 'linear', url: 'https://mcp.linear.app/mcp', token: 'lin_oauth' })
     ])
-    expect(run.env.FORGE_MCP_LINEAR).toBe('lin_oauth')
     expect(run.alwaysTools).toContain('mcp__linear__get_issue')
     const linear = (await reg.listConnectors(P, await mkdtemp(join(tmpdir(), 'forge-cx-')))).find(
       (c) => c.id === 'linear'
