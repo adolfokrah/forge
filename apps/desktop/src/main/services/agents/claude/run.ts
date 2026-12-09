@@ -10,9 +10,11 @@ import { recordClaudeRateLimit } from '../../usage/usage'
 import { writeMcpConfig } from '../mcp-config'
 
 // Commands the agent may run without a card in every mode: none of them can run other
-// code, write a file's contents or send anything off the machine. (git log and git diff
-// aren't here: their --output option writes any text to any path.)
-const SAFE_TOOLS = ['Bash(git status:*)', 'Bash(ls:*)', 'Bash(mkdir:*)', 'Skill']
+// code, write a file's contents or send anything off the machine. No git: git log/diff
+// write files with --output, and git status runs a repo's core.fsmonitor command. Skill
+// only reaches Forge's and the person's own skills: project skills (which come from the
+// repo and could grant themselves tools) aren't loaded, see --setting-sources below.
+const SAFE_TOOLS = ['Bash(ls:*)', 'Bash(mkdir:*)', 'Skill']
 
 // Package managers, Node and web pages can run any code or reach any site, so "Always
 // ask" shows a card for them. The other modes already let the agent act on its own.
@@ -97,6 +99,12 @@ export function runClaude(opts: {
     // Permission requests and questions come to Forge instead of being refused.
     '--permission-prompt-tool',
     'stdio',
+    // Only the person's own Claude settings: a project's .claude/settings.json (hooks,
+    // allow rules) and .mcp.json come from the repo, so they're never loaded. The
+    // project's notes reach Claude through Forge's instructions instead.
+    '--setting-sources',
+    'user',
+    '--strict-mcp-config',
     '--model',
     opts.model,
     '--permission-mode',

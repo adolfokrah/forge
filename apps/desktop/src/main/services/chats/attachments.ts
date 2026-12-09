@@ -1,5 +1,6 @@
-import { realpath, rm } from 'fs/promises'
-import { join, resolve, sep } from 'path'
+import { realpath } from 'fs/promises'
+import { join, relative, resolve, sep } from 'path'
+import { removeFromProject } from '../files/safe-write'
 import { randomUUID } from 'crypto'
 import type { AttachmentInput } from '@shared/models'
 import { getDb } from '../../lib/db'
@@ -55,7 +56,9 @@ export async function removeAttachmentFiles(projectDir: string, chatId: string):
   const folder = join(root, '.forge', 'attachments') + sep
   for (const rel of attachmentPaths(chatId)) {
     const abs = resolve(root, rel)
-    // Paths come from our own rows, but never delete anything outside the attachments folder.
-    if (abs.startsWith(folder)) await rm(abs, { recursive: true, force: true })
+    // Paths come from our own rows, but never delete anything outside the attachments
+    // folder, or through a link the AI may have put in its place.
+    if (abs.startsWith(folder))
+      await removeFromProject(root, relative(root, abs)).catch(() => undefined)
   }
 }

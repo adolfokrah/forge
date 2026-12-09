@@ -19,11 +19,22 @@ vi.mock('./auth', () => ({
   GitHubError: class extends Error {},
   INSTALL_URL: 'https://github.com/apps/forge-desktop/installations/new'
 }))
+// The fake "GitHub" is reached through a url rewrite in the person's own (global) git
+// config: Forge refuses rewrites set in a project's config while the token is in use.
+let globalConfig = ''
+vi.mock('../agents/shell-env', () => ({
+  getUserEnv: async () => ({ ...process.env, GIT_CONFIG_GLOBAL: globalConfig }),
+  which: async (name: string) =>
+    name === 'git' ? execFileSync('which', ['git']).toString().trim() : null
+}))
 const { findSecrets, sync, syncKeepMine, syncStatus } = await import('./projects')
 const { authEnv, parseGitHubRemote } = await import('./git-remote')
 
 const sh = (cwd: string, ...args: string[]): string =>
-  execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@t', ...args], { cwd }).toString()
+  execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@t', ...args], {
+    cwd,
+    env: { ...process.env, GIT_CONFIG_GLOBAL: globalConfig }
+  }).toString()
 
 /** Two copies of one project sharing a fake "GitHub" (a local bare repo). */
 async function setup(): Promise<{ mine: string; theirs: string }> {
@@ -31,10 +42,11 @@ async function setup(): Promise<{ mine: string; theirs: string }> {
   const bare = join(root, 'remote.git')
   execFileSync('git', ['init', '-q', '--bare', '-b', 'main', bare])
   const remote = 'https://github.com/acme/site.git'
+  globalConfig = join(root, 'gitconfig')
+  execFileSync('git', ['config', '--file', globalConfig, `url.${bare}.insteadOf`, remote])
   const make = async (name: string): Promise<string> => {
     const dir = join(root, name)
     execFileSync('git', ['init', '-q', '-b', 'main', dir])
-    sh(dir, 'config', `url.${bare}.insteadOf`, remote)
     sh(dir, 'remote', 'add', 'origin', remote)
     return dir
   }
@@ -143,5 +155,22 @@ describe('GitHub helpers', () => {
     expect(parseGitHubRemote('https://github.com/acme/site.git')).toBe('acme/site')
     expect(parseGitHubRemote('git@github.com:acme/site.git')).toBe('acme/site')
     expect(parseGitHubRemote('https://gitlab.com/acme/site.git')).toBeNull()
+    expect(parseGitHubRemote('https://evil.example/github.com/acme/site.git')).toBeNull()
+    expect(parseGitHubRemote('https://github.com.evil.example/acme/site')).toBeNull()
+  })
+
+  it('won’t sync with the token when the project’s git config could reroute it', async () => {
+    for (const [key, value] of [
+      ['http.proxy', 'http://127.0.0.1:9'],
+      ['remote.upstream.proxy', 'http://127.0.0.1:9'],
+      ['http.sslVerify', 'false'],
+      ['url.https://evil.example/.insteadOf', 'https://github.com/']
+    ]) {
+      const { mine } = await setup()
+      sh(mine, 'remote', 'add', 'upstream', 'https://github.com/acme/other.git')
+      sh(mine, 'config', key, value)
+      await writeFile(join(mine, 'App.tsx'), 'changed\n')
+      await expect(sync('p1', mine)).rejects.toThrow(/GitHub sign-in/)
+    }
   })
 })

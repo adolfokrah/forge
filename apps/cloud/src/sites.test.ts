@@ -1,33 +1,43 @@
 import { describe, expect, it } from 'vitest'
-import { fakeKV } from './fake-kv'
-import { claimKey, releaseName, reserveName, sitesOf, type SiteRecord } from './sites'
+import { fakeDO, fakeKV } from './fake-kv'
+import { NameLock } from './name-lock'
+import { commitName, freeName, releaseName, reserveName, sitesOf, type SiteRecord } from './sites'
 
 const site = (name: string, owner: number): SiteRecord => ({
   name, owner, ownerLogin: '', projectId: null, createdAt: '', updatedAt: ''
 })
 
-describe('reserving a new name', () => {
+describe('holding a name', () => {
+  const names = () => ({ SITES: fakeKV(), NAMES: fakeDO((state) => new NameLock(state)) })
   it('lets only one of two first publishes that race take it', async () => {
-    const env = { SITES: fakeKV() }
-    // Both check before either writes its claim; the later claim wins after the pause.
-    const [a, b] = await Promise.all([reserveName(env, 'shop', 1, 10), reserveName(env, 'shop', 2, 10)])
+    const env = names()
+    const [a, b] = await Promise.all([reserveName(env, 'shop', 1), reserveName(env, 'shop', 2)])
     expect([a, b].filter(Boolean)).toHaveLength(1)
   })
-  it('refuses a name someone else is already taking', async () => {
-    const env = { SITES: fakeKV({ [claimKey('shop')]: { owner: 2, at: '' } }) }
-    expect(await reserveName(env, 'shop', 1, 0)).toBe(false)
-    expect(await reserveName(env, 'shop', 2, 0)).toBe(true)
+  it('keeps a live site’s name until it is deleted, even when KV hasn’t caught up', async () => {
+    const env = names()
+    expect(await reserveName(env, 'shop', 1)).toBe(true)
+    expect(await commitName(env, 'shop', 1)).toBe(true)
+    // A stale read shows no site record: the lock still says no.
+    expect(await reserveName(env, 'shop', 2)).toBe(false)
+    await releaseName(env, 'shop', 1) // a failed later publish never frees a live name
+    expect(await reserveName(env, 'shop', 2)).toBe(false)
+    await freeName(env, 'shop', 2) // only its holder can free it
+    expect(await reserveName(env, 'shop', 2)).toBe(false)
+    await freeName(env, 'shop', 1)
+    expect(await reserveName(env, 'shop', 2)).toBe(true)
   })
-  it('refuses a name whose site record appeared meanwhile', async () => {
-    const env = { SITES: fakeKV({ 'site:shop': site('shop', 2) }) }
-    expect(await reserveName(env, 'shop', 1, 0)).toBe(false)
-  })
-  it('drops only the owner’s own claim', async () => {
-    const env = { SITES: fakeKV({ [claimKey('shop')]: { owner: 2, at: '' } }) }
+  it('gives the name back when the publish fails', async () => {
+    const env = names()
+    expect(await reserveName(env, 'shop', 1)).toBe(true)
+    expect(await reserveName(env, 'shop', 2)).toBe(false)
     await releaseName(env, 'shop', 1)
-    expect(env.SITES.data.has(claimKey('shop'))).toBe(true)
-    await releaseName(env, 'shop', 2)
-    expect(env.SITES.data.has(claimKey('shop'))).toBe(false)
+    expect(await reserveName(env, 'shop', 2)).toBe(true)
+  })
+  it('refuses a name whose site record from before the lock belongs to someone else', async () => {
+    const env = { ...names(), SITES: fakeKV({ 'site:shop': site('shop', 2) }) }
+    expect(await reserveName(env, 'shop', 1)).toBe(false)
+    expect(await reserveName(env, 'shop', 2)).toBe(true)
   })
 })
 

@@ -60,7 +60,7 @@ Prices always come from the API. The cart only stores what was picked.
 
 ## Cart and checkout
 
-- The cart lives in the browser (`localStorage`): lines of `{ variantId, quantity, sellingUnitId?, priceListId?, addons?, details?, note? }`. Lines with different details are different lines.
+- The cart lives in the browser (`localStorage`): lines of `{ variantId, quantity, sellingUnitId?, priceListId?, addons?, details?, note? }`. Lines with different details are different lines. Only send a `priceListId` the API returned in that product's `priceTypes` (the price lists the online store shows); never take one from the URL, a form or anything else a visitor controls, and leave it out for Retail.
 - Price it with `quoteCart` (`POST /cart` with `lines`, `deliveryZone`, `promoCodes`): show its `lines`, `discount`, `taxes`, `deliveryFee`, `total` and `promotions.nudges` ("Add GH₵20 more for free delivery").
 - Pickup: `getPickupTimes` / `pickupBranches` when the shop has several branches.
 - Place it with `createOrder` (`POST /orders`): `customerName`, `customerPhone`, `fulfilment` (`pickup` | `delivery`), `lines`, plus `deliverTo`, `deliveryZone`, `branchId`, `pickupDate`/`pickupTime`, `details`, `promoCodes`, `note`.

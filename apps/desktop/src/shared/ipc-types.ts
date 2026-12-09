@@ -158,6 +158,7 @@ export type IpcChannelMap = {
   }
   'storage:status': { args: [projectId: string]; return: IpcResult<StorageStatus> }
   'storage:setup': { args: [projectId: string]; return: IpcResult<StorageStatus> }
+  'storage:use-current-project': { args: [projectId: string]; return: IpcResult<StorageStatus> }
   'storage:list': {
     args: [projectId: string, bucket: string, opts: { cursor: string | null; search: string }]
     return: IpcResult<StorageList>

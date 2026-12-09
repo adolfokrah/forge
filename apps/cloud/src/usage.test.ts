@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   costOf,
+  dropScriptUse,
   endScriptUse,
   estimateMonth,
   measure,
   measuredSites,
   monthRange,
+  openScriptUse,
   pausedOwner,
   recordScriptUse,
   resumeSites,
@@ -89,6 +91,39 @@ describe('usage of deleted sites', () => {
     const env = { SITES: fakeKV({ 'used:2:2026-12:big': '1' }) }
     const [s] = await measuredSites(env, 2, [], '2026-12')
     expect(s.windows).toEqual([{ from: monthRange('2026-12').start, to: null }])
+  })
+  it('counts a site still running from last month from the 1st when it is published again', async () => {
+    const env = { SITES: fakeKV() }
+    await recordScriptUse(env, 2, 'big', new Date('2026-11-10T00:00:00Z'))
+    await recordScriptUse(env, 2, 'big', new Date('2026-12-20T00:00:00Z'), '2026-11-10T00:00:00.000Z')
+    const [s] = await measuredSites(env, 2, [site('big', 2, 500)], '2026-12')
+    expect(s.windows).toEqual([{ from: monthRange('2026-12').start, to: null }])
+  })
+  it('counts a site from last month from the 1st when it is deleted mid-month', async () => {
+    const env = { SITES: fakeKV() }
+    await endScriptUse(env, 2, 'big', new Date('2026-12-20T00:00:00Z'), '2026-11-10T00:00:00.000Z')
+    const [s] = await measuredSites(env, 2, [], '2026-12')
+    expect(s.windows).toEqual([{ from: monthRange('2026-12').start, to: new Date('2026-12-20T00:00:00Z') }])
+    // Gone before it ran this month (no running date): nothing to count.
+    await endScriptUse(env, 2, 'small', new Date('2026-12-20T00:00:00Z'))
+    expect(await env.SITES.get('used:2:2026-12:small')).toBeNull()
+  })
+  it('counts a site that went live this month from then, and new server code from now', async () => {
+    const env = { SITES: fakeKV() }
+    await recordScriptUse(env, 2, 'big', new Date('2026-12-20T00:00:00Z'), '2026-12-05T00:00:00.000Z')
+    await recordScriptUse(env, 2, 'new', new Date('2026-12-20T00:00:00Z'))
+    const measured = await measuredSites(env, 2, [], '2026-12')
+    expect(measured.find((m) => m.name === 'big')?.windows?.[0]?.from).toEqual(new Date('2026-12-05T00:00:00Z'))
+    expect(measured.find((m) => m.name === 'new')?.windows?.[0]?.from).toEqual(new Date('2026-12-20T00:00:00Z'))
+  })
+  it('drops only the window a failed upload opened', async () => {
+    const env = { SITES: fakeKV() }
+    const at = new Date('2026-12-20T00:00:00Z')
+    await recordScriptUse(env, 2, 'big', at)
+    await dropScriptUse(env, 2, 'big', '2026-12-01T00:00:00.000Z', at) // not the open one
+    expect(await openScriptUse(env, 2, 'big', at)).toBe(at.toISOString())
+    await dropScriptUse(env, 2, 'big', at.toISOString(), at)
+    expect(await env.SITES.get('used:2:2026-12:big')).toBeNull()
   })
   it('keeps each month separate', async () => {
     const env = { SITES: fakeKV() }

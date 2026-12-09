@@ -16,6 +16,17 @@ import {
 const tmp = (): Promise<string> => mkdtemp(join(tmpdir(), 'forge-settings-'))
 
 describe('secrets (.env.local)', () => {
+  it('round-trips backslashes, so a secret survives every rewrite', () => {
+    const vars = [
+      { key: 'A', value: 'p\\a\\\\ss\\nword' },
+      { key: 'B', value: 'ends with \\' },
+      { key: 'C', value: 'q"\\"x\nline' }
+    ]
+    const once = parseEnv(formatEnv(vars))
+    expect(once).toEqual(vars)
+    expect(parseEnv(formatEnv(once))).toEqual(vars)
+  })
+
   it('round-trips values with quotes, spaces and newlines', () => {
     const vars = [
       { key: 'VITE_STRIPE_KEY', value: 'pk_test_123' },

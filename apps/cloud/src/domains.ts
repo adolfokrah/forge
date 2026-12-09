@@ -166,15 +166,6 @@ function describe(host: string, ch: CustomHostname | null, env: DomainEnv, token
   }
 }
 
-/** Whether a domain connected before proofs existed is active; a failed lookup counts as active. */
-async function activeOrUnknown(env: DomainEnv, rec: DomainRecord): Promise<boolean> {
-  try {
-    return (await cfZone<CustomHostname>(env, `/custom_hostnames/${rec.customHostnameId}`)).status === 'active'
-  } catch {
-    return true
-  }
-}
-
 async function cfStatus(env: DomainEnv, rec: DomainRecord): Promise<CustomHostname | null> {
   return cfZone<CustomHostname>(env, `/custom_hostnames/${rec.customHostnameId}`).catch(() => null)
 }
@@ -228,8 +219,8 @@ export async function claimDomain(env: DomainEnv, host: string, site: string, ow
 /**
  * Checks a pending claim's TXT record. Once it's there, the domain is connected to the
  * claimant's site and every other pending claim on it is dropped. A domain someone else
- * already holds moves only when their own proof is gone (or, for a domain connected before
- * proofs existed, when it isn't actually pointing here).
+ * already holds moves only when their own proof is gone; a domain connected before proofs
+ * existed has none, so it moves to whoever proves control.
  */
 export async function verifyDomain(env: DomainEnv, host: string, owner: number, site: string): Promise<DomainStatus> {
   const claim = await env.SITES.get<PendingClaim>(pendingKey(host, owner), 'json')
@@ -244,14 +235,16 @@ export async function verifyDomain(env: DomainEnv, host: string, owner: number, 
   const held = await env.SITES.get<DomainRecord>(domainKey(host), 'json')
   if (held && !(held.owner === owner && held.site === site)) {
     // When a lookup fails, the current holder keeps the domain: never take it over on an error.
-    const stillTheirs = held.token ? (await proves(host, held.token)) !== false : await activeOrUnknown(env, held)
+    // A domain connected before proofs existed was never proven, so a proven claim wins it.
+    const stillTheirs = held.token ? (await proves(host, held.token)) !== false : false
     if (stillTheirs) {
       return {
         ...pendingStatus(host, env, claim.token),
         message: `${host} is connected to another site on Forge, and its owner's records are still in place.`
       }
     }
-    await release(env, held)
+    // Unproven, the old owner keeps it listed so they see it moved and can prove it back.
+    await release(env, held, !held.token)
   }
 
   let rec: DomainRecord
@@ -296,14 +289,32 @@ async function disconnect(env: DomainEnv, rec: DomainRecord): Promise<void> {
 }
 
 /** Takes a domain away from its current site (someone else proved control). */
-async function release(env: DomainEnv, rec: DomainRecord): Promise<void> {
+async function release(env: DomainEnv, rec: DomainRecord, keepListed = false): Promise<void> {
   await disconnect(env, rec)
+  if (keepListed) return
   const site = await getSite(env, rec.site)
   if (site?.domains?.includes(rec.hostname))
     await putSite(env, { ...site, domains: site.domains.filter((h) => h !== rec.hostname) })
 }
 
 /** Disconnects a domain; the customer's DNS record then simply stops working. With `site`, only from that site. */
+/**
+ * Takes down every domain still routed to one of the owner's sites, including any that
+ * dropped off the site's list (two changes at once), so a deleted site's name can't take
+ * them over when someone else publishes it.
+ */
+export async function removeSiteDomains(env: DomainEnv, site: string, owner: number): Promise<void> {
+  let cursor: string | undefined
+  do {
+    const page = await env.SITES.list({ prefix: 'domain:', cursor })
+    for (const { name } of page.keys) {
+      const rec = await env.SITES.get<DomainRecord>(name, 'json')
+      if (rec && rec.site === site && rec.owner === owner) await disconnect(env, rec)
+    }
+    cursor = page.list_complete ? undefined : page.cursor
+  } while (cursor)
+}
+
 export async function removeDomain(env: DomainEnv, host: string, owner: number, site?: string): Promise<void> {
   await env.SITES.delete(pendingKey(host, owner))
   const rec = await env.SITES.get<DomainRecord>(domainKey(host), 'json')

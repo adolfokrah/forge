@@ -196,28 +196,87 @@ async function keysWith(env: { SITES: KVNamespace }, prefix: string): Promise<st
 // Kept past the month so the bill on the 1st still sees it.
 const usedExpiration = (month: string): number => Math.floor(monthRange(month).end.getTime() / 1000) + 70 * 86_400
 
-/** Remembers that the owner started running server code under this script name. */
-export async function recordScriptUse(env: { SITES: KVNamespace }, owner: number, script: string, now = new Date()): Promise<void> {
+/**
+ * When a script with no record yet this month started running for the owner: since the site
+ * went live if that was this month, else the 1st. A site published last month and still up
+ * has been running all along, so republishing or deleting it mid-month counts from the 1st.
+ */
+function firstFrom(month: string, now: Date, runningSince?: string | Date): Date {
+  if (runningSince === undefined) return now
+  const since = new Date(runningSince).getTime()
+  const start = monthRange(month).start.getTime()
+  return new Date(Number.isFinite(since) ? Math.min(now.getTime(), Math.max(start, since)) : start)
+}
+
+/**
+ * Remembers that the owner started running server code under this script name. Pass when the
+ * site went live (`runningSince`) for a site that was already up; leave it out for new code.
+ */
+export async function recordScriptUse(
+  env: { SITES: KVNamespace },
+  owner: number,
+  script: string,
+  now = new Date(),
+  runningSince?: string | Date
+): Promise<void> {
   const month = monthOf(now)
   const key = usedKey(owner, month, script)
   const windows = parseWindows(await env.SITES.get(key), month)
   const last = windows[windows.length - 1]
   if (last && !last.to) return // already running
-  windows.push({ from: now.toISOString() })
+  windows.push({ from: (windows.length ? now : firstFrom(month, now, runningSince)).toISOString() })
   await env.SITES.put(key, JSON.stringify(windows), { expiration: usedExpiration(month) })
 }
 
-/** The owner stopped running this script (the site was deleted): closes the open window. */
-export async function endScriptUse(env: { SITES: KVNamespace }, owner: number, script: string, now = new Date()): Promise<void> {
+/**
+ * The owner stopped running this script (the site was deleted): closes the open window. A
+ * site still running with no record this month (`runningSince` given) gets one from the 1st.
+ */
+export async function endScriptUse(
+  env: { SITES: KVNamespace },
+  owner: number,
+  script: string,
+  now = new Date(),
+  runningSince?: string | Date
+): Promise<void> {
+  const month = monthOf(now)
+  const key = usedKey(owner, month, script)
+  const windows = parseWindows(await env.SITES.get(key), month)
+  if (!windows.length) {
+    if (runningSince === undefined) return
+    windows.push({ from: firstFrom(month, now, runningSince).toISOString() })
+  }
+  const last = windows[windows.length - 1]
+  if (last.to) return
+  last.to = now.toISOString()
+  await env.SITES.put(key, JSON.stringify(windows), { expiration: usedExpiration(month) })
+}
+
+/** Undoes a window opened for an upload that then failed or was refused. */
+export async function dropScriptUse(
+  env: { SITES: KVNamespace },
+  owner: number,
+  script: string,
+  opened: string,
+  now = new Date()
+): Promise<void> {
   const month = monthOf(now)
   const key = usedKey(owner, month, script)
   const value = await env.SITES.get(key)
   if (!value) return
   const windows = parseWindows(value, month)
   const last = windows[windows.length - 1]
-  if (!last || last.to) return
-  last.to = now.toISOString()
-  await env.SITES.put(key, JSON.stringify(windows), { expiration: usedExpiration(month) })
+  if (!last || last.to || last.from !== opened) return
+  windows.pop()
+  if (windows.length) await env.SITES.put(key, JSON.stringify(windows), { expiration: usedExpiration(month) })
+  else await env.SITES.delete(key)
+}
+
+/** The open window's start, if the script is running this month. */
+export async function openScriptUse(env: { SITES: KVNamespace }, owner: number, script: string, now = new Date()): Promise<string | null> {
+  const month = monthOf(now)
+  const last = parseWindows(await env.SITES.get(usedKey(owner, month, script)), month).at(-1)
+  return last && !last.to ? last.from : null
 }
 
 /** Owners who ran server code in a month, whether or not they still have sites. */

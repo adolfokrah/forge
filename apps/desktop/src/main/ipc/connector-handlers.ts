@@ -16,6 +16,7 @@ import {
   saveFile,
   setUpStorage,
   storageStatus,
+  useCurrentNeonProject,
   uploadFile
 } from '../services/connectors/storage'
 import {
@@ -77,6 +78,14 @@ export function registerConnectorHandlers(): void {
       const project = await getProject(p.data)
       return setUpStorage(project.id, project.path, project.name)
     })
+  })
+  // Only from the person's click: point Forge at the Neon project DATABASE_URL now names.
+  ipcMain.handle('storage:use-current-project', (_e, projectId: unknown) => {
+    const p = Id.safeParse(projectId)
+    if (!p.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('STORAGE_SETUP_FAILED', async () =>
+      useCurrentNeonProject(p.data, (await getProject(p.data)).path)
+    )
   })
   ipcMain.handle('storage:list', (_e, projectId: unknown, bucket: unknown, opts: unknown) => {
     const a = z

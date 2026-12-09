@@ -51,6 +51,16 @@ export function AccountsView({ projectId }: { projectId: string }): React.JSX.El
     }
   })
 
+  // The person agrees to use the Neon project the site's database now points at.
+  const rebindM = useMutation({
+    mutationFn: () => unwrap(window.forge.storage.useCurrentProject(projectId)),
+    onError: (e) => setFailed(e.message),
+    onSuccess: () => {
+      setFailed(null)
+      void client.invalidateQueries({ queryKey: ['neon'] })
+    }
+  })
+
   const removeM = useMutation({
     mutationFn: (id: string) => unwrap(window.forge.accounts.remove(projectId, id)),
     onMutate: () => setConfirm(null),
@@ -89,6 +99,10 @@ export function AccountsView({ projectId }: { projectId: string }): React.JSX.El
         'Sign-in isn’t available here',
         'Neon’s sign-in runs on Neon projects hosted on AWS. This site’s Neon project is hosted elsewhere, so it can’t use it.'
       ],
+      moved: [
+        'Your database moved to another Neon project',
+        'This site’s DATABASE_URL now points at a different Neon project or branch than the one Forge set up. Forge won’t touch that project until you say so.'
+      ],
       'not-set-up': [
         'Let people sign up and sign in',
         'Forge switches on Neon’s sign-in for this site. Accounts are kept in your Neon database, and each person only sees their own data.'
@@ -102,6 +116,12 @@ export function AccountsView({ projectId }: { projectId: string }): React.JSX.El
           <h3>{title}</h3>
           <p className="muted">{text}</p>
           {error && <div className="msg-error">{error}</div>}
+          {status.state === 'moved' && (
+            <Button onClick={() => rebindM.mutate()} disabled={rebindM.isPending}>
+              {rebindM.isPending ? <Icon name="loading" spin size={14} /> : null}
+              Use the new Neon project
+            </Button>
+          )}
           {status.state === 'not-set-up' && (
             <Button onClick={() => setUpM.mutate()} disabled={setUpM.isPending}>
               {setUpM.isPending ? (

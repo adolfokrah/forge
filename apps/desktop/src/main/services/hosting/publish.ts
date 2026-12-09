@@ -228,6 +228,8 @@ export async function findWorkerBuild(dir: string): Promise<Built | null> {
       assets?: { directory?: string; binding?: string } & Record<string, unknown>
     }
     if (!cfg.main) continue
+    // dist/ (or the folder in it) could be a link out of the project: read server code only from inside.
+    await assetsDir(dir, dir, relative(dir, workerDir))
     const files = (await listFiles(workerDir)).filter((f) => !/\.map$|wrangler\.json$/.test(f))
     const modules = await Promise.all(
       files.map(async (f) => {
@@ -413,7 +415,15 @@ async function build(projectId: string, dir: string): Promise<Built> {
         'This Next.js site isn’t set up for Forge hosting yet. Ask Forge: “Get this site ready to publish.”'
       )
     progress(projectId, 'Building your site…')
-    if ((await runIn(projectId, dir, 'npx', ['--yes', 'opennextjs-cloudflare', 'build'])) !== 0)
+    if (
+      (await runIn(projectId, dir, 'npx', [
+        '--yes',
+        '--package',
+        '@opennextjs/cloudflare',
+        'opennextjs-cloudflare',
+        'build'
+      ])) !== 0
+    )
       throw new Error('The site didn’t build. Open Logs to see why, or ask Forge to fix the build.')
     return wranglerBundle(projectId, dir, wrangler)
   }
@@ -515,7 +525,14 @@ const SECRET_PATTERNS = [
   /\bwhsec_[0-9A-Za-z]{16,}/,
   /\bgh[pousr]_[0-9A-Za-z]{30,}/,
   /\bnapi_[0-9a-z]{20,}/,
-  /postgres(ql)?:\/\/[^:\s/]+:[^@\s]+@/
+  /postgres(ql)?:\/\/[^:\s/]+:[^@\s]+@/,
+  // Cloud and AI provider keys that would never belong in a public file.
+  /\baws_secret_access_key\s*=/i,
+  /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
+  /\bsk-ant-[0-9A-Za-z_-]{20,}/,
+  /\bsk-(?:proj-)?[0-9A-Za-z_-]{32,}/,
+  /\bxox[abprs]-[0-9A-Za-z-]{10,}/,
+  /"type"\s*:\s*"service_account"/
 ]
 
 /** Non-VITE_ values from .env.local: server secrets. Exported for tests. */
@@ -561,8 +578,10 @@ export async function findLeaks(
       )
     )
       continue
+    // A file Forge can't read can't be checked, so it can't be published either.
     const bytes = await readFile(a.file).catch(() => null)
-    if (!bytes || bytes.length > 50 * 1024 * 1024) continue
+    if (!bytes) return [`${a.path} (Forge couldn’t read it to check it)`]
+    if (bytes.length > 50 * 1024 * 1024) continue
     const text = bytes.toString('latin1')
     const hit =
       values.find(([, v]) => text.includes(v))?.[0] ??
@@ -580,7 +599,9 @@ export async function publish(
   name: string
 ): Promise<PublishedSite> {
   const built = await build(projectId, dir)
-  const root = built.assets
+  // Every way of finding the files folder ends here: it must really be inside the project,
+  // so a committed link (dist -> ~/.aws) can't publish files from elsewhere on the computer.
+  const root = await assetsDir(dir, dir, relative(dir, built.assets))
   progress(projectId, 'Getting your files ready…')
   const assets = await manifestFor(root)
   const secrets = built.worker ? await serverSecrets(dir) : {}

@@ -29,7 +29,7 @@ const isSetUp = (env: { key: string; value: string }[]): boolean =>
 /** Neon Auth runs on AWS only; Azure-hosted Neon projects can't switch it on. */
 export const authRegion = (host: string): boolean => /\.aws\.neon\.tech$/.test(host)
 
-/** Where sign-in stands for a project. Asks Neon nothing when it's already set up. */
+/** Where sign-in stands for a project. Asks Neon nothing when the database address hasn't changed. */
 export async function authStatus(
   projectId: string,
   dir: string,
@@ -40,11 +40,11 @@ export async function authStatus(
   const env = await readEnv(dir)
   const host = neonHost(env.find((v) => v.key === 'DATABASE_URL')?.value)
   if (!host) return { state: 'no-database' }
-  if (isSetUp(env)) return { state: 'ready' }
-  if (!authRegion(host)) return { state: 'unavailable' }
+  if (!isSetUp(env) && !authRegion(host)) return { state: 'unavailable' }
+  // Quick when the address is the one Forge set up; says so when it moved to another project.
   const found = await context(projectId, dir, fetchImpl)
-  if (!found.ok) return found.status as AuthStatus
-  return { state: 'not-set-up' }
+  if (!found.ok) return found.status
+  return isSetUp(env) ? { state: 'ready' } : { state: 'not-set-up' }
 }
 
 /**
@@ -57,7 +57,7 @@ export async function setUpAuth(
   fetchImpl?: Fetch
 ): Promise<AuthStatus> {
   const found = await context(projectId, dir, fetchImpl)
-  if (!found.ok) return found.status as AuthStatus
+  if (!found.ok) return found.status
   const { api, branch, env } = found.ctx
   if (isSetUp(env)) return { state: 'ready' }
   const host = neonHost(env.find((v) => v.key === 'DATABASE_URL')?.value)
@@ -113,6 +113,11 @@ export async function deleteAuthUser(
   fetchImpl?: Fetch
 ): Promise<void> {
   const found = await context(projectId, dir, fetchImpl)
-  if (!found.ok) throw new Error('Sign-in isn’t set up for this site.')
+  if (!found.ok)
+    throw new Error(
+      found.status.state === 'moved'
+        ? 'This site’s database now points at a different Neon project. Choose it in the Neon tab first.'
+        : 'Sign-in isn’t set up for this site.'
+    )
   await found.ctx.api.deleteAuthUser(found.ctx.branch, userId)
 }

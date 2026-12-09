@@ -1,5 +1,5 @@
 import { writeFile } from 'fs/promises'
-import type { StorageList, StorageStatus } from '@shared/models'
+import type { AuthStatus, StorageList, StorageStatus } from '@shared/models'
 import { getDb } from '../../lib/db'
 import { readEnv, writeEnv } from '../settings/project-settings'
 import { neonApi, type Fetch, type NeonApi, type NeonBranch } from './neon-api'
@@ -56,16 +56,23 @@ export function matchesSearch(key: string, search: string): boolean {
   return !s || key.toLowerCase().includes(s)
 }
 
-/* ---------- which Neon branch a project uses (remembered, it never changes) ---------- */
+/* ---------- which Neon branch a project uses ---------- */
+
+// The first branch Forge sets up for a project is pinned to it. .env.local can be edited by
+// the AI, so a DATABASE_URL that later names a different Neon project or branch is never
+// followed on its own: the account-wide key would otherwise create buckets, keys and sign-in
+// on whatever project that address belongs to. The Neon tab asks the person first.
 
 const branchKey = (projectId: string): string => `neon-branch:${projectId}`
 
-function remembered(projectId: string, host: string): NeonBranch | null {
+type Pinned = NeonBranch & { host: string }
+
+function pinned(projectId: string): Pinned | null {
   const row = getDb().prepare('SELECT value FROM kv WHERE key = ?').get(branchKey(projectId)) as
     { value: string } | undefined
   try {
-    const v = row ? (JSON.parse(row.value) as NeonBranch & { host: string }) : null
-    return v && v.host === host ? { project: v.project, branch: v.branch } : null
+    const v = row ? (JSON.parse(row.value) as Pinned) : null
+    return v && typeof v.project === 'string' && typeof v.branch === 'string' ? v : null
   } catch {
     return null
   }
@@ -76,7 +83,7 @@ function remember(projectId: string, host: string, b: NeonBranch): void {
     .prepare(
       'INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value'
     )
-    .run(branchKey(projectId), JSON.stringify({ host, ...b }))
+    .run(branchKey(projectId), JSON.stringify({ host, project: b.project, branch: b.branch }))
 }
 
 export interface Context {
@@ -85,10 +92,19 @@ export interface Context {
   env: { key: string; value: string }[]
 }
 
-export type Found = { ok: true; ctx: Context } | { ok: false; status: StorageStatus }
+export type Found = { ok: true; ctx: Context } | { ok: false; status: StorageStatus & AuthStatus }
 
-/** The Neon API and branch behind a project, or why there isn't one. Shared with auth.ts. */
-export async function context(projectId: string, dir: string, fetchImpl?: Fetch): Promise<Found> {
+/**
+ * The Neon API and branch behind a project, or why there isn't one. Shared with auth.ts.
+ * With `rebind`, a DATABASE_URL that moved to another Neon project or branch becomes the
+ * project's branch (only ever from the person's own click in the Neon tab).
+ */
+export async function context(
+  projectId: string,
+  dir: string,
+  fetchImpl?: Fetch,
+  opts: { rebind?: boolean } = {}
+): Promise<Found> {
   if (!addedIds(projectId).includes('neon')) return { ok: false, status: { state: 'off' } }
   const token = accountToken('neon')
   if (!token) return { ok: false, status: { state: 'no-account' } }
@@ -96,13 +112,43 @@ export async function context(projectId: string, dir: string, fetchImpl?: Fetch)
   const host = neonHost(env.find((v) => v.key === 'DATABASE_URL')?.value)
   if (!host) return { ok: false, status: { state: 'no-database' } }
   const api = neonApi(token, fetchImpl)
-  let branch = remembered(projectId, host)
-  if (!branch) {
-    branch = await api.findBranch(host)
-    if (!branch) throw new Error("Forge couldn't find this site's database in your Neon account.")
-    remember(projectId, host, branch)
+  const pin = pinned(projectId)
+  if (pin && pin.host === host) return { ok: true, ctx: { api, branch: pin, env } }
+  const found = await api.findBranch(host)
+  if (!found) throw new Error("Forge couldn't find this site's database in your Neon account.")
+  const same = pin && pin.project === found.project && pin.branch === found.branch
+  if (pin && !same && !opts.rebind) return { ok: false, status: { state: 'moved' } }
+  remember(projectId, host, found)
+  return { ok: true, ctx: { api, branch: found, env } }
+}
+
+/**
+ * The person chose to use the Neon project the site's DATABASE_URL now points at. The old
+ * project's storage key and sign-in address are dropped from .env.local, so storage and
+ * sign-in get set up again on the new one (the cookie secret stays).
+ */
+export async function useCurrentNeonProject(
+  projectId: string,
+  dir: string,
+  fetchImpl?: Fetch
+): Promise<StorageStatus> {
+  const before = pinned(projectId)
+  const found = await context(projectId, dir, fetchImpl, { rebind: true })
+  if (!found.ok) return found.status
+  const { branch, env } = found.ctx
+  if (before && (before.project !== branch.project || before.branch !== branch.branch)) {
+    const drop = new Set<string>([
+      ...Object.values(STORAGE_ENV),
+      'NEON_AUTH_BASE_URL',
+      'NEON_AUTH_JWKS_URL',
+      'VITE_NEON_AUTH_URL'
+    ])
+    await writeEnv(
+      dir,
+      env.filter((e) => !drop.has(e.key))
+    )
   }
-  return { ok: true, ctx: { api, branch, env } }
+  return storageStatus(projectId, dir, fetchImpl)
 }
 
 const value = (env: Context['env'], key: string): string =>
@@ -149,7 +195,14 @@ export async function setUpStorage(
   const have = new Set((await api.buckets(branch)).map((b) => b.name))
   if (!have.has(names.files)) await api.createBucket(branch, names.files, false)
   if (!have.has(names.public)) await api.createBucket(branch, names.public, true)
-  const key = await api.storageKey(branch, `forge-${names.files}`.slice(0, 200))
+  // Keep a complete key the site already has; replace a broken one, revoking the old key so
+  // keys don't pile up on the branch.
+  const oldId = value(env, STORAGE_ENV.keyId)
+  const key =
+    oldId && value(env, STORAGE_ENV.secret)
+      ? { id: oldId, secret: value(env, STORAGE_ENV.secret) }
+      : await api.storageKey(branch, `forge-${names.files}`.slice(0, 200))
+  if (oldId && key.id !== oldId) await api.revokeStorageKey(branch, oldId).catch(() => undefined)
 
   const set = (k: string, v: string): void => {
     const i = env.findIndex((e) => e.key === k)
@@ -189,7 +242,12 @@ export async function ensureStorage(
 
 async function ready(projectId: string, dir: string, fetchImpl?: Fetch): Promise<Context> {
   const found = await context(projectId, dir, fetchImpl)
-  if (!found.ok) throw new Error('File storage is not set up for this site.')
+  if (!found.ok)
+    throw new Error(
+      found.status.state === 'moved'
+        ? 'This site’s database now points at a different Neon project. Choose it in the Neon tab first.'
+        : 'File storage is not set up for this site.'
+    )
   return found.ctx
 }
 
@@ -249,7 +307,8 @@ export async function fileThumbnail(
   if (Number(res.headers.get('content-length') ?? 0) > THUMB_MAX) return null
   const bytes = Buffer.from(await res.arrayBuffer())
   if (bytes.length > THUMB_MAX) return null
-  const type = res.headers.get('content-type')?.split(';')[0] || 'image/png'
+  const type = (res.headers.get('content-type')?.split(';')[0] || 'image/png').trim().toLowerCase()
+  if (!/^image\/[a-z0-9.+-]+$/.test(type)) return null
   // SVG can carry script; show it as a picture only (data: images never run script).
   return `data:${type};base64,${bytes.toString('base64')}`
 }

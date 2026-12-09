@@ -71,6 +71,7 @@ const forge = {
   storage: {
     status: (projectId: string) => invoke('storage:status', projectId),
     setUp: (projectId: string) => invoke('storage:setup', projectId),
+    useCurrentProject: (projectId: string) => invoke('storage:use-current-project', projectId),
     list: (projectId: string, bucket: string, opts: { cursor: string | null; search: string }) =>
       invoke('storage:list', projectId, bucket, opts),
     thumbnail: (projectId: string, bucket: string, key: string) =>

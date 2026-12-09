@@ -138,6 +138,8 @@ jobs:
     needs: draft
     if: github.ref == 'refs/heads/main' && needs.draft.outputs.go == 'true'
     runs-on: ubuntu-latest
+    # Same protected environment as the mac job: only main may build what users install.
+    environment: release
     timeout-minutes: 45
     permissions:
       contents: write # to upload to the draft release
@@ -165,6 +167,7 @@ jobs:
     needs: draft
     if: github.ref == 'refs/heads/main' && needs.draft.outputs.go == 'true'
     runs-on: windows-latest
+    environment: release
     timeout-minutes: 45
     permissions:
       contents: write # to upload to the draft release

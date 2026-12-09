@@ -20,6 +20,8 @@ export interface ResourceMeta {
 
 export interface ServerMeta {
   issuer: string
+  /** RFC 9207: the service names itself in the sign-in answer. */
+  issInResponse: boolean
   authorizationEndpoint: string
   tokenEndpoint: string
   registrationEndpoint?: string
@@ -76,7 +78,7 @@ export async function resourceMeta(mcpUrl: string, f: Fetch = fetch): Promise<Re
     const servers = strings(m?.authorization_servers)
     if (m && servers.length)
       return {
-        resource: typeof m.resource === 'string' ? m.resource : mcpUrl,
+        resource: checkResource(m.resource, mcpUrl),
         authorizationServer: https(servers[0], 'sign-in server'),
         scopes: strings(m.scopes_supported)
       }
@@ -84,6 +86,31 @@ export async function resourceMeta(mcpUrl: string, f: Fetch = fetch): Promise<Re
   // Older servers (MCP 2025-03-26) publish only authorization-server metadata at their origin.
   return { resource: mcpUrl, authorizationServer: u.origin, scopes: [] }
 }
+
+/**
+ * RFC 9728: the metadata must be for this MCP server (same origin, and its path at or
+ * above the server's), so a token is never asked for, or sent to, another service.
+ */
+export function checkResource(resource: unknown, mcpUrl: string): string {
+  if (resource === undefined) return mcpUrl
+  const want = new URL(mcpUrl)
+  let got: URL | null
+  try {
+    got = typeof resource === 'string' ? new URL(resource) : null
+  } catch {
+    got = null
+  }
+  const path = (u: URL): string => u.pathname.replace(/\/$/, '')
+  if (
+    !got ||
+    got.origin !== want.origin ||
+    !(path(want) === path(got) || path(want).startsWith(path(got) + '/'))
+  )
+    throw new Error("The service's sign-in details are for a different address, so Forge stopped.")
+  return got.href
+}
+
+const sameIssuer = (a: string, b: string): boolean => a.replace(/\/$/, '') === b.replace(/\/$/, '')
 
 /** RFC 8414 (and OpenID discovery), trying the path-insertion and appended forms. */
 export async function serverMeta(issuer: string, f: Fetch = fetch): Promise<ServerMeta> {
@@ -106,8 +133,12 @@ export async function serverMeta(issuer: string, f: Fetch = fetch): Promise<Serv
     const methods = strings(m.code_challenge_methods_supported)
     if (methods.length && !methods.includes('S256'))
       throw new Error("This service's sign-in doesn't support the secure (PKCE) flow Forge uses.")
+    // RFC 8414 3.3: the metadata must name the sign-in server it was fetched for.
+    if (typeof m.issuer === 'string' && !sameIssuer(m.issuer, issuer))
+      throw new Error("The service's sign-in details don't match its address, so Forge stopped.")
     return {
       issuer: typeof m.issuer === 'string' ? m.issuer : issuer,
+      issInResponse: m.authorization_response_iss_parameter_supported === true,
       authorizationEndpoint: https(m.authorization_endpoint, 'sign-in page'),
       tokenEndpoint: https(m.token_endpoint, 'token address'),
       registrationEndpoint:
@@ -173,15 +204,21 @@ export async function register(
   }
 }
 
+export interface Callback {
+  code: string
+  /** RFC 9207 issuer, when the service sends one. */
+  iss: string | null
+}
+
 /** Waits on 127.0.0.1 for the browser to come back with ?code=…&state=… (state must match). */
 export function loopback(
   state: string,
   timeoutMs = TIMEOUT_MS
-): Promise<{ redirectUri: string; code: Promise<string>; close: () => void }> {
+): Promise<{ redirectUri: string; code: Promise<Callback>; close: () => void }> {
   return new Promise((resolve, reject) => {
-    let done!: (code: string) => void
+    let done!: (got: Callback) => void
     let fail!: (e: Error) => void
-    const code = new Promise<string>((ok, no) => ((done = ok), (fail = no)))
+    const code = new Promise<Callback>((ok, no) => ((done = ok), (fail = no)))
     code.catch(() => undefined)
     const page = (title: string): string =>
       `<!doctype html><meta charset="utf-8"><title>Forge</title><body style="font:15px system-ui;padding:40px;background:#1e1e1e;color:#ddd"><h2 style="font-weight:500">${title}</h2><p>You can close this tab and go back to Forge.</p>`
@@ -204,7 +241,7 @@ export function loopback(
         )
       } else if (got.get('code')) {
         res.end(page('Connected.'))
-        done(got.get('code')!)
+        done({ code: got.get('code')!, iss: got.get('iss') })
       } else res.end(page('Sign-in failed.'))
       close()
     })
@@ -322,7 +359,10 @@ export async function connectOAuth(
     const scope = scopesFor(resource, server)
     if (scope.length) q.set('scope', scope.join(' '))
     await openBrowser(auth.href)
-    const code = await back.code
+    const { code, iss } = await back.code
+    // RFC 9207: the answer must come from the service Forge sent the person to.
+    if ((iss !== null || server.issInResponse) && (iss === null || !sameIssuer(iss, server.issuer)))
+      throw new Error('That sign-in answer came from a different service, so Forge ignored it.')
     const base = {
       clientId: client.clientId,
       clientSecret: client.clientSecret,
@@ -357,6 +397,19 @@ export async function oauthToken(
   const s = loadOAuth(id)
   if (!s) return null
   if (!isExpired(s, now)) return s.accessToken
+  if (!s.refreshToken) return null
+  // One refresh at a time per connector: refresh tokens are often single-use, so two runs
+  // refreshing together would leave one with a refused token (and sign the person out).
+  const running = refreshing.get(id)
+  if (running) return running
+  const next = refresh(id, s, f, now).finally(() => refreshing.delete(id))
+  refreshing.set(id, next)
+  return next
+}
+
+const refreshing = new Map<string, Promise<string | null>>()
+
+async function refresh(id: string, s: OAuthState, f: Fetch, now: number): Promise<string | null> {
   if (!s.refreshToken) return null
   try {
     const next = applyTokens(

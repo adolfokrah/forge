@@ -60,8 +60,6 @@
       "getAccessibleAtlassianResources",
       "atlassianHome",
       "search",
-      "discover",
-      "executeRead",
       "getJiraIssue",
       "searchJiraIssuesUsingJql",
       "listJiraIssueComments",

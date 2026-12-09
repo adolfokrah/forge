@@ -64,9 +64,12 @@ describe('connectors', () => {
     await reg.addConnector(P, 'cashiar')
     let shop = (await reg.listConnectors(P, dir)).find((c) => c.id === 'cashiar')!
     expect(shop.secretsMissing).toEqual(['VITE_CASHIAR_KEY'])
-    await reg.setProjectSecrets(dir, 'cashiar', { VITE_CASHIAR_KEY: 'pk_live_x', OTHER: 'ignored' })
+    await reg.setProjectSecrets(dir, 'cashiar', {
+      VITE_CASHIAR_KEY: 'pk_live_x1234567',
+      OTHER: 'ignored'
+    })
     const env = await readFile(join(dir, '.env.local'), 'utf-8')
-    expect(env).toMatch(/^VITE_CASHIAR_KEY="pk_live_x"$/m)
+    expect(env).toMatch(/^VITE_CASHIAR_KEY="pk_live_x1234567"$/m)
     expect(env).not.toMatch(/OTHER/)
     shop = (await reg.listConnectors(P, dir)).find((c) => c.id === 'cashiar')!
     expect(shop.secretsMissing).toEqual([])
@@ -128,7 +131,11 @@ describe('connectors', () => {
     run = await runConnectors(P, new Set())
     // The OAuth token travels with the MCP entry (a private config file), never in the env.
     expect(run.mcp).toEqual([
-      expect.objectContaining({ name: 'linear', url: 'https://mcp.linear.app/mcp', token: 'lin_oauth' })
+      expect.objectContaining({
+        name: 'linear',
+        url: 'https://mcp.linear.app/mcp',
+        token: 'lin_oauth'
+      })
     ])
     expect(run.alwaysTools).toContain('mcp__linear__get_issue')
     const linear = (await reg.listConnectors(P, await mkdtemp(join(tmpdir(), 'forge-cx-')))).find(

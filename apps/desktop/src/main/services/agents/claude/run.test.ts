@@ -9,7 +9,9 @@ describe('what Claude may do without a card', () => {
     const ask = allowedTools('ask', ['mcp__forge-browser__look']).split(',')
     for (const t of ['Bash(node:*)', 'Bash(npx:*)', 'Bash(npm:*)', 'Bash(pnpm:*)', 'WebFetch'])
       expect(ask).not.toContain(t)
-    expect(ask).toContain('Bash(git status:*)')
+    // git status runs a repository's core.fsmonitor program.
+    expect(ask).not.toContain('Bash(git status:*)')
+    expect(ask).toContain('Bash(ls:*)')
     expect(ask).toContain('mcp__forge-browser__look')
   })
 
@@ -76,6 +78,9 @@ describe('connector keys never reach the AI environment', () => {
     const { args, env } = calls[0]
     expect(JSON.stringify(env)).not.toContain('napi_secret')
     expect(args.join(' ')).not.toContain('napi_secret')
+    // The project's own Claude settings, hooks and MCP servers come from the repo: never loaded.
+    expect(args[args.indexOf('--setting-sources') + 1]).toBe('user')
+    expect(args).toContain('--strict-mcp-config')
     const file = args[args.indexOf('--mcp-config') + 1]
     expect(existsSync(file)).toBe(true)
     procs[0].emit('exit', 0, null)

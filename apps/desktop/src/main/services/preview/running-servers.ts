@@ -172,9 +172,11 @@ export async function findRunningServer(
         if (left <= 0) return fallback
         const url = `http://${host}:${l.port}/`
         const answer = await probe(url, Math.min(400, left))
-        if (answer === 'html') return { pid: l.pid, port: l.port, url }
+        // Shown as localhost either way (see startPreview); the browser finds whichever answers.
+        const shown = `http://localhost:${l.port}/`
+        if (answer === 'html') return { pid: l.pid, port: l.port, url: shown }
         if (answer) {
-          fallback ??= { pid: l.pid, port: l.port, url }
+          fallback ??= { pid: l.pid, port: l.port, url: shown }
           break
         }
       }

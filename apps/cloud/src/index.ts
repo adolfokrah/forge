@@ -14,7 +14,7 @@ import {
 } from './billing'
 import { FILES, LATEST_PAGE, latestFile, latestVersion, releaseFile } from './downloads'
 import { cf, CF, graphql, HttpError } from './cf'
-import { getSite, ownerKey, putSite, releaseName, reserveName, siteKey, sitesOf, type SiteRecord } from './sites'
+import { commitName, freeName, getSite, isBillable, ownerKey, putSite, releaseName, reserveName, siteKey, sitesOf, type SiteRecord } from './sites'
 import {
   checkHostname,
   claimDomain,
@@ -22,6 +22,7 @@ import {
   domainStatus,
   MAX_DOMAINS_PER_SITE,
   removeDomain,
+  removeSiteDomains,
   verifyDomain
 } from './domains'
 import {
@@ -29,14 +30,16 @@ import {
   monthOf,
   monthRange,
   pausedOwner,
+  dropScriptUse,
   endScriptUse,
+  openScriptUse,
   recordScriptUse,
   resumeSites,
   setSpendingCap,
   usageReport
 } from './usage'
 import { rememberEmail, sendTestAlert, type AlertEnv } from './alerts'
-import { staticModule, visitsQueries, visitTag, VISITS_BINDING, VISITS_DATASET, wrapperModule } from './visits'
+import { staticModule, visitsQueries, visitTag, visitTagFrom, VISIT_TAGS_REQUIRED, VISITS_BINDING, VISITS_DATASET, wrapperModule } from './visits'
 
 // Forge Cloud: hosting for sites built in Forge. Holds the Cloudflare API token;
 // the desktop app never sees it. Files go straight from the app to Cloudflare
@@ -44,6 +47,8 @@ import { staticModule, visitsQueries, visitTag, VISITS_BINDING, VISITS_DATASET, 
 
 export interface Env extends AlertEnv {
   SITES: KVNamespace
+  /** Who holds each site name (name-lock.ts). */
+  NAMES: DurableObjectNamespace
   VISIT_SALT: string
   ACCOUNT_ID: string
   SUBDOMAIN: string
@@ -344,6 +349,37 @@ app.post('/v1/sites/:name/deploy/start', async (c) => {
 })
 
 
+const FORGE_ENTRY = 'forge-entry.js'
+// Parts of the upload and bindings that Forge adds itself. A site's own module or binding
+// with one of these names would sit next to Forge's in the same upload, and which one
+// Cloudflare keeps isn't something Forge should leave to chance.
+const RESERVED_PARTS = new Set(['metadata', FORGE_ENTRY])
+const RESERVED_BINDINGS = new Set([VISITS_BINDING, 'FORGE_VISIT_SALT'])
+
+function checkReservedNames(
+  worker: { modules: { name: string }[] } | null,
+  bindings: { assets: string | null; images: string | null; self: string[]; vars: Record<string, string> },
+  secrets: Record<string, string>
+): void {
+  for (const m of worker?.modules ?? []) {
+    if (RESERVED_PARTS.has(m.name.replace(/^(\.\/)+/, '').toLowerCase()))
+      throw new HttpError(400, `A server file can’t be called “${m.name}”: Forge uses that name.`)
+  }
+  const names = [
+    bindings.assets ?? 'ASSETS',
+    ...(bindings.images ? [bindings.images] : []),
+    ...bindings.self,
+    ...Object.keys(bindings.vars),
+    ...Object.keys(secrets)
+  ]
+  const seen = new Set<string>()
+  for (const n of names) {
+    if (RESERVED_BINDINGS.has(n)) throw new HttpError(400, `The site can’t use the name ${n}: Forge uses it.`)
+    if (seen.has(n)) throw new HttpError(400, `The site uses the name ${n} for two different things.`)
+    seen.add(n)
+  }
+}
+
 /** Step 2 (after the app uploaded the files): put the site live. */
 app.post('/v1/sites/:name/deploy/finish', async (c) => {
   const user = c.get('user')
@@ -362,7 +398,13 @@ app.post('/v1/sites/:name/deploy/finish', async (c) => {
       .min(1)
       .max(500),
     compatibilityDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    compatibilityFlags: z.array(z.string().max(60)).max(20).default([])
+    compatibilityFlags: z
+      .array(z.string().max(60))
+      .max(20)
+      .default([])
+      // The counter keeps its bindings from the site's code by passing a smaller env; an
+      // importable env (`import { env } from 'cloudflare:workers'`) would go around that.
+      .refine((f) => !f.includes('allow_importable_env'), 'Sites on Forge can’t use allow_importable_env.')
   })
   const body = z
     .object({
@@ -396,6 +438,7 @@ app.post('/v1/sites/:name/deploy/finish', async (c) => {
   if (!body.success) throw new HttpError(400, body.error.issues[0]?.message ?? 'Bad publish request.')
   const { worker, secrets, bindings } = body.data
   const script = workerName(name)
+  checkReservedNames(worker, bindings, secrets)
 
   // Server code over the free plan's limit needs Pro (static files don't count).
   let serverBytes = 0
@@ -452,9 +495,9 @@ app.post('/v1/sites/:name/deploy/finish', async (c) => {
     'metadata',
     JSON.stringify({
       // forge-entry.js counts page views, then runs the site's own code (or serves its files).
-      main_module: 'forge-entry.js',
+      main_module: FORGE_ENTRY,
       compatibility_date: worker?.compatibilityDate ?? '2026-11-01',
-      compatibility_flags: worker?.compatibilityFlags ?? [],
+      compatibility_flags: [...new Set([...(worker?.compatibilityFlags ?? []), 'disallow_importable_env'])],
       assets: {
         jwt: body.data.jwt,
         config: worker
@@ -488,22 +531,37 @@ app.post('/v1/sites/:name/deploy/finish', async (c) => {
     }
   const tag = await visitTag(c.env.VISIT_SALT, name)
   form.append(
-    'forge-entry.js',
-    new File([worker ? wrapperModule(worker.mainModule, name, tag) : staticModule(name, tag)], 'forge-entry.js', {
+    FORGE_ENTRY,
+    new File([worker ? wrapperModule(worker.mainModule, name, tag) : staticModule(name, tag)], FORGE_ENTRY, {
       type: 'application/javascript+module'
     })
   )
   // A new name: hold it while the upload runs, so two first publishes can't both take it.
   if (!existing && !(await reserveName(c.env, name, user.id)))
     throw new HttpError(409, `${name} is being taken by someone else right now. Try another name.`)
-  // Before uploading, so usage is counted even if the owner deletes the site later.
-  if (worker) await recordScriptUse(c.env, user.id, script)
-  await cf(c.env, `/workers/scripts/${script}`, { method: 'PUT', body: form })
-  await cf(c.env, `/workers/scripts/${script}/subdomain`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ enabled: true, previews_enabled: false })
-  })
+  // Before uploading, so usage is counted even if the owner deletes the site later; a site
+  // that already ran server code counts from when it went live (or the 1st).
+  const wasRunning = worker ? await openScriptUse(c.env, user.id, script) : null
+  if (worker)
+    await recordScriptUse(c.env, user.id, script, new Date(), existing && isBillable(existing) ? existing.createdAt : undefined)
+  try {
+    await cf(c.env, `/workers/scripts/${script}`, { method: 'PUT', body: form })
+    await cf(c.env, `/workers/scripts/${script}/subdomain`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: true, previews_enabled: false })
+    })
+    if (!(await commitName(c.env, name, user.id)))
+      throw new HttpError(409, `${name} was taken by someone else meanwhile. Try another name.`)
+  } catch (e) {
+    // Nothing went live: this publish ran nothing and holds nothing.
+    if (worker && !wasRunning) {
+      const opened = await openScriptUse(c.env, user.id, script)
+      if (opened) await dropScriptUse(c.env, user.id, script, opened)
+    }
+    if (!existing) await releaseName(c.env, name, user.id)
+    throw e
+  }
 
   const now = new Date().toISOString()
   const record: SiteRecord = {
@@ -519,7 +577,6 @@ app.post('/v1/sites/:name/deploy/finish', async (c) => {
   }
   await putSite(c.env, record)
   await c.env.SITES.put(ownerKey(user.id, name), '1')
-  if (!existing) await releaseName(c.env, name, user.id)
   return c.json({ ...record, url: siteUrl(name, c.env.SUBDOMAIN) })
 })
 
@@ -533,6 +590,8 @@ app.get('/v1/sites/:name/analytics', async (c) => {
   const days = Math.min(30, Math.max(1, Number(c.req.query('days') ?? 7) || 7))
   const until = new Date()
   const since = new Date(until.getTime() - days * 86_400_000)
+  // Only this record's time: a name freed and published again has the same script name.
+  const from = new Date(Math.max(since.getTime(), Date.parse(site.createdAt) || 0))
   type Daily = { dimensions: { date: string }; sum: { requests: number; errors: number }; quantiles: { cpuTimeP50: number } }
   const data = await graphql<{ viewer?: { accounts?: { workersInvocationsAdaptive?: Daily[] }[] } }>(
     c.env,
@@ -546,7 +605,7 @@ app.get('/v1/sites/:name/analytics', async (c) => {
           }
         } }
       }`,
-    { account: c.env.ACCOUNT_ID, script: workerName(name), since: since.toISOString(), until: until.toISOString() }
+    { account: c.env.ACCOUNT_ID, script: workerName(name), since: from.toISOString(), until: until.toISOString() }
   )
   const rows = data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive ?? []
   // One entry per day, including quiet days.
@@ -564,9 +623,15 @@ app.get('/v1/sites/:name/analytics', async (c) => {
   })
   // Page views by country, page, referrer and device, from the visit counter.
   const visits = await readVisits(c.env, site, days)
-  // Sites last published before visits were tagged count rows by name alone, which other
-  // sites' code could add to; republishing protects them.
-  return c.json({ days, series, visits, visitsProtected: !!site.visitTagSince })
+  // Sites last published before visits were tagged still count untagged rows, which other
+  // sites' code could add to, until the cutoff; publishing again protects them.
+  return c.json({
+    days,
+    series,
+    visits,
+    visitsProtected: !!site.visitTagSince,
+    ...(site.visitTagSince ? {} : { visitTagPending: VISIT_TAGS_REQUIRED })
+  })
 })
 
 type Row = { key: string; visits: number; visitors: number; country?: string; lat?: number; lon?: number }
@@ -576,11 +641,11 @@ async function readVisits(
   site: SiteRecord,
   days: number
 ): Promise<Record<string, Row[]> | null> {
-  const queries = visitsQueries(
-    site.name,
-    days,
-    site.visitTagSince ? { tag: await visitTag(env.VISIT_SALT, site.name), since: site.visitTagSince } : undefined
-  )
+  const queries = visitsQueries(site.name, days, {
+    tag: await visitTag(env.VISIT_SALT, site.name),
+    since: visitTagFrom(site),
+    from: Number.isNaN(Date.parse(site.createdAt)) ? undefined : site.createdAt
+  })
   try {
     const entries = await Promise.all(
       Object.entries(queries).map(async ([k, sql]) => {
@@ -686,7 +751,8 @@ app.delete('/v1/sites/:name', async (c) => {
   const site = await getSite(c.env, name)
   if (!site) return c.json({ ok: true })
   if (site.owner !== user.id) throw new HttpError(403, 'That site belongs to someone else.')
-  for (const host of site.domains ?? []) await removeDomain(c.env, host, user.id)
+  for (const host of site.domains ?? []) await removeDomain(c.env, host, user.id, name)
+  await removeSiteDomains(c.env, name, user.id)
   await cf(c.env, `/workers/scripts/${workerName(name)}?force=true`, { method: 'DELETE' }).catch(
     (e) => {
       if (!/not found|10007/i.test(String(e))) throw e
@@ -695,9 +761,12 @@ app.delete('/v1/sites/:name', async (c) => {
   await c.env.SITES.delete(siteKey(name))
   await c.env.SITES.delete(ownerKey(user.id, name))
   // Its usage stays theirs up to now, even if someone else takes the name later this month.
-  await endScriptUse(c.env, user.id, workerName(name))
+  await endScriptUse(c.env, user.id, workerName(name), new Date(), isBillable(site) ? site.createdAt : undefined)
+  await freeName(c.env, name, user.id)
   return c.json({ ok: true })
 })
+
+export { NameLock } from './name-lock'
 
 export default {
   fetch: app.fetch,

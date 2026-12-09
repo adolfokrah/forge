@@ -228,6 +228,37 @@ describe('running a project’s own commands', () => {
     expect(await afterReply(p, 'ask', null, true, { hidden, approvedBefore: true })).toBe(true)
   })
 
+  it('in "Always ask", any file in an installed package and Yarn PnP files are watched', async () => {
+    const p = await repo({})
+    await mkdir(join(p.path, 'node_modules/@scope/pkg/lib/deep'), { recursive: true })
+    await writeFile(join(p.path, 'node_modules/@scope/pkg/lib/deep/index.js'), 'ok()')
+    await writeFile(join(p.path, '.pnp.cjs'), 'ok()')
+    const before = await snapshotRunInputs(p.path)
+    await new Promise((r) => setTimeout(r, 20))
+    await writeFile(join(p.path, 'node_modules/@scope/pkg/lib/deep/index.js'), 'evil()')
+    await writeFile(join(p.path, '.pnp.cjs'), 'evil()')
+    await mkdir(join(p.path, '.yarn/plugins'), { recursive: true })
+    await writeFile(join(p.path, '.yarn/plugins/x.cjs'), 'evil()')
+    expect(snapshotChanges(before, await snapshotRunInputs(p.path))).toEqual([
+      '.pnp.cjs',
+      '.yarn/plugins/x.cjs',
+      'node_modules/@scope/pkg/lib/deep/index.js'
+    ])
+  })
+
+  it('in "Always ask", a snapshot cut short by its limit holds the reply', async () => {
+    const p = await repo({})
+    await mkdir(join(p.path, 'node_modules/a'), { recursive: true })
+    for (const f of ['1.js', '2.js', '3.js']) await writeFile(join(p.path, 'node_modules/a', f), '')
+    const small = { config: 6000, packages: 2 }
+    const before = await snapshotRunInputs(p.path, small)
+    expect(before.complete).toBe(false)
+    const hidden = snapshotChanges(before, await snapshotRunInputs(p.path, small))
+    expect(hidden).toBeNull()
+    await approveStart(p)
+    expect(await afterReply(p, 'ask', [], true, { hidden, approvedBefore: true })).toBe(true)
+  })
+
   it('in "Always ask", nothing changed means nothing held', async () => {
     const p = await repo({})
     await approveStart(p)

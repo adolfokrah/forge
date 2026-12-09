@@ -1,6 +1,5 @@
 import { spawnTool as spawn } from '../../lib/spawn'
 import { groupOptions, killTree, shellCommand } from '../../lib/platform'
-import { createServer } from 'net'
 import { createInterface } from 'readline'
 import type { PreviewStatus } from '@shared/models'
 import { emit } from '../../lib/events'
@@ -8,6 +7,7 @@ import { getUserEnv } from '../agents/shell-env'
 import { devCommand, findPackageManager } from '../projects/package-manager'
 import { forget, remember } from './leftovers'
 import { findRunningServer, stillRunsFrom } from './running-servers'
+import { choosePort } from './port'
 
 interface Running {
   stop: () => void
@@ -19,19 +19,6 @@ interface Running {
 const servers = new Map<string, Running>()
 const LOG_LIMIT = 500
 const logs = new Map<string, string[]>()
-
-/** Asks the OS for a free port on 127.0.0.1 (never exposed to the network). */
-function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const srv = createServer()
-    srv.unref()
-    srv.on('error', reject)
-    srv.listen(0, '127.0.0.1', () => {
-      const { port } = srv.address() as { port: number }
-      srv.close(() => resolve(port))
-    })
-  })
-}
 
 function setStatus(projectId: string, status: PreviewStatus): void {
   const running = servers.get(projectId)
@@ -136,8 +123,13 @@ export async function startPreview(
   }
 
   const env = await getUserEnv()
-  const port = await freePort()
+  // The project's own port when it's free, so its address stays the same between runs.
+  const port = await choosePort(dir, ownPorts())
+  // The server only listens on 127.0.0.1 (never the network). Forge checks it there, but
+  // shows it as localhost, the address sign-in redirects and cookies are usually set up for;
+  // the browser falls back to 127.0.0.1 when localhost's IPv6 address doesn't answer.
   const url = `http://127.0.0.1:${port}/`
+  const shown = `http://localhost:${port}/`
   const cmd = await devCommand(configDir, port)
   const pm = cmd.kind === 'vite' ? await findPackageManager(env, dir) : null
   const [bin, args] = pm
@@ -179,7 +171,7 @@ export async function startPreview(
   // Next.js and friends compile on first visit, so give them longer.
   const up = await waitUntilUp(url, () => alive, 120_000)
   const status: PreviewStatus = up
-    ? { state: 'running', url }
+    ? { state: 'running', url: shown }
     : { state: 'failed', message: 'The preview did not start. Open Logs to see why.' }
   if (alive || !up) setStatus(projectId, status)
   return status

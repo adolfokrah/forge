@@ -57,6 +57,7 @@ export interface NeonApi {
   buckets(b: NeonBranch): Promise<{ name: string; public: boolean }[]>
   createBucket(b: NeonBranch, name: string, isPublic: boolean): Promise<void>
   storageKey(b: NeonBranch, name: string): Promise<{ id: string; secret: string }>
+  revokeStorageKey(b: NeonBranch, tokenId: string): Promise<void>
   objects(
     b: NeonBranch,
     bucket: string,
@@ -184,6 +185,16 @@ export function neonApi(token: string, fetchImpl: Fetch = fetch): NeonApi {
         { name, scopes: ['storage:read', 'storage:write'], principal_type: 'user' }
       )
       return { id: r.token_id, secret: r.s3_secret_access_key }
+    },
+
+    /** Revokes a key made by storageKey (gone already counts as done). */
+    async revokeStorageKey(b: NeonBranch, tokenId: string): Promise<void> {
+      try {
+        await call('DELETE', `${branchPath(b)}/credentials/${seg(tokenId)}`)
+      } catch (e) {
+        if (e instanceof NeonApiError && e.status === 404) return
+        throw e
+      }
     },
 
     async objects(

@@ -8,7 +8,7 @@ vi.mock('../instructions', () => ({
   FORGE_PLUGIN_DIR: '/dev/null',
   agentInstructions: async () => ''
 }))
-const { stepsForItem } = await import('./run')
+const { stepsForItem, mcpApproval, answerElicitation } = await import('./run')
 
 const cwd = '/p'
 
@@ -48,5 +48,40 @@ describe('Codex steps', () => {
 
   it('ignores items that are not actions', () => {
     expect(stepsForItem({ type: 'reasoning', id: 'r' }, cwd)).toEqual([])
+  })
+})
+
+describe('Codex connector tools', () => {
+  it('asks before tools that can change something in "Always ask"', () => {
+    expect(mcpApproval('linear', 'ask')).toBe('writes')
+    expect(mcpApproval('linear', 'auto')).toBe('approve')
+    expect(mcpApproval('forge-browser', 'ask')).toBe('approve')
+  })
+
+  it('turns Codex tool approvals into cards and declines anything else a server asks', async () => {
+    const asked: unknown[] = []
+    const answer = (decision: 'allow' | 'deny' | 'always') => (p: unknown) => {
+      asked.push(p)
+      return { id: 'x', answer: Promise.resolve({ kind: 'permission' as const, decision }) }
+    }
+    const approval = {
+      serverName: 'linear',
+      message: 'Allow?',
+      _meta: { codex_approval_kind: 'mcp_tool_call', tool_name: 'create_issue' }
+    }
+    expect(await answerElicitation(approval, answer('allow'))).toEqual({
+      action: 'accept',
+      content: null,
+      _meta: null
+    })
+    expect(await answerElicitation(approval, answer('always'))).toMatchObject({
+      action: 'accept',
+      _meta: { persist: 'session' }
+    })
+    expect(await answerElicitation(approval, answer('deny'))).toMatchObject({ action: 'decline' })
+    expect(asked[0]).toMatchObject({ kind: 'permission', title: 'Use create_issue (linear)' })
+    const form = { serverName: 'x', message: 'Your password?', _meta: null }
+    expect(await answerElicitation(form, answer('allow'))).toMatchObject({ action: 'decline' })
+    expect(asked).toHaveLength(3)
   })
 })

@@ -429,8 +429,12 @@ export interface DbRows {
  * connected or has no database yet), unavailable (the project's Neon region has no
  * storage), not-set-up, or ready with its buckets.
  */
+/**
+ * File storage for a site. `moved`: the site's DATABASE_URL now points at a different Neon
+ * project or branch than the one Forge set up; nothing happens there until the person agrees.
+ */
 export type StorageStatus =
-  | { state: 'off' | 'no-account' | 'no-database' | 'unavailable' | 'not-set-up' }
+  | { state: 'off' | 'no-account' | 'no-database' | 'unavailable' | 'not-set-up' | 'moved' }
   | { state: 'ready'; buckets: StorageBucket[] }
 
 export interface StorageBucket {
@@ -444,7 +448,7 @@ export interface StorageBucket {
  * unavailable (the project's Neon region can't run it), not-set-up, or ready.
  */
 export type AuthStatus = {
-  state: 'off' | 'no-account' | 'no-database' | 'unavailable' | 'not-set-up' | 'ready'
+  state: 'off' | 'no-account' | 'no-database' | 'unavailable' | 'not-set-up' | 'moved' | 'ready'
 }
 
 /** Someone who signed up to the site. */

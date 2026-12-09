@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, readFile, rm, stat } from 'fs/promises'
 import { tmpdir } from 'os'
-import { basename, join } from 'path'
+import { basename, isAbsolute, join } from 'path'
 import type { FigmaScreen } from '@shared/models'
 import { run } from '../../lib/process'
 import { getUserEnv, RUNTIME_DIR, which } from '../agents/shell-env'
@@ -66,7 +66,16 @@ async function figlensRun(args: string[], timeoutMs = 120_000): Promise<string> 
   return res.stdout
 }
 
+/** Figma layer ids ("12:34", "I12:34;56:78"); never something figlens reads as an option. */
+const NODE_ID = /^[A-Za-z0-9][A-Za-z0-9:;_-]{0,199}$/
+
+function checkId(id: string): void {
+  if (!NODE_ID.test(id)) throw new Error('That is not a Figma screen id.')
+}
+
 export async function checkFigFile(path: string): Promise<void> {
+  // A full path (figlens has no "--", so this keeps the file from being read as an option).
+  if (!isAbsolute(path)) throw new Error('That file could not be found.')
   if (!/\.fig$/i.test(path))
     throw new Error('Choose a .fig file (in Figma: File, Save local copy).')
   const s = await stat(path).catch(() => null)
@@ -136,6 +145,7 @@ export async function listScreens(path: string): Promise<{ name: string; screens
 /** A small picture of one screen, as a data URL. */
 export async function screenThumbnail(path: string, id: string): Promise<string> {
   await checkFigFile(path)
+  checkId(id)
   const dir = await mkdtemp(join(tmpdir(), 'forge-fig-'))
   try {
     const out = join(dir, 'thumb.webp')
@@ -152,10 +162,35 @@ export async function screenThumbnail(path: string, id: string): Promise<string>
  * reference picture (references/screen.png) and context.md for the AI.
  */
 export async function bundleScreen(path: string, id: string, outDir: string): Promise<void> {
+  checkId(id)
+  await checkFigFile(path)
+  if (!isAbsolute(outDir)) throw new Error('Forge could not unpack the Figma design.')
   await mkdir(outDir, { recursive: true })
   const zip = `${outDir}.zip`
-  await figlensRun(['bundle', path, id, zip], 300_000)
-  const unzip = await run('/usr/bin/unzip', ['-q', '-o', zip, '-d', outDir], { timeoutMs: 120_000 })
-  await rm(zip, { force: true })
-  if (unzip.code !== 0) throw new Error('Forge could not unpack the Figma design.')
+  try {
+    await figlensRun(['bundle', path, id, zip], 300_000)
+    // Only plain files and folders inside the bundle: no links (a link could point a
+    // later file outside the project) and no names that climb out.
+    const list = await run('/usr/bin/zipinfo', [zip], { timeoutMs: 60_000 })
+    if (list.code !== 0 || !safeZipListing(list.stdout))
+      throw new Error('Forge could not unpack the Figma design.')
+    const unzip = await run('/usr/bin/unzip', ['-q', '-o', zip, '-d', outDir], {
+      timeoutMs: 120_000
+    })
+    if (unzip.code !== 0) throw new Error('Forge could not unpack the Figma design.')
+  } finally {
+    await rm(zip, { force: true })
+  }
+}
+
+/** zipinfo's long listing: every entry a file or folder with a relative, non-climbing name. */
+export function safeZipListing(listing: string): boolean {
+  for (const line of listing.split('\n')) {
+    if (!line.trim() || /^(Archive:|Zip file size:|\d+ files?,)/.test(line)) continue
+    const m = line.match(/^(\S+)\s+\S+\s+\S+\s+\d+\s+\S+\s+\S+\s+\S+\s+\S+\s(.+)$/)
+    if (!m || (m[1][0] !== '-' && m[1][0] !== 'd')) return false
+    const name = m[2]
+    if (name.startsWith('/') || name.includes('\\') || name.split('/').includes('..')) return false
+  }
+  return true
 }

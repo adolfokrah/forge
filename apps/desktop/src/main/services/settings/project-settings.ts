@@ -26,7 +26,9 @@ export function parseEnv(text: string): EnvVar[] {
     const m = line.match(/^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/)
     if (!m) continue
     let value = m[2].trim()
-    if (/^".*"$/.test(value)) value = value.slice(1, -1).replace(/\\n/g, '\n').replace(/\\"/g, '"')
+    // One pass, so it undoes exactly what formatEnv writes (\\ \" \n); other escapes stay as written.
+    if (/^".*"$/.test(value))
+      value = value.slice(1, -1).replace(/\\([\\"n])/g, (_, c: string) => (c === 'n' ? '\n' : c))
     else if (/^'.*'$/.test(value)) value = value.slice(1, -1)
     vars.push({ key: m[1], value })
   }

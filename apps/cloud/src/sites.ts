@@ -1,5 +1,7 @@
 // Published sites, stored in KV: `site:<name>` → record, `owner:<github id>:<name>` → '1'.
 
+import { nameOp } from './name-lock'
+
 export interface SiteRecord {
   name: string
   owner: number
@@ -64,41 +66,37 @@ export async function allOwners(env: { SITES: KVNamespace }): Promise<number[]> 
 /** Only server code costs anything; plain pages and files are free. */
 export const isBillable = (s: SiteRecord): boolean => (s.serverBytes ?? 0) > 0
 
-/* ---------- reserving a new name ---------- */
+/* ---------- holding a name ---------- */
 
-// Taking a name is a read then a write, and KV has no compare-and-set, so two first
-// publishes of the same new name could both pass the check and the later one would replace
-// the earlier one's Worker. A short claim, re-read after a pause, makes that window tiny:
-// whoever's claim is still there after the pause gets the name; the other is refused.
+// The Durable Object in name-lock.ts decides who holds a name; KV only stores the records.
 
-export const claimKey = (name: string): string => `claim:${name}`
-
-interface Claim {
-  owner: number
-  at: string
+export interface NamesEnv {
+  SITES: KVNamespace
+  NAMES: DurableObjectNamespace
 }
 
-const pause = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
-
-/** True when this owner may take the new name now; false when someone else is taking it. */
-export async function reserveName(
-  env: { SITES: KVNamespace },
-  name: string,
-  owner: number,
-  settleMs = 750
-): Promise<boolean> {
-  const held = await env.SITES.get<Claim>(claimKey(name), 'json')
-  if (held && held.owner !== owner) return false
-  await env.SITES.put(claimKey(name), JSON.stringify({ owner, at: new Date().toISOString() }), {
-    expirationTtl: 120
-  })
-  await pause(settleMs)
-  const [site, claim] = await Promise.all([getSite(env, name), env.SITES.get<Claim>(claimKey(name), 'json')])
-  return !(site && site.owner !== owner) && !(claim && claim.owner !== owner)
+/** True when this owner may take the new name now; false when someone else holds it. */
+export async function reserveName(env: NamesEnv, name: string, owner: number): Promise<boolean> {
+  if (!(await nameOp(env.NAMES, name, 'reserve', owner))) return false
+  // A site from before the lock existed is only in KV.
+  const site = await getSite(env, name)
+  if (site && site.owner !== owner) {
+    await nameOp(env.NAMES, name, 'release', owner)
+    return false
+  }
+  return true
 }
 
-/** Drops this owner's claim once their site record is written. */
-export async function releaseName(env: { SITES: KVNamespace }, name: string, owner: number): Promise<void> {
-  const claim = await env.SITES.get<Claim>(claimKey(name), 'json')
-  if (claim?.owner === owner) await env.SITES.delete(claimKey(name))
+/** The site is live: the name is this owner's until they delete it. */
+export const commitName = (env: NamesEnv, name: string, owner: number): Promise<boolean> =>
+  nameOp(env.NAMES, name, 'commit', owner)
+
+/** A publish that didn't finish: let others have the name again. */
+export const releaseName = async (env: NamesEnv, name: string, owner: number): Promise<void> => {
+  await nameOp(env.NAMES, name, 'release', owner)
+}
+
+/** The site was deleted. */
+export const freeName = async (env: NamesEnv, name: string, owner: number): Promise<void> => {
+  await nameOp(env.NAMES, name, 'free', owner)
 }

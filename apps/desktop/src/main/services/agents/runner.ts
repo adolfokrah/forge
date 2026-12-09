@@ -46,7 +46,8 @@ import { runCodex } from './codex/run'
 import { join } from 'path'
 import { saveAttachments, promptWithAttachments } from '../attachments/save'
 import { ensureIgnored } from '../projects/gitignore'
-import { listSkills } from '../settings/project-settings'
+import { listSkills, readNotes } from '../settings/project-settings'
+import { readProjectFile } from '../files/safe-write'
 
 /** Shows a prompt in chat; resolves with the answer, or null if the run stopped. */
 export type AskUser = (prompt: NewPrompt) => { id: string; answer: Promise<PromptAnswer | null> }
@@ -171,7 +172,9 @@ export async function sendMessage({
     (await agentInstructions()) +
     connectors.instructions +
     BROWSER_NOTE +
-    (project.needsSetup ? SETUP_NOTE : '')
+    (project.needsSetup ? SETUP_NOTE : '') +
+    // Claude runs without the project's own settings, so its notes come from here.
+    (agent === 'claude' ? await projectNotes(project.path) : '')
   // Slash commands must stay first and alone on their line, so they get no note.
   const sent = /^\//.test(prompt) ? prompt : `${prompt}\n\n${connectors.reminder}`
 
@@ -300,4 +303,16 @@ export function cancelMessage(projectId: string): void {
 
 export function cancelAll(): void {
   for (const run of active.values()) run.cancel()
+}
+
+const NOTES_LIMIT = 20_000
+
+/** The project's AI notes (AGENTS.md, and CLAUDE.md beyond its import line) for Claude. */
+export async function projectNotes(dir: string): Promise<string> {
+  const notes = await readNotes(dir).catch(() => '')
+  const claude = ((await readProjectFile(dir, 'CLAUDE.md').catch(() => null)) ?? '')
+    .replace(/^@AGENTS\.md\s*$/m, '')
+    .trim()
+  const text = [notes, claude].filter(Boolean).join('\n\n').slice(0, NOTES_LIMIT)
+  return text ? `\n\nProject notes (AGENTS.md / CLAUDE.md in the project):\n${text}` : ''
 }

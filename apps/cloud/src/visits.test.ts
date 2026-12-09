@@ -3,7 +3,7 @@ import { mkdtemp, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { pathToFileURL } from 'url'
-import { staticModule, visitsQueries, visitTag, wrapperModule } from './visits'
+import { staticModule, visitsQueries, visitTag, visitTagFrom, VISIT_TAGS_REQUIRED, wrapperModule } from './visits'
 
 describe('visit tags', () => {
   it('differ per site and per secret, so one site cannot write as another', async () => {
@@ -30,8 +30,18 @@ describe('visitsQueries', () => {
       expect(sql).toContain(`index1 = 'bakery' AND (blob7 = '${tag}' OR (blob7 = '' AND timestamp < toDateTime('2026-12-09 10:00:00')))`)
     }
   })
-  it("keeps the name alone for sites not published since tags", () => {
-    expect(visitsQueries('bakery', 7).daily).not.toContain('blob7')
+  it('counts untagged rows for sites not published since tags only until the cutoff', () => {
+    const tag = 'b'.repeat(32)
+    expect(visitTagFrom({})).toBe(VISIT_TAGS_REQUIRED)
+    expect(visitTagFrom({ visitTagSince: '2026-12-09T10:00:00.000Z' })).toBe('2026-12-09T10:00:00.000Z')
+    const daily = visitsQueries('bakery', 7, { tag, since: visitTagFrom({}) }).daily
+    expect(daily).toContain(`blob7 = '${tag}' OR (blob7 = '' AND timestamp < toDateTime('2027-01-15 00:00:00'))`)
+  })
+  it('counts no row from before the site record was created (a name someone else had)', () => {
+    const tag = 'b'.repeat(32)
+    const q = visitsQueries('bakery', 30, { tag, since: '2026-12-09T10:00:00.000Z', from: '2026-12-05T08:30:00.000Z' })
+    for (const sql of Object.values(q)) expect(sql).toContain(`AND timestamp >= toDateTime('2026-12-05 08:30:00')`)
+    expect(() => visitsQueries('bakery', 7, { tag, since: '2026-12-09T10:00:00Z', from: "x') OR 1=1 --" })).toThrow()
   })
   it('refuses a malformed tag', () => {
     expect(() => visitsQueries('bakery', 7, { tag: "x' OR 1=1 --", since: '2026-12-09T10:00:00Z' })).toThrow()

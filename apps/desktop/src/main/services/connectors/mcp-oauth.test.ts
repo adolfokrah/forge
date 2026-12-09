@@ -90,7 +90,7 @@ describe('MCP sign-in', () => {
         fake({
           'https://a.example.com/.well-known/oauth-authorization-server': [
             200,
-            { ...AS, code_challenge_methods_supported: ['plain'] }
+            { ...AS, issuer: 'https://a.example.com', code_challenge_methods_supported: ['plain'] }
           ]
         })
       )
@@ -101,7 +101,11 @@ describe('MCP sign-in', () => {
         fake({
           'https://a.example.com/.well-known/oauth-authorization-server': [
             200,
-            { ...AS, token_endpoint: 'http://evil.example.com/token' }
+            {
+              ...AS,
+              issuer: 'https://a.example.com',
+              token_endpoint: 'http://evil.example.com/token'
+            }
           ]
         })
       )
@@ -152,7 +156,7 @@ describe('MCP sign-in', () => {
     const wrong = await fetch(`${back.redirectUri}?code=stolen&state=bad`)
     expect(await wrong.text()).toMatch(/not from Forge/)
     await fetch(`${back.redirectUri}?code=the-code&state=good-state`)
-    await expect(back.code).resolves.toBe('the-code')
+    await expect(back.code).resolves.toEqual({ code: 'the-code', iss: null })
 
     const denied = await o.loopback('s2', 5000)
     await fetch(`${denied.redirectUri}?error=access_denied&state=s2`)
@@ -237,5 +241,56 @@ describe('MCP sign-in', () => {
       'token=rt&token_type_hint=refresh_token&client_id=c',
       'token=a&token_type_hint=access_token&client_id=c'
     ])
+  })
+
+  it('only uses metadata that is for this MCP server and its own sign-in server', async () => {
+    expect(o.checkResource(undefined, 'https://mcp.example.com/v2/mcp')).toBe(
+      'https://mcp.example.com/v2/mcp'
+    )
+    expect(o.checkResource('https://mcp.example.com/', 'https://mcp.example.com/v2/mcp')).toBe(
+      'https://mcp.example.com/'
+    )
+    expect(() =>
+      o.checkResource('https://evil.example.com/v2/mcp', 'https://mcp.example.com/v2/mcp')
+    ).toThrow(/different address/)
+    expect(() =>
+      o.checkResource('https://mcp.example.com/other', 'https://mcp.example.com/v2/mcp')
+    ).toThrow(/different address/)
+    await expect(
+      o.serverMeta(
+        'https://auth.example.com/t',
+        fake({
+          'https://auth.example.com/.well-known/oauth-authorization-server/t': [
+            200,
+            { ...AS, issuer: 'https://evil.example.com' }
+          ]
+        })
+      )
+    ).rejects.toThrow(/don't match/)
+  })
+
+  it('refreshes once when several runs need a token at the same time', async () => {
+    const now = 1_000_000
+    saved({
+      clientId: 'c',
+      tokenEndpoint: 'https://auth.example.com/token',
+      resource: 'r',
+      accessToken: 'old',
+      refreshToken: 'rt',
+      expiresAt: now
+    })
+    const seen: { url: string }[] = []
+    const f = fake(
+      {
+        'https://auth.example.com/token': [
+          200,
+          { access_token: 'new', refresh_token: 'rt2', expires_in: 3600 }
+        ]
+      },
+      seen
+    )
+    const [a, b] = await Promise.all([o.oauthToken('x', f, now), o.oauthToken('x', f, now)])
+    expect([a, b]).toEqual(['new', 'new'])
+    expect(seen.filter((r) => r.url.includes('/token'))).toHaveLength(1)
   })
 })

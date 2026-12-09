@@ -36,7 +36,11 @@ export async function gitRun(
   if (!bin) throw new Error('Git is not installed.')
   const env = opts.token ? authEnv(base, opts.token) : base
   const author = ['-c', 'user.name=Forge', '-c', 'user.email=forge@localhost']
-  return safeGit(bin, dir, [...author, ...args], { env, timeoutMs: opts.timeoutMs ?? 120_000 })
+  return safeGit(bin, dir, [...author, ...args], {
+    env,
+    timeoutMs: opts.timeoutMs ?? 120_000,
+    withToken: !!opts.token
+  })
 }
 
 /** Like gitRun, but throws a readable error on failure. */
@@ -65,6 +69,10 @@ export function friendlyGitError(stderr: string): string {
 
 /** "https://github.com/acme/site.git" → "acme/site". */
 export function parseGitHubRemote(url: string): string | null {
-  const m = url.trim().match(/github\.com[/:]([^/]+)\/([^/]+?)(\.git)?$/)
+  const m = url
+    .trim()
+    .match(
+      /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/
+    )
   return m ? `${m[1]}/${m[2]}` : null
 }
