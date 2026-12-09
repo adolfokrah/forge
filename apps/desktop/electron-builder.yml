@@ -72,7 +72,7 @@ dmg:
 npmRebuild: false
 
 # Where installed copies look for updates: Forge Cloud's /updates route, which
-# serves latest*.yml and the installers from the current release in the bucket.
+# redirects to latest*.yml and the installers on the latest GitHub release.
 publish:
   provider: generic
   url: https://forge-cloud.forge-live.workers.dev/updates

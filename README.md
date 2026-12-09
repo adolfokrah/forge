@@ -60,4 +60,4 @@ Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE) © HOGANAM LTD
+[MIT](LICENSE)

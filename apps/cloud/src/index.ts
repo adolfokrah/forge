@@ -12,7 +12,7 @@ import {
   planOffers,
   portalUrl
 } from './billing'
-import { FILES, signedDownload, VERSION, type DownloadEnv } from './downloads'
+import { FILES, LATEST_PAGE, latestFile, latestVersion, releaseFile } from './downloads'
 import { cf, CF, graphql, HttpError } from './cf'
 import { getSite, ownerKey, putSite, siteKey, sitesOf, type SiteRecord } from './sites'
 import {
@@ -31,7 +31,7 @@ import { staticModule, visitsQueries, VISITS_BINDING, VISITS_DATASET, wrapperMod
 // the desktop app never sees it. Files go straight from the app to Cloudflare
 // with a short-lived upload token, so this Worker stays tiny (free-plan friendly).
 
-export interface Env extends DownloadEnv, AlertEnv {
+export interface Env extends AlertEnv {
   SITES: KVNamespace
   VISIT_SALT: string
   ACCOUNT_ID: string
@@ -66,27 +66,34 @@ app.onError((e, c) => {
 app.get('/', (c) => c.json({ ok: true, service: 'forge-cloud' }))
 
 // Installer downloads for the website (public, no sign-in): /download/mac-arm64 etc.
-app.get('/download', (c) =>
-  c.json({
-    version: VERSION,
+// Each one redirects to that installer on the latest GitHub release.
+app.get('/download', async (c) => {
+  const version = await latestVersion()
+  return c.json({
+    version,
     files: Object.fromEntries(
-      Object.entries(FILES).map(([k, v]) => [k, { ...v, url: new URL(`/download/${k}`, c.req.url).href }])
+      Object.entries(FILES).map(([k, v]) => [
+        k,
+        { file: version ? v.file(version) : null, label: v.label, url: new URL(`/download/${k}`, c.req.url).href }
+      ])
     )
   })
-)
+})
 app.get('/download/:target', async (c) => {
   const item = FILES[c.req.param('target')]
   if (!item) return c.json({ error: 'Unknown download.' }, 404)
-  return c.redirect(await signedDownload(c.env, item.file), 302)
+  const version = await latestVersion()
+  // GitHub unreachable: its releases page still lists every installer.
+  return c.redirect(version ? releaseFile(version, item.file(version)) : LATEST_PAGE, 302)
 })
 
 // Updates for installed copies of Forge (electron-updater's "generic" feed): the
-// latest*.yml files and the installers of the current release, by name.
-app.get('/updates/:file', async (c) => {
+// latest*.yml files and the installers of the latest GitHub release, by name.
+app.get('/updates/:file', (c) => {
   const file = c.req.param('file')
   if (!/^[A-Za-z0-9._-]{1,120}$/.test(file) || file.startsWith('.'))
     return c.json({ error: 'Unknown file.' }, 404)
-  return c.redirect(await signedDownload(c.env, file), 302)
+  return c.redirect(latestFile(file), 302)
 })
 
 // Where Stripe sends people back after paying or managing billing (no sign-in needed).
