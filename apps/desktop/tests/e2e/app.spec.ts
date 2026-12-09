@@ -27,6 +27,7 @@ test('setup checks the Mac, then later launches go straight to Home', async () =
 })
 
 test('GitHub: connect from Home and the project tab bar', async () => {
+  test.skip(!!process.env.CI, 'needs a set-up machine: a signed-in AI helper and a recent project')
   const app = await electron.launch({ args: ['.'] })
   const win = await app.firstWindow()
   await win.evaluate(() => localStorage.setItem('forge.onboarded', '1'))
