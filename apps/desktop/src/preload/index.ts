@@ -232,6 +232,7 @@ const forge = {
     pick: (projectId: string, frame: FrameRect, multi = false) =>
       invoke('preview:pick', projectId, frame, multi),
     cancelPick: (projectId: string) => invoke('preview:pick-cancel', projectId),
+    clearPick: (projectId: string) => invoke('preview:pick-clear', projectId),
     finishPick: (projectId: string) => invoke('preview:pick-finish', projectId),
     pickCount: (projectId: string) => invoke('preview:pick-count', projectId),
     capture: (projectId: string, frame: FrameRect) => invoke('preview:capture', projectId, frame),

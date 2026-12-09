@@ -133,8 +133,11 @@ export function AnnotateOverlay({
       <canvas
         ref={canvas}
         className={cn('annotate-live', tool === 'text' && 'text-tool')}
+        onMouseDown={(e) => tool === 'text' && e.preventDefault()}
         onPointerDown={(e) => {
           if (tool === 'text') {
+            // Otherwise the click moves focus off the note box the moment it opens.
+            e.preventDefault()
             if (typing) commitText()
             setTyping({ at: at(e), text: '' })
             return
@@ -165,6 +168,9 @@ export function AnnotateOverlay({
           onKeyDown={(e) => {
             if (e.key === 'Enter') commitText()
             if (e.key === 'Escape') setTyping(null)
+          }}
+          ref={(el) => {
+            if (el) requestAnimationFrame(() => el.focus())
           }}
           onBlur={commitText}
         />

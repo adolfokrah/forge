@@ -103,6 +103,7 @@ const picker = (multi: boolean): string => `new Promise((resolve) => {
   }
   window.__forgePickCancel = cancel
   window.__forgePickFinish = () => (picked.length ? finish() : cancel())
+  window.__forgePickClear = () => { picked.length = 0; drawMarks() }
   window.__forgePickCount = 0
   addEventListener('mousemove', move, true)
   addEventListener('click', click, true)
@@ -200,6 +201,13 @@ export async function pickCount(contents: WebContents, previewUrl: string): Prom
       ?.executeJavaScript('window.__forgePickCount || 0')
       .catch(() => 0)
   )
+}
+
+/** Unselects everything in a running pick, and keeps picking. */
+export async function clearPick(contents: WebContents, previewUrl: string): Promise<void> {
+  await previewFrame(contents, previewUrl)
+    ?.executeJavaScript('window.__forgePickClear && window.__forgePickClear()')
+    .catch(() => {})
 }
 
 export async function cancelPick(contents: WebContents, previewUrl: string): Promise<void> {

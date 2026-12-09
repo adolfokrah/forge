@@ -18,6 +18,7 @@ import { previewStatus, releaseAttached } from '../services/preview/dev-server'
 import {
   capture,
   cancelPick,
+  clearPick,
   finishPick,
   goToPage,
   pageInfo,
@@ -171,6 +172,15 @@ export function registerProjectHandlers(): void {
     const id = Id.safeParse(projectId)
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('PREVIEW_PICK_FAILED', () => pickCount(e.sender, runningUrl(id.data)))
+  })
+
+  ipcMain.handle('preview:pick-clear', async (e, projectId: unknown) => {
+    const id = Id.safeParse(projectId)
+    if (!id.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('PREVIEW_PICK_FAILED', async () => {
+      await clearPick(e.sender, runningUrl(id.data))
+      return null
+    })
   })
 
   ipcMain.handle('preview:pick-cancel', async (e, projectId: unknown) => {

@@ -12,6 +12,44 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.1.3',
+    date: '2026-12-09',
+    title: 'Neon, connectors and one Settings page',
+    summary:
+      'Your database, file storage and sign-in now live in one Neon tab, new connectors for Linear, Jira and Anedai, Paystack and Stripe, and another round of security fixes.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          'A Neon tab for your site’s database, file storage and accounts. Sign-in for your site now uses Neon Auth.',
+          'Connectors for Linear, Jira and Confluence, and Anedai: the AI can read your issues and asks before it changes anything.',
+          'Paystack and Stripe connectors for taking payments.',
+          'The code editor shows what changed since the last saved version.'
+        ]
+      },
+      {
+        heading: 'Improved',
+        items: [
+          'One Settings page for the project and for Forge, with badges on tabs and a status bar.',
+          'The preview uses your project’s own port when it’s free, and shows it as localhost so sign-in redirects and cookies work.',
+          'Tooltips on icon buttons, and search as you type in storage.',
+          'Selecting parts of the page shows a bar at the bottom to clear, cancel or attach what you picked.'
+        ]
+      },
+      {
+        heading: 'Fixed',
+        items: [
+          'The text tool for drawing on the page works again.',
+          'Settings, hooks and MCP servers that come inside a project folder no longer run when the AI starts.',
+          'Publishing asks for the same approval as the preview before it runs your build, and never uploads files from outside the project.',
+          '“Always ask” also notices changes inside installed packages before the preview starts again.',
+          'Your GitHub sign-in is only ever sent to GitHub, whatever a project’s git settings say.',
+          'Forge only works on the Neon project your site was set up with, and asks before switching.'
+        ]
+      }
+    ]
+  },
+  {
     version: '0.1.2',
     date: '2026-12-09',
     title: 'Safer by default',
