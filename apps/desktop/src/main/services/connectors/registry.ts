@@ -60,9 +60,11 @@ const Manifest = z.object({
 export type ConnectorManifest = z.infer<typeof Manifest> & { dir: string; icon: string }
 
 let cache: ConnectorManifest[] | null = null
+// While developing Forge, connector files are re-read each time so edits show without a restart.
+const DEV = !!process.env['ELECTRON_RENDERER_URL']
 
 export async function manifests(): Promise<ConnectorManifest[]> {
-  if (cache) return cache
+  if (cache && !DEV) return cache
   const entries = await readdir(CONNECTORS_DIR, { withFileTypes: true }).catch(() => [])
   const list: ConnectorManifest[] = []
   for (const e of entries) {
