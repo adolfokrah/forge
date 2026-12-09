@@ -1,4 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useHostingStatus } from '@renderer/queries/hosting'
+import { useConnectorList } from '@renderer/queries/connectors'
 import { useDefaultLayout, usePanelRef } from 'react-resizable-panels'
 import { Icon } from '@renderer/components/ui/Icon'
 import {
@@ -45,36 +47,11 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
   // Remembers the chat width across launches, like VS Code's sidebar.
   const layout = useDefaultLayout({ id: 'forge.workspace', storage: localStorage })
   const chatPanel = usePanelRef()
-  const {
-    chatHidden,
-    settingsRequest,
-    connectorsRequest,
-    tabRequest,
-    connectorsVersion,
-    hostingVersion
-  } = useUi()
+  const { chatHidden, settingsRequest, connectorsRequest, tabRequest } = useUi()
   // The Analytics tab exists only while the site is published on Forge hosting.
-  const [isLive, setIsLive] = useState(false)
-  useEffect(() => {
-    let alive = true
-    void window.forge.hosting.status(projectId).then((r) => {
-      if (alive && r.success) setIsLive(!!r.data.site)
-    })
-    return () => {
-      alive = false
-    }
-  }, [projectId, hostingVersion])
-  // The Neon tab (database and files) exists only in projects with Neon added.
-  const [hasNeon, setHasNeon] = useState(false)
-  useEffect(() => {
-    let alive = true
-    void window.forge.connectors.list(projectId).then((r) => {
-      if (alive && r.success) setHasNeon(r.data.some((c) => c.id === 'neon' && c.added))
-    })
-    return () => {
-      alive = false
-    }
-  }, [projectId, connectorsVersion])
+  const isLive = !!useHostingStatus(projectId)?.site
+  // The Neon tab (database and storage) exists only in projects with Neon added.
+  const hasNeon = !!useConnectorList(projectId)?.some((c) => c.id === 'neon' && c.added)
   const [tab, setTab] = useState<Tab>('preview')
   // Keep the Code tab mounted once opened, so open files and scroll survive tab switches.
   const [codeOpened, setCodeOpened] = useState(false)

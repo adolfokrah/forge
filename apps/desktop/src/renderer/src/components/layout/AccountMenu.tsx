@@ -2,24 +2,22 @@ import { useEffect, useRef, useState } from 'react'
 import { Icon } from '@renderer/components/ui/Icon'
 import { IconButton } from '@renderer/components/ui/Button'
 import { BrandIcon } from '@renderer/components/ui/BrandIcon'
-import { useAgents } from '@renderer/stores/agents'
-import { useUsage } from '@renderer/stores/usage'
+import { useAgentList } from '@renderer/queries/agents'
+import { useAgentUsage } from '@renderer/queries/usage'
+import { useGitHubAccount, useGitHubSignOut } from '@renderer/queries/github'
 import { UsageBars } from '@renderer/components/UsageBars'
 import { useGitHub } from '@renderer/stores/github'
 import { COMPUTER } from '../../lib/osWords'
 
 /** Which AI accounts Forge is using on this Mac. */
 export function AccountMenu(): React.JSX.Element {
-  const { agents, checking, detect } = useAgents()
-  const { usage, load } = useUsage()
-  const github = useGitHub()
+  const { agents, checking, detect } = useAgentList()
+  const { usage, reload } = useAgentUsage()
+  const { account } = useGitHubAccount()
+  const signOut = useGitHubSignOut()
+  const startSignIn = useGitHub((s) => s.startSignIn)
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
-
-  // Fresh numbers each time the menu opens.
-  useEffect(() => {
-    if (open) void load()
-  }, [open, load])
 
   useEffect(() => {
     if (!open) return
@@ -51,7 +49,15 @@ export function AccountMenu(): React.JSX.Element {
 
   return (
     <div className="model-picker" ref={ref}>
-      <IconButton title="Accounts" className={open ? 'on' : ''} onClick={() => setOpen((o) => !o)}>
+      <IconButton
+        title="Accounts"
+        className={open ? 'on' : ''}
+        onClick={() => {
+          // Fresh numbers each time the menu opens.
+          if (!open) reload()
+          setOpen((o) => !o)
+        }}
+      >
         <Icon name="account" />
       </IconButton>
       {open && (
@@ -76,13 +82,13 @@ export function AccountMenu(): React.JSX.Element {
           <div className="account-row" data-agent="github">
             <Icon name="github" size={18} />
             <div className="menu-text">
-              {github.account ? `Signed in as ${github.account.login}` : 'Not connected'}
+              {account ? `Signed in as ${account.login}` : 'Not connected'}
               <small>
-                {github.account
+                {account
                   ? 'Save, sync and share projects on GitHub.'
                   : 'Connect to save projects to GitHub or open them from there.'}
               </small>
-              {github.account && (
+              {account && (
                 <a
                   className="link"
                   style={{ fontSize: 11 }}
@@ -92,12 +98,12 @@ export function AccountMenu(): React.JSX.Element {
                 </a>
               )}
             </div>
-            {github.account ? (
+            {account ? (
               <button
                 type="button"
                 className="btn secondary"
                 style={{ height: 22 }}
-                onClick={() => void github.signOut()}
+                onClick={() => signOut.mutate()}
               >
                 Sign out
               </button>
@@ -108,19 +114,14 @@ export function AccountMenu(): React.JSX.Element {
                 style={{ height: 22 }}
                 onClick={() => {
                   setOpen(false)
-                  void github.startSignIn()
+                  void startSignIn()
                 }}
               >
                 Connect
               </button>
             )}
           </div>
-          <button
-            type="button"
-            className="menu-row"
-            disabled={checking}
-            onClick={() => void detect()}
-          >
+          <button type="button" className="menu-row" disabled={checking} onClick={detect}>
             <Icon name="refresh" spin={checking} size={14} />
             <span className="menu-text">Check again</span>
           </button>

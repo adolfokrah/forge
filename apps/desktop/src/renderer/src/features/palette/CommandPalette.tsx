@@ -3,6 +3,8 @@ import { Icon } from '@renderer/components/ui/Icon'
 import { useUi } from '@renderer/stores/ui'
 import { useProjects } from '@renderer/stores/projects'
 import { useModels } from '@renderer/stores/models'
+import { useModelOptions } from '@renderer/queries/models'
+import { useOpenFolder } from '@renderer/queries/projects'
 import { useChat } from '@renderer/stores/chat'
 import { cn } from '@renderer/lib/cn'
 import { COMPUTER, FILE_MANAGER, OS_NAME } from '../../lib/osWords'
@@ -58,8 +60,10 @@ function highlight(label: string, query: string): React.ReactNode | null {
 /** The commands that make sense right now (home or a project). */
 function useCommands(): Command[] {
   const ui = useUi()
-  const { currentId, openFolder } = useProjects()
-  const { options, select } = useModels()
+  const currentId = useProjects((s) => s.currentId)
+  const { mutateAsync: openFolder } = useOpenFolder()
+  const select = useModels((s) => s.select)
+  const { options } = useModelOptions()
   const newChat = useChat((s) => s.newChat)
   const inProject = ui.page === 'project' && !!currentId
 
@@ -84,7 +88,7 @@ function useCommands(): Command[] {
         label: `Project: Open from This ${COMPUTER}…`,
         keys: ['⌘', 'O'],
         run: async () => {
-          if (await openFolder()) ui.go('project')
+          if (await openFolder().catch(() => null)) ui.go('project')
         }
       }
     ]

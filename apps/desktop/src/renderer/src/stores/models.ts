@@ -2,26 +2,17 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { ModelOption } from '@shared/models'
 
+// Only the person's pick lives here; the list of models is a query (queries/models.ts).
 interface ModelsState {
-  options: ModelOption[] | null
-  loading: boolean
   /** The user's pick, remembered across launches. */
   selectedId: string | null
-  load: () => Promise<void>
   select: (id: string) => void
 }
 
 export const useModels = create<ModelsState>()(
   persist(
     (set) => ({
-      options: null,
-      loading: false,
       selectedId: null,
-      load: async () => {
-        set({ loading: true })
-        const res = await window.forge.models.list()
-        set({ options: res.success ? res.data : [], loading: false })
-      },
       select: (selectedId) => set({ selectedId })
     }),
     { name: 'forge.model', partialize: (s) => ({ selectedId: s.selectedId }) }

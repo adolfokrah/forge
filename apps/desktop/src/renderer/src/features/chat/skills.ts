@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import type { SlashCommandInfo } from '@shared/models'
+import { unwrap } from '@renderer/lib/query'
 
 /**
  * Everything "/" can run with the picked AI: the project's skills, Forge's,
@@ -9,20 +10,15 @@ export function useCommands(
   projectId: string,
   modelId: string | null
 ): { commands: SlashCommandInfo[]; reload: () => void } {
-  const [commands, setCommands] = useState<SlashCommandInfo[]>([])
-  const [tick, setTick] = useState(0)
-  useEffect(() => {
-    if (!modelId) return
-    let alive = true
-    void window.forge.agents.commands(projectId, modelId).then((res) => {
-      if (alive && res.success) setCommands(res.data)
-    })
-    return () => {
-      alive = false
-    }
-  }, [projectId, modelId, tick])
-  return { commands, reload: () => setTick((t) => t + 1) }
+  const q = useQuery({
+    queryKey: ['commands', projectId, modelId],
+    queryFn: () => unwrap(window.forge.agents.commands(projectId, modelId!)),
+    enabled: !!modelId
+  })
+  return { commands: q.data ?? NO_COMMANDS, reload: () => void q.refetch() }
 }
+
+const NO_COMMANDS: SlashCommandInfo[] = []
 
 /** What the user is typing after "/", or null when no command menu should show. */
 export function slashQuery(text: string): string | null {

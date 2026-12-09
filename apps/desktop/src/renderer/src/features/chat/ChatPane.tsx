@@ -15,10 +15,10 @@ import { EffortPicker } from './EffortPicker'
 import { useComposerOptions } from './composerOptions'
 import { useUi } from '@renderer/stores/ui'
 import { LimitNotice } from './LimitNotice'
-import { useBlocked } from '@renderer/stores/usage'
+import { useBlocked } from '@renderer/queries/usage'
 import { useChat, type Message, type Part } from '@renderer/stores/chat'
 import { useQueue } from '@renderer/stores/queue'
-import { useModels, currentModel } from '@renderer/stores/models'
+import { useCurrentModel } from '@renderer/queries/models'
 import { useProjects } from '@renderer/stores/projects'
 import { AttachButton, AttachmentTray } from '@renderer/features/attachments/Attachments'
 import { dropHandlers, toSent, useAttachments } from '@renderer/features/attachments/useAttachments'
@@ -267,8 +267,7 @@ export function ChatPane({ projectId }: { projectId: string }): React.JSX.Elemen
   useEffect(() => {
     void loadProject(projectId)
   }, [projectId, loadProject])
-  const { options, selectedId } = useModels()
-  const model = currentModel(options, selectedId)
+  const model = useCurrentModel()
   const blocked = useBlocked(model)
   const [text, setText] = useState('')
   const att = useAttachments(projectId)

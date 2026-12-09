@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { unwrap } from '@renderer/lib/query'
 import type { Version, VersionFile } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
@@ -48,16 +50,20 @@ function FileChange({
   hash: string
   file: VersionFile
 }): React.JSX.Element {
-  const [diff, setDiff] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
+  // Loaded the first time it's opened; a version's diff never changes.
+  const diff =
+    useQuery({
+      queryKey: ['history', projectId, 'diff', hash, file.path],
+      queryFn: async (): Promise<string> => {
+        const res = await window.forge.history.diff(projectId, hash, file.path)
+        return res.success ? res.data : res.error.message
+      },
+      enabled: open,
+      staleTime: Infinity
+    }).data ?? null
 
-  const toggle = async (): Promise<void> => {
-    if (!open && diff === null) {
-      const res = await window.forge.history.diff(projectId, hash, file.path)
-      setDiff(res.success ? res.data : res.error.message)
-    }
-    setOpen((o) => !o)
-  }
+  const toggle = (): void => setOpen((o) => !o)
 
   return (
     <div className="ver-file">
@@ -163,48 +169,35 @@ function VersionPreview({
 }
 
 export function HistoryView({ projectId }: { projectId: string }): React.JSX.Element {
-  const [versions, setVersions] = useState<Version[] | null>(null)
-  const [selected, setSelected] = useState<string | null>(null)
-  const [files, setFiles] = useState<VersionFile[] | null>(null)
+  // Refreshed whenever a version is saved or restored (lib/query-events.ts).
+  const versions =
+    useQuery({
+      queryKey: ['history', projectId, 'versions'],
+      queryFn: () => unwrap(window.forge.history.list(projectId))
+    }).data ?? null
+  const [picked, setPicked] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [previewing, setPreviewing] = useState<Version | null>(null)
-
-  // Only the newest request may update the list; older replies can arrive late.
-  const latest = useRef(0)
-  const load = useCallback(async () => {
-    const ticket = ++latest.current
-    const res = await window.forge.history.list(projectId)
-    if (ticket !== latest.current || !res.success) return
-    setVersions(res.data)
-    setSelected((s) => (s && res.data.some((v) => v.hash === s) ? s : (res.data[0]?.hash ?? null)))
-  }, [projectId])
-
-  useEffect(() => {
-    const t = setTimeout(() => void load(), 0)
-    const off = window.forge.history.onChanged((e) => {
-      if (e.projectId === projectId) void load()
-    })
-    return () => {
-      clearTimeout(t)
-      off()
-    }
-  }, [projectId, load])
-
-  useEffect(() => {
-    if (!selected) return
-    let stale = false
-    void window.forge.history.files(projectId, selected).then((res) => {
-      if (!stale) setFiles(res.success ? res.data : [])
-    })
-    return () => {
-      stale = true
-      setFiles(null)
-      setConfirming(false)
-      setError(null)
-    }
-  }, [projectId, selected])
+  // The picked version while it still exists, else the newest.
+  const selected =
+    picked && versions?.some((v) => v.hash === picked) ? picked : (versions?.[0]?.hash ?? null)
+  const setSelected = (hash: string | null): void => {
+    setPicked(hash)
+    setConfirming(false)
+    setError(null)
+  }
+  const files =
+    useQuery({
+      queryKey: ['history', projectId, 'files', selected],
+      queryFn: async (): Promise<VersionFile[]> => {
+        const res = await window.forge.history.files(projectId, selected!)
+        return res.success ? res.data : []
+      },
+      enabled: !!selected,
+      staleTime: Infinity
+    }).data ?? null
 
   const version = versions?.find((v) => v.hash === selected) ?? null
 

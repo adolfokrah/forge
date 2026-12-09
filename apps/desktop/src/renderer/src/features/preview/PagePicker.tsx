@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { queryClient } from '@renderer/lib/query'
+
+const FIRST_PAGE = { path: '/', pages: ['/'] }
 import { Icon } from '@renderer/components/ui/Icon'
 
 const label = (path: string): string => (path === '/' || path === '' ? 'Home' : path)
@@ -14,29 +18,29 @@ export function PagePicker({
   projectId: string
   active: boolean
 }): React.JSX.Element {
-  const [path, setPath] = useState('/')
-  const [pages, setPages] = useState<string[]>(['/'])
+  // Follows the site as people click around it: asked every 1.5 s while the preview shows.
+  // Pages seen are kept and added to, so the list grows as people visit more.
+  const key = ['preview', projectId, 'page']
+  const page = useQuery({
+    queryKey: key,
+    queryFn: async (): Promise<{ path: string; pages: string[] }> => {
+      const before = queryClient.getQueryData<{ path: string; pages: string[] }>(key)
+      const res = await window.forge.preview.page(projectId)
+      if (!res.success || !res.data) return before ?? FIRST_PAGE
+      return {
+        path: res.data.path || '/',
+        pages: [...new Set([...(before?.pages ?? ['/']), ...res.data.pages])].sort()
+      }
+    },
+    enabled: active,
+    refetchInterval: 1500,
+    refetchOnWindowFocus: false
+  }).data
+  const path = page?.path ?? '/'
+  const pages = page?.pages ?? FIRST_PAGE.pages
   const [open, setOpen] = useState(false)
   const [typed, setTyped] = useState('')
   const ref = useRef<HTMLDivElement>(null)
-
-  // Follow the site as people click around it.
-  useEffect(() => {
-    if (!active) return
-    let alive = true
-    const read = async (): Promise<void> => {
-      const res = await window.forge.preview.page(projectId)
-      if (!alive || !res.success || !res.data) return
-      setPath(res.data.path || '/')
-      setPages((prev) => [...new Set([...prev, ...res.data!.pages])].sort())
-    }
-    void read()
-    const t = setInterval(() => void read(), 1500)
-    return () => {
-      alive = false
-      clearInterval(t)
-    }
-  }, [projectId, active])
 
   useEffect(() => {
     if (!open) return
@@ -58,7 +62,7 @@ export function PagePicker({
     const target = p.startsWith('/') ? p : `/${p}`
     setOpen(false)
     setTyped('')
-    setPath(target)
+    queryClient.setQueryData(key, { path: target, pages })
     void window.forge.preview.go(projectId, target)
   }
 
