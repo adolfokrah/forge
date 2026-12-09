@@ -32,12 +32,14 @@ export const RELEASES: Release[] = [
         items: [
           'One Settings page for the project and for Forge, with badges on tabs and a status bar.',
           'The preview uses your project’s own port when it’s free, and shows it as localhost so sign-in redirects and cookies work.',
-          'Tooltips on icon buttons, and search as you type in storage.'
+          'Tooltips on icon buttons, and search as you type in storage.',
+          'Selecting parts of the page shows a bar at the bottom to clear, cancel or attach what you picked.'
         ]
       },
       {
         heading: 'Fixed',
         items: [
+          'The text tool for drawing on the page works again.',
           'Settings, hooks and MCP servers that come inside a project folder no longer run when the AI starts.',
           'Publishing asks for the same approval as the preview before it runs your build, and never uploads files from outside the project.',
           '“Always ask” also notices changes inside installed packages before the preview starts again.',

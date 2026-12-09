@@ -142,9 +142,7 @@ export function PreviewPane({
           <Icon name={picking ? 'inspect' : 'eye'} />
           <span className="url-text">
             {picking
-              ? pickedCount
-                ? `${pickedCount} selected · click more, or press Enter when done · Esc to cancel`
-                : 'Click the parts you want to change · Esc to cancel'
+              ? 'Click the parts you want to change · click one again to unselect it'
               : drawing
                 ? 'Draw on the page, then attach it to your message · Esc to cancel'
                 : (note ?? 'Preview · only you can see this')}
@@ -159,15 +157,6 @@ export function PreviewPane({
         >
           <Icon name="inspect" />
         </IconButton>
-        {picking && pickedCount > 0 && (
-          <button
-            type="button"
-            className="pick-done"
-            onClick={() => void window.forge.preview.finishPick(projectId)}
-          >
-            Done ({pickedCount})
-          </button>
-        )}
         <IconButton
           title="Draw on the page to show what to change"
           className={cn(drawing && 'on')}
@@ -226,6 +215,39 @@ export function PreviewPane({
             src={url}
             title="Site preview"
           />
+          {picking && (
+            <div
+              className="annotate-toolbar pick-toolbar"
+              role="toolbar"
+              aria-label="Select parts of the page"
+            >
+              <span className="pick-count">
+                {pickedCount
+                  ? `${pickedCount} selected · click one again to unselect it`
+                  : 'Click the parts you want to change'}
+              </span>
+              <span className="annotate-sep" />
+              <Button
+                variant="secondary"
+                disabled={!pickedCount}
+                onClick={() => void window.forge.preview.clearPick(projectId)}
+              >
+                Clear
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => void window.forge.preview.cancelPick(projectId)}
+              >
+                Cancel
+              </Button>
+              <Button
+                disabled={!pickedCount}
+                onClick={() => void window.forge.preview.finishPick(projectId)}
+              >
+                <Icon name="add" size={14} /> Attach to message
+              </Button>
+            </div>
+          )}
           {drawing && (
             <AnnotateOverlay onCancel={() => setDrawing(false)} onAttach={attachDrawing} />
           )}

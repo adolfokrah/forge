@@ -113,6 +113,7 @@ export type IpcChannelMap = {
     return: IpcResult<PickedElement[]>
   }
   'preview:pick-cancel': { args: [projectId: string]; return: IpcResult<null> }
+  'preview:pick-clear': { args: [projectId: string]; return: IpcResult<null> }
   'preview:pick-finish': { args: [projectId: string]; return: IpcResult<null> }
   'preview:pick-count': { args: [projectId: string]; return: IpcResult<number> }
   'preview:capture': { args: [projectId: string, frame: FrameRect]; return: IpcResult<Uint8Array> }
