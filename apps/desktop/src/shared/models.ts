@@ -429,6 +429,23 @@ export interface StorageBucket {
   public: boolean
 }
 
+/**
+ * Sign-in for the site's visitors (Neon Auth): off (no Neon), no-account / no-database,
+ * unavailable (the project's Neon region can't run it), not-set-up, or ready.
+ */
+export type AuthStatus = {
+  state: 'off' | 'no-account' | 'no-database' | 'unavailable' | 'not-set-up' | 'ready'
+}
+
+/** Someone who signed up to the site. */
+export interface AuthUser {
+  id: string
+  name: string
+  email: string
+  verified: boolean
+  created: string
+}
+
 export interface StorageFile {
   key: string
   size: number

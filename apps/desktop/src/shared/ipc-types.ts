@@ -15,6 +15,8 @@ import type {
   ProjectChanges,
   StorageList,
   StorageStatus,
+  AuthStatus,
+  AuthUser,
   DbTable,
   Effort,
   EnvVar,
@@ -176,6 +178,10 @@ export type IpcChannelMap = {
     args: [projectId: string, bucket: string, key: string]
     return: IpcResult<null>
   }
+  'accounts:status': { args: [projectId: string]; return: IpcResult<AuthStatus> }
+  'accounts:setup': { args: [projectId: string]; return: IpcResult<AuthStatus> }
+  'accounts:list': { args: [projectId: string, search: string]; return: IpcResult<AuthUser[]> }
+  'accounts:delete': { args: [projectId: string, userId: string]; return: IpcResult<null> }
   'connectors:list': { args: [projectId: string]; return: IpcResult<ConnectorInfo[]> }
   'connectors:add': { args: [projectId: string, id: string]; return: IpcResult<ConnectorInfo[]> }
   'connectors:remove': { args: [projectId: string, id: string]; return: IpcResult<ConnectorInfo[]> }

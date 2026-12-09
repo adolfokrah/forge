@@ -33,9 +33,9 @@ const P = '11111111-1111-4111-8111-111111111111'
 describe('connectors', () => {
   beforeEach(() => kv.clear())
 
-  it('ships Neon, Sign-in and Cashiar with valid manifests and skills', async () => {
+  it('ships Neon and Cashiar with valid manifests and skills', async () => {
     const all = await reg.manifests()
-    expect(all.map((m) => m.id).sort()).toEqual(['cashiar', 'neon', 'sign-in'])
+    expect(all.map((m) => m.id).sort()).toEqual(['cashiar', 'neon'])
     for (const m of all) {
       expect(m.icon).toMatch(/^data:image\/svg\+xml;base64,/)
       const skill = await readFile(join(m.dir, 'skills', `forge-${m.id}`, 'SKILL.md'), 'utf-8')
@@ -43,11 +43,12 @@ describe('connectors', () => {
     }
   })
 
-  it('adds what a connector needs, and removes what depends on one', async () => {
-    await reg.addConnector(P, 'sign-in')
-    expect(reg.addedIds(P).sort()).toEqual(['neon', 'sign-in'])
+  it('adds and removes connectors', async () => {
+    await reg.addConnector(P, 'neon')
+    await reg.addConnector(P, 'cashiar')
+    expect(reg.addedIds(P).sort()).toEqual(['cashiar', 'neon'])
     await reg.removeConnector(P, 'neon')
-    expect(reg.addedIds(P)).toEqual([])
+    expect(reg.addedIds(P)).toEqual(['cashiar'])
   })
 
   it('keeps account keys in the Keychain and site keys in .env.local', async () => {
@@ -74,7 +75,7 @@ describe('connectors', () => {
     expect(run.mcp).toEqual([])
     expect(run.instructions).toMatch(/Neon is added but not connected/)
     expect(run.instructions).toMatch(/Cashiar needs Cashiar store key/)
-    expect(run.instructions).toMatch(/Available in Forge but not added: Sign-in/)
+    expect(run.instructions).not.toMatch(/Available in Forge but not added/)
 
     await reg.setAccountToken('neon', 'napi_secret')
     run = await runConnectors(P, new Set(['VITE_CASHIAR_KEY']))
@@ -87,13 +88,16 @@ describe('connectors', () => {
     expect(run.instructions).not.toMatch(/not connected|needs Cashiar/)
   })
 
-  it('skips a connector id Forge no longer ships (UploadThing was removed)', async () => {
-    kv.set(`connectors:${P}`, JSON.stringify(['neon', 'uploadthing']))
-    const dir = await mkdtemp(join(tmpdir(), 'forge-cx-'))
-    const list = await reg.listConnectors(P, dir)
-    expect(list.filter((c) => c.added).map((c) => c.id)).toEqual(['neon'])
-    const run = await runConnectors(P, new Set())
-    expect(run.pluginDirs).toHaveLength(1)
-    expect(run.instructions).not.toMatch(/uploadthing/i)
-  })
+  it.each(['uploadthing', 'sign-in'])(
+    'skips a connector id Forge no longer ships (%s)',
+    async (gone) => {
+      kv.set(`connectors:${P}`, JSON.stringify(['neon', gone]))
+      const dir = await mkdtemp(join(tmpdir(), 'forge-cx-'))
+      const list = await reg.listConnectors(P, dir)
+      expect(list.filter((c) => c.added).map((c) => c.id)).toEqual(['neon'])
+      const run = await runConnectors(P, new Set())
+      expect(run.pluginDirs).toHaveLength(1)
+      expect(run.instructions).not.toMatch(new RegExp(`connect:${gone}`))
+    }
+  )
 })

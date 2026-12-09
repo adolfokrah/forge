@@ -79,15 +79,16 @@ function remember(projectId: string, host: string, b: NeonBranch): void {
     .run(branchKey(projectId), JSON.stringify({ host, ...b }))
 }
 
-interface Context {
+export interface Context {
   api: NeonApi
   branch: NeonBranch
   env: { key: string; value: string }[]
 }
 
-type Found = { ok: true; ctx: Context } | { ok: false; status: StorageStatus }
+export type Found = { ok: true; ctx: Context } | { ok: false; status: StorageStatus }
 
-async function context(projectId: string, dir: string, fetchImpl?: Fetch): Promise<Found> {
+/** The Neon API and branch behind a project, or why there isn't one. Shared with auth.ts. */
+export async function context(projectId: string, dir: string, fetchImpl?: Fetch): Promise<Found> {
   if (!addedIds(projectId).includes('neon')) return { ok: false, status: { state: 'off' } }
   const token = accountToken('neon')
   if (!token) return { ok: false, status: { state: 'no-account' } }

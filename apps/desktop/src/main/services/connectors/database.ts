@@ -1,5 +1,5 @@
 import { neon } from '@neondatabase/serverless'
-import type { DbRows, DbStatus, DbTable } from '@shared/models'
+import type { AuthUser, DbRows, DbStatus, DbTable } from '@shared/models'
 import { readEnv } from '../settings/project-settings'
 import { addedIds } from './registry'
 
@@ -133,4 +133,61 @@ function cell(v: unknown): string | null {
   if (v instanceof Date) return v.toISOString()
   if (typeof v === 'object') return JSON.stringify(v).slice(0, 500)
   return String(v).slice(0, 500)
+}
+
+/* ---------- the Neon tab's Accounts section: people who signed up (neon_auth) ---------- */
+
+/** Picks the first column that exists, so both camelCase and snake_case layouts work. */
+export const pickColumn = (have: Set<string>, ...names: string[]): string | null =>
+  names.find((n) => have.has(n)) ?? null
+
+/** Turns a neon_auth user row into what the Accounts section shows. Exported for tests. */
+export function toAuthUser(r: Record<string, unknown>): AuthUser {
+  const created = r.created instanceof Date ? r.created.toISOString() : String(r.created ?? '')
+  return {
+    id: String(r.id),
+    name: r.name ? String(r.name) : '',
+    email: r.email ? String(r.email) : '',
+    verified: r.verified === true || r.verified === 't',
+    created
+  }
+}
+
+/** Everyone who signed up to the site, newest first; an optional name/email search. */
+export async function authUsers(
+  projectId: string,
+  dir: string,
+  search: string
+): Promise<AuthUser[]> {
+  const url = await connection(projectId, dir)
+  if (!url) return []
+  const cols = await read<{ name: string }>(
+    url,
+    `SELECT column_name AS name FROM information_schema.columns
+      WHERE table_schema = 'neon_auth' AND table_name = 'user'`
+  )
+  const have = new Set(cols.map((c) => c.name))
+  if (!have.has('id')) return []
+  const verified = pickColumn(have, 'emailVerified', 'email_verified')
+  const created = pickColumn(have, 'createdAt', 'created_at')
+  const q = search.trim()
+  const searchable = ['name', 'email'].filter((c) => have.has(c))
+  const match = searchable.length
+    ? searchable.map((c) => `coalesce(${c}, '') ILIKE $2`).join(' OR ')
+    : 'false'
+  return (
+    await read<Record<string, unknown>>(
+      url,
+      `SELECT id,
+              ${have.has('name') ? 'name' : 'NULL'} AS name,
+              ${have.has('email') ? 'email' : 'NULL'} AS email,
+              ${verified ? quote(verified) : 'false'} AS verified,
+              ${created ? quote(created) : 'NULL'} AS created
+         FROM neon_auth."user"
+        WHERE $1 = '' OR ${match}
+        ORDER BY ${created ? quote(created) : 'id'} DESC
+        LIMIT 500`,
+      [q, `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`]
+    )
+  ).map(toAuthUser)
 }

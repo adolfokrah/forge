@@ -83,6 +83,12 @@ const forge = {
     remove: (projectId: string, bucket: string, key: string) =>
       invoke('storage:delete', projectId, bucket, key)
   },
+  accounts: {
+    status: (projectId: string) => invoke('accounts:status', projectId),
+    setUp: (projectId: string) => invoke('accounts:setup', projectId),
+    list: (projectId: string, search: string) => invoke('accounts:list', projectId, search),
+    remove: (projectId: string, userId: string) => invoke('accounts:delete', projectId, userId)
+  },
   connectors: {
     list: (projectId: string) => invoke('connectors:list', projectId),
     add: (projectId: string, id: string) => invoke('connectors:add', projectId, id),

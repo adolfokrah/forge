@@ -13,7 +13,7 @@ test('Connectors tab lists the built-in connectors with their detail pages', asy
 
   await win.getByTitle(/^Connectors/).click()
   const side = win.locator('.cx-side')
-  for (const name of ['Cashiar', 'Neon', 'Sign-in'])
+  for (const name of ['Cashiar', 'Neon'])
     await expect(side.locator('.cx-row b', { hasText: new RegExp(`^${name}$`) })).toBeVisible()
 
   await side.locator('.cx-row', { hasText: 'Cashiar' }).click()

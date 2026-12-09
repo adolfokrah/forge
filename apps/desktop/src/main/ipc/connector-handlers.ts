@@ -1,12 +1,13 @@
 import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { basename } from 'path'
-import { Bucket, Key, Upload } from './storage-args'
+import { AccountSearch, AuthUserId, Bucket, Key, Upload } from './storage-args'
+import { authStatus, deleteAuthUser, setUpAuth } from '../services/connectors/auth'
 import { z } from 'zod'
 import { err, toResult } from '../lib/result'
 import { getProject } from '../services/projects/store'
 import { prepareProject } from '../services/projects/setup'
 import { stopPreview } from '../services/preview/dev-server'
-import { dbRows, dbStatus, dbTables } from '../services/connectors/database'
+import { authUsers, dbRows, dbStatus, dbTables } from '../services/connectors/database'
 import {
   deleteFile,
   fileThumbnail,
@@ -127,6 +128,37 @@ export function registerConnectorHandlers(): void {
     if (!a.success) return err('Unknown file.', 'INVALID_FILE')
     return toResult('STORAGE_DELETE_FAILED', async () => {
       await deleteFile(a.data[0], (await getProject(a.data[0])).path, a.data[1], a.data[2])
+      return null
+    })
+  })
+
+  // Sign-in for the site's visitors (the Neon tab's Accounts section): Neon Auth.
+  ipcMain.handle('accounts:status', (_e, projectId: unknown) => {
+    const p = Id.safeParse(projectId)
+    if (!p.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('ACCOUNTS_STATUS_FAILED', async () =>
+      authStatus(p.data, (await getProject(p.data)).path)
+    )
+  })
+  ipcMain.handle('accounts:setup', (_e, projectId: unknown) => {
+    const p = Id.safeParse(projectId)
+    if (!p.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('ACCOUNTS_SETUP_FAILED', async () =>
+      setUpAuth(p.data, (await getProject(p.data)).path)
+    )
+  })
+  ipcMain.handle('accounts:list', (_e, projectId: unknown, search: unknown) => {
+    const a = z.tuple([Id, AccountSearch]).safeParse([projectId, search])
+    if (!a.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('ACCOUNTS_LIST_FAILED', async () =>
+      authUsers(a.data[0], (await getProject(a.data[0])).path, a.data[1])
+    )
+  })
+  ipcMain.handle('accounts:delete', (_e, projectId: unknown, userId: unknown) => {
+    const a = z.tuple([Id, AuthUserId]).safeParse([projectId, userId])
+    if (!a.success) return err('Unknown account.', 'INVALID_ACCOUNT')
+    return toResult('ACCOUNTS_DELETE_FAILED', async () => {
+      await deleteAuthUser(a.data[0], (await getProject(a.data[0])).path, a.data[1])
       return null
     })
   })

@@ -32,6 +32,7 @@ It was just opened from GitHub, so Forge hasn't run anything in it. Before anyth
 import { getPermissionLevel } from '../settings/permissions'
 import { runConnectors } from '../connectors/run-config'
 import { ensureStorage } from '../connectors/storage'
+import { ensureAuth } from '../connectors/auth'
 import { readEnv } from '../settings/project-settings'
 import { ask, withdrawAll, type NewPrompt } from './prompts'
 import type { PromptAnswer } from '@shared/models'
@@ -146,6 +147,8 @@ export async function sendMessage({
   const permissions = getPermissionLevel(projectId)
   // Neon file storage comes with the database; set it up first so the AI can use it.
   await ensureStorage(projectId, project.path, project.name).catch(() => undefined)
+  // Sign-in too, when this message asks for accounts.
+  await ensureAuth(projectId, project.path, text).catch(() => undefined)
   // The project's connectors: their skills, tools and a note on what else is available.
   const envSet = new Set((await readEnv(project.path)).filter((v) => v.value).map((v) => v.key))
   const connectors = await runConnectors(projectId, envSet)

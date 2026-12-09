@@ -63,6 +63,12 @@ export async function runConnectors(
           ? '- Neon file storage is set up for this site (NEON_STORAGE_* in .env.local). Use it for every upload, photo and file; follow forge-neon-storage.'
           : "- Neon file storage isn't available for this site (its Neon region doesn't offer it yet, or setting it up failed). If the person asks for uploads or files, say so in one plain sentence and point them to the Neon tab's Storage section; don't use another provider."
       )
+    if (m.id === 'neon' && token && secretsSet.has('DATABASE_URL'))
+      notes.push(
+        secretsSet.has('NEON_AUTH_BASE_URL')
+          ? '- Neon sign-in (Neon Auth, Managed Better Auth) is set up for this site (NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET and VITE_NEON_AUTH_URL in .env.local). Use it for every sign-up, sign-in and account; follow neon-auth. Accounts live in the neon_auth schema; check the signed-in user on the server and keep each person to their own rows.'
+          : "- Neon sign-in isn't set up for this site yet. Forge switches it on when the person asks for accounts, or from the Neon tab's Accounts section (Set up sign-in). If they want sign-in and it still isn't there, say so in one plain sentence and point them to that button; don't use another provider or build your own password storage."
+      )
     const missing = m.secrets.filter((s) => !secretsSet.has(s.name))
     if (missing.length)
       notes.push(

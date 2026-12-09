@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Bucket, Key, Upload } from './storage-args'
+import { AccountSearch, AuthUserId, Bucket, Key, Upload } from './storage-args'
 
 describe('Storage section arguments', () => {
   it('accepts bucket names Forge creates and refuses others', () => {
@@ -24,5 +24,14 @@ describe('Storage section arguments', () => {
     expect(
       Upload.safeParse({ ...ok, data: Object.setPrototypeOf(big, Uint8Array.prototype) }).success
     ).toBe(false)
+  })
+
+  it('accepts account ids and searches, and refuses odd ones', () => {
+    expect(AuthUserId.safeParse('8f2c1a6e-user').success).toBe(true)
+    expect(AuthUserId.safeParse('').success).toBe(false)
+    expect(AuthUserId.safeParse('a/b').success).toBe(false)
+    expect(AuthUserId.safeParse('a\nb').success).toBe(false)
+    expect(AccountSearch.safeParse('ama@').success).toBe(true)
+    expect(AccountSearch.safeParse('x'.repeat(201)).success).toBe(false)
   })
 })

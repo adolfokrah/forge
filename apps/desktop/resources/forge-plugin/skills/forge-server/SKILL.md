@@ -89,7 +89,7 @@ Load data for a page in its route `loader` by calling a server function, so the 
 
 - Validate every input with zod; return clear errors; never return stack traces or secrets.
 - Webhooks: verify the provider's signature before trusting the body.
-- Check the signed-in user on the server (forge-sign-in) before doing anything on their behalf.
+- Check the signed-in user on the server (Neon Auth: neon-auth) before doing anything on their behalf.
 - Code runs on Cloudflare Workers with Node compatibility: use `fetch`, Web Crypto, and Workers-friendly libraries (Neon's serverless driver, not `pg`). No filesystem writes, no long-running processes, no native Node modules.
 - Keep requests quick (well under a second of CPU); do heavy work in the browser or a service.
 - Don't change `wrangler.jsonc`'s `name`, `main` or remove `nodejs_compat`.
