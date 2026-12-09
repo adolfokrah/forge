@@ -1,5 +1,7 @@
 import { _electron as electron, expect, test } from '@playwright/test'
 
+test.skip(!!process.env.CI, 'needs a set-up machine: a signed-in AI helper and a recent project')
+
 test('Connectors tab lists the built-in connectors with their detail pages', async () => {
   const app = await electron.launch({ args: ['.'] })
   const win = await app.firstWindow()
