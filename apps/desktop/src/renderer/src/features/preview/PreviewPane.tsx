@@ -197,6 +197,20 @@ export function PreviewPane({
         </IconButton>
       </div>
 
+      {status?.state === 'running' && status.attached && (
+        <div className="preview-attached" role="status">
+          <Icon name="plug" size={14} />
+          <span>Using the server already running on port {status.attached.port}</span>
+          <button
+            type="button"
+            className="link"
+            title="Close that server and let Forge run the preview, so Forge and the AI can see its errors"
+            onClick={() => void window.forge.preview.takeOver(projectId)}
+          >
+            Let Forge run it
+          </button>
+        </div>
+      )}
       {url ? (
         <div className={cn('preview-stage', device === 'mobile' && 'mobile', picking && 'picking')}>
           <iframe

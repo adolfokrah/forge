@@ -15,6 +15,7 @@ vi.mock('../agents/shell-env', () => ({
     name === 'git' ? execFileSync('which', ['git']).toString().trim() : null
 }))
 vi.mock('./dev-server', () => ({
+  onAttachedStopped: () => undefined,
   startPreview: async (key: string) => {
     started.push(key)
     return { state: 'running', url: 'http://127.0.0.1:5173/' }

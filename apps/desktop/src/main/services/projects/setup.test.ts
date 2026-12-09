@@ -19,6 +19,7 @@ vi.mock('../agents/shell-env', () => ({
   which: async (name: string) => (name === 'npm' ? '/usr/bin/true' : null)
 }))
 vi.mock('../preview/dev-server', () => ({
+  onAttachedStopped: () => undefined,
   startPreview: async () => ({ state: 'running', url: 'http://127.0.0.1:5173/' })
 }))
 vi.mock('./store', () => ({

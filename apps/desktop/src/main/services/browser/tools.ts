@@ -397,10 +397,17 @@ export async function logs(projectId: string): Promise<ToolResult> {
   const origin = new URL(previewUrl(projectId)).origin
   const list = consoleLogs.get(origin) ?? []
   consoleLogs.set(origin, [])
+  const status = previewStatus(projectId)
+  const server =
+    status.state === 'running' && status.attached
+      ? `\nForge is using a server that was already running (port ${status.attached.port}), so it can't see that server's output. Ask the person to press “Let Forge run it” above the preview to see server errors.`
+      : ''
   return {
-    text: list.length
-      ? `Since the last check:\n${list.join('\n')}`
-      : 'No errors or warnings in the browser since the last check. (Server errors show in Forge’s Logs panel; read them with your shell tools if needed.)'
+    text:
+      (list.length
+        ? `Since the last check:\n${list.join('\n')}`
+        : 'No errors or warnings in the browser since the last check. (Server errors show in Forge’s Logs panel; read them with your shell tools if needed.)') +
+      server
   }
 }
 

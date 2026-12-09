@@ -30,7 +30,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   // The live preview is the user's site, served by a local dev server.
-  'frame-src http://127.0.0.1:*',
+  'frame-src http://127.0.0.1:* http://localhost:*',
   // Monaco runs its language services in web workers.
   "worker-src 'self' blob:",
   "font-src 'self' data:",

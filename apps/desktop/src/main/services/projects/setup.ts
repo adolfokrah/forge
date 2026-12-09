@@ -7,7 +7,7 @@ import { join } from 'path'
 import type { PermissionLevel, Project, RunApproval } from '@shared/models'
 import { emit } from '../../lib/events'
 import { getUserEnv } from '../agents/shell-env'
-import { startPreview } from '../preview/dev-server'
+import { onAttachedStopped, startPreview } from '../preview/dev-server'
 import { findPackageManager, readStartConfig, START_FILE } from './package-manager'
 import { getProject, updateProject } from './store'
 
@@ -235,8 +235,10 @@ export async function afterReply(
 /**
  * Installs packages if needed, then starts the preview. Progress goes out as
  * `project:setup` events. Safe to call again: a running setup is reused.
+ * With `attach` (the default), a dev server already running from the project's folder
+ * is shown instead of starting a second one.
  */
-export function prepareProject(project: Project): Promise<void> {
+export function prepareProject(project: Project, opts: { attach?: boolean } = {}): Promise<void> {
   const pending = installing.get(project.id)
   if (pending) return pending
 
@@ -272,7 +274,9 @@ export function prepareProject(project: Project): Promise<void> {
     }
 
     step('preview', 'running')
-    const status = await startPreview(project.id, project.path)
+    const status = await startPreview(project.id, project.path, project.path, {
+      attach: opts.attach ?? true
+    })
     if (status.state === 'running') step('preview', 'done')
     else step('preview', 'failed', status.state === 'failed' ? status.message : undefined)
   })().finally(() => installing.delete(project.id))
@@ -280,3 +284,10 @@ export function prepareProject(project: Project): Promise<void> {
   installing.set(project.id, job)
   return job
 }
+
+// A server Forge was showing (but didn't start) stopped: start Forge's own in its place.
+onAttachedStopped((projectId) => {
+  void getProject(projectId)
+    .then((p) => prepareProject(p, { attach: false }))
+    .catch(() => null)
+})
