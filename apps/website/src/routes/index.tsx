@@ -201,7 +201,6 @@ function Nav() {
             className="inline-flex size-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-ink-3 hover:text-paper sm:size-auto sm:gap-2 sm:px-2.5 sm:py-2 sm:text-sm"
           >
             <GitHubIcon />
-            <span className="hidden sm:inline">GitHub</span>
             {stars !== null && (
               <span
                 className="hidden items-center gap-1 rounded-md bg-ink-3 px-1.5 py-0.5 text-xs text-paper tabular-nums sm:inline-flex"
