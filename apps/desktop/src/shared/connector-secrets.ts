@@ -1,0 +1,35 @@
+// Keys a connector needs in the site's .env.local, and the checks both the Connectors tab
+// and the main process run before saving one.
+
+export interface ConnectorSecret {
+  name: string
+  label: string
+  help: string
+  url: string
+  placeholder?: string
+  /** What a valid value looks like (a regular expression), e.g. ^sk_(test|live)_. */
+  pattern?: string
+  /** Said when a value doesn't match `pattern`. */
+  patternHint?: string
+  /** Not needed to start building (e.g. a webhook secret that comes after publishing). */
+  optional?: boolean
+}
+
+/** Why a value can't be saved for this key, or null when it looks right. */
+export function secretProblem(
+  s: Pick<ConnectorSecret, 'label' | 'pattern' | 'patternHint'>,
+  value: string
+): string | null {
+  const v = value.trim()
+  if (!v) return null
+  if (/\s/.test(v)) return `${s.label} can't contain spaces.`
+  if (s.pattern && !new RegExp(s.pattern).test(v))
+    return s.patternHint ?? `That doesn't look like a ${s.label}.`
+  return null
+}
+
+/** Whether a payment-style key (sk_test_…, pk_live_…) is for test mode or real money. */
+export function keyMode(value: string): 'test' | 'live' | null {
+  const m = /^(?:sk|pk|rk)_(test|live)_/.exec(value.trim())
+  return m ? (m[1] as 'test' | 'live') : null
+}

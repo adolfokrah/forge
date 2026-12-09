@@ -3410,3 +3410,8 @@ button.tool-row {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Connector key forms: whether a pasted key is for test mode or real money. */
+.cx-setup-row label .badge {
+  margin-left: 8px;
+  vertical-align: 1px;
+}

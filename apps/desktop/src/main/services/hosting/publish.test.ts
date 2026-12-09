@@ -66,6 +66,26 @@ describe('publishing sites with a server', async () => {
     ])
   })
 
+  it('catches Stripe and Paystack secret keys and webhook secrets in pages', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-leak-'))
+    // Made-up keys, assembled here so secret scanners don't mistake this file for a leak.
+    const fake = (prefix: string): string => `${prefix}${'x1Y2z3'.repeat(4)}`
+    const leaked = {
+      'pay.js': `const k = "${fake('sk_' + 'test_')}"`,
+      'rk.js': `const k = "${fake('rk_' + 'live_')}"`,
+      'hook.js': `const s = "${fake('wh' + 'sec_')}"`,
+      'pub.js': `const p = "${fake('pk_' + 'test_')}"`
+    }
+    for (const [f, text] of Object.entries(leaked)) await writeFile(join(dir, f), text)
+    const files = Object.keys(leaked).map((f) => ({ path: `/${f}`, file: join(dir, f) }))
+    // Publishable keys are meant for the browser; the rest are not.
+    expect(await findLeaks(files, {})).toEqual([
+      '/pay.js (a private key)',
+      '/rk.js (a private key)',
+      '/hook.js (a private key)'
+    ])
+  })
+
   it('allows the Neon storage address in pages, but never the storage key', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'forge-leak-'))
     const url = 'https://br-x.storage.c-2.us-east-2.aws.neon.tech'

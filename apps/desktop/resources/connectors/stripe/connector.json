@@ -1,0 +1,78 @@
+{
+  "id": "stripe",
+  "name": "Stripe",
+  "publisher": "Stripe",
+  "tagline": "Take card payments and subscriptions worldwide",
+  "category": "Sell",
+  "description": "Let people pay on your site with cards, Apple Pay, Google Pay and local payment methods through Stripe Checkout, or subscribe monthly. Money goes to your Stripe account, and your site only marks an order paid after checking with Stripe.",
+  "canBuild": [
+    "A Buy button for a product, a donation or a deposit",
+    "Cart checkout that charges the total and saves the order",
+    "Monthly or yearly subscriptions with a billing page",
+    "Receipts and an order history page for customers"
+  ],
+  "tryAsking": [
+    "Add a Buy now button for my e-book at $15",
+    "Let people pay for their cart with Stripe and save each order",
+    "Add a $9 monthly membership with a page to manage it"
+  ],
+  "features": [
+    {
+      "icon": "credit-card",
+      "title": "Stripe Checkout",
+      "text": "Customers pay on Stripe's secure page with cards, wallets and local methods."
+    },
+    {
+      "icon": "shield",
+      "title": "Checked on the server",
+      "text": "Your site confirms every payment with Stripe before an order counts as paid."
+    },
+    {
+      "icon": "beaker",
+      "title": "Test first",
+      "text": "Start with your test keys and Stripe's test cards. Switch to live keys when you're ready for real money."
+    }
+  ],
+  "actions": [
+    { "text": "Create checkouts and check payments from your site's server", "mode": "always" },
+    { "text": "Refund a payment, change prices or switch your site to live keys", "mode": "asks" }
+  ],
+  "secrets": [
+    {
+      "name": "STRIPE_SECRET_KEY",
+      "label": "Stripe secret key",
+      "help": "In Stripe, open Developers, then API keys, and copy the secret key (or a restricted key). Use test mode (sk_test_) until the site is ready for real payments. It stays on your site's server and is never shown to visitors.",
+      "url": "https://dashboard.stripe.com/test/apikeys",
+      "placeholder": "sk_test_...",
+      "pattern": "^(sk|rk)_(test|live)_[0-9A-Za-z]{16,}$",
+      "patternHint": "A Stripe secret key starts with sk_test_ or sk_live_ (a restricted key with rk_)."
+    },
+    {
+      "name": "VITE_STRIPE_PUBLISHABLE_KEY",
+      "label": "Stripe publishable key",
+      "help": "On the same page, copy the publishable key (pk_test_ or pk_live_, matching your secret key). It's safe in the browser.",
+      "url": "https://dashboard.stripe.com/test/apikeys",
+      "placeholder": "pk_test_...",
+      "pattern": "^pk_(test|live)_[0-9A-Za-z]{16,}$",
+      "patternHint": "A Stripe publishable key starts with pk_test_ or pk_live_."
+    },
+    {
+      "name": "STRIPE_WEBHOOK_SECRET",
+      "label": "Stripe webhook signing secret",
+      "help": "After the site is published, add a webhook endpoint in Stripe (Developers, then Webhooks) pointing at your site's /api/webhooks/stripe, and copy its signing secret. Until then, payments are checked when customers come back from checkout.",
+      "url": "https://dashboard.stripe.com/test/webhooks",
+      "placeholder": "whsec_...",
+      "pattern": "^whsec_[0-9A-Za-z]{16,}$",
+      "patternHint": "A Stripe webhook signing secret starts with whsec_.",
+      "optional": true
+    }
+  ],
+  "requires": [],
+  "needsServer": true,
+  "links": [
+    { "label": "Stripe dashboard", "url": "https://dashboard.stripe.com" },
+    { "label": "API keys", "url": "https://dashboard.stripe.com/test/apikeys" },
+    { "label": "Test cards", "url": "https://docs.stripe.com/testing" },
+    { "label": "Developer docs", "url": "https://docs.stripe.com" }
+  ]
+}

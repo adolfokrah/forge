@@ -12,6 +12,7 @@ import type { ConnectorInfo } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
 import { cn } from '@renderer/lib/cn'
+import { keyMode, secretProblem } from '@shared/connector-secrets'
 import { useUi } from '@renderer/stores/ui'
 import { COMPUTER } from '../../lib/osWords'
 
@@ -198,25 +199,38 @@ function Setup({
             </small>
           </form>
         ))}
-      {c.secrets.map((s) =>
-        !c.secretsMissing.includes(s.name) && !replacing[s.name] ? (
-          <div key={s.name} className="cx-setup-row done">
-            <Icon name="pass-filled" className="ok" />
-            <span>{s.label} saved</span>
-            <a className="link" onClick={() => setReplacing((r) => ({ ...r, [s.name]: true }))}>
-              Replace
-            </a>
-          </div>
-        ) : (
+      {c.secrets.map((s) => {
+        if (!c.secretsUnset.includes(s.name) && !replacing[s.name])
+          return (
+            <div key={s.name} className="cx-setup-row done">
+              <Icon name="pass-filled" className="ok" />
+              <span>{s.label} saved</span>
+              <a className="link" onClick={() => setReplacing((r) => ({ ...r, [s.name]: true }))}>
+                Replace
+              </a>
+            </div>
+          )
+        const value = values[s.name] ?? ''
+        const problem = secretProblem(s, value)
+        const mode = keyMode(value)
+        return (
           <form
             key={s.name}
             className="cx-setup-row"
             onSubmit={(e) => {
               e.preventDefault()
-              void saveSecret(s.name)
+              if (!problem) void saveSecret(s.name)
             }}
           >
-            <label htmlFor={`sec-${s.name}`}>{s.label}</label>
+            <label htmlFor={`sec-${s.name}`}>
+              {s.label}
+              {s.optional && <span className="muted"> · optional</span>}
+              {mode && (
+                <span className={cn('badge', mode === 'live' && 'accent')}>
+                  {mode === 'test' ? 'Test mode' : 'Live: real money'}
+                </span>
+              )}
+            </label>
             <div className="cx-setup-input">
               <input
                 id={`sec-${s.name}`}
@@ -224,13 +238,15 @@ function Setup({
                 type="password"
                 autoComplete="off"
                 placeholder={s.placeholder}
-                value={values[s.name] ?? ''}
+                aria-invalid={!!problem}
+                value={value}
                 onChange={(e) => setValues((v) => ({ ...v, [s.name]: e.target.value }))}
               />
-              <Button type="submit" disabled={busy || !(values[s.name] ?? '').trim()}>
+              <Button type="submit" disabled={busy || !value.trim() || !!problem}>
                 Save
               </Button>
             </div>
+            {problem && <div className="msg-error">{problem}</div>}
             <small className="muted">
               {s.help}{' '}
               <a
@@ -242,7 +258,7 @@ function Setup({
             </small>
           </form>
         )
-      )}
+      })}
       {error && <div className="msg-error">{error}</div>}
     </div>
   )

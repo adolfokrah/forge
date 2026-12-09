@@ -1,4 +1,5 @@
 // Domain types shared by main, preload and renderer. Types only: no runtime code.
+import type { ConnectorSecret } from './connector-secrets'
 
 export type AgentId = 'claude' | 'codex'
 
@@ -386,13 +387,16 @@ export interface ConnectorInfo {
   /** An account-level key (kept in the Keychain), e.g. a Neon API key. */
   account: { label: string; help: string; url: string; placeholder?: string } | null
   /** Keys the site itself needs, written to the project's .env.local. */
-  secrets: { name: string; label: string; help: string; url: string; placeholder?: string }[]
+  secrets: ConnectorSecret[]
   requires: string[]
   needsServer: boolean
   /** State for the open project. */
   added: boolean
   accountConnected: boolean
+  /** Keys still needed before building with it (optional ones aren't counted). */
   secretsMissing: string[]
+  /** Every key not saved yet, optional ones included. */
+  secretsUnset: string[]
 }
 
 /** The Database tab: off (no Neon), empty (Neon added, no database yet) or ready. */

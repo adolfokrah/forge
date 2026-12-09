@@ -507,7 +507,10 @@ export async function manifestFor(root: string): Promise<Asset[]> {
 
 const SECRET_PATTERNS = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
-  /\bsk_live_[0-9A-Za-z]{16,}/,
+  // Stripe and Paystack secret and restricted keys, and Stripe webhook secrets.
+  /\bsk_(?:live|test)_[0-9A-Za-z]{16,}/,
+  /\brk_(?:live|test)_[0-9A-Za-z]{16,}/,
+  /\bwhsec_[0-9A-Za-z]{16,}/,
   /\bgh[pousr]_[0-9A-Za-z]{30,}/,
   /\bnapi_[0-9a-z]{20,}/,
   /postgres(ql)?:\/\/[^:\s/]+:[^@\s]+@/

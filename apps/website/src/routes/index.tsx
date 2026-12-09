@@ -3,7 +3,12 @@ import { AppleIcon, LinuxIcon, WindowsIcon } from '../components/OsIcons'
 import { HeroObject } from '../components/HeroObject'
 import { miniSitesBottom, miniSitesTop } from '../components/showcase/MiniSites'
 import { Placeholder } from '../components/Placeholder'
-import { DescribeCard, FigmaCard, PublishCard, VisitorsCard } from '../components/feature-cards/FeatureCards'
+import {
+  DescribeCard,
+  FigmaCard,
+  PublishCard,
+  VisitorsCard
+} from '../components/feature-cards/FeatureCards'
 import { useEffect, useRef } from 'react'
 import { DOWNLOADS, OS_LABEL, useOs, type Os, DOWNLOAD_MAC_INTEL } from '../lib/os'
 
@@ -48,20 +53,44 @@ function GitHubIcon({ className = 'size-[18px]' }: { className?: string }) {
 // Small line icons for the showcase lists, picked by what each point is about.
 const POINT_ICONS: [RegExp, string][] = [
   [/photo|screenshot|pdf/i, 'M3.5 4.5h13v11h-13z M3.5 12.5l3.5-3.5 3 3 2-2 4.5 4.5 M12.5 7.5h.01'],
-  [/link/i, 'M8.5 11.5l3-3 M7 9.5l-1.5 1.5a2.5 2.5 0 003.5 3.5l1.5-1.5 M13 10.5l1.5-1.5a2.5 2.5 0 00-3.5-3.5L9.5 7'],
+  [
+    /link/i,
+    'M8.5 11.5l3-3 M7 9.5l-1.5 1.5a2.5 2.5 0 003.5 3.5l1.5-1.5 M13 10.5l1.5-1.5a2.5 2.5 0 00-3.5-3.5L9.5 7'
+  ],
   [/model|claude|chatgpt/i, 'M4 7h10l-2.5-2.5 M16 13H6l2.5 2.5'],
-  [/address|domain/i, 'M10 3.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13z M3.5 10h13 M10 3.5c1.8 1.8 2.6 4 2.6 6.5s-.8 4.7-2.6 6.5c-1.8-1.8-2.6-4-2.6-6.5s.8-4.7 2.6-6.5z'],
-  [/again|change/i, 'M15.5 8.5A5.5 5.5 0 005 7 M4.5 11.5A5.5 5.5 0 0015 13 M5 3.5V7h3.5 M15 16.5V13h-3.5'],
+  [
+    /address|domain/i,
+    'M10 3.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13z M3.5 10h13 M10 3.5c1.8 1.8 2.6 4 2.6 6.5s-.8 4.7-2.6 6.5c-1.8-1.8-2.6-4-2.6-6.5s.8-4.7 2.6-6.5z'
+  ],
+  [
+    /again|change/i,
+    'M15.5 8.5A5.5 5.5 0 005 7 M4.5 11.5A5.5 5.5 0 0015 13 M5 3.5V7h3.5 M15 16.5V13h-3.5'
+  ],
   [/right now|live visitors/i, 'M3 10h3l2-4.5 4 9 2-4.5h3'],
-  [/map|countries/i, 'M10 16.5s5-4.3 5-8.5a5 5 0 00-10 0c0 4.2 5 8.5 5 8.5z M10 9.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z'],
+  [
+    /map|countries/i,
+    'M10 16.5s5-4.3 5-8.5a5 5 0 00-10 0c0 4.2 5 8.5 5 8.5z M10 9.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z'
+  ],
   [/pages|came from/i, 'M4 15.5V11 M8.7 15.5V7 M13.3 15.5V9 M18 15.5V4.5'],
-  [/visiting/i, 'M2.5 10s2.7-5 7.5-5 7.5 5 7.5 5-2.7 5-7.5 5-7.5-5-7.5-5z M10 12a2 2 0 100-4 2 2 0 000 4z']
+  [
+    /visiting/i,
+    'M2.5 10s2.7-5 7.5-5 7.5 5 7.5 5-2.7 5-7.5 5-7.5-5-7.5-5z M10 12a2 2 0 100-4 2 2 0 000 4z'
+  ]
 ]
 
 function PointIcon({ text }: { text: string }) {
   const d = POINT_ICONS.find(([re]) => re.test(text))?.[1] ?? 'M5 10.5l3 3 7-7.5'
   return (
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-[18px]">
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="size-[18px]"
+    >
       <path d={d} />
     </svg>
   )
@@ -69,20 +98,42 @@ function PointIcon({ text }: { text: string }) {
 
 function Plus({ className = 'size-4' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className={className}>
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      aria-hidden="true"
+      className={className}
+    >
       <path d="M8 3v10M3 8h10" strokeLinecap="round" />
     </svg>
   )
 }
 
-const OS_ICON: Record<Os, typeof AppleIcon> = { mac: AppleIcon, windows: WindowsIcon, linux: LinuxIcon }
+const OS_ICON: Record<Os, typeof AppleIcon> = {
+  mac: AppleIcon,
+  windows: WindowsIcon,
+  linux: LinuxIcon
+}
 
 const ALL_OS: Os[] = ['mac', 'windows', 'linux']
 
 function DownloadIcon({ className = 'size-4' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className={className}>
-      <path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10" strokeLinecap="round" strokeLinejoin="round" />
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      aria-hidden="true"
+      className={className}
+    >
+      <path
+        d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   )
 }
@@ -109,18 +160,27 @@ function OtherPlatforms({ className = '' }: { className?: string }) {
   const os = useOs()
   const others = ALL_OS.filter((o) => o !== os)
   return (
-    <p className={`flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[13px] text-faint ${className}`}>
+    <p
+      className={`flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[13px] text-faint ${className}`}
+    >
       <span>{os ? 'Also free for' : 'Free for'}</span>
       {others.map((o) => {
         const Icon = OS_ICON[o]
         return (
-          <a key={o} href={DOWNLOADS[o]} className="inline-flex items-center gap-1.5 text-muted transition-colors hover:text-paper">
+          <a
+            key={o}
+            href={DOWNLOADS[o]}
+            className="inline-flex items-center gap-1.5 text-muted transition-colors hover:text-paper"
+          >
             <Icon className="size-3.5" />
             {OS_LABEL[o]}
           </a>
         )
       })}
-      <a href={DOWNLOAD_MAC_INTEL} className="inline-flex items-center gap-1.5 text-muted transition-colors hover:text-paper">
+      <a
+        href={DOWNLOAD_MAC_INTEL}
+        className="inline-flex items-center gap-1.5 text-muted transition-colors hover:text-paper"
+      >
         Intel Mac
       </a>
     </p>
@@ -130,11 +190,23 @@ function OtherPlatforms({ className = '' }: { className?: string }) {
 /* ---------- motion ---------- */
 
 // Headline words sharpen out of a blur one after another (CSS only, so it runs before hydration).
-function BlurWords({ text, start = 80, step = 70 }: { text: string; start?: number; step?: number }) {
+function BlurWords({
+  text,
+  start = 80,
+  step = 70
+}: {
+  text: string
+  start?: number
+  step?: number
+}) {
   return (
     <>
       {text.split(' ').map((w, i, all) => (
-        <span key={i} className="blur-in inline-block" style={{ '--d': `${start + i * step}ms` } as React.CSSProperties}>
+        <span
+          key={i}
+          className="blur-in inline-block"
+          style={{ '--d': `${start + i * step}ms` } as React.CSSProperties}
+        >
           {w}
           {i < all.length - 1 ? '\u00a0' : ''}
         </span>
@@ -150,7 +222,8 @@ function useReveal() {
     const root = document.documentElement
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const els = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'))
-    for (const el of els) if (el.getBoundingClientRect().top < innerHeight * 0.9) el.classList.add('is-in')
+    for (const el of els)
+      if (el.getBoundingClientRect().top < innerHeight * 0.9) el.classList.add('is-in')
     root.classList.add('reveal-on')
     const io = new IntersectionObserver(
       (entries) => {
@@ -189,9 +262,21 @@ function Nav() {
             <span className="text-[17px] font-semibold tracking-tight">Forge</span>
           </a>
           <ul className="hidden items-center gap-7 text-sm text-muted md:flex">
-            <li><a href="#features" className="transition-colors hover:text-paper">Features</a></li>
-            <li><a href="#pricing" className="transition-colors hover:text-paper">Pricing</a></li>
-            <li><a href="#faq" className="transition-colors hover:text-paper">Questions</a></li>
+            <li>
+              <a href="#features" className="transition-colors hover:text-paper">
+                Features
+              </a>
+            </li>
+            <li>
+              <a href="#pricing" className="transition-colors hover:text-paper">
+                Pricing
+              </a>
+            </li>
+            <li>
+              <a href="#faq" className="transition-colors hover:text-paper">
+                Questions
+              </a>
+            </li>
           </ul>
         </div>
         <div className="flex items-center gap-2 sm:gap-4">
@@ -234,12 +319,18 @@ function Hero() {
             <BlurWords text="Build your website by describing it" />
           </h1>
 
-          <p className="blur-in mt-6 max-w-[46ch] text-lg leading-relaxed text-muted text-pretty" style={{ '--d': '520ms' } as React.CSSProperties}>
-            Forge is a free, open-source app that turns a conversation into a real website. You say what you want, it
-            writes the code, and the page changes in front of you.
+          <p
+            className="blur-in mt-6 max-w-[46ch] text-lg leading-relaxed text-muted text-pretty"
+            style={{ '--d': '520ms' } as React.CSSProperties}
+          >
+            Forge is a free, open-source app that turns a conversation into a real website. You say
+            what you want, it writes the code, and the page changes in front of you.
           </p>
 
-          <p className="blur-in mt-5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-sm text-faint lg:justify-start" style={{ '--d': '640ms' } as React.CSSProperties}>
+          <p
+            className="blur-in mt-5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-sm text-faint lg:justify-start"
+            style={{ '--d': '640ms' } as React.CSSProperties}
+          >
             Runs on the
             <span className="inline-flex items-center gap-1.5 text-paper">
               <img src="/claude.svg" alt="" width={16} height={16} className="size-4" />
@@ -268,7 +359,10 @@ function Hero() {
 
       <div className="hero-tilt-stage mx-auto mt-20 max-w-6xl">
         {/* On phones the app runs off the right edge at a readable size, like a peek into it. */}
-        <div className="hero-tilt blur-in w-[760px] sm:w-auto" style={{ '--d': '1000ms' } as React.CSSProperties}>
+        <div
+          className="hero-tilt blur-in w-[760px] sm:w-auto"
+          style={{ '--d': '1000ms' } as React.CSSProperties}
+        >
           <HeroVideo />
         </div>
       </div>
@@ -315,7 +409,8 @@ const showcase: { id: string; title: string; body: string; image: string; points
     id: 'describe',
     title: 'Describe it, and watch it get built',
     body: 'Type what you want in the chat box, the way you’d explain it to a friend. Add a photo, a screenshot or a link to a site you like. Forge writes the code and the preview fills in as each part lands.',
-    image: 'Chat box with a typed request and an attached screenshot, the preview updating beside it',
+    image:
+      'Chat box with a typed request and an attached screenshot, the preview updating beside it',
     points: [
       'Attach photos, screenshots and PDFs',
       'Paste a link to a site you like as a starting point',
@@ -345,7 +440,11 @@ const showcase: { id: string; title: string; body: string; image: string; points
     title: 'See who’s visiting',
     body: 'Once your site is live, Forge shows how many people are on it right now, where they come from on a world map, and which pages they read. No cookies, no tracking code to add.',
     image: 'Analytics with a world map of visitors',
-    points: ['Live visitors, right now', 'Countries and cities on a map', 'Top pages and where visitors came from']
+    points: [
+      'Live visitors, right now',
+      'Countries and cities on a map',
+      'Top pages and where visitors came from'
+    ]
   }
 ]
 
@@ -354,12 +453,19 @@ function Showcase() {
     <section className="px-5 pt-32 sm:px-8 sm:pt-44">
       <div className="mx-auto max-w-6xl">
         <div className="max-w-2xl">
-          <h2 data-reveal className="text-4xl leading-[1.1] font-light tracking-[-0.03em] text-balance sm:text-5xl">
+          <h2
+            data-reveal
+            className="text-4xl leading-[1.1] font-light tracking-[-0.03em] text-balance sm:text-5xl"
+          >
             From one sentence to a live website
           </h2>
-          <p data-reveal style={{ '--d': '120ms' } as React.CSSProperties} className="mt-5 max-w-[56ch] text-lg leading-relaxed text-muted text-pretty">
-            Everything happens inside Forge. No code editor, no hosting dashboard, no domain settings to copy from one
-            site to another.
+          <p
+            data-reveal
+            style={{ '--d': '120ms' } as React.CSSProperties}
+            className="mt-5 max-w-[56ch] text-lg leading-relaxed text-muted text-pretty"
+          >
+            Everything happens inside Forge. No code editor, no hosting dashboard, no domain
+            settings to copy from one site to another.
           </p>
         </div>
 
@@ -372,7 +478,9 @@ function Showcase() {
             >
               <div data-reveal className={i % 2 ? 'md:order-2' : ''}>
                 <h3 className="text-2xl font-normal tracking-tight text-balance">{item.title}</h3>
-                <p className="mt-4 max-w-[46ch] leading-relaxed text-muted text-pretty">{item.body}</p>
+                <p className="mt-4 max-w-[46ch] leading-relaxed text-muted text-pretty">
+                  {item.body}
+                </p>
                 {item.points && (
                   <ul className="mt-8 max-w-[46ch] divide-y divide-line/70 border-y border-line/70">
                     {item.points.map((pt) => (
@@ -386,10 +494,18 @@ function Showcase() {
                   </ul>
                 )}
               </div>
-              <div data-reveal style={{ '--d': '140ms' } as React.CSSProperties} className={i % 2 ? 'md:order-1' : ''}>
+              <div
+                data-reveal
+                style={{ '--d': '140ms' } as React.CSSProperties}
+                className={i % 2 ? 'md:order-1' : ''}
+              >
                 {(() => {
                   const Card = CARDS[item.id]
-                  return Card ? <Card /> : <Placeholder label={item.image} ratio="5 / 4" className="rounded-xl" />
+                  return Card ? (
+                    <Card />
+                  ) : (
+                    <Placeholder label={item.image} ratio="5 / 4" className="rounded-xl" />
+                  )
                 })()}
               </div>
             </article>
@@ -401,27 +517,65 @@ function Showcase() {
 }
 
 const features = [
-  ['Free and open source', 'The whole app is free, and its code is public on GitHub. Read it, change it, or help build it.'],
-  ['Your own AI plan', 'Forge uses the Claude Code or Codex already signed in on your computer. No second AI subscription.'],
-  ['Real code you own', 'Each site is an ordinary project folder on your computer. Move it, copy it, host it anywhere.'],
-  ['Point at it', 'Click any part of the preview, or draw on it, and say what to change. “Make this bigger” is enough.'],
-  ['Every change is kept', 'Each request is saved as a version in your own words. Try an older one, and restore it if you prefer it.'],
-  ['Shops, data and sign-in', 'Connectors add real services: sell with Cashiar, save data with Neon, visitor accounts, photo uploads.'],
-  ['Save to GitHub', 'Back your project up to GitHub in one step, or open a project you already have there.'],
-  ['Keys stay private', 'Passwords and API keys live in a private file on your computer and are never published into the page.'],
-  ['Notes for the AI', 'Write down your brand, tone and house rules once. Forge reads them before every request.']
+  [
+    'Free and open source',
+    'The whole app is free, and its code is public on GitHub. Read it, change it, or help build it.'
+  ],
+  [
+    'Your own AI plan',
+    'Forge uses the Claude Code or Codex already signed in on your computer. No second AI subscription.'
+  ],
+  [
+    'Real code you own',
+    'Each site is an ordinary project folder on your computer. Move it, copy it, host it anywhere.'
+  ],
+  [
+    'Point at it',
+    'Click any part of the preview, or draw on it, and say what to change. “Make this bigger” is enough.'
+  ],
+  [
+    'Every change is kept',
+    'Each request is saved as a version in your own words. Try an older one, and restore it if you prefer it.'
+  ],
+  [
+    'Shops, payments and data',
+    'Connectors add real services: sell with Cashiar, take payments with Paystack or Stripe, save data, files and visitor accounts with Neon.'
+  ],
+  [
+    'Save to GitHub',
+    'Back your project up to GitHub in one step, or open a project you already have there.'
+  ],
+  [
+    'Keys stay private',
+    'Passwords and API keys live in a private file on your computer and are never published into the page.'
+  ],
+  [
+    'Notes for the AI',
+    'Write down your brand, tone and house rules once. Forge reads them before every request.'
+  ]
 ]
 
 function Features() {
   return (
     <section id="features" className="scroll-mt-16 px-5 pt-36 sm:px-8 sm:pt-48">
       <div className="mx-auto max-w-6xl">
-        <h2 data-reveal className="max-w-xl text-4xl leading-[1.1] font-light tracking-[-0.03em] text-balance sm:text-5xl">
+        <h2
+          data-reveal
+          className="max-w-xl text-4xl leading-[1.1] font-light tracking-[-0.03em] text-balance sm:text-5xl"
+        >
           The parts that usually need a developer
         </h2>
-        <div className="spotlight-grid mt-14 grid border-t border-l border-line sm:grid-cols-2 lg:grid-cols-3" onPointerMove={trackPointer}>
+        <div
+          className="spotlight-grid mt-14 grid border-t border-l border-line sm:grid-cols-2 lg:grid-cols-3"
+          onPointerMove={trackPointer}
+        >
           {features.map(([title, body], i) => (
-            <div key={title} data-reveal style={{ '--d': `${(i % 3) * 90}ms` } as React.CSSProperties} className="spotlight border-r border-b border-line p-7 sm:p-8">
+            <div
+              key={title}
+              data-reveal
+              style={{ '--d': `${(i % 3) * 90}ms` } as React.CSSProperties}
+              className="spotlight border-r border-b border-line p-7 sm:p-8"
+            >
               <h3 className="font-medium">{title}</h3>
               <p className="mt-2.5 text-[15px] leading-relaxed text-muted text-pretty">{body}</p>
             </div>
@@ -436,14 +590,35 @@ function Statement() {
   return (
     <section className="px-5 pt-36 sm:px-8 sm:pt-48">
       <div className="mx-auto max-w-6xl">
-        <p data-reveal className="text-[13px] text-faint">What you see is what you publish</p>
+        <p data-reveal className="text-[13px] text-faint">
+          What you see is what you publish
+        </p>
         <h2 className="mt-5 text-5xl leading-[1] font-light tracking-[-0.045em] sm:text-7xl lg:text-[112px]">
-          <span data-reveal className="block">Your site.</span>
-          <span data-reveal style={{ '--d': '140ms' } as React.CSSProperties} className="block text-muted">Real code.</span>
-          <span data-reveal style={{ '--d': '280ms' } as React.CSSProperties} className="block text-faint">On your computer.</span>
+          <span data-reveal className="block">
+            Your site.
+          </span>
+          <span
+            data-reveal
+            style={{ '--d': '140ms' } as React.CSSProperties}
+            className="block text-muted"
+          >
+            Real code.
+          </span>
+          <span
+            data-reveal
+            style={{ '--d': '280ms' } as React.CSSProperties}
+            className="block text-faint"
+          >
+            On your computer.
+          </span>
         </h2>
-        <p data-reveal style={{ '--d': '400ms' } as React.CSSProperties} className="mt-10 max-w-[48ch] text-lg leading-relaxed text-muted text-pretty">
-          There’s no mockup to hand over and rebuild later. The page in the preview is the page that goes live.
+        <p
+          data-reveal
+          style={{ '--d': '400ms' } as React.CSSProperties}
+          className="mt-10 max-w-[48ch] text-lg leading-relaxed text-muted text-pretty"
+        >
+          There’s no mockup to hand over and rebuild later. The page in the preview is the page that
+          goes live.
         </p>
       </div>
     </section>
@@ -451,7 +626,13 @@ function Statement() {
 }
 
 // One endlessly scrolling row of live example sites. Rendered twice so the loop has no seam.
-function MarqueeRow({ sites, reverse = false }: { sites: (() => React.JSX.Element)[]; reverse?: boolean }) {
+function MarqueeRow({
+  sites,
+  reverse = false
+}: {
+  sites: (() => React.JSX.Element)[]
+  reverse?: boolean
+}) {
   return (
     <div className="marquee group">
       <div className={`marquee__track ${reverse ? 'marquee__track--reverse' : ''}`}>
@@ -474,15 +655,26 @@ function Gallery() {
     <section className="pt-36 sm:pt-48">
       <div className="px-5 sm:px-8">
         <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-6">
-          <h2 data-reveal className="max-w-lg text-4xl leading-[1.1] font-light tracking-[-0.03em] text-balance sm:text-5xl">
+          <h2
+            data-reveal
+            className="max-w-lg text-4xl leading-[1.1] font-light tracking-[-0.03em] text-balance sm:text-5xl"
+          >
             Sites you could finish this weekend
           </h2>
-          <p data-reveal style={{ '--d': '120ms' } as React.CSSProperties} className="max-w-[36ch] text-muted text-pretty">
+          <p
+            data-reveal
+            style={{ '--d': '120ms' } as React.CSSProperties}
+            className="max-w-[36ch] text-muted text-pretty"
+          >
             Each one starts as a short description and is shaped in conversation.
           </p>
         </div>
       </div>
-      <div data-reveal style={{ '--d': '200ms' } as React.CSSProperties} className="mt-14 space-y-3">
+      <div
+        data-reveal
+        style={{ '--d': '200ms' } as React.CSSProperties}
+        className="mt-14 space-y-3"
+      >
         <MarqueeRow sites={miniSitesTop} />
         <MarqueeRow sites={miniSitesBottom} reverse />
       </div>
@@ -542,11 +734,18 @@ function Pricing() {
   return (
     <section id="pricing" className="scroll-mt-16 px-5 pt-36 sm:px-8 sm:pt-48">
       <div className="mx-auto max-w-6xl">
-        <h2 data-reveal className="max-w-2xl text-4xl leading-[1.1] font-light tracking-[-0.03em] text-balance sm:text-5xl">
+        <h2
+          data-reveal
+          className="max-w-2xl text-4xl leading-[1.1] font-light tracking-[-0.03em] text-balance sm:text-5xl"
+        >
           Forge is free. Hosting is up to you.
         </h2>
 
-        <div data-reveal style={{ '--d': '120ms' } as React.CSSProperties} className="mt-14 grid gap-10 rounded-xl border border-line bg-ink-2 p-8 sm:p-10 lg:grid-cols-12">
+        <div
+          data-reveal
+          style={{ '--d': '120ms' } as React.CSSProperties}
+          className="mt-14 grid gap-10 rounded-xl border border-line bg-ink-2 p-8 sm:p-10 lg:grid-cols-12"
+        >
           <div className="lg:col-span-5">
             <h3 className="font-medium">The Forge app</h3>
             <p className="mt-6 flex items-baseline gap-2">
@@ -555,7 +754,10 @@ function Pricing() {
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
               <DownloadButton size="sm" />
-              <a href={SOURCE_URL} className="text-sm text-muted underline decoration-line underline-offset-4 transition-colors hover:text-paper">
+              <a
+                href={SOURCE_URL}
+                className="text-sm text-muted underline decoration-line underline-offset-4 transition-colors hover:text-paper"
+              >
                 View the source
               </a>
             </div>
@@ -568,11 +770,14 @@ function Pricing() {
         <div data-reveal className="mt-20 grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <p className="text-[13px] text-faint">Optional</p>
-            <h3 className="mt-3 text-2xl font-normal tracking-tight text-balance">Put your site online with Forge</h3>
+            <h3 className="mt-3 text-2xl font-normal tracking-tight text-balance">
+              Put your site online with Forge
+            </h3>
             <p className="mt-4 max-w-[44ch] leading-relaxed text-muted text-pretty">
-              Skip this if you already have a host: your site is ordinary code and runs anywhere. If you’d rather not
-              set anything up, Forge can publish it for you. Plain pages and files are always free; only server code
-              counts toward the monthly requests, and Forge emails you before you reach them. Prices are in USD.
+              Skip this if you already have a host: your site is ordinary code and runs anywhere. If
+              you’d rather not set anything up, Forge can publish it for you. Plain pages and files
+              are always free; only server code counts toward the monthly requests, and Forge emails
+              you before you reach them. Prices are in USD.
             </p>
           </div>
           <div className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:col-span-7">
@@ -618,7 +823,7 @@ const faqs = [
   ],
   [
     'Can my site take payments or have accounts?',
-    'Yes. Add a connector: Cashiar for selling products and bookings, and Neon for saving data, photos and files, and for visitor accounts.'
+    'Yes. Add a connector: Paystack or Stripe for payments, Cashiar for selling products and bookings, and Neon for saving data, photos and files, and for visitor accounts.'
   ],
   [
     'Can I open a project I already have?',
@@ -630,12 +835,20 @@ function Faq() {
   return (
     <section id="faq" className="scroll-mt-16 px-5 pt-36 sm:px-8 sm:pt-48">
       <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-12">
-        <h2 data-reveal className="text-4xl leading-[1.1] font-light tracking-[-0.03em] lg:col-span-4 sm:text-5xl">
+        <h2
+          data-reveal
+          className="text-4xl leading-[1.1] font-light tracking-[-0.03em] lg:col-span-4 sm:text-5xl"
+        >
           Questions
         </h2>
         <div className="border-t border-line lg:col-span-8">
           {faqs.map(([q, a], i) => (
-            <details key={q} data-reveal style={{ '--d': `${i * 60}ms` } as React.CSSProperties} className="group border-b border-line">
+            <details
+              key={q}
+              data-reveal
+              style={{ '--d': `${i * 60}ms` } as React.CSSProperties}
+              className="group border-b border-line"
+            >
               <summary className="flex cursor-pointer items-center justify-between gap-6 py-6 text-lg transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
                 {q}
                 <Plus className="size-4 shrink-0 text-faint transition-transform duration-200 group-open:rotate-45" />
@@ -658,7 +871,8 @@ function FinalCta() {
           Start with one sentence
         </h2>
         <p className="mt-5 max-w-[44ch] text-lg text-muted text-pretty">
-          Tell Forge what your business does. You’ll have a first version on screen in a few minutes.
+          Tell Forge what your business does. You’ll have a first version on screen in a few
+          minutes.
         </p>
         <div className="mt-9">
           <DownloadButton />
@@ -678,18 +892,34 @@ function Footer() {
             <img src="/logo.png" alt="" width={20} height={20} className="size-5" />
             <span className="font-semibold tracking-tight">Forge</span>
           </a>
-          <p className="mt-3 max-w-[34ch] text-sm text-faint">Free, open-source website building by conversation.</p>
+          <p className="mt-3 max-w-[34ch] text-sm text-faint">
+            Free, open-source website building by conversation.
+          </p>
         </div>
         <div className="grid grid-cols-2 gap-x-16 gap-y-3 text-sm">
-          <a href="#features" className="text-muted transition-colors hover:text-paper">Features</a>
-          <a href="#pricing" className="text-muted transition-colors hover:text-paper">Pricing</a>
-          <a href="#faq" className="text-muted transition-colors hover:text-paper">Questions</a>
-          <a href={DOWNLOAD_URL} className="text-muted transition-colors hover:text-paper">Download</a>
-          <a href={SOURCE_URL} className="text-muted transition-colors hover:text-paper">GitHub</a>
-          <a href="/changelog" className="text-muted transition-colors hover:text-paper">Changelog</a>
+          <a href="#features" className="text-muted transition-colors hover:text-paper">
+            Features
+          </a>
+          <a href="#pricing" className="text-muted transition-colors hover:text-paper">
+            Pricing
+          </a>
+          <a href="#faq" className="text-muted transition-colors hover:text-paper">
+            Questions
+          </a>
+          <a href={DOWNLOAD_URL} className="text-muted transition-colors hover:text-paper">
+            Download
+          </a>
+          <a href={SOURCE_URL} className="text-muted transition-colors hover:text-paper">
+            GitHub
+          </a>
+          <a href="/changelog" className="text-muted transition-colors hover:text-paper">
+            Changelog
+          </a>
         </div>
       </div>
-      <p className="mx-auto mt-14 max-w-6xl text-[13px] text-faint">© {new Date().getFullYear()} Forge</p>
+      <p className="mx-auto mt-14 max-w-6xl text-[13px] text-faint">
+        © {new Date().getFullYear()} Forge
+      </p>
     </footer>
   )
 }

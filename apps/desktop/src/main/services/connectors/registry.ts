@@ -6,6 +6,7 @@ import { getDb } from '../../lib/db'
 import { clearSecret, loadSecret, saveSecret } from '../../lib/secure-store'
 import { FORGE_PLUGIN_DIR } from '../agents/instructions'
 import { readEnv, writeEnv } from '../settings/project-settings'
+import { secretProblem } from '@shared/connector-secrets'
 
 // Connectors ship with Forge in resources/connectors/<id>/: connector.json (what
 // the Connectors tab shows and what the AI gets), icon.svg, and a Claude plugin
@@ -18,7 +19,10 @@ const Secret = z.object({
   label: z.string(),
   help: z.string(),
   url: z.string().url(),
-  placeholder: z.string().optional()
+  placeholder: z.string().optional(),
+  pattern: z.string().optional(),
+  patternHint: z.string().optional(),
+  optional: z.boolean().optional()
 })
 
 const Manifest = z.object({
@@ -161,10 +165,12 @@ export async function setProjectSecrets(
 ): Promise<void> {
   const m = (await manifests()).find((c) => c.id === id)
   if (!m) throw new Error('Unknown connector.')
-  const allowed = new Set(m.secrets.map((s) => s.name))
   const env = await readEnv(dir)
   for (const [name, value] of Object.entries(values)) {
-    if (!allowed.has(name) || !value.trim()) continue
+    const secret = m.secrets.find((s) => s.name === name)
+    if (!secret || !value.trim()) continue
+    const problem = secretProblem(secret, value)
+    if (problem) throw new Error(problem)
     const i = env.findIndex((v) => v.key === name)
     if (i >= 0) env[i] = { ...env[i], value: value.trim() }
     else env.push({ key: name, value: value.trim() })
@@ -196,6 +202,7 @@ export async function listConnectors(projectId: string, dir: string): Promise<Co
     needsServer: m.needsServer,
     added: added.has(m.id),
     accountConnected: !!m.account && !!accountToken(m.id),
-    secretsMissing: m.secrets.filter((s) => !env.has(s.name)).map((s) => s.name)
+    secretsMissing: m.secrets.filter((s) => !s.optional && !env.has(s.name)).map((s) => s.name),
+    secretsUnset: m.secrets.filter((s) => !env.has(s.name)).map((s) => s.name)
   }))
 }
