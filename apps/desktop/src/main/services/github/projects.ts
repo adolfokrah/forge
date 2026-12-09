@@ -266,7 +266,7 @@ export async function publish(
 
   await git(dir, ['remote', 'add', 'origin', `https://github.com/${repo.full_name}.git`])
   const b = await branch(dir)
-  const push = await gitRun(dir, ['push', '-u', 'origin', b], { token })
+  const push = await gitRun(dir, ['push', '--no-verify', '-u', 'origin', b], { token })
   if (push.code !== 0) {
     // With "only select repositories" installs, a new repo isn't covered yet.
     if (/403|denied|not found/i.test(push.stderr))
@@ -296,7 +296,7 @@ export async function sync(
   const before = await syncStatus(projectId, dir, false)
   let pulled = 0
   if (before.connected && before.behind > 0) {
-    const merge = await gitRun(dir, ['merge', '--no-edit', `origin/${b}`])
+    const merge = await gitRun(dir, ['merge', '--no-verify', '--no-edit', `origin/${b}`])
     if (merge.code !== 0) {
       const files = (await git(dir, ['diff', '--relative', '--name-only', '--diff-filter=U']))
         .split('\n')
@@ -315,7 +315,7 @@ export async function sync(
     if (after.requiresReview)
       throw new Error(`GitHub only accepts changes to ${b} through a review. Use Send for review.`)
     await guardSecrets(dir, `origin/${b}..HEAD`)
-    const push = await gitRun(dir, ['push', 'origin', b], { token })
+    const push = await gitRun(dir, ['push', '--no-verify', 'origin', b], { token })
     if (push.code !== 0) {
       if (/protected branch|GH006|GH013|pull request/i.test(push.stderr)) {
         setMode(projectId, 'review')
@@ -336,7 +336,7 @@ export async function syncKeepMine(projectId: string, dir: string): Promise<Sync
   const token = requireToken()
   const b = await branch(dir)
   await git(dir, ['fetch', 'origin'], { token })
-  await git(dir, ['merge', '--no-edit', '-X', 'ours', `origin/${b}`])
+  await git(dir, ['merge', '--no-verify', '--no-edit', '-X', 'ours', `origin/${b}`])
   emit('history:changed', { projectId })
   return sync(projectId, dir)
 }
@@ -349,7 +349,7 @@ export async function startAiMerge(dir: string): Promise<{ prompt: string; files
   const token = requireToken()
   const b = await branch(dir)
   await git(dir, ['fetch', 'origin'], { token })
-  const merge = await gitRun(dir, ['merge', '--no-edit', `origin/${b}`])
+  const merge = await gitRun(dir, ['merge', '--no-verify', '--no-edit', `origin/${b}`])
   const files = (await git(dir, ['diff', '--relative', '--name-only', '--diff-filter=U']))
     .split('\n')
     .filter(Boolean)
@@ -376,7 +376,7 @@ export async function finishMerge(projectId: string, dir: string): Promise<SyncR
   )
   if (markers.some(Boolean)) return { ok: false, conflict: true, files: left }
   await git(dir, ['add', '-A', '--', '.'])
-  await git(dir, ['commit', '--no-edit'])
+  await git(dir, ['commit', '--no-verify', '--no-edit'])
   emit('history:changed', { projectId })
   return sync(projectId, dir)
 }
@@ -455,7 +455,7 @@ export async function addToReview(
 ): Promise<void> {
   const token = requireToken()
   await guardSecrets(dir, `origin/${review.branch}..HEAD`)
-  await git(dir, ['push', 'origin', `HEAD:refs/heads/${review.branch}`], { token })
+  await git(dir, ['push', '--no-verify', 'origin', `HEAD:refs/heads/${review.branch}`], { token })
   changed(projectId)
 }
 
@@ -486,7 +486,7 @@ export async function sendForReview(
   await guardSecrets(dir, `origin/${base}..HEAD`)
 
   const head = `forge/${slug(opts.title)}-${Date.now().toString(36)}`
-  await git(dir, ['push', 'origin', `HEAD:refs/heads/${head}`], { token })
+  await git(dir, ['push', '--no-verify', 'origin', `HEAD:refs/heads/${head}`], { token })
   const pr = await api<ApiPull>(`/repos/${fullName}/pulls`, {
     method: 'POST',
     body: JSON.stringify({

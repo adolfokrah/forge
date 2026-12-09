@@ -113,6 +113,9 @@ const forge = {
     canTrash: (id: string) => invoke('projects:can-trash', id),
     remove: (id: string) => invoke('projects:remove', id),
     trash: (id: string) => invoke('projects:trash', id),
+    runApproval: (id: string) => invoke('projects:run-approval', id),
+    approveRun: (id: string, fingerprint: string) =>
+      invoke('projects:approve-run', id, fingerprint),
     onChanged: (cb: () => void) => on('projects:changed', cb),
     onSetup: (cb: (p: IpcEventMap['project:setup']) => void) => on('project:setup', cb)
   },

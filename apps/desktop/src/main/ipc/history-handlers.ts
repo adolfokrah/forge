@@ -48,7 +48,13 @@ export function registerHistoryHandlers(): void {
       // An older version runs the project's own code, so it waits like the live preview.
       const blocked = await runBlocked(project)
       if (blocked) throw new Error(blocked)
-      const status = await startVersionPreview(project.id, project.path, a.data[1])
+      const fresh = await getProject(project.id)
+      const status = await startVersionPreview(
+        project.id,
+        project.path,
+        a.data[1],
+        fresh.approvedStart ?? ''
+      )
       return { key: versionKey(project.id, a.data[1]), status }
     })
   })

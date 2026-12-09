@@ -1,10 +1,11 @@
 import { mkdir, rm, symlink, access } from 'fs/promises'
 import { join } from 'path'
 import type { PreviewStatus } from '@shared/models'
-import { run } from '../../lib/process'
 import { getUserEnv, which } from '../agents/shell-env'
 import { forgeHome } from '../projects/paths'
+import { safeGit } from '../history/safe-git'
 import { startPreview, stopPreview } from './dev-server'
+import { runFingerprint } from '../projects/setup'
 
 // "Preview this version": a temporary git worktree of an old version, served by
 // its own dev server. Nothing in the real project changes; closing removes both.
@@ -20,14 +21,19 @@ async function git(dir: string, args: string[]): Promise<void> {
   const env = await getUserEnv()
   const bin = await which('git', env)
   if (!bin) throw new Error('Versions need git, which is not installed on this Mac.')
-  const res = await run(bin, args, { cwd: dir, env, timeoutMs: 60_000 })
+  const res = await safeGit(bin, dir, args, { env, timeoutMs: 60_000 })
   if (res.code !== 0) throw new Error(res.stderr.trim().split('\n').pop() || 'git failed')
 }
 
+/**
+ * `approved` is the project's approved run fingerprint: an old version only runs when
+ * its scripts (with the project's start file) are exactly what the person allowed.
+ */
 export async function startVersionPreview(
   projectId: string,
   projectDir: string,
-  hash: string
+  hash: string,
+  approved: string
 ): Promise<PreviewStatus> {
   if (!HASH.test(hash)) throw new Error('Unknown version.')
   const dir = join(previewsRoot(), projectId, hash.slice(0, 12))
@@ -43,6 +49,10 @@ export async function startVersionPreview(
     await symlink(join(projectDir, 'node_modules'), join(dir, 'node_modules'), 'dir').catch(
       () => null
     )
+  }
+  if ((await runFingerprint(dir, projectDir)) !== approved) {
+    await stopVersionPreview(projectId, projectDir, hash)
+    throw new Error('This version starts differently. Preview it after approving how it starts.')
   }
   return startPreview(versionKey(projectId, hash), dir, projectDir)
 }

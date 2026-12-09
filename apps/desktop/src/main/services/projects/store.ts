@@ -69,7 +69,7 @@ export async function addProject(
 
 export async function updateProject(
   id: string,
-  patch: Partial<Pick<Project, 'name' | 'sessions' | 'needsSetup' | 'approvedStart'>>
+  patch: Partial<Pick<Project, 'name' | 'sessions' | 'needsSetup' | 'approvedStart' | 'pendingRun'>>
 ): Promise<Project> {
   const data = await load()
   const project = data.projects.find((p) => p.id === id)

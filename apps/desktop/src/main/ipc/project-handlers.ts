@@ -13,7 +13,7 @@ import {
   renameProject
 } from '../services/projects/manage'
 import { scaffoldProject } from '../services/projects/scaffold'
-import { approveStart, prepareProject } from '../services/projects/setup'
+import { approveRun, approveStart, prepareProject, runApproval } from '../services/projects/setup'
 import { previewStatus } from '../services/preview/dev-server'
 import {
   capture,
@@ -105,6 +105,23 @@ export function registerProjectHandlers(): void {
       return project
     })
   )
+
+  ipcMain.handle('projects:run-approval', async (_e, raw: unknown) => {
+    const id = Id.safeParse(raw)
+    if (!id.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('RUN_APPROVAL_FAILED', async () => runApproval(await getProject(id.data)))
+  })
+
+  ipcMain.handle('projects:approve-run', async (_e, rawId: unknown, rawPrint: unknown) => {
+    const a = z.tuple([Id, z.string().regex(/^[0-9a-f]{64}$/)]).safeParse([rawId, rawPrint])
+    if (!a.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('RUN_APPROVAL_FAILED', async () => {
+      const project = await getProject(a.data[0])
+      await approveRun(project, a.data[1])
+      void prepareProject(await getProject(project.id))
+      return null
+    })
+  })
 
   ipcMain.handle('preview:status', async (_e, raw: unknown) => {
     const id = Id.safeParse(raw)

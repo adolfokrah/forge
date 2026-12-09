@@ -1,9 +1,11 @@
-import { run } from '../../lib/process'
+import { safeGit } from '../history/safe-git'
 import { getUserEnv, which } from '../agents/shell-env'
 
 // Runs git against GitHub with the person's token. The token travels in
 // environment variables (GIT_CONFIG_*) for that one command only: it never
-// lands in a command line, the repository's config, or a remote URL.
+// lands in a command line, the repository's config, or a remote URL. Every
+// command goes through safeGit, so no hook or filter from the repository can
+// run while the token is in the environment.
 
 export function authEnv(base: NodeJS.ProcessEnv, token: string): NodeJS.ProcessEnv {
   const basic = Buffer.from(`x-access-token:${token}`).toString('base64')
@@ -34,7 +36,7 @@ export async function gitRun(
   if (!bin) throw new Error('Git is not installed.')
   const env = opts.token ? authEnv(base, opts.token) : base
   const author = ['-c', 'user.name=Forge', '-c', 'user.email=forge@localhost']
-  return run(bin, [...author, ...args], { cwd: dir, env, timeoutMs: opts.timeoutMs ?? 120_000 })
+  return safeGit(bin, dir, [...author, ...args], { env, timeoutMs: opts.timeoutMs ?? 120_000 })
 }
 
 /** Like gitRun, but throws a readable error on failure. */

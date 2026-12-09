@@ -44,10 +44,29 @@ export interface Project {
   /** Opened from GitHub and not set up yet: the AI works out how to start it. */
   needsSetup?: boolean
   /**
-   * SHA-256 of the .forge/start.json Forge last approved ('' when it had none). A start
-   * file that came with a clone or a pull doesn't match, so Forge won't run it unchecked.
+   * Fingerprint of what Forge last approved to run: .forge/start.json plus package.json's
+   * scripts (see runFingerprint). A start file or script that came with a clone or a pull
+   * doesn't match, so Forge won't run it unchecked. Older versions stored a hash of the
+   * start file alone ('' for none); those are upgraded on first run.
    */
   approvedStart?: string
+  /**
+   * Files the AI changed in "Always ask" mode that run when the preview starts (scripts,
+   * config files, .forge/). The preview waits until the person allows them.
+   */
+  pendingRun?: string[]
+}
+
+/** What the preview would run, shown on the card that asks the person to allow it. */
+export interface RunApproval {
+  /** Pass back unchanged to allow exactly what was shown. */
+  fingerprint: string
+  install: string | null
+  start: string | null
+  /** package.json scripts that run when installing and previewing. */
+  scripts: Record<string, string>
+  /** Files the AI changed that run when the preview starts. */
+  files: string[]
 }
 
 export type SetupStep = 'files' | 'install' | 'preview'
@@ -57,7 +76,11 @@ export type PreviewStatus =
   | { state: 'stopped' }
   | { state: 'starting' }
   | { state: 'running'; url: string }
-  | { state: 'failed'; message: string }
+  | {
+      state: 'failed'
+      message: string
+      /** The person can allow it on a card. */ approve?: boolean
+    }
 
 /** One thing the agent does, already worded for non-developers. */
 export interface AgentStep {
