@@ -175,7 +175,7 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
     return (
       <div className="preview-empty">
         <div className="db-empty">
-          <PhotosArt />
+          <FolderArt />
           <h3>{title}</h3>
           <p className="muted">{text}</p>
           {error && <div className="msg-error">{error}</div>}
@@ -372,27 +372,18 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
   )
 }
 
-/** A small stack of photos for the Files empty states. */
-function PhotosArt(): React.JSX.Element {
+/** A folder for the Files empty states, a shade lighter than the background. */
+function FolderArt(): React.JSX.Element {
   return (
-    <span className="files-art" aria-hidden="true">
-      <svg viewBox="0 0 64 64" width="44" height="44" fill="none">
-        <rect
-          x="14"
-          y="10"
-          width="34"
-          height="28"
-          rx="5"
-          transform="rotate(-8 31 24)"
-          className="back"
-        />
-        <rect x="16" y="20" width="36" height="30" rx="5" className="front" />
-        <circle cx="26" cy="30" r="3.2" className="sun" />
-        <path
-          d="M19 46l9.5-9.5a2.5 2.5 0 013.5 0L37 41.5l4-4a2.5 2.5 0 013.5 0L50 43"
-          className="hill"
-        />
-      </svg>
-    </span>
+    <svg className="files-art" viewBox="0 0 64 52" width="64" height="52" aria-hidden="true">
+      <path
+        className="back"
+        d="M4 8a5 5 0 015-5h14.2a5 5 0 013.6 1.5L31 9h24a5 5 0 015 5v29a5 5 0 01-5 5H9a5 5 0 01-5-5z"
+      />
+      <path
+        className="front"
+        d="M4 18a5 5 0 015-5h46a5 5 0 015 5v25a5 5 0 01-5 5H9a5 5 0 01-5-5z"
+      />
+    </svg>
   )
 }
