@@ -1,10 +1,14 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type Page = 'onboarding' | 'home' | 'project'
+export type Page = 'onboarding' | 'home' | 'project' | 'settings'
 
 interface UiState {
   page: Page
+  /** Where Settings goes back to. */
+  beforeSettings: Page
+  /** Per project: the newest version the person has seen in History (for the tab's badge). */
+  historySeen: Record<string, number>
   /** Layout toggles from the title bar, remembered across launches. */
   chatHidden: boolean
   logsOpen: boolean
@@ -36,6 +40,10 @@ interface UiState {
   closeBilling: () => void
   startProjectAction: (kind: 'rename' | 'remove' | 'trash' | null) => void
   showTab: (tab: 'preview' | 'code' | 'history') => void
+  /** The Forge-wide Settings screen (gear, ⌘,). */
+  openAppSettings: () => void
+  closeAppSettings: () => void
+  seeHistory: (projectId: string, newest: number) => void
 }
 
 export type BillingTab = 'plan' | 'usage' | 'invoices'
@@ -44,6 +52,8 @@ export const useUi = create<UiState>()(
   persist(
     (set) => ({
       page: 'onboarding',
+      beforeSettings: 'home',
+      historySeen: {},
       chatHidden: false,
       logsOpen: false,
       settingsRequest: 0,
@@ -68,11 +78,29 @@ export const useUi = create<UiState>()(
       closeBilling: () => set({ billing: null }),
       startProjectAction: (kind) =>
         set((s) => ({ projectAction: kind ? { kind, n: (s.projectAction?.n ?? 0) + 1 } : null })),
-      showTab: (tab) => set((s) => ({ tabRequest: { n: s.tabRequest.n + 1, tab } }))
+      showTab: (tab) => set((s) => ({ tabRequest: { n: s.tabRequest.n + 1, tab } })),
+      openAppSettings: () =>
+        set((s) =>
+          s.page === 'settings' || s.page === 'onboarding'
+            ? {}
+            : { page: 'settings', beforeSettings: s.page }
+        ),
+      closeAppSettings: () => set((s) => ({ page: s.beforeSettings })),
+      seeHistory: (projectId, newest) =>
+        set((s) =>
+          s.historySeen[projectId] === newest
+            ? {}
+            : { historySeen: { ...s.historySeen, [projectId]: newest } }
+        )
     }),
     {
       name: 'forge.ui',
-      partialize: (s) => ({ chatHidden: s.chatHidden, logsOpen: s.logsOpen, theme: s.theme })
+      partialize: (s) => ({
+        chatHidden: s.chatHidden,
+        logsOpen: s.logsOpen,
+        theme: s.theme,
+        historySeen: s.historySeen
+      })
     }
   )
 )

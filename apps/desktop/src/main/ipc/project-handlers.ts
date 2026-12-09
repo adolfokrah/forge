@@ -24,6 +24,7 @@ import {
   pickCount,
   pickElements
 } from '../services/preview/inspect'
+import { getAppSettings } from '../services/settings/app-settings'
 
 const Id = z.string().uuid()
 const Prompt = z.string().trim().min(1).max(20_000)
@@ -39,6 +40,9 @@ function runningUrl(projectId: string): string {
   if (status.state !== 'running') throw new Error('The preview is not running yet.')
   return status.url
 }
+
+/** Projects whose preview the person started by hand this session (auto-start is off). */
+const started = new Set<string>()
 
 export function registerProjectHandlers(): void {
   ipcMain.handle('projects:list', () => toResult('PROJECT_LIST_FAILED', listProjects))
@@ -128,9 +132,21 @@ export function registerProjectHandlers(): void {
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('PREVIEW_STATUS_FAILED', async () => {
       const status = previewStatus(id.data)
-      // Reopening a project (or restarting Forge) brings its preview back.
-      if (status.state === 'stopped') void prepareProject(await getProject(id.data))
+      // Reopening a project (or restarting Forge) brings its preview back, unless the
+      // person turned that off in Settings: then it waits for the Start button.
+      if (status.state === 'stopped' && (getAppSettings().autoStartPreview || started.has(id.data)))
+        void prepareProject(await getProject(id.data))
       return status
+    })
+  })
+
+  ipcMain.handle('preview:start', async (_e, raw: unknown) => {
+    const id = Id.safeParse(raw)
+    if (!id.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('PREVIEW_START_FAILED', async () => {
+      started.add(id.data)
+      void prepareProject(await getProject(id.data))
+      return null
     })
   })
 

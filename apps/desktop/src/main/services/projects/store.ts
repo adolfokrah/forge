@@ -3,6 +3,7 @@ import { dirname } from 'path'
 import { randomUUID } from 'crypto'
 import type { Project } from '@shared/models'
 import { indexFile } from './paths'
+import { applyProjectDefaults } from '../settings/app-settings'
 
 interface IndexFile {
   version: 1
@@ -64,6 +65,7 @@ export async function addProject(
   }
   data.projects.push(project)
   await save(data)
+  applyProjectDefaults(project.id)
   return project
 }
 

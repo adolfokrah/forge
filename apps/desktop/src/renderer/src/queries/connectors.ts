@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, type UseMutationResult } from '@tanstack/react-query'
 import type { ConnectorInfo } from '@shared/models'
 import { queryClient, unwrap } from '@renderer/lib/query'
 
@@ -18,5 +18,48 @@ export function useConnectorList(projectId: string): ConnectorInfo[] | null {
 export function refreshConnectors(projectId?: string): Promise<void> {
   return queryClient.invalidateQueries({
     queryKey: projectId ? connectorsKey(projectId) : ['connectors']
+  })
+}
+
+/** Shows a changed list right away, then lets every view look again. */
+function changed(projectId: string, next: ConnectorInfo[] | null): void {
+  if (next) queryClient.setQueryData(connectorsKey(projectId), next)
+  void refreshConnectors(projectId)
+}
+
+/** Adds a connector to the project or removes it. */
+export function useConnectorToggle(
+  projectId: string
+): UseMutationResult<ConnectorInfo[], Error, { id: string; add: boolean }> {
+  return useMutation({
+    mutationFn: ({ id, add }: { id: string; add: boolean }) =>
+      unwrap(
+        add
+          ? window.forge.connectors.add(projectId, id)
+          : window.forge.connectors.remove(projectId, id)
+      ),
+    onSuccess: (next) => changed(projectId, next)
+  })
+}
+
+/** Saves a connector's account key (null removes it). Keys live in the Keychain. */
+export function useConnectorAccount(
+  projectId: string
+): UseMutationResult<null, Error, { id: string; token: string | null }> {
+  return useMutation({
+    mutationFn: ({ id, token }: { id: string; token: string | null }) =>
+      unwrap(window.forge.connectors.setAccount(id, token)),
+    onSuccess: () => changed(projectId, null)
+  })
+}
+
+/** Saves a connector's secrets into the project's .env.local. */
+export function useConnectorSecrets(
+  projectId: string
+): UseMutationResult<ConnectorInfo[], Error, { id: string; values: Record<string, string> }> {
+  return useMutation({
+    mutationFn: ({ id, values }: { id: string; values: Record<string, string> }) =>
+      unwrap(window.forge.connectors.setSecrets(projectId, id, values)),
+    onSuccess: (next) => changed(projectId, next)
   })
 }

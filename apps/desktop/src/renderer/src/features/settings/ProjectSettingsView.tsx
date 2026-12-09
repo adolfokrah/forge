@@ -6,6 +6,7 @@ import { Icon } from '@renderer/components/ui/Icon'
 import { cn } from '@renderer/lib/cn'
 import { Button, IconButton } from '@renderer/components/ui/Button'
 import { COMPUTER } from '../../lib/osWords'
+import { LEVELS } from './levels'
 
 const ENV_KEY = /^[A-Za-z_][A-Za-z0-9_]*$/
 const slugify = (s: string): string =>
@@ -313,27 +314,6 @@ function Notes({ projectId, initial }: { projectId: string; initial: string }): 
     </div>
   )
 }
-
-const LEVELS: { id: PermissionLevel; label: string; hint: string; icon: string }[] = [
-  {
-    id: 'ask',
-    label: 'Always ask',
-    hint: 'The AI edits project files on its own. Forge shows a card before the AI runs commands, installs packages or opens a web page, and before the preview runs changed start commands, scripts or config files. Code the AI writes still runs in the live preview. Safest.',
-    icon: 'shield'
-  },
-  {
-    id: 'auto',
-    label: 'Allow routine actions',
-    hint: 'A safety check approves everyday actions; you are only asked about risky ones.',
-    icon: 'pass'
-  },
-  {
-    id: 'skip',
-    label: 'Skip all permissions',
-    hint: `The AI never asks and can change anything on this ${COMPUTER}, not only this project. Only for people who know what they are doing.`,
-    icon: 'warning'
-  }
-]
 
 function Permissions({
   projectId,

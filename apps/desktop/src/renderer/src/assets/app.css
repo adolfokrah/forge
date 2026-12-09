@@ -3375,3 +3375,22 @@ button.tool-row {
     opacity: 0;
   }
 }
+
+/* Settings > Keyboard shortcuts */
+.shortcut-table {
+  width: 100%;
+  max-width: 760px;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+.shortcut-table td {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.shortcut-table td:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+.shortcut-table .kbd + .kbd {
+  margin-left: 3px;
+}

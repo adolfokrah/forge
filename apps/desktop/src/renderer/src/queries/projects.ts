@@ -55,3 +55,16 @@ export function useOpenFolder(): UseMutationResult<Project | null, Error, void> 
     }
   })
 }
+
+/** Renames a project (the name in Forge; its folder stays where it is). */
+export function useRenameProject(): UseMutationResult<
+  unknown,
+  Error,
+  { id: string; name: string }
+> {
+  return useMutation({
+    mutationFn: ({ id, name }: { id: string; name: string }) =>
+      unwrap(window.forge.projects.rename(id, name)),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: projectsKey })
+  })
+}

@@ -1,0 +1,192 @@
+import { useMemo } from 'react'
+import { useUi } from '@renderer/stores/ui'
+import { useProjects } from '@renderer/stores/projects'
+import { useModels } from '@renderer/stores/models'
+import { useModelOptions } from '@renderer/queries/models'
+import { useOpenFolder } from '@renderer/queries/projects'
+import { useChat } from '@renderer/stores/chat'
+import { COMPUTER, FILE_MANAGER, OS_NAME } from '../../lib/osWords'
+
+// Everything the command palette can do. Settings > Keyboard shortcuts lists the ones with keys.
+
+export interface Command {
+  id: string
+  icon: string
+  /** "Area: Action", like VS Code. */
+  label: string
+  keys?: string[]
+  run: () => void
+}
+
+/** The commands that make sense right now (home or a project). */
+export function useCommands(): Command[] {
+  const ui = useUi()
+  const currentId = useProjects((s) => s.currentId)
+  const { mutateAsync: openFolder } = useOpenFolder()
+  const select = useModels((s) => s.select)
+  const { options } = useModelOptions()
+  const newChat = useChat((s) => s.newChat)
+  const inProject = ui.page === 'project' && !!currentId
+
+  return useMemo(() => {
+    const list: Command[] = [
+      {
+        id: 'new',
+        icon: 'add',
+        label: 'Project: New Project…',
+        keys: ['⌘', 'N'],
+        run: () => ui.go('home')
+      },
+      {
+        id: 'updates',
+        icon: 'sync',
+        label: 'Forge: Check for Updates',
+        run: () => window.dispatchEvent(new Event('forge:check-updates'))
+      },
+      {
+        id: 'open',
+        icon: 'folder-opened',
+        label: `Project: Open from This ${COMPUTER}…`,
+        keys: ['⌘', 'O'],
+        run: async () => {
+          if (await openFolder().catch(() => null)) ui.go('project')
+        }
+      }
+    ]
+    if (inProject) {
+      const pid = currentId!
+      list.push(
+        {
+          id: 'rename',
+          icon: 'edit',
+          label: 'Project: Rename…',
+          run: () => ui.startProjectAction('rename')
+        },
+        {
+          id: 'reveal',
+          icon: 'folder',
+          label: `Project: Show in ${FILE_MANAGER}`,
+          run: () => void window.forge.projects.reveal(pid)
+        },
+        {
+          id: 'remove',
+          icon: 'close',
+          label: 'Project: Remove from Forge…',
+          run: () => ui.startProjectAction('remove')
+        },
+        {
+          id: 'trash',
+          icon: 'trash',
+          label: 'Project: Move to Trash…',
+          run: () => ui.startProjectAction('trash')
+        },
+        {
+          id: 'chat',
+          icon: 'comment-discussion',
+          label: 'Chat: New Chat',
+          keys: ['⌘', 'L'],
+          run: () => void newChat(pid)
+        },
+        {
+          id: 'preview',
+          icon: 'browser',
+          label: 'View: Preview',
+          run: () => ui.showTab('preview')
+        },
+        { id: 'code', icon: 'code', label: 'View: Code', run: () => ui.showTab('code') },
+        {
+          id: 'history',
+          icon: 'history',
+          label: 'View: History',
+          run: () => ui.showTab('history')
+        },
+        {
+          id: 'browser',
+          icon: 'link-external',
+          label: 'Preview: Open in Browser',
+          run: () => void window.forge.preview.openInBrowser(pid)
+        },
+        {
+          id: 'connectors',
+          icon: 'plug',
+          label: 'Connectors: Browse…',
+          run: () => ui.openConnectors()
+        },
+        {
+          id: 'settings',
+          icon: 'settings-gear',
+          label: 'Project: Settings (Secrets, Skills, Notes, Permissions)',
+          run: ui.openSettings
+        },
+        {
+          id: 'toggle-chat',
+          icon: 'layout-sidebar-left',
+          label: 'View: Toggle Chat',
+          run: ui.toggleChat
+        },
+        { id: 'toggle-logs', icon: 'layout-panel', label: 'View: Toggle Logs', run: ui.toggleLogs },
+        {
+          id: 'billing',
+          icon: 'credit-card',
+          label: 'Hosting: Plans & Billing',
+          run: () => ui.openBilling('plan')
+        },
+        {
+          id: 'usage',
+          icon: 'graph',
+          label: 'Hosting: Usage This Month',
+          run: () => ui.openBilling('usage')
+        },
+        {
+          id: 'invoices',
+          icon: 'file-text',
+          label: 'Hosting: Invoices',
+          run: () => ui.openBilling('invoices')
+        }
+      )
+    }
+    for (const m of options ?? [])
+      if (m.available)
+        list.push({
+          id: `model:${m.id}`,
+          icon: 'sparkle',
+          label: `AI Model: Switch to ${m.label}`,
+          run: () => select(m.id)
+        })
+    list.push(
+      {
+        id: 'app-settings',
+        icon: 'settings-gear',
+        label: 'Preferences: Open Settings',
+        keys: ['⌘', ','],
+        run: ui.openAppSettings
+      },
+      {
+        id: 'theme-toggle',
+        icon: 'color-mode',
+        label: 'Preferences: Toggle Light/Dark Theme',
+        run: () => ui.setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')
+      },
+      {
+        id: 'theme-dark',
+        icon: 'color-mode',
+        label: 'Preferences: Color Theme: Dark Modern',
+        run: () => ui.setTheme('dark')
+      },
+      {
+        id: 'theme-light',
+        icon: 'color-mode',
+        label: 'Preferences: Color Theme: Light Modern',
+        run: () => ui.setTheme('light')
+      },
+      {
+        id: 'theme-system',
+        icon: 'color-mode',
+        label: `Preferences: Color Theme: Match ${OS_NAME}`,
+        run: () => ui.setTheme('system')
+      },
+      { id: 'home', icon: 'home', label: 'Go: Home (All Projects)', run: () => ui.go('home') }
+    )
+    return list
+  }, [ui, currentId, inProject, openFolder, options, select, newChat])
+}

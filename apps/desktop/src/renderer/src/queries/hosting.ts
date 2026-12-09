@@ -1,4 +1,9 @@
-import { useQuery, type UseQueryResult } from '@tanstack/react-query'
+import {
+  useMutation,
+  useQuery,
+  type UseMutationResult,
+  type UseQueryResult
+} from '@tanstack/react-query'
 import type { HostingPlan, HostingStatus, SiteDomain, SiteDomains } from '@shared/models'
 import { queryClient, unwrap } from '@renderer/lib/query'
 
@@ -51,5 +56,31 @@ export function useHostingPlan(enabled = true): HostingPlan | null {
 export function refreshHosting(projectId?: string): Promise<void> {
   return queryClient.invalidateQueries({
     queryKey: projectId ? hostingKey(projectId) : ['hosting']
+  })
+}
+
+/** An IPC error that keeps its code (e.g. "upgrade" when a domain needs Pro). */
+export class HostingError extends Error {
+  constructor(
+    message: string,
+    readonly code: string | undefined
+  ) {
+    super(message)
+  }
+}
+
+/** Connects or disconnects one of the site's own domains. */
+export function useDomainChange(
+  projectId: string
+): UseMutationResult<unknown, HostingError, { hostname: string; add: boolean }> {
+  return useMutation({
+    mutationFn: async ({ hostname, add }: { hostname: string; add: boolean }) => {
+      const r = add
+        ? await window.forge.hosting.addDomain(projectId, hostname)
+        : await window.forge.hosting.removeDomain(projectId, hostname)
+      if (!r.success) throw new HostingError(r.error.message, r.error.code)
+      return r.data
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: domainsKey(projectId) })
   })
 }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
 import { useUi } from '@renderer/stores/ui'
-import { refreshConnectors } from '@renderer/queries/connectors'
+import { useConnectorToggle } from '@renderer/queries/connectors'
 import { useConnectors } from './useConnectors'
 
 /**
@@ -17,6 +17,7 @@ export function ConnectorCard({
   id: string
 }): React.JSX.Element | null {
   const list = useConnectors(projectId)
+  const toggle = useConnectorToggle(projectId)
   const { openConnectors, setDraft } = useUi()
   const [busy, setBusy] = useState(false)
   const c = list?.find((x) => x.id === id)
@@ -28,11 +29,10 @@ export function ConnectorCard({
 
   const add = async (): Promise<void> => {
     setBusy(true)
-    const res = await window.forge.connectors.add(projectId, c.id)
+    const next = await toggle.mutateAsync({ id: c.id, add: true }).catch(() => null)
     setBusy(false)
-    if (!res.success) return
-    void refreshConnectors(projectId)
-    const now = res.data.find((x) => x.id === c.id)
+    if (!next) return
+    const now = next.find((x) => x.id === c.id)
     // Keys still needed: take the person to the place to enter them.
     if (now && ((now.account && !now.accountConnected) || now.secretsMissing.length))
       openConnectors(c.id)

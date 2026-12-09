@@ -7,8 +7,58 @@ import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { unwrap } from '@renderer/lib/query'
 import type { UpdateStatus } from '@shared/models'
+import { useProjects } from '@renderer/stores/projects'
+import { useChat } from '@renderer/stores/chat'
+import { useGitHubStatus } from '@renderer/queries/github'
+import { useHostingStatus } from '@renderer/queries/hosting'
+import { useConnectorList } from '@renderer/queries/connectors'
+import { defaultAgent, useAgentList } from '@renderer/queries/agents'
 
 const IDLE: UpdateStatus = { state: 'idle' }
+
+/** The open project at a glance, like the prototype: GitHub, live site, the AI, connectors. */
+function ProjectItems({ projectId }: { projectId: string }): React.JSX.Element {
+  const { status: gh } = useGitHubStatus(projectId)
+  const site = useHostingStatus(projectId)?.site
+  const connectors = (useConnectorList(projectId) ?? []).filter((c) => c.added)
+  const { agents } = useAgentList()
+  const agent = defaultAgent(agents)
+  const writing = useChat((st) => {
+    const last = (st.messages[st.currentChat[projectId]] ?? []).at(-1)
+    return last?.role === 'assistant' && last.status === 'working'
+  })
+  const name = agent?.id === 'codex' ? 'Codex' : 'Claude'
+  return (
+    <>
+      <span className="sb-item" title={gh?.connected ? `On GitHub: ${gh.fullName}` : undefined}>
+        <Icon name="github" size={14} />
+        {gh?.connected ? gh.fullName : 'Not on GitHub'}
+      </span>
+      <span className="sb-item" title={site ? site.url : undefined}>
+        <Icon name="globe" size={14} />
+        {site ? site.url.replace(/^https:\/\//, '') : 'Not live'}
+      </span>
+      {writing && (
+        <span className="sb-item">
+          <Icon name="loading" spin size={14} />
+          {name} is writing…
+        </span>
+      )}
+      {connectors.length > 0 && (
+        <span className="sb-item" title="Connectors in this project">
+          <Icon name="plug" size={14} />
+          {connectors.map((c) => c.name).join(', ')}
+        </span>
+      )}
+      {agent && !writing && (
+        <span className="sb-item">
+          <Icon name="pass-filled" className="ok" size={14} />
+          {name} ready
+        </span>
+      )}
+    </>
+  )
+}
 
 /** Forge's own update, when there is one: downloading, ready to restart, or (Linux .deb) to download. */
 function UpdateItem(): React.JSX.Element | null {
@@ -93,6 +143,9 @@ function UpdateItem(): React.JSX.Element | null {
 export function StatusBar(): React.JSX.Element {
   const { theme, setTheme } = useUi()
   const resolved = useResolvedTheme()
+  const page = useUi((st) => st.page)
+  const currentId = useProjects((st) => st.currentId)
+  const projectId = page === 'project' ? currentId : null
   return (
     <footer className="statusbar">
       <div className="group">
@@ -100,6 +153,7 @@ export function StatusBar(): React.JSX.Element {
           <img src={logo} width={14} height={14} alt="" />
           Forge
         </span>
+        {projectId && <ProjectItems projectId={projectId} />}
       </div>
       <div className="group">
         <UpdateItem />

@@ -13,6 +13,7 @@ import { emit } from '../../lib/events'
 import { saveVersion } from '../history/git'
 import { api, getAccount, GitHubError, INSTALL_URL, requireToken } from './auth'
 import { friendlyGitError, git, gitRun, parseGitHubRemote } from './git-remote'
+import { autoBackupKey } from '../settings/app-settings'
 
 // Save to GitHub, sync, automatic backup, open from GitHub and "send for review"
 // (pull requests), for one project folder.
@@ -119,7 +120,7 @@ async function branch(dir: string): Promise<string> {
   return (await git(dir, ['rev-parse', '--abbrev-ref', 'HEAD'])).trim()
 }
 
-const autoKey = (projectId: string): string => `github:auto:${projectId}`
+const autoKey = autoBackupKey
 
 export function getAutoBackup(projectId: string): boolean {
   const row = getDb().prepare('SELECT value FROM kv WHERE key = ?').get(autoKey(projectId)) as

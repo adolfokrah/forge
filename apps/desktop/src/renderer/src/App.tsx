@@ -4,6 +4,7 @@ import { StatusBar } from '@renderer/components/layout/StatusBar'
 import { Onboarding } from '@renderer/pages/Onboarding'
 import { Home } from '@renderer/pages/Home'
 import { ProjectPage } from '@renderer/pages/Project'
+import { SettingsPage } from '@renderer/pages/Settings'
 import { subscribeProjectEvents } from '@renderer/stores/projects'
 import { subscribeChatEvents } from '@renderer/stores/chat'
 import { subscribeSetup, setupComplete, wasOnboarded } from '@renderer/stores/setup'
@@ -21,7 +22,7 @@ import { Tooltips } from '@renderer/components/ui/Tooltips'
 
 export default function App(): React.JSX.Element {
   useApplyTheme()
-  const { page, go } = useUi()
+  const { page, go, closeAppSettings } = useUi()
   const project = useCurrentProject()
 
   // On launch: check the Mac (these queries load once and refresh on events). If it was
@@ -51,7 +52,9 @@ export default function App(): React.JSX.Element {
   return (
     <div className="window">
       <Tooltips />
-      {showProject ? (
+      {page === 'settings' ? (
+        <TitleBar crumb="Settings" title="Settings" onBack={closeAppSettings} />
+      ) : showProject ? (
         <TitleBar
           crumb="Projects"
           title={project.name}
@@ -65,6 +68,8 @@ export default function App(): React.JSX.Element {
       <section className="screen active">
         {page === 'onboarding' ? (
           <Onboarding />
+        ) : page === 'settings' ? (
+          <SettingsPage />
         ) : showProject ? (
           <ProjectPage projectId={project.id} />
         ) : (

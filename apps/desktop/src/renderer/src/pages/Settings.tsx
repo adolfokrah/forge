@@ -1,0 +1,522 @@
+import { useRef, useState } from 'react'
+import type { AgentStatus, PermissionLevel, Project } from '@shared/models'
+import { Icon } from '@renderer/components/ui/Icon'
+import { Button } from '@renderer/components/ui/Button'
+import { cn } from '@renderer/lib/cn'
+import { useUi } from '@renderer/stores/ui'
+import { useSetup } from '@renderer/stores/setup'
+import { useGitHub } from '@renderer/stores/github'
+import { useModels } from '@renderer/stores/models'
+import { useProjects } from '@renderer/stores/projects'
+import { defaultAgent, detectAgents, useAgentList } from '@renderer/queries/agents'
+import { useModelOptions, useCurrentModel } from '@renderer/queries/models'
+import { useGitHubAccount, useGitHubSignOut } from '@renderer/queries/github'
+import { useHostingPlan, useHostingStatus } from '@renderer/queries/hosting'
+import { useProjectList } from '@renderer/queries/projects'
+import { useAppSettings, useProjectsFolder, useSetAppSettings } from '@renderer/queries/settings'
+import { LEVELS } from '@renderer/features/settings/levels'
+import { useCommands } from '@renderer/features/palette/commands'
+import { matchSections } from '@renderer/lib/settings-search'
+import { COMPUTER, FILE_MANAGER, OS_NAME } from '@renderer/lib/osWords'
+
+// Forge-wide settings, like the prototype's Settings screen. Connectors are set per
+// project, in each project's Connectors tab, so they aren't here.
+
+interface Section {
+  id: string
+  icon: string
+  title: string
+  /** Words the search box matches, besides the title. */
+  terms: string
+  body: () => React.JSX.Element
+}
+
+const SECTIONS: Section[] = [
+  {
+    id: 'ai',
+    icon: 'sparkle',
+    title: 'AI helpers',
+    terms: 'claude code codex model install sign in check again',
+    body: () => <AiHelpers />
+  },
+  {
+    id: 'accounts',
+    icon: 'account',
+    title: 'Accounts',
+    terms: 'github sign out switch account back up automatically private public copies',
+    body: () => <Accounts />
+  },
+  {
+    id: 'hosting',
+    icon: 'globe',
+    title: 'Hosting & domains',
+    terms: 'sites live plan pro free payment method invoices billing domain',
+    body: () => <Hosting />
+  },
+  {
+    id: 'appearance',
+    icon: 'symbol-color',
+    title: 'Appearance',
+    terms: 'theme dark light code text size font',
+    body: () => <Appearance />
+  },
+  {
+    id: 'projects',
+    icon: 'folder',
+    title: 'Projects',
+    terms: 'folder saved versions automatically preview start',
+    body: () => <Projects />
+  },
+  {
+    id: 'permissions',
+    icon: 'shield',
+    title: 'Permissions',
+    terms: 'ask before allow routine skip permissions',
+    body: () => <Permissions />
+  },
+  {
+    id: 'shortcuts',
+    icon: 'keyboard',
+    title: 'Keyboard shortcuts',
+    terms: 'keys commands',
+    body: () => <Shortcuts />
+  }
+]
+
+export function SettingsPage(): React.JSX.Element {
+  const [query, setQuery] = useState('')
+  const [picked, setPicked] = useState('ai')
+  const main = useRef<HTMLDivElement>(null)
+  const shown = matchSections(SECTIONS, query)
+
+  const go = (id: string): void => {
+    setPicked(id)
+    main.current
+      ?.querySelector(`[data-section="${id}"]`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  return (
+    <div className="settings">
+      <nav className="settings-nav" aria-label="Settings sections">
+        {SECTIONS.map((s) => (
+          <div
+            key={s.id}
+            role="button"
+            tabIndex={0}
+            className={cn('row', picked === s.id && 'selected')}
+            onClick={() => go(s.id)}
+            onKeyDown={(e) => e.key === 'Enter' && go(s.id)}
+          >
+            <Icon name={s.icon} size={14} />
+            {s.title}
+          </div>
+        ))}
+      </nav>
+      <div className="settings-main" ref={main}>
+        <div className="settings-search">
+          <input
+            className="input"
+            placeholder="Search settings"
+            aria-label="Search settings"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        {shown.map((s) => (
+          <div key={s.id} className="set-section" data-section={s.id}>
+            <h3>{s.title}</h3>
+            {s.body()}
+          </div>
+        ))}
+        {!shown.length && <p className="muted">No settings match “{query.trim()}”.</p>}
+      </div>
+    </div>
+  )
+}
+
+/* ---------- AI helpers ---------- */
+
+const AGENT_NAMES: Record<AgentStatus['id'], string> = { claude: 'Claude Code', codex: 'Codex' }
+
+function AiHelpers(): React.JSX.Element {
+  const { agents, checking, detect } = useAgentList()
+  const def = defaultAgent(agents)
+  const { options } = useModelOptions()
+  const current = useCurrentModel()
+  const select = useModels((s) => s.select)
+  return (
+    <>
+      {(agents ?? []).map((a) => (
+        <AgentCard
+          key={a.id}
+          agent={a}
+          isDefault={def?.id === a.id}
+          checking={checking}
+          onCheck={detect}
+        />
+      ))}
+      {!agents && (
+        <p className="muted">
+          <Icon name="loading" spin size={14} /> Looking for AI helpers on this {COMPUTER}…
+        </p>
+      )}
+      <div className="setting" style={{ marginTop: 12 }}>
+        <div className="lbl">AI model</div>
+        <div className="desc">
+          Which model builds your sites. You can also switch it in the chat.
+        </div>
+        <select
+          aria-label="AI model"
+          value={current?.id ?? ''}
+          onChange={(e) => select(e.target.value)}
+        >
+          {(options ?? []).map((m) => (
+            <option key={m.id} value={m.id} disabled={!m.available}>
+              {m.label}
+              {m.available ? '' : ` (${m.note ?? 'not available'})`}
+            </option>
+          ))}
+        </select>
+      </div>
+    </>
+  )
+}
+
+function AgentCard({
+  agent,
+  isDefault,
+  checking,
+  onCheck
+}: {
+  agent: AgentStatus
+  isDefault: boolean
+  checking: boolean
+  onCheck: () => void
+}): React.JSX.Element {
+  const { install, signIn } = useSetup()
+  const progress = useSetup((s) => s.progress[agent.id])
+  const installing = progress?.state === 'running'
+  const status = !agent.installed
+    ? 'Not installed'
+    : agent.loggedIn === false
+      ? 'Not signed in'
+      : `Ready · ${agent.account ? `signed in as ${agent.account}` : 'signed in'}`
+  return (
+    <div className="provider-card" style={{ marginBottom: 8 }}>
+      <div className="pl" style={{ background: agent.id === 'claude' ? '#D97757' : '#3C3C3C' }}>
+        {agent.id === 'claude' ? 'C' : 'O'}
+      </div>
+      <div>
+        <div style={{ color: 'var(--fg-strong)' }}>
+          {AGENT_NAMES[agent.id]}
+          {isDefault && (
+            <span className="badge accent" style={{ marginLeft: 6 }}>
+              Default
+            </span>
+          )}
+        </div>
+        <div className="sub">{installing ? progress.message : status}</div>
+      </div>
+      {!agent.installed ? (
+        <Button
+          variant="secondary"
+          disabled={installing}
+          onClick={() => void install(agent.id).then(detectAgents)}
+        >
+          {installing ? <Icon name="loading" spin size={14} /> : null}
+          Install for me
+        </Button>
+      ) : agent.loggedIn === false ? (
+        <Button variant="secondary" onClick={() => void signIn(agent.id).then(detectAgents)}>
+          Sign in
+        </Button>
+      ) : (
+        <Button variant="secondary" disabled={checking} onClick={onCheck}>
+          {checking ? <Icon name="loading" spin size={14} /> : null}
+          Check again
+        </Button>
+      )}
+    </div>
+  )
+}
+
+/* ---------- Accounts ---------- */
+
+function Accounts(): React.JSX.Element {
+  const { account } = useGitHubAccount()
+  const signOut = useGitHubSignOut()
+  const startSignIn = useGitHub((s) => s.startSignIn)
+  const settings = useAppSettings()
+  const save = useSetAppSettings()
+  return (
+    <>
+      <div className="provider-card">
+        <div className="pl" style={{ background: '#24292F' }}>
+          <Icon name="github" size={18} />
+        </div>
+        <div>
+          <div style={{ color: 'var(--fg-strong)' }}>GitHub</div>
+          <div className="sub">{account ? `Signed in as ${account.login}` : 'Not connected'}</div>
+        </div>
+        {account ? (
+          <div style={{ display: 'flex', gap: 8 }}>
+            <Button
+              variant="secondary"
+              onClick={() => void signOut.mutateAsync().then(() => startSignIn())}
+            >
+              Switch account
+            </Button>
+            <Button variant="secondary" onClick={() => signOut.mutate()}>
+              Sign out
+            </Button>
+          </div>
+        ) : (
+          <Button onClick={() => void startSignIn()}>Connect</Button>
+        )}
+      </div>
+      <div className="setting" style={{ marginTop: 12 }}>
+        <div className="lbl">Back up to GitHub automatically</div>
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={settings.autoBackup}
+            onChange={(e) => save({ autoBackup: e.target.checked })}
+          />
+          New projects upload every new version to GitHub. When off, you upload when you choose.
+        </label>
+      </div>
+      <div className="setting">
+        <div className="lbl">Who can see new GitHub copies</div>
+        <div className="desc">What Forge picks first when you save a project to GitHub.</div>
+        <select
+          aria-label="Who can see new GitHub copies"
+          value={settings.newReposPrivate ? 'private' : 'public'}
+          onChange={(e) => save({ newReposPrivate: e.target.value === 'private' })}
+        >
+          <option value="private">Private</option>
+          <option value="public">Public</option>
+        </select>
+      </div>
+    </>
+  )
+}
+
+/* ---------- Hosting & domains ---------- */
+
+function Hosting(): React.JSX.Element {
+  const { projects } = useProjectList()
+  const plan = useHostingPlan()
+  const pro = plan?.plan === 'pro'
+  return (
+    <>
+      {projects.map((p) => (
+        <SiteRow key={p.id} project={p} pro={pro} />
+      ))}
+      <p className="muted" style={{ fontSize: 12 }}>
+        Sites appear here once you publish them with the Publish button in a project.
+      </p>
+      <div className="setting">
+        <div className="lbl">{pro ? 'Payment method and invoices' : 'Forge Pro'}</div>
+        <div className="desc">
+          {pro
+            ? 'Change your card or download invoices on Stripe.'
+            : 'Your own domain, more server room and analytics for every site.'}
+        </div>
+        <div>
+          <Button
+            variant={pro ? 'secondary' : undefined}
+            onClick={() => void window.forge.hosting.billing(pro ? 'manage' : 'upgrade')}
+          >
+            {pro ? 'Manage billing' : 'Upgrade to Pro'}
+          </Button>
+        </div>
+      </div>
+    </>
+  )
+}
+
+function SiteRow({ project, pro }: { project: Project; pro: boolean }): React.JSX.Element | null {
+  const site = useHostingStatus(project.id)?.site
+  const open = useProjects((s) => s.open)
+  const { go, openBilling } = useUi()
+  if (!site) return null
+  return (
+    <div className="provider-card" style={{ marginBottom: 8 }}>
+      <div className="pl" style={{ background: 'var(--accent)' }}>
+        <Icon name="globe" size={16} />
+      </div>
+      <div>
+        <div style={{ color: 'var(--fg-strong)' }}>
+          {site.url.replace(/^https:\/\//, '')}{' '}
+          <span className="badge" style={{ marginLeft: 4 }}>
+            Live
+          </span>
+        </div>
+        <div className="sub">
+          {project.name} · {pro ? 'Pro plan' : 'Free plan'}
+        </div>
+      </div>
+      <Button
+        variant="secondary"
+        onClick={() => {
+          open(project.id)
+          go('project')
+          openBilling('plan')
+        }}
+      >
+        Manage
+      </Button>
+    </div>
+  )
+}
+
+/* ---------- Appearance ---------- */
+
+function Appearance(): React.JSX.Element {
+  const { theme, setTheme } = useUi()
+  const settings = useAppSettings()
+  const save = useSetAppSettings()
+  return (
+    <>
+      <div className="setting">
+        <div className="lbl">Theme</div>
+        <div className="desc">Dark or light.</div>
+        <select
+          aria-label="Theme"
+          value={theme}
+          onChange={(e) => setTheme(e.target.value as typeof theme)}
+        >
+          <option value="dark">Dark Modern</option>
+          <option value="light">Light Modern</option>
+          <option value="system">Match {OS_NAME}</option>
+        </select>
+      </div>
+      <div className="setting">
+        <div className="lbl">Code text size</div>
+        <div className="desc">Text size in the Code tab.</div>
+        <select
+          aria-label="Code text size"
+          value={settings.codeFontSize}
+          onChange={(e) => save({ codeFontSize: Number(e.target.value) })}
+        >
+          {[11, 12, 13, 14, 15, 16, 18, 20].map((n) => (
+            <option key={n} value={n}>
+              {n}
+              {n === 13 ? ' (default)' : ''}
+            </option>
+          ))}
+        </select>
+      </div>
+    </>
+  )
+}
+
+/* ---------- Projects ---------- */
+
+function Projects(): React.JSX.Element {
+  const folder = useProjectsFolder()
+  const settings = useAppSettings()
+  const save = useSetAppSettings()
+  return (
+    <>
+      <div className="setting">
+        <div className="lbl">Where projects are saved</div>
+        <div className="desc">
+          A folder on this {COMPUTER}. Projects you open from elsewhere stay where they are.
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <code className="mono" style={{ fontSize: 12 }}>
+            {folder ?? '…'}
+          </code>
+          <Button
+            variant="secondary"
+            onClick={() => void window.forge.settings.revealProjectsFolder()}
+          >
+            Show in {FILE_MANAGER}
+          </Button>
+        </div>
+      </div>
+      <div className="setting">
+        <div className="lbl">Save versions automatically</div>
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={settings.saveVersions}
+            onChange={(e) => save({ saveVersions: e.target.checked })}
+          />
+          Save a version after every change so you can go back to it. When off, save from History.
+        </label>
+      </div>
+      <div className="setting">
+        <div className="lbl">Start the preview automatically</div>
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={settings.autoStartPreview}
+            onChange={(e) => save({ autoStartPreview: e.target.checked })}
+          />
+          Show the live preview as soon as a project opens. When off, press Start in the preview.
+        </label>
+      </div>
+    </>
+  )
+}
+
+/* ---------- Permissions ---------- */
+
+function Permissions(): React.JSX.Element {
+  const settings = useAppSettings()
+  const save = useSetAppSettings()
+  const level = LEVELS.find((l) => l.id === settings.defaultPermissions) ?? LEVELS[0]
+  return (
+    <div className="setting">
+      <div className="lbl">How much Forge does before asking</div>
+      <div className="desc">
+        New projects start with this. Each project can change it in its own settings.
+      </div>
+      <select
+        aria-label="How much Forge does before asking"
+        value={settings.defaultPermissions}
+        onChange={(e) => save({ defaultPermissions: e.target.value as PermissionLevel })}
+      >
+        {LEVELS.map((l) => (
+          <option key={l.id} value={l.id}>
+            {l.label}
+            {l.id === 'ask' ? ' (recommended)' : ''}
+          </option>
+        ))}
+      </select>
+      <div className={cn('desc', level.id === 'skip' && 'warn')}>{level.hint}</div>
+    </div>
+  )
+}
+
+/* ---------- Keyboard shortcuts ---------- */
+
+function Shortcuts(): React.JSX.Element {
+  const commands = useCommands()
+  const rows = [
+    { label: 'Search commands', keys: ['⌘', 'K'] },
+    { label: 'Search commands', keys: ['⌘', '⇧', 'P'] },
+    ...commands.filter((c) => c.keys).map((c) => ({ label: c.label, keys: c.keys! }))
+  ]
+  return (
+    <table className="shortcut-table">
+      <tbody>
+        {rows.map((r) => (
+          <tr key={`${r.label}${r.keys.join('')}`}>
+            <td>{r.label}</td>
+            <td>
+              {r.keys.map((k) => (
+                <span key={k} className="kbd">
+                  {k}
+                </span>
+              ))}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}

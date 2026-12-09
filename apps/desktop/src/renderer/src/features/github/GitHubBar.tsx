@@ -8,11 +8,18 @@ import { useQuery } from '@tanstack/react-query'
 import { useGitHub } from '@renderer/stores/github'
 import { unwrap } from '@renderer/lib/query'
 import { useProject } from '@renderer/queries/projects'
-import { refreshGitHubStatus, useGitHubAccount, useGitHubStatus } from '@renderer/queries/github'
+import {
+  refreshGitHubStatus,
+  useGitHubAccount,
+  useGitHubStatus,
+  usePublishToGitHub,
+  useSendForReview
+} from '@renderer/queries/github'
 import { useChat } from '@renderer/stores/chat'
 import { useCurrentModel } from '@renderer/queries/models'
 import { timeAgo } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/cn'
+import { useAppSettings } from '@renderer/queries/settings'
 
 const repoName = (name: string): string =>
   name
@@ -42,19 +49,25 @@ function PublishDialog({
   const [picked, setOwner] = useState('')
   const owner = picked || owners[0]?.login || ''
   const [name, setName] = useState(() => repoName(project?.name ?? 'my-site'))
-  const [isPrivate, setPrivate] = useState(true)
+  // Settings > Accounts picks which one comes first.
+  const { newReposPrivate } = useAppSettings()
+  const [isPrivate, setPrivate] = useState(newReposPrivate)
   const [busy, setBusy] = useState(false)
   const [saveError, setError] = useState<string | null>(null)
   const error = saveError ?? ownersQ.error?.message ?? null
 
+  const publish = usePublishToGitHub(projectId)
   const save = async (): Promise<void> => {
     setBusy(true)
     setError(null)
-    const res = await window.forge.github.publish(projectId, { owner, name, private: isPrivate })
-    setBusy(false)
-    if (!res.success) return setError(res.error.message)
-    await refreshGitHubStatus(projectId)
-    onClose()
+    try {
+      await publish.mutateAsync({ owner, name, private: isPrivate })
+      onClose()
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -265,13 +278,17 @@ function ReviewDialog({
       queryFn: () => unwrap(window.forge.github.reviews(projectId))
     }).data ?? NO_REVIEWS
 
+  const review = useSendForReview(projectId)
   const sendIt = async (): Promise<void> => {
     setBusy(true)
     setError(null)
-    const res = await window.forge.github.review(projectId, { title, note })
-    setBusy(false)
-    if (res.success) setDone(res.data)
-    else setError(res.error.message)
+    try {
+      setDone(await review.mutateAsync({ title, note }))
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -384,6 +401,7 @@ export function GitHubBar({ projectId }: { projectId: string }): React.JSX.Eleme
   const { account } = useGitHubAccount()
   const { status: s } = useGitHubStatus(projectId)
   const startSignIn = useGitHub((st) => st.startSignIn)
+  const review = useSendForReview(projectId)
   const refresh = (id: string): Promise<void> => refreshGitHubStatus(id)
   const [dialog, setDialog] = useState<null | 'publish' | 'review'>(null)
   const [conflict, setConflict] = useState<string[] | null>(null)
@@ -473,9 +491,10 @@ export function GitHubBar({ projectId }: { projectId: string }): React.JSX.Eleme
     if (mode === 'direct') return getUpdates()
     if (!s.review) return setDialog('review')
     return run(async () => {
-      const res = await window.forge.github.review(projectId, { title: s.review!.title, note: '' })
-      if (!res.success) return flash(res.error.message)
-      flash(`Added to review #${res.data.number}`)
+      const added = await review
+        .mutateAsync({ title: s.review!.title, note: '' })
+        .catch((e: Error) => (flash(e.message), null))
+      if (added) flash(`Added to review #${added.number}`)
     })
   }
 

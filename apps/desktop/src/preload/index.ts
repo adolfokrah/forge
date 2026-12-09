@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
-import type { EnvVar, Installable, PromptAnswer, Skill } from '@shared/models'
+import type { AppSettings, EnvVar, Installable, PromptAnswer, Skill } from '@shared/models'
 import type {
   IpcChannel,
   IpcChannelMap,
@@ -152,7 +152,12 @@ const forge = {
       invoke('settings:delete-skill', projectId, slug),
     setNotes: (projectId: string, notes: string) => invoke('settings:set-notes', projectId, notes),
     setPermissions: (projectId: string, level: 'ask' | 'auto' | 'skip') =>
-      invoke('settings:set-permissions', projectId, level)
+      invoke('settings:set-permissions', projectId, level),
+    /** Forge-wide settings (the Settings screen). */
+    app: () => invoke('app-settings:get'),
+    setApp: (patch: Partial<AppSettings>) => invoke('app-settings:set', patch),
+    projectsFolder: () => invoke('app:projects-folder'),
+    revealProjectsFolder: () => invoke('app:reveal-projects-folder')
   },
   github: {
     account: () => invoke('github:account'),
@@ -195,6 +200,7 @@ const forge = {
     diff: (projectId: string, hash: string, path: string) =>
       invoke('history:diff', projectId, hash, path),
     restore: (projectId: string, hash: string) => invoke('history:restore', projectId, hash),
+    save: (projectId: string, title: string) => invoke('history:save', projectId, title),
     previewStart: (projectId: string, hash: string) =>
       invoke('history:preview-start', projectId, hash),
     previewStop: (projectId: string, hash: string) =>
@@ -210,6 +216,8 @@ const forge = {
     status: (projectId: string) => invoke('preview:status', projectId),
     openInBrowser: (projectId: string) => invoke('preview:open-in-browser', projectId),
     takeOver: (projectId: string) => invoke('preview:take-over', projectId),
+    /** Starts the preview by hand (when "Start the preview automatically" is off). */
+    start: (projectId: string) => invoke('preview:start', projectId),
     pick: (projectId: string, frame: FrameRect, multi = false) =>
       invoke('preview:pick', projectId, frame, multi),
     cancelPick: (projectId: string) => invoke('preview:pick-cancel', projectId),

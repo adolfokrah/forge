@@ -22,6 +22,7 @@ import { BillingView } from '@renderer/features/hosting/BillingView'
 import { NeonView } from '@renderer/features/neon/NeonView'
 import { useNeonRefresh } from '@renderer/lib/query'
 import { AnalyticsView } from '@renderer/features/hosting/AnalyticsView'
+import { newestVersion, newVersionCount, useVersions } from '@renderer/queries/history'
 
 // Monaco is large; load it the first time someone opens the Code tab.
 const CodeView = lazy(() =>
@@ -51,8 +52,19 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
   // The Analytics tab exists only while the site is published on Forge hosting.
   const isLive = !!useHostingStatus(projectId)?.site
   // The Neon tab (database and storage) exists only in projects with Neon added.
-  const hasNeon = !!useConnectorList(projectId)?.some((c) => c.id === 'neon' && c.added)
+  const connectors = useConnectorList(projectId)
+  const hasNeon = !!connectors?.some((c) => c.id === 'neon' && c.added)
+  const connectorCount = connectors?.filter((c) => c.added).length ?? 0
   const [tab, setTab] = useState<Tab>('preview')
+  // History's badge: versions saved since the person last looked (cleared by opening it).
+  const versions = useVersions(projectId)
+  const seen = useUi((s) => s.historySeen[projectId])
+  const seeHistory = useUi((s) => s.seeHistory)
+  const newCount = tab === 'history' ? 0 : newVersionCount(versions, seen)
+  useEffect(() => {
+    if (versions && (seen === undefined || tab === 'history'))
+      seeHistory(projectId, newestVersion(versions))
+  }, [versions, seen, tab, projectId, seeHistory])
   // Keep the Code tab mounted once opened, so open files and scroll survive tab switches.
   const [codeOpened, setCodeOpened] = useState(false)
   // Settings opens like a VS Code editor tab: it appears when opened and can be closed.
@@ -147,6 +159,11 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
               >
                 <Icon name={t.icon} />
                 {t.label}
+                {t.id === 'history' && newCount > 0 && (
+                  <span className="badge" title={`${newCount} new since you last looked`}>
+                    {newCount}
+                  </span>
+                )}
               </div>
             ))}
             {hasNeon && (
@@ -203,6 +220,7 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
               >
                 <Icon name="plug" />
                 Connectors
+                {connectorCount > 0 && <span className="badge">{connectorCount}</span>}
                 <button
                   type="button"
                   className="tab-close"

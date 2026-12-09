@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { unwrap } from '@renderer/lib/query'
+import { useAppSettings } from '@renderer/queries/settings'
 import type { Version, VersionFile } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
 import { cn } from '@renderer/lib/cn'
 import { timeAgo } from '@renderer/lib/format'
 import { parseDiff } from './diff'
+import { useVersions } from '@renderer/queries/history'
 
 const DIFF_CAP = 300
 
@@ -170,11 +172,14 @@ function VersionPreview({
 
 export function HistoryView({ projectId }: { projectId: string }): React.JSX.Element {
   // Refreshed whenever a version is saved or restored (lib/query-events.ts).
-  const versions =
-    useQuery({
-      queryKey: ['history', projectId, 'versions'],
-      queryFn: () => unwrap(window.forge.history.list(projectId))
-    }).data ?? null
+  const versions = useVersions(projectId)
+  // With "Save versions automatically" off (Settings), the person saves here.
+  const { saveVersions } = useAppSettings()
+  const client = useQueryClient()
+  const saveNow = useMutation({
+    mutationFn: () => unwrap(window.forge.history.save(projectId, 'Saved changes')),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['history', projectId] })
+  })
   const [picked, setPicked] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -242,10 +247,33 @@ export function HistoryView({ projectId }: { projectId: string }): React.JSX.Ele
       <div className="cp-list">
         <div className="pane-head" style={{ height: 30 }}>
           <span className="section-label title">Versions</span>
-          <span className="muted" style={{ fontSize: 11 }}>
-            Saved after every change
-          </span>
+          {saveVersions ? (
+            <span className="muted" style={{ fontSize: 11 }}>
+              Saved after every change
+            </span>
+          ) : (
+            <Button
+              variant="secondary"
+              style={{ height: 22, marginLeft: 'auto' }}
+              disabled={saveNow.isPending}
+              title="Save what's changed as a new version"
+              onClick={() => saveNow.mutate()}
+            >
+              {saveNow.isPending ? (
+                <Icon name="loading" spin size={14} />
+              ) : (
+                <Icon name="save" size={14} />
+              )}
+              Save a version
+            </Button>
+          )}
         </div>
+        {saveNow.data === false && (
+          <p className="muted" style={{ padding: '4px 12px', fontSize: 12 }}>
+            Nothing has changed since the last version.
+          </p>
+        )}
+        {saveNow.error && <div className="msg-error">{saveNow.error.message}</div>}
         {(versions ?? []).map((v) => (
           <div
             key={v.hash}

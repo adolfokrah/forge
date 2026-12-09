@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { queryClient } from '@renderer/lib/query'
-import { domainsKey, useDomainsInfo } from '@renderer/queries/hosting'
+import { useDomainChange, useDomainsInfo, type HostingError } from '@renderer/queries/hosting'
 import type { SiteDomain, SiteDomains } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button, IconButton } from '@renderer/components/ui/Button'
@@ -74,30 +73,30 @@ export function DomainsDialog({
   const error = actionError ?? infoQ.error?.message ?? null
   const [needsPro, setNeedsPro] = useState(false)
   const [removing, setRemoving] = useState<string | null>(null)
-  const load = (): void => void queryClient.invalidateQueries({ queryKey: domainsKey(projectId) })
+
+  const change = useDomainChange(projectId)
 
   const add = async (): Promise<void> => {
     setBusy(true)
     setError(null)
     setNeedsPro(false)
-    const r = await window.forge.hosting.addDomain(projectId, host)
-    setBusy(false)
-    if (!r.success) {
-      setNeedsPro(r.error.code === 'upgrade')
-      return setError(r.error.message)
+    try {
+      await change.mutateAsync({ hostname: host, add: true })
+      setHost('')
+    } catch (e) {
+      setNeedsPro((e as HostingError).code === 'upgrade')
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
     }
-    setHost('')
-    load()
   }
 
   const remove = async (hostname: string): Promise<void> => {
     if (removing !== hostname) return setRemoving(hostname)
     setBusy(true)
-    const r = await window.forge.hosting.removeDomain(projectId, hostname)
+    await change.mutateAsync({ hostname, add: false }).catch((e: Error) => setError(e.message))
     setBusy(false)
     setRemoving(null)
-    if (!r.success) setError(r.error.message)
-    load()
   }
 
   const upgrade = (): void => {
