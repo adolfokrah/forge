@@ -583,8 +583,7 @@ button.tool-row {
 
 /* Project settings tab */
 .project-settings {
-  overflow: auto;
-  flex: 1;
+  display: contents;
 }
 .project-settings .set-section {
   max-width: 760px;
@@ -3397,4 +3396,17 @@ button.tool-row {
 }
 .shortcut-table .kbd + .kbd {
   margin-left: 3px;
+}
+
+/* Group labels in the Settings nav: the open project's name, then "Forge". */
+.settings-group {
+  padding: 10px 16px 4px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

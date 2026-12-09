@@ -1,0 +1,36 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { useUi } from './ui'
+
+describe('Settings navigation', () => {
+  beforeEach(() =>
+    useUi.setState({ page: 'project', beforeSettings: 'home', settingsSection: null })
+  )
+
+  it('opens from a project and goes back to it', () => {
+    useUi.getState().openAppSettings()
+    expect(useUi.getState()).toMatchObject({ page: 'settings', beforeSettings: 'project' })
+    useUi.getState().closeAppSettings()
+    expect(useUi.getState().page).toBe('project')
+  })
+
+  it("opens at one of the project's sections", () => {
+    useUi.getState().openSettings('skills')
+    expect(useUi.getState().settingsSection).toMatchObject({ id: 'skills' })
+    // Asking again for the same section still jumps there.
+    const first = useUi.getState().settingsSection!.n
+    useUi.getState().openSettings('skills')
+    expect(useUi.getState().settingsSection!.n).toBe(first + 1)
+  })
+
+  it('remembers where it came from when opened again from Settings', () => {
+    useUi.getState().openAppSettings()
+    useUi.getState().openAppSettings('notes')
+    expect(useUi.getState().beforeSettings).toBe('project')
+  })
+
+  it('does nothing during setup', () => {
+    useUi.setState({ page: 'onboarding' })
+    useUi.getState().openAppSettings()
+    expect(useUi.getState().page).toBe('onboarding')
+  })
+})

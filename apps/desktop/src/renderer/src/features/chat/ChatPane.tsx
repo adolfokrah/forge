@@ -403,7 +403,7 @@ export function ChatPane({ projectId }: { projectId: string }): React.JSX.Elemen
               onPick={(c) => pickSkill(c.name)}
               onManage={() => {
                 setText('')
-                openSettings()
+                openSettings('skills')
               }}
             />
           )}
