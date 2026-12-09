@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { costOf, measuredSites, monthRange, pausedOwner, recordScriptUse, resumeSites } from './usage'
+import { costOf, estimateMonth, measuredSites, monthRange, pausedOwner, recordScriptUse, resumeSites, runningSince } from './usage'
 import { isBillable, type SiteRecord } from './sites'
 import { fakeKV } from './fake-kv'
 import { checkHostname, isApex } from './domains'
@@ -86,5 +86,25 @@ describe('owner pause', () => {
     expect(await pausedOwner(env, 3, '2026-12')).toBe('free')
     await resumeSites(env, 3, 'pro', new Date('2026-12-20T00:00:00Z'))
     expect(await pausedOwner(env, 3, '2026-12')).toBeNull()
+  })
+})
+
+describe('estimateMonth', () => {
+  const { start, end } = monthRange('2026-12')
+  const site = (createdAt: string, serverBytes = 500): SiteRecord => ({ name: 's', owner: 1, ownerLogin: '', projectId: null, serverBytes, createdAt, updatedAt: createdAt })
+  const now = new Date('2026-12-09T18:00:00Z')
+
+  it('counts from when a site published this month went live', () => {
+    const since = runningSince([site('2026-12-09T09:00:00Z')], new Map(), start)
+    expect(since.toISOString()).toBe('2026-12-09T09:00:00.000Z')
+    // 203 requests in 9 hours is about 541 a day, over the 22.6 days from launch to the 1st.
+    expect(Math.round(estimateMonth({ requests: 203, cpuMs: 0 }, since, now, end).requests)).toBe(12_248)
+  })
+  it('counts from the 1st for sites older than the month, and ignores plain-page sites', () => {
+    expect(runningSince([site('2026-11-02T00:00:00Z'), site('2026-12-08T00:00:00Z', 0)], new Map(), start)).toEqual(start)
+  })
+  it('uses the first day with usage when a deleted site ran earlier', () => {
+    const daily = new Map([['2026-12-03', { requests: 5, cpuMs: 1, errors: 0 }]])
+    expect(runningSince([site('2026-12-09T09:00:00Z')], daily, start).toISOString()).toBe('2026-12-03T00:00:00.000Z')
   })
 })
