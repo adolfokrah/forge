@@ -75,7 +75,12 @@ export type StepState = 'pending' | 'running' | 'done' | 'failed'
 export type PreviewStatus =
   | { state: 'stopped' }
   | { state: 'starting' }
-  | { state: 'running'; url: string }
+  | {
+      state: 'running'
+      url: string
+      /** Showing a server that was already running (not started by Forge); Forge can't see its output. */
+      attached?: { port: number; pid: number }
+    }
   | {
       state: 'failed'
       message: string

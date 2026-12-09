@@ -3188,3 +3188,26 @@ button.tool-row {
   margin-left: auto;
   font-size: 11px;
 }
+
+/* Shown when the preview is a dev server that was already running (not started by Forge). */
+.preview-attached {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-sm);
+  color: var(--fg-muted);
+}
+.preview-attached .link {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link, #3794ff);
+  font: inherit;
+  cursor: pointer;
+}
+.preview-attached .link:hover {
+  text-decoration: underline;
+}

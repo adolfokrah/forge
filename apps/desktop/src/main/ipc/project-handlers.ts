@@ -14,7 +14,7 @@ import {
 } from '../services/projects/manage'
 import { scaffoldProject } from '../services/projects/scaffold'
 import { approveRun, approveStart, prepareProject, runApproval } from '../services/projects/setup'
-import { previewStatus } from '../services/preview/dev-server'
+import { previewStatus, releaseAttached } from '../services/preview/dev-server'
 import {
   capture,
   cancelPick,
@@ -207,6 +207,17 @@ export function registerProjectHandlers(): void {
     })
   })
 
+  ipcMain.handle('preview:take-over', async (_e, raw: unknown) => {
+    const id = Id.safeParse(raw)
+    if (!id.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('PREVIEW_TAKE_OVER_FAILED', async () => {
+      const project = await getProject(id.data)
+      await releaseAttached(project.id, project.path)
+      void prepareProject(await getProject(project.id), { attach: false })
+      return null
+    })
+  })
+
   ipcMain.handle('preview:open-in-browser', async (_e, raw: unknown) => {
     const id = Id.safeParse(raw)
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
@@ -214,7 +225,7 @@ export function registerProjectHandlers(): void {
       const status = previewStatus(id.data)
       if (status.state !== 'running') throw new Error('The preview is not running yet.')
       // Only the local preview address is ever opened from here.
-      if (!/^http:\/\/127\.0\.0\.1:\d+\/$/.test(status.url))
+      if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+\/$/.test(status.url))
         throw new Error('Unexpected preview address.')
       await shell.openExternal(status.url)
       return null

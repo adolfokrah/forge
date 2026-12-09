@@ -187,6 +187,7 @@ const forge = {
   preview: {
     status: (projectId: string) => invoke('preview:status', projectId),
     openInBrowser: (projectId: string) => invoke('preview:open-in-browser', projectId),
+    takeOver: (projectId: string) => invoke('preview:take-over', projectId),
     pick: (projectId: string, frame: FrameRect, multi = false) =>
       invoke('preview:pick', projectId, frame, multi),
     cancelPick: (projectId: string) => invoke('preview:pick-cancel', projectId),

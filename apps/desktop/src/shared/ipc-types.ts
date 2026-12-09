@@ -115,6 +115,7 @@ export type IpcChannelMap = {
   }
   'preview:go': { args: [projectId: string, path: string]; return: IpcResult<null> }
   'preview:open-in-browser': { args: [projectId: string]; return: IpcResult<null> }
+  'preview:take-over': { args: [projectId: string]; return: IpcResult<null> }
   'agent:send': { args: [SendMessageArgs]; return: IpcResult<null> }
   'agent:cancel': { args: [projectId: string]; return: IpcResult<null> }
   'hosting:status': { args: [projectId: string]; return: IpcResult<HostingStatus> }

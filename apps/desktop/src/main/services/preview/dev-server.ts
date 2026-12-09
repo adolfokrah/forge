@@ -7,10 +7,13 @@ import { emit } from '../../lib/events'
 import { getUserEnv } from '../agents/shell-env'
 import { devCommand, findPackageManager } from '../projects/package-manager'
 import { forget, remember } from './leftovers'
+import { findRunningServer, stillRunsFrom } from './running-servers'
 
 interface Running {
   stop: () => void
   status: PreviewStatus
+  /** The port Forge's own server listens on (none when showing a server already running). */
+  port?: number
 }
 
 const servers = new Map<string, Running>()
@@ -70,14 +73,67 @@ export function previewLogs(projectId: string): string[] {
   return logs.get(projectId) ?? []
 }
 
+let attachedStopped: (projectId: string) => void = () => {}
+/** What to do when a server Forge was showing (but didn't start) stops: start Forge's own. */
+export function onAttachedStopped(fn: (projectId: string) => void): void {
+  attachedStopped = fn
+}
+
+/** The ports of the previews Forge started itself, so they're never mistaken for the person's. */
+function ownPorts(): Set<number> {
+  const ports = new Set<number>()
+  for (const r of servers.values()) if (r.port) ports.add(r.port)
+  return ports
+}
+
+/**
+ * Shows a dev server that was already running from the project's folder instead of
+ * starting a second one. Forge doesn't own it: stopping the preview only lets go of it,
+ * and if it stops on its own the preview goes back to "stopped" so Forge starts its own.
+ */
+async function attach(projectId: string, dir: string): Promise<PreviewStatus | null> {
+  const found = await findRunningServer(dir, ownPorts())
+  if (!found) return null
+  const { pid, port, url } = found
+  const watch = setInterval(() => {
+    try {
+      process.kill(pid, 0)
+    } catch {
+      // It stopped: let go, so reopening the preview starts Forge's own server.
+      if (servers.get(projectId)?.stop !== stop) return
+      clearInterval(watch)
+      servers.delete(projectId)
+      log(projectId, `The server on port ${port} stopped, so Forge is starting its own.`)
+      emit('preview:status', { projectId, status: { state: 'stopped' } })
+      attachedStopped(projectId)
+    }
+  }, 3000)
+  watch.unref?.()
+  const stop = (): void => clearInterval(watch)
+  const status: PreviewStatus = { state: 'running', url, attached: { port, pid } }
+  servers.set(projectId, { stop, status })
+  log(
+    projectId,
+    `Using the server already running on port ${port}. Forge didn't start it, so its output shows where it was started.`
+  )
+  setStatus(projectId, status)
+  return status
+}
+
 export async function startPreview(
   projectId: string,
   dir: string,
   /** Where .forge/start.json lives (a version preview uses its project's). */
-  configDir = dir
+  configDir = dir,
+  /** Show a server already running from `dir` if there is one (never for version previews). */
+  opts: { attach?: boolean } = {}
 ): Promise<PreviewStatus> {
   const existing = servers.get(projectId)
   if (existing && existing.status.state !== 'failed') return existing.status
+  if (opts.attach) {
+    const attached = await attach(projectId, dir)
+    if (attached) return attached
+  }
 
   const env = await getUserEnv()
   const port = await freePort()
@@ -100,7 +156,7 @@ export async function startPreview(
     if (proc.pid) killTree(proc.pid)
     else proc.kill()
   }
-  servers.set(projectId, { stop, status: { state: 'starting' } })
+  servers.set(projectId, { stop, status: { state: 'starting' }, port })
   setStatus(projectId, { state: 'starting' })
   log(projectId, pm ? `$ ${pm.name} ${args.join(' ')}` : `$ ${args[1]}`)
 
@@ -129,6 +185,34 @@ export async function startPreview(
   return status
 }
 
+/**
+ * "Let Forge run it": closes the server Forge was showing so Forge can start its own,
+ * which it can see the output of. The other server is only closed if the same process
+ * still listens on that port and still runs from the project's folder; otherwise Forge
+ * just lets go of it. Returns true when it was closed.
+ */
+export async function releaseAttached(projectId: string, dir: string): Promise<boolean> {
+  const status = previewStatus(projectId)
+  if (status.state !== 'running' || !status.attached) return false
+  const { pid, port } = status.attached
+  const ours = await stillRunsFrom(pid, port, dir)
+  stopPreview(projectId)
+  if (!ours) return false
+  killTree(pid)
+  // Give it a moment to let go of the port.
+  for (let i = 0; i < 15; i++) {
+    try {
+      process.kill(pid, 0)
+    } catch {
+      break
+    }
+    await new Promise((r) => setTimeout(r, 200))
+  }
+  log(projectId, `Closed the server on port ${port} so Forge can run the preview itself.`)
+  return true
+}
+
+/** Stops Forge's own preview server; a server that was already running is only let go of. */
 export function stopPreview(projectId: string): void {
   const running = servers.get(projectId)
   if (!running) return
