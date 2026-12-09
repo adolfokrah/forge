@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { AgentStatus, PermissionLevel, Project } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
@@ -12,15 +12,18 @@ import { defaultAgent, detectAgents, useAgentList } from '@renderer/queries/agen
 import { useModelOptions, useCurrentModel } from '@renderer/queries/models'
 import { useGitHubAccount, useGitHubSignOut } from '@renderer/queries/github'
 import { useHostingPlan, useHostingStatus } from '@renderer/queries/hosting'
-import { useProjectList } from '@renderer/queries/projects'
+import { useCurrentProject, useProjectList } from '@renderer/queries/projects'
 import { useAppSettings, useProjectsFolder, useSetAppSettings } from '@renderer/queries/settings'
 import { LEVELS } from '@renderer/features/settings/levels'
+import { ProjectSettingsView } from '@renderer/features/settings/ProjectSettingsView'
+import { PROJECT_SECTIONS } from '@renderer/features/settings/sections'
 import { useCommands } from '@renderer/features/palette/commands'
 import { matchSections } from '@renderer/lib/settings-search'
 import { COMPUTER, FILE_MANAGER, OS_NAME } from '@renderer/lib/osWords'
 
-// Forge-wide settings, like the prototype's Settings screen. Connectors are set per
-// project, in each project's Connectors tab, so they aren't here.
+// The one Settings screen. While a project is open, its own settings (secrets, skills,
+// notes, permissions) come first, then Forge's. Connectors are set per project, in each
+// project's Connectors tab, so they aren't here.
 
 interface Section {
   id: string
@@ -68,10 +71,10 @@ const SECTIONS: Section[] = [
     body: () => <Projects />
   },
   {
-    id: 'permissions',
+    id: 'defaults',
     icon: 'shield',
-    title: 'Permissions',
-    terms: 'ask before allow routine skip permissions',
+    title: 'Defaults for new projects',
+    terms: 'permissions ask before allow routine skip new projects',
     body: () => <Permissions />
   },
   {
@@ -84,34 +87,57 @@ const SECTIONS: Section[] = [
 ]
 
 export function SettingsPage(): React.JSX.Element {
+  const { settingsSection, beforeSettings } = useUi()
+  const project = useCurrentProject()
   const [query, setQuery] = useState('')
-  const [picked, setPicked] = useState('ai')
+  const [picked, setPicked] = useState<string | null>(null)
   const main = useRef<HTMLDivElement>(null)
-  const shown = matchSections(SECTIONS, query)
 
-  const go = (id: string): void => {
+  const inProject = beforeSettings === 'project' && project ? project : null
+  const projectShown = inProject ? matchSections(PROJECT_SECTIONS, query) : []
+  const forgeShown = matchSections(SECTIONS, query)
+  const all = [...(inProject ? PROJECT_SECTIONS : []), ...SECTIONS]
+  const current = picked ?? all[0].id
+
+  const go = (id: string, smooth = true): void => {
     setPicked(id)
     main.current
       ?.querySelector(`[data-section="${id}"]`)
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      ?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' })
   }
+
+  // Opened at one section (e.g. "Manage skills" in the chat): jump there once it's drawn.
+  useEffect(() => {
+    if (!settingsSection) return
+    const t = setTimeout(() => go(settingsSection.id, false), 150)
+    return () => clearTimeout(t)
+  }, [settingsSection])
+
+  const navRow = (s: { id: string; icon: string; title: string }): React.JSX.Element => (
+    <div
+      key={s.id}
+      role="button"
+      tabIndex={0}
+      className={cn('row', current === s.id && 'selected')}
+      onClick={() => go(s.id)}
+      onKeyDown={(e) => e.key === 'Enter' && go(s.id)}
+    >
+      <Icon name={s.icon} size={14} />
+      {s.title}
+    </div>
+  )
 
   return (
     <div className="settings">
       <nav className="settings-nav" aria-label="Settings sections">
-        {SECTIONS.map((s) => (
-          <div
-            key={s.id}
-            role="button"
-            tabIndex={0}
-            className={cn('row', picked === s.id && 'selected')}
-            onClick={() => go(s.id)}
-            onKeyDown={(e) => e.key === 'Enter' && go(s.id)}
-          >
-            <Icon name={s.icon} size={14} />
-            {s.title}
-          </div>
-        ))}
+        {inProject && (
+          <>
+            <div className="settings-group">{inProject.name}</div>
+            {PROJECT_SECTIONS.map(navRow)}
+            <div className="settings-group">Forge</div>
+          </>
+        )}
+        {SECTIONS.map(navRow)}
       </nav>
       <div className="settings-main" ref={main}>
         <div className="settings-search">
@@ -123,13 +149,18 @@ export function SettingsPage(): React.JSX.Element {
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        {shown.map((s) => (
+        {inProject && projectShown.length > 0 && (
+          <ProjectSettingsView projectId={inProject.id} shown={projectShown.map((s) => s.id)} />
+        )}
+        {forgeShown.map((s) => (
           <div key={s.id} className="set-section" data-section={s.id}>
             <h3>{s.title}</h3>
             {s.body()}
           </div>
         ))}
-        {!shown.length && <p className="muted">No settings match “{query.trim()}”.</p>}
+        {!projectShown.length && !forgeShown.length && (
+          <p className="muted">No settings match “{query.trim()}”.</p>
+        )}
       </div>
     </div>
   )

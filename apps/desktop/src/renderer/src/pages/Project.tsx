@@ -12,7 +12,6 @@ import { ChatPane } from '@renderer/features/chat/ChatPane'
 import { PreviewPane } from '@renderer/features/preview/PreviewPane'
 import { LogsPanel } from '@renderer/features/logs/LogsPanel'
 import { HistoryView } from '@renderer/features/history/HistoryView'
-import { ProjectSettingsView } from '@renderer/features/settings/ProjectSettingsView'
 import { useUi } from '@renderer/stores/ui'
 import { cn } from '@renderer/lib/cn'
 import { GitHubBar } from '@renderer/features/github/GitHubBar'
@@ -29,11 +28,10 @@ const CodeView = lazy(() =>
   import('@renderer/features/code/CodeView').then((m) => ({ default: m.CodeView }))
 )
 
-type Tab =
-  'preview' | 'code' | 'history' | 'neon' | 'analytics' | 'settings' | 'connectors' | 'billing'
+type Tab = 'preview' | 'code' | 'history' | 'neon' | 'analytics' | 'connectors' | 'billing'
 
 const TABS: {
-  id: Exclude<Tab, 'settings' | 'connectors' | 'neon' | 'analytics' | 'billing'>
+  id: Exclude<Tab, 'connectors' | 'neon' | 'analytics' | 'billing'>
   icon: string
   label: string
 }[] = [
@@ -48,7 +46,7 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
   // Remembers the chat width across launches, like VS Code's sidebar.
   const layout = useDefaultLayout({ id: 'forge.workspace', storage: localStorage })
   const chatPanel = usePanelRef()
-  const { chatHidden, settingsRequest, connectorsRequest, tabRequest } = useUi()
+  const { chatHidden, connectorsRequest, tabRequest } = useUi()
   // The Analytics tab exists only while the site is published on Forge hosting.
   const isLive = !!useHostingStatus(projectId)?.site
   // The Neon tab (database and storage) exists only in projects with Neon added.
@@ -68,8 +66,6 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
   // Keep the Code tab mounted once opened, so open files and scroll survive tab switches.
   const [codeOpened, setCodeOpened] = useState(false)
   // Settings opens like a VS Code editor tab: it appears when opened and can be closed.
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const seenRequest = useRef(settingsRequest)
   const [connectorsOpen, setConnectorsOpen] = useState(false)
   const [connectorFocus, setConnectorFocus] = useState<string | null>(null)
   const seenConnectors = useRef(connectorsRequest.n)
@@ -78,17 +74,6 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
     setTab(t)
     if (t === 'code') setCodeOpened(true)
   }
-
-  // The title bar's gear asks for the Settings tab.
-  useEffect(() => {
-    if (settingsRequest === seenRequest.current) return
-    seenRequest.current = settingsRequest
-    const t = setTimeout(() => {
-      setSettingsOpen(true)
-      setTab('settings')
-    }, 0)
-    return () => clearTimeout(t)
-  }, [settingsRequest])
 
   // The title bar's plug (or a chat suggestion) asks for the Connectors tab.
   useEffect(() => {
@@ -188,29 +173,6 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
                 Analytics
               </div>
             )}
-            {settingsOpen && (
-              <div
-                role="tab"
-                aria-selected={tab === 'settings'}
-                className={cn('tab', tab === 'settings' && 'active')}
-                onClick={() => show('settings')}
-              >
-                <Icon name="settings-gear" />
-                Settings
-                <button
-                  type="button"
-                  className="tab-close"
-                  title="Close"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setSettingsOpen(false)
-                    if (tab === 'settings') setTab('preview')
-                  }}
-                >
-                  <Icon name="close" size={12} />
-                </button>
-              </div>
-            )}
             {connectorsOpen && (
               <div
                 role="tab"
@@ -284,11 +246,6 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
           {tab === 'history' && (
             <div className="tab-view active">
               <HistoryView projectId={projectId} />
-            </div>
-          )}
-          {tab === 'settings' && settingsOpen && (
-            <div className="tab-view active">
-              <ProjectSettingsView projectId={projectId} />
             </div>
           )}
           {tab === 'neon' && hasNeon && (
