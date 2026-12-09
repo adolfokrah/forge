@@ -103,7 +103,7 @@ function setAdded(projectId: string, ids: string[]): void {
     .run(projectKey(projectId), JSON.stringify([...new Set(ids)]))
 }
 
-/** Adds a connector and anything it needs (Sign-in brings Neon). */
+/** Adds a connector and anything it needs (connectors can require others). */
 export async function addConnector(projectId: string, id: string): Promise<void> {
   const all = await manifests()
   const want = new Set(addedIds(projectId))

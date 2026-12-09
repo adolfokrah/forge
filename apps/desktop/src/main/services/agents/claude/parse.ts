@@ -115,7 +115,9 @@ export function describeTool(
         'forge-server': 'Followed the server guide',
         'forge-neon': 'Followed the Neon database guide',
         'forge-neon-storage': 'Followed the Neon file storage guide',
-        'forge-sign-in': 'Followed the sign-in guide',
+        'neon-auth': 'Followed the Neon sign-in guide',
+        'neon-postgres': 'Followed the Neon Postgres guide',
+        'neon-object-storage': 'Followed the Neon storage guide',
         'forge-cashiar': 'Followed the Cashiar guide'
       }
       return { label: forge[skill] ?? `Used the ${skill} skill`, detail: null }

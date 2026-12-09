@@ -18,12 +18,15 @@ metadata:
 
 > **In Forge** (added by Forge; the rest of this file is Neon's skill, unchanged)
 >
-> This is Neon's official `neon-auth` skill ([source](https://github.com/neondatabase/agent-skills/tree/13b4b84e425757c261eff578f414f3479c8505df/skills/neon-auth), Apache-2.0, see `../NOTICE.md`). In Forge projects, Forge's own guides win where they differ: forge-sign-in (accounts) and forge-neon (database).
+> This is Neon's official `neon-auth` skill ([source](https://github.com/neondatabase/agent-skills/tree/13b4b84e425757c261eff578f414f3479c8505df/skills/neon-auth), Apache-2.0, see `../NOTICE.md`). In Forge projects, Forge's own guides win where they differ: forge-neon (database and accounts) and forge-neon-storage (files).
 >
 > - Don't install or run the `neon` CLI (`neon init`, `neon link`, `neon checkout`, `neon deploy`, `neon env pull`, `neon-env`, `neon skills`) and don't create `neon.ts`. Use the Neon tools (MCP) Forge connects; Forge sets up file storage itself.
 > - Settings live in `.env.local` (never committed). Never put the Neon API key in the project. File storage settings are named `NEON_STORAGE_*`, not `AWS_*`.
 > - The site runs on Cloudflare Workers through Forge hosting, not Vercel or Neon Functions. Server code follows forge-server; for S3 signing use `aws4fetch`.
 > - Forge runs the live preview: never start, stop or restart a dev server.
+> - Accounts in Forge: Forge switches Neon Auth on for the site's branch itself (when the person asks for accounts, or from the Neon tab's Accounts section) and writes `NEON_AUTH_BASE_URL`, `NEON_AUTH_JWKS_URL`, `NEON_AUTH_COOKIE_SECRET` and `VITE_NEON_AUTH_URL` to `.env.local`. Don't enable Auth yourself and don't generate another cookie secret. If those settings are missing, say so and point to the Accounts section.
+> - The site is TanStack Start on Cloudflare Workers: use `@neon/auth` with the Managed setup in this skill, read settings from the server environment (not `process.env` in browser code), and use `VITE_NEON_AUTH_URL` in the browser client. Session checks happen in server functions or server routes, never only in the browser.
+> - Every table that holds someone's data gets an owner column and is filtered by the signed-in user on the server (and with RLS when the Data API is used), so each person only sees and changes their own rows.
 > - Only Postgres, file storage and Auth are part of Forge's Neon connector. Don't set up Neon Functions, the AI Gateway, Realtime or Claimable Neon unless the person asks for them by name. Don't create, reset or delete branches unless the person asks.
 
 

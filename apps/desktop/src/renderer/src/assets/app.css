@@ -3230,6 +3230,10 @@ button.tool-row {
 .neon-body > .preview-empty {
   height: 100%;
 }
+/* The Accounts section has no side list; its table fills the section. */
+.neon-body > .accounts-main {
+  height: 100%;
+}
 .files-art {
   margin-bottom: 8px;
 }

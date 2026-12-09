@@ -16,3 +16,13 @@ export const Upload = z.object({
   type: z.string().max(200),
   data: z.instanceof(Uint8Array).refine((d) => d.byteLength <= 100 * 1024 * 1024, 'Too big.')
 })
+
+/** A Neon Auth user id: short, no control characters or slashes. */
+export const AuthUserId = z
+  .string()
+  .min(1)
+  .max(200)
+  .refine((k) => ![...k].some((c) => c.charCodeAt(0) < 32 || c === '/'), 'Bad account.')
+
+/** What the Accounts section searches for. */
+export const AccountSearch = z.string().max(200)

@@ -29,7 +29,11 @@ export function useNeonRefresh(projectId: string): void {
   const client = useQueryClient()
   useEffect(() => {
     const refresh = (id: string): void => {
-      if (id === projectId) void client.invalidateQueries({ queryKey: ['neon', projectId] })
+      // Neon keys are ['neon', <section>, projectId, ...]: database, storage and accounts.
+      if (id === projectId)
+        void client.invalidateQueries({
+          predicate: (q) => q.queryKey[0] === 'neon' && q.queryKey[2] === projectId
+        })
     }
     const offs = [
       window.forge.agents.onEvent(({ projectId: id, event }) => {

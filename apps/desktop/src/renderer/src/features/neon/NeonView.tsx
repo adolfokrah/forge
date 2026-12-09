@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { cn } from '@renderer/lib/cn'
 import { DatabaseView } from '@renderer/features/database/DatabaseView'
 import { FilesView } from './FilesView'
+import { AccountsView } from './AccountsView'
 
 const SECTIONS = [
   { id: 'database', label: 'Database' },
-  { id: 'files', label: 'Storage' }
+  { id: 'files', label: 'Storage' },
+  { id: 'accounts', label: 'Accounts' }
 ] as const
 
 type Section = (typeof SECTIONS)[number]['id']
@@ -32,8 +34,10 @@ export function NeonView({ projectId }: { projectId: string }): React.JSX.Elemen
       <div className="neon-body">
         {section === 'database' ? (
           <DatabaseView projectId={projectId} />
-        ) : (
+        ) : section === 'files' ? (
           <FilesView projectId={projectId} />
+        ) : (
+          <AccountsView projectId={projectId} />
         )}
       </div>
     </div>

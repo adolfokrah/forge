@@ -73,7 +73,7 @@ export async function removeFile(bucket: string, key: string) {
 ## Uploading
 
 1. The browser asks a server function for an upload link, sending the file's name, type and size.
-2. The server checks who is asking (Sign-in) and what: allowed types (e.g. `image/jpeg`, `image/png`, `image/webp` for photos), a size limit (e.g. 10 MB for photos), then makes a fresh key: `uploads/<user id or "public">/<random uuid>.<ext>`. Never use the file's own name as the key.
+2. The server checks who is asking (Neon Auth, see neon-auth) and what: allowed types (e.g. `image/jpeg`, `image/png`, `image/webp` for photos), a size limit (e.g. 10 MB for photos), then makes a fresh key: `uploads/<user id or "public">/<random uuid>.<ext>`. Never use the file's own name as the key.
 3. The browser `PUT`s the file to the link with the same `Content-Type`, showing progress and a friendly error.
 4. The browser tells the server it's done; the server saves the **key** (not the address) in a database row (forge-neon), e.g. `products.photo_key`.
 

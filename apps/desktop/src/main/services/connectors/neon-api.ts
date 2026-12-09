@@ -29,6 +29,12 @@ export interface NeonObject {
   modified: string
 }
 
+/** A branch's Managed Better Auth (Neon Auth) settings. */
+export interface AuthConfig {
+  baseUrl: string
+  jwksUrl: string
+}
+
 export type Fetch = typeof fetch
 
 /** Path segments, each encoded (object keys may hold slashes). */
@@ -54,7 +60,15 @@ export interface NeonApi {
     contentType?: string
   ): Promise<{ url: string; method: string; headers: Record<string, string> }>
   deleteObject(b: NeonBranch, bucket: string, key: string): Promise<void>
+  auth(b: NeonBranch): Promise<AuthConfig | null>
+  enableAuth(b: NeonBranch): Promise<AuthConfig>
+  deleteAuthUser(b: NeonBranch, userId: string): Promise<void>
 }
+
+const authConfig = (r: { base_url: string; jwks_url: string }): AuthConfig => ({
+  baseUrl: r.base_url.replace(/\/$/, ''),
+  jwksUrl: r.jwks_url
+})
 
 export function neonApi(token: string, fetchImpl: Fetch = fetch): NeonApi {
   async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -196,6 +210,31 @@ export function neonApi(token: string, fetchImpl: Fetch = fetch): NeonApi {
 
     async deleteObject(b: NeonBranch, bucket: string, key: string): Promise<void> {
       await call('DELETE', `${branchPath(b)}/buckets/${seg(bucket)}/objects/${seg(key)}`)
+    },
+
+    /** The branch's Neon Auth, or null when it isn't switched on. */
+    async auth(b: NeonBranch): Promise<AuthConfig | null> {
+      try {
+        return authConfig(
+          await call<{ base_url: string; jwks_url: string }>('GET', `${branchPath(b)}/auth`)
+        )
+      } catch (e) {
+        if (e instanceof NeonApiError && e.status === 404) return null
+        throw e
+      }
+    },
+
+    /** Switches on Neon Auth (Managed Better Auth) for the branch's default database. */
+    async enableAuth(b: NeonBranch): Promise<AuthConfig> {
+      return authConfig(
+        await call<{ base_url: string; jwks_url: string }>('POST', `${branchPath(b)}/auth`, {
+          auth_provider: 'better_auth'
+        })
+      )
+    },
+
+    async deleteAuthUser(b: NeonBranch, userId: string): Promise<void> {
+      await call('DELETE', `${branchPath(b)}/auth/users/${seg(userId)}`)
     }
   }
 }

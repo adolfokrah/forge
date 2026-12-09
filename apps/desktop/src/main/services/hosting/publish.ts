@@ -523,15 +523,18 @@ export async function serverSecrets(dir: string): Promise<Record<string, string>
 }
 
 /**
- * Server settings that aren't secret: Neon storage's address, region and bucket names. The
- * public bucket's address (VITE_NEON_STORAGE_PUBLIC_URL) contains the storage address, so
- * finding it in a page is expected.
+ * Server settings that aren't secret: Neon storage's address, region and bucket names, and
+ * the Neon Auth address. The public bucket's address (VITE_NEON_STORAGE_PUBLIC_URL) and the
+ * browser's sign-in address (VITE_NEON_AUTH_URL) contain them, so finding them in a page is
+ * expected. NEON_AUTH_COOKIE_SECRET stays secret.
  */
 const NOT_SECRET = new Set([
   'NEON_STORAGE_URL',
   'NEON_STORAGE_REGION',
   'NEON_STORAGE_BUCKET',
-  'NEON_STORAGE_PUBLIC_BUCKET'
+  'NEON_STORAGE_PUBLIC_BUCKET',
+  'NEON_AUTH_BASE_URL',
+  'NEON_AUTH_JWKS_URL'
 ])
 
 /**

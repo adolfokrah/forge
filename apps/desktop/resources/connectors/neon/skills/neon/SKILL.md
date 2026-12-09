@@ -21,7 +21,7 @@ metadata:
 
 > **In Forge** (added by Forge; the rest of this file is Neon's skill, unchanged)
 >
-> This is Neon's official `neon` skill ([source](https://github.com/neondatabase/agent-skills/tree/13b4b84e425757c261eff578f414f3479c8505df/skills/neon), Apache-2.0, see `../NOTICE.md`). In Forge projects, Forge's own guides win where they differ: forge-neon (database), forge-neon-storage (files) and forge-sign-in (accounts).
+> This is Neon's official `neon` skill ([source](https://github.com/neondatabase/agent-skills/tree/13b4b84e425757c261eff578f414f3479c8505df/skills/neon), Apache-2.0, see `../NOTICE.md`). In Forge projects, Forge's own guides win where they differ: forge-neon (database and accounts) and forge-neon-storage (files).
 >
 > - Don't install or run the `neon` CLI (`neon init`, `neon link`, `neon checkout`, `neon deploy`, `neon env pull`, `neon-env`, `neon skills`) and don't create `neon.ts`. Use the Neon tools (MCP) Forge connects; Forge sets up file storage itself.
 > - Settings live in `.env.local` (never committed). Never put the Neon API key in the project. File storage settings are named `NEON_STORAGE_*`, not `AWS_*`.

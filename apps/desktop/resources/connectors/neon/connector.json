@@ -10,7 +10,7 @@
     "Pages that list data, like a menu, a blog or a product catalogue",
     "Admin pages to add, edit and remove things",
     "Photo and file uploads, like product images, avatars and documents",
-    "Anything where people see only their own data (with Sign-in)"
+    "Accounts: sign-up and sign-in, where people see only their own data"
   ],
   "tryAsking": [
     "Save every contact form message so I can read them later",
