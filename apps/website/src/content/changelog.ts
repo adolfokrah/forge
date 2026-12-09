@@ -12,6 +12,31 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.1.2',
+    date: '2026-12-09',
+    title: 'Safer by default',
+    summary:
+      'A security update. Forge now asks before it runs anything new in your project, and “Always ask” means what it says.',
+    sections: [
+      {
+        heading: 'Improved',
+        items: [
+          'Before a project runs new start commands or changed package scripts (for example after opening a project from GitHub or getting updates), Forge shows exactly what will run and waits for you to allow it.',
+          '“Always ask” now asks before the AI runs code, installs packages or opens web pages, and before the preview starts again after the AI changes how your project runs.',
+          'Previewing an older version only runs it if it starts the same way as your project.',
+          'Forge’s own saving, syncing and uploading never runs scripts that come with a project.'
+        ]
+      },
+      {
+        heading: 'Fixed',
+        items: [
+          'The AI’s clicks and typing in the live preview can no longer land outside the preview.',
+          'Links from the AI and from published sites only open secure (https) pages.'
+        ]
+      }
+    ]
+  },
+  {
     version: '0.1.1',
     date: '2026-12-09',
     title: 'Forge updates itself',
