@@ -1,0 +1,253 @@
+// Single source of truth for IPC channels. Types only: no runtime code.
+import type {
+  AgentEvent,
+  AgentStatus,
+  AgentUsage,
+  AppInfo,
+  AttachmentInput,
+  Chat,
+  ChatSummary,
+  ConnectorInfo,
+  DbRows,
+  DbStatus,
+  DbTable,
+  Effort,
+  EnvVar,
+  FigmaScreen,
+  FileNode,
+  GitHubAccount,
+  GitHubOwner,
+  GitHubRepo,
+  GitHubSync,
+  BillingUsage,
+  HostingPlan,
+  UpdateStatus,
+  SiteDomain,
+  SiteDomains,
+  HostingStatus,
+  Installable,
+  ModelOption,
+  PermissionLevel,
+  PickedElement,
+  PreviewStatus,
+  Project,
+  ProjectSettings,
+  PromptAnswer,
+  PublishedSite,
+  ReviewRequest,
+  SetupProgress,
+  SetupStep,
+  SiteAnalytics,
+  Skill,
+  SlashCommandInfo,
+  StepState,
+  SyncResult,
+  ToolStatus,
+  UploadMode,
+  Version,
+  VersionFile
+} from './models'
+
+/** Errors cross the IPC boundary as plain data: Electron only keeps `message` on real Errors. */
+export type IpcError = { message: string; code: string }
+
+export type IpcResult<T> = { success: true; data: T } | { success: false; error: IpcError }
+
+/** Where the preview iframe sits in the window, in CSS pixels. */
+export interface FrameRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface SendMessageArgs {
+  projectId: string
+  chatId: string
+  text: string
+  modelId: string
+  attachments: AttachmentInput[]
+  /** How hard the AI thinks: quick, balanced or thorough. */
+  effort?: Effort
+  /** Make a plan and wait for approval before changing anything. */
+  planFirst?: boolean
+}
+
+/** Request/response channels (renderer invokes, main handles). */
+export type IpcChannelMap = {
+  'app:get-info': { args: []; return: IpcResult<AppInfo> }
+  'app:titlebar-theme': { args: [theme: 'dark' | 'light']; return: IpcResult<null> }
+  'update:status': { args: []; return: IpcResult<UpdateStatus> }
+  'update:check': { args: []; return: IpcResult<boolean> }
+  'update:install': { args: []; return: IpcResult<null> }
+  'agents:detect': { args: []; return: IpcResult<AgentStatus[]> }
+  'models:list': { args: []; return: IpcResult<ModelOption[]> }
+  'usage:get': { args: []; return: IpcResult<AgentUsage[]> }
+  'setup:tools': { args: []; return: IpcResult<ToolStatus[]> }
+  'setup:install': { args: [target: Installable]; return: IpcResult<null> }
+  'setup:sign-in': { args: [agent: 'claude' | 'codex']; return: IpcResult<null> }
+  'projects:list': { args: []; return: IpcResult<Project[]> }
+  'projects:create': { args: [prompt: string]; return: IpcResult<Project> }
+  'projects:open-folder': { args: []; return: IpcResult<Project | null> }
+  'projects:rename': { args: [id: string, name: string]; return: IpcResult<Project> }
+  'projects:reveal': { args: [id: string]; return: IpcResult<null> }
+  'projects:can-trash': { args: [id: string]; return: IpcResult<boolean> }
+  'projects:remove': { args: [id: string]; return: IpcResult<null> }
+  'projects:trash': { args: [id: string]; return: IpcResult<null> }
+  'preview:status': { args: [projectId: string]; return: IpcResult<PreviewStatus> }
+  /** Pick one element, or several (Shift-click, or every click when `multi`). Empty if cancelled. */
+  'preview:pick': {
+    args: [projectId: string, frame: FrameRect, multi: boolean]
+    return: IpcResult<PickedElement[]>
+  }
+  'preview:pick-cancel': { args: [projectId: string]; return: IpcResult<null> }
+  'preview:pick-finish': { args: [projectId: string]; return: IpcResult<null> }
+  'preview:pick-count': { args: [projectId: string]; return: IpcResult<number> }
+  'preview:capture': { args: [projectId: string, frame: FrameRect]; return: IpcResult<Uint8Array> }
+  'preview:page': {
+    args: [projectId: string]
+    return: IpcResult<{ path: string; title: string; pages: string[] } | null>
+  }
+  'preview:go': { args: [projectId: string, path: string]; return: IpcResult<null> }
+  'preview:open-in-browser': { args: [projectId: string]; return: IpcResult<null> }
+  'agent:send': { args: [SendMessageArgs]; return: IpcResult<null> }
+  'agent:cancel': { args: [projectId: string]; return: IpcResult<null> }
+  'hosting:status': { args: [projectId: string]; return: IpcResult<HostingStatus> }
+  'hosting:check': {
+    args: [name: string]
+    return: IpcResult<{ available: boolean; mine: boolean; reason: string | null; url: string }>
+  }
+  'hosting:publish': { args: [projectId: string, name: string]; return: IpcResult<PublishedSite> }
+  'hosting:unpublish': { args: [projectId: string]; return: IpcResult<null> }
+  'hosting:analytics': { args: [projectId: string, days: number]; return: IpcResult<SiteAnalytics> }
+  'hosting:open': { args: [projectId: string]; return: IpcResult<null> }
+  'hosting:plan': { args: [fresh: boolean]; return: IpcResult<HostingPlan> }
+  'hosting:billing': { args: [kind: 'upgrade' | 'manage']; return: IpcResult<null> }
+  'hosting:usage': { args: []; return: IpcResult<BillingUsage> }
+  'hosting:cap': { args: [cents: number | null]; return: IpcResult<null> }
+  'hosting:invoice': { args: [url: string]; return: IpcResult<null> }
+  'hosting:domains': { args: [projectId: string]; return: IpcResult<SiteDomains> }
+  'hosting:domain-add': {
+    args: [projectId: string, hostname: string]
+    return: IpcResult<SiteDomain>
+  }
+  'hosting:domain-remove': { args: [projectId: string, hostname: string]; return: IpcResult<null> }
+  'db:status': { args: [projectId: string]; return: IpcResult<DbStatus> }
+  'db:tables': { args: [projectId: string]; return: IpcResult<DbTable[]> }
+  'db:rows': {
+    args: [projectId: string, schema: string, table: string, opts: { page: number; search: string }]
+    return: IpcResult<DbRows>
+  }
+  'connectors:list': { args: [projectId: string]; return: IpcResult<ConnectorInfo[]> }
+  'connectors:add': { args: [projectId: string, id: string]; return: IpcResult<ConnectorInfo[]> }
+  'connectors:remove': { args: [projectId: string, id: string]; return: IpcResult<ConnectorInfo[]> }
+  'connectors:set-account': { args: [id: string, token: string | null]; return: IpcResult<null> }
+  'connectors:set-secrets': {
+    args: [projectId: string, id: string, values: Record<string, string>]
+    return: IpcResult<ConnectorInfo[]>
+  }
+  'connectors:open-link': { args: [id: string, url: string]; return: IpcResult<null> }
+  'figma:choose': { args: []; return: IpcResult<string | null> }
+  'figma:screens': {
+    args: [path: string]
+    return: IpcResult<{ name: string; screens: FigmaScreen[] }>
+  }
+  'figma:thumbnail': { args: [path: string, id: string]; return: IpcResult<string> }
+  'agent:respond': {
+    args: [projectId: string, promptId: string, answer: PromptAnswer]
+    return: IpcResult<null>
+  }
+  'agent:commands': {
+    args: [projectId: string, modelId: string]
+    return: IpcResult<SlashCommandInfo[]>
+  }
+  'chats:list': { args: [projectId: string]; return: IpcResult<ChatSummary[]> }
+  'chats:create': { args: [projectId: string]; return: IpcResult<Chat> }
+  'chats:get': { args: [projectId: string, chatId: string]; return: IpcResult<Chat> }
+  'chats:save-messages': {
+    args: [projectId: string, chatId: string, messages: unknown[]]
+    return: IpcResult<ChatSummary>
+  }
+  'chats:delete': { args: [projectId: string, chatId: string]; return: IpcResult<null> }
+  'history:list': { args: [projectId: string]; return: IpcResult<Version[]> }
+  'history:files': { args: [projectId: string, hash: string]; return: IpcResult<VersionFile[]> }
+  'history:diff': {
+    args: [projectId: string, hash: string, path: string]
+    return: IpcResult<string>
+  }
+  'history:preview-start': {
+    args: [projectId: string, hash: string]
+    return: IpcResult<{ key: string; status: PreviewStatus }>
+  }
+  'history:preview-stop': { args: [projectId: string, hash: string]; return: IpcResult<null> }
+  'history:restore': { args: [projectId: string, hash: string]; return: IpcResult<Version> }
+  'settings:get': { args: [projectId: string]; return: IpcResult<ProjectSettings> }
+  'settings:set-env': { args: [projectId: string, vars: EnvVar[]]; return: IpcResult<EnvVar[]> }
+  'settings:save-skill': { args: [projectId: string, skill: Skill]; return: IpcResult<Skill[]> }
+  'settings:delete-skill': { args: [projectId: string, slug: string]; return: IpcResult<Skill[]> }
+  'settings:set-notes': { args: [projectId: string, notes: string]; return: IpcResult<null> }
+  'settings:set-permissions': {
+    args: [projectId: string, level: PermissionLevel]
+    return: IpcResult<null>
+  }
+  'github:account': { args: []; return: IpcResult<GitHubAccount | null> }
+  'github:sign-in': {
+    args: []
+    return: IpcResult<{ userCode: string; verificationUri: string; expiresAt: string }>
+  }
+  'github:sign-in-cancel': { args: []; return: IpcResult<null> }
+  'github:sign-out': { args: []; return: IpcResult<null> }
+  'github:open-install': { args: []; return: IpcResult<null> }
+  'github:repos': { args: []; return: IpcResult<GitHubRepo[]> }
+  'github:owners': { args: []; return: IpcResult<GitHubOwner[]> }
+  'github:status': { args: [projectId: string]; return: IpcResult<GitHubSync> }
+  'github:publish': {
+    args: [projectId: string, opts: { owner: string; name: string; private: boolean }]
+    return: IpcResult<GitHubSync>
+  }
+  'github:sync': { args: [projectId: string, upload: boolean]; return: IpcResult<SyncResult> }
+  'github:set-mode': { args: [projectId: string, mode: UploadMode]; return: IpcResult<null> }
+  'github:keep-mine': { args: [projectId: string]; return: IpcResult<SyncResult> }
+  'github:ai-merge': {
+    args: [projectId: string]
+    return: IpcResult<{ prompt: string; files: string[] }>
+  }
+  'github:finish-merge': { args: [projectId: string]; return: IpcResult<SyncResult> }
+  'github:abort-merge': { args: [projectId: string]; return: IpcResult<null> }
+  'github:set-auto': { args: [projectId: string, on: boolean]; return: IpcResult<null> }
+  'github:clone': { args: [fullName: string]; return: IpcResult<Project> }
+  'github:review': {
+    args: [projectId: string, opts: { title: string; note: string }]
+    return: IpcResult<ReviewRequest>
+  }
+  'github:reviews': { args: [projectId: string]; return: IpcResult<ReviewRequest[]> }
+  'github:open-url': { args: [url: string]; return: IpcResult<null> }
+  'files:tree': { args: [projectId: string]; return: IpcResult<FileNode[]> }
+  'files:read': { args: [projectId: string, path: string]; return: IpcResult<string> }
+}
+
+/** Push channels (main sends, renderer listens). */
+export type IpcEventMap = {
+  'projects:changed': null
+  'hosting:progress': { projectId: string; step: string }
+  'project:setup': { projectId: string; step: SetupStep; state: StepState; message?: string }
+  'preview:status': { projectId: string; status: PreviewStatus }
+  'preview:log': { projectId: string; line: string }
+  'update:status': UpdateStatus
+  /** The AI driving the preview: show it, switch phone/desktop, or mark it busy. */
+  'preview:control':
+    | { projectId: string; action: 'show' }
+    | { projectId: string; action: 'device'; device: 'desktop' | 'mobile' }
+    | { projectId: string; action: 'busy'; busy: boolean }
+  'agent:event': { projectId: string; chatId: string; event: AgentEvent }
+  'files:changed': { projectId: string; paths: string[] }
+  'history:changed': { projectId: string }
+  'usage:changed': { usage: AgentUsage }
+  'setup:progress': SetupProgress
+  'github:changed': { account: GitHubAccount | null }
+  'github:sign-in-failed': { message: string }
+  'github:project-changed': { projectId: string }
+}
+
+export type IpcChannel = keyof IpcChannelMap
+export type IpcEvent = keyof IpcEventMap

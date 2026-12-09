@@ -1,0 +1,53 @@
+{
+  "id": "cashiar",
+  "name": "Cashiar",
+  "publisher": "Cashiar",
+  "tagline": "Sell your Cashiar products, bookings and tickets online",
+  "category": "Sell",
+  "description": "Turn your site into your shop's online store. Products, prices, stock, promotions and orders come straight from Cashiar, so the website is always up to date and every order lands in Cashiar.",
+  "canBuild": [
+    "A product catalogue with categories, search and filters",
+    "Cart and checkout with pickup or delivery",
+    "Online payment with mobile money and cards",
+    "Bookings for services, rooms, tables or event tickets"
+  ],
+  "tryAsking": [
+    "Show my products on the home page, grouped by category",
+    "Add a cart and checkout with delivery and pickup",
+    "Let customers book an appointment for my services"
+  ],
+  "features": [
+    {
+      "icon": "package",
+      "title": "Always up to date",
+      "text": "Prices, stock and promotions are read live from your shop."
+    },
+    {
+      "icon": "credit-card",
+      "title": "Orders in Cashiar",
+      "text": "Every order and booking goes straight into Cashiar, paid online or at pickup."
+    },
+    {
+      "icon": "lock",
+      "title": "Safe key",
+      "text": "The store key can only show what your online store shows and place orders."
+    }
+  ],
+  "actions": [
+    { "text": "Show your products, prices and stock on the site", "mode": "always" },
+    { "text": "Place a test order or booking in your shop", "mode": "asks" }
+  ],
+  "secrets": [
+    {
+      "name": "VITE_CASHIAR_KEY",
+      "label": "Cashiar store key",
+      "help": "In Cashiar, open Settings, then Developers, and create a key (it starts with pk_live_). Your shop needs the Online store add-on.",
+      "url": "https://cashiar.app",
+      "placeholder": "pk_live_..."
+    }
+  ],
+  "links": [
+    { "label": "Cashiar", "url": "https://cashiar.app" },
+    { "label": "Developer docs", "url": "https://docs.cashiar.app" }
+  ]
+}

@@ -1,0 +1,36 @@
+import { describe, expect, it, vi } from 'vitest'
+import { mkdtemp } from 'fs/promises'
+import { tmpdir } from 'os'
+import { join } from 'path'
+
+vi.mock('electron', () => ({
+  BrowserWindow: { getAllWindows: () => [] },
+  app: { getVersion: () => '0' }
+}))
+vi.mock('./instructions', () => ({
+  FORGE_PLUGIN_DIR: '/dev/null',
+  agentInstructions: async () => ''
+}))
+const { withSkill } = await import('./runner')
+const { saveSkill } = await import('../settings/project-settings')
+
+describe('skills as slash commands', () => {
+  it('spells out a known /skill for the AI', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-skill-'))
+    await saveSkill(dir, {
+      slug: 'brand-voice',
+      name: 'brand-voice',
+      description: 'Voice',
+      body: 'Be warm.'
+    })
+    const prompt = await withSkill(dir, '/brand-voice rewrite the hero')
+    expect(prompt).toContain('.claude/skills/brand-voice/SKILL.md')
+    expect(prompt.endsWith('rewrite the hero')).toBe(true)
+  })
+
+  it('leaves unknown slashes and normal text alone', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-skill-'))
+    expect(await withSkill(dir, '/nope do it')).toBe('/nope do it')
+    expect(await withSkill(dir, 'make it blue')).toBe('make it blue')
+  })
+})

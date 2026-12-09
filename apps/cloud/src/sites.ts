@@ -1,0 +1,58 @@
+// Published sites, stored in KV: `site:<name>` → record, `owner:<github id>:<name>` → '1'.
+
+export interface SiteRecord {
+  name: string
+  owner: number
+  ownerLogin: string
+  projectId: string | null
+  /** Compressed size of its server code at the last publish; 0 for a static site. */
+  serverBytes?: number
+  /** Customer domains connected to it (Pro). */
+  domains?: string[]
+  /** The month (YYYY-MM) the site was paused in, and why. */
+  paused?: string
+  /** free: over the free allowance; cap: the owner's spending limit was reached. */
+  pausedFor?: 'free' | 'cap'
+  /** The versions that were live before the paused page, restored on resume. */
+  pausedFrom?: { version_id: string; percentage: number }[]
+  createdAt: string
+  updatedAt: string
+}
+
+export const siteKey = (name: string): string => `site:${name}`
+export const ownerKey = (owner: number, name: string): string => `owner:${owner}:${name}`
+
+export async function getSite(env: { SITES: KVNamespace }, name: string): Promise<SiteRecord | null> {
+  return env.SITES.get<SiteRecord>(siteKey(name), 'json')
+}
+
+export async function putSite(env: { SITES: KVNamespace }, site: SiteRecord): Promise<void> {
+  await env.SITES.put(siteKey(site.name), JSON.stringify(site))
+}
+
+/** One person's sites. */
+export async function sitesOf(env: { SITES: KVNamespace }, owner: number): Promise<SiteRecord[]> {
+  const names: string[] = []
+  let cursor: string | undefined
+  do {
+    const page = await env.SITES.list({ prefix: `owner:${owner}:`, cursor })
+    names.push(...page.keys.map((k) => k.name.split(':')[2]))
+    cursor = page.list_complete ? undefined : page.cursor
+  } while (cursor)
+  return (await Promise.all(names.map((n) => getSite(env, n)))).filter((s): s is SiteRecord => !!s)
+}
+
+/** Everyone who has a published site. */
+export async function allOwners(env: { SITES: KVNamespace }): Promise<number[]> {
+  const owners = new Set<number>()
+  let cursor: string | undefined
+  do {
+    const page = await env.SITES.list({ prefix: 'owner:', cursor })
+    for (const k of page.keys) owners.add(Number(k.name.split(':')[1]))
+    cursor = page.list_complete ? undefined : page.cursor
+  } while (cursor)
+  return [...owners].filter((n) => Number.isFinite(n))
+}
+
+/** Only server code costs anything; plain pages and files are free. */
+export const isBillable = (s: SiteRecord): boolean => (s.serverBytes ?? 0) > 0

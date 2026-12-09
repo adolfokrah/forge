@@ -1,0 +1,45 @@
+{
+  "id": "sign-in",
+  "name": "Sign-in",
+  "publisher": "Neon Auth (Better Auth)",
+  "tagline": "Accounts for your site: sign up, sign in, members-only pages",
+  "category": "Data & sign-in",
+  "description": "Let people create an account and sign in. Their accounts live in your own Neon database, and each person only sees their own data.",
+  "canBuild": [
+    "Sign up and sign in pages that match your design",
+    "A \"My account\" area",
+    "Members-only pages",
+    "Saved items, orders or bookings that belong to each person"
+  ],
+  "tryAsking": [
+    "Add sign up and sign in",
+    "Only signed-in members can see the recipes page",
+    "Let people save their favourite products to their account"
+  ],
+  "features": [
+    {
+      "icon": "account",
+      "title": "Your users, your database",
+      "text": "Accounts are stored in your Neon database, not somewhere else."
+    },
+    {
+      "icon": "lock",
+      "title": "Private data",
+      "text": "Each person can only read and change their own things."
+    },
+    {
+      "icon": "symbol-color",
+      "title": "Your design",
+      "text": "Sign-in screens are built to match the rest of your site."
+    }
+  ],
+  "actions": [
+    { "text": "Turn on sign-in for your Neon database", "mode": "asks" },
+    { "text": "Add account pages to your site", "mode": "always" }
+  ],
+  "requires": ["neon"],
+  "links": [
+    { "label": "Neon Auth", "url": "https://neon.com/docs/auth/overview" },
+    { "label": "Better Auth", "url": "https://better-auth.com" }
+  ]
+}

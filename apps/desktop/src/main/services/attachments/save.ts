@@ -1,0 +1,147 @@
+import { copyFile, mkdir, writeFile } from 'fs/promises'
+import { basename, extname, join } from 'path'
+import { randomUUID } from 'crypto'
+import type { AttachmentInput, AttachmentMime } from '@shared/models'
+import { captureSite } from './screenshot'
+import { bundleScreen, checkFigFile } from '../figma/figlens'
+
+/** Where a message's attachments are kept, relative to the project. Never committed. */
+export const ATTACHMENT_DIR = '.forge/attachments'
+
+const EXT: Record<AttachmentMime, string> = {
+  'image/png': '.png',
+  'image/jpeg': '.jpg',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+  'image/svg+xml': '.svg',
+  'application/pdf': '.pdf'
+}
+
+export type SavedAttachment =
+  | { kind: 'file'; name: string; path: string }
+  | { kind: 'element'; path: string; selector: string; tag: string; text: string; html: string }
+  | { kind: 'link'; url: string; screenshot: string | null; figma: boolean }
+  | {
+      kind: 'figma'
+      name: string
+      /** Copy of the .fig, so the AI can look closer with figlens. */
+      file: string
+      /** Folder holding one design bundle per screen. */
+      dir: string
+      screens: { id: string; name: string; dir: string }[]
+    }
+
+export function isFigmaUrl(url: string): boolean {
+  try {
+    return /(^|\.)figma\.com$/.test(new URL(url).hostname)
+  } catch {
+    return false
+  }
+}
+
+/** Keeps only safe characters, and the extension always matches the real file type. */
+export function safeFileName(name: string, mime: AttachmentMime): string {
+  const base = basename(name)
+  const stem = base
+    .replace(extname(base), '')
+    .replace(/[^\w.-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+  return `${stem || 'file'}-${randomUUID().slice(0, 6)}${EXT[mime]}`
+}
+
+export async function saveAttachments(
+  projectDir: string,
+  inputs: AttachmentInput[]
+): Promise<SavedAttachment[]> {
+  if (!inputs.length) return []
+  const dir = join(projectDir, ATTACHMENT_DIR)
+  await mkdir(dir, { recursive: true })
+
+  return Promise.all(
+    inputs.map(async (a): Promise<SavedAttachment> => {
+      if (a.kind === 'element') {
+        const file = `element-${a.tag.replace(/[^a-z0-9]/gi, '')}-${randomUUID().slice(0, 6)}.png`
+        await writeFile(join(dir, file), a.image)
+        return {
+          kind: 'element',
+          path: `${ATTACHMENT_DIR}/${file}`,
+          selector: a.selector,
+          tag: a.tag,
+          text: a.text,
+          html: a.html
+        }
+      }
+      if (a.kind === 'figma') {
+        await checkFigFile(a.path)
+        const stem = safeFileName(a.name, 'image/png').replace(/\.png$/, '')
+        const file = `${ATTACHMENT_DIR}/${stem}.fig`
+        await copyFile(a.path, join(projectDir, file))
+        const root = `${ATTACHMENT_DIR}/figma-${stem}`
+        const screens: { id: string; name: string; dir: string }[] = []
+        for (const sc of a.screens) {
+          const slug =
+            sc.name
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, '-')
+              .replace(/^-|-$/g, '')
+              .slice(0, 40) || 'screen'
+          const dir = `${root}/${slug}-${sc.id.replace(/[^0-9]+/g, '-')}`
+          await bundleScreen(join(projectDir, file), sc.id, join(projectDir, dir))
+          screens.push({ id: sc.id, name: sc.name, dir })
+        }
+        return { kind: 'figma', name: a.name, file, dir: root, screens }
+      }
+      if (a.kind === 'file') {
+        const file = safeFileName(a.name, a.mime)
+        await writeFile(join(dir, file), a.data)
+        return { kind: 'file', name: a.name, path: `${ATTACHMENT_DIR}/${file}` }
+      }
+      // Figma pages need a login, so a screenshot would only show the sign-in screen.
+      const figma = isFigmaUrl(a.url)
+      if (figma) return { kind: 'link', url: a.url, screenshot: null, figma }
+      try {
+        const file = `site-${randomUUID().slice(0, 8)}.png`
+        await writeFile(join(dir, file), await captureSite(a.url))
+        return { kind: 'link', url: a.url, screenshot: `${ATTACHMENT_DIR}/${file}`, figma }
+      } catch {
+        return { kind: 'link', url: a.url, screenshot: null, figma }
+      }
+    })
+  )
+}
+
+/** Adds the attachments to the prompt so the agent knows where to look. */
+export function promptWithAttachments(text: string, saved: SavedAttachment[]): string {
+  if (!saved.length) return text
+  const lines = saved.map((a) => {
+    if (a.kind === 'file') return `- ${a.name}: ${a.path} (open it with the Read tool)`
+    if (a.kind === 'element')
+      return [
+        `- An element the user picked on the live page. Their message is about this element.`,
+        `  Selector: ${a.selector}`,
+        a.text ? `  Its text: "${a.text.replace(/\s+/g, ' ').slice(0, 200)}"` : null,
+        `  Screenshot: ${a.path} (open it with the Read tool)`,
+        `  HTML on the page (find the matching code in the project):`,
+        '  ' + a.html.replace(/\n/g, ' ').slice(0, 1500)
+      ]
+        .filter(Boolean)
+        .join('\n')
+    if (a.kind === 'figma')
+      return [
+        `- Figma design "${a.name}". Build ${a.screens.length === 1 ? 'this screen' : 'these screens'} from it, matching the design closely:`,
+        ...a.screens.map(
+          (sc) =>
+            `  - "${sc.name}": design bundle in ${sc.dir}. Read ${sc.dir}/context.md first, look at the reference picture ${sc.dir}/references/screen.png with the Read tool, then use design/nodes.json (layout, auto-layout, text, colours), design/variables.json, design/fonts.json and the real images and icons in assets/ (see assets.json).`
+        ),
+        `  The original file is ${a.file}; for a closer look run \`figlens inspect ${a.file} <node id> --depth 3 --full-text --colors\`.`,
+        '  Rebuild it as clean, responsive components (not absolutely positioned boxes). Use the fonts it names (load them from Google Fonts when available) and say in your summary which ones were not available.'
+      ].join('\n')
+    if (a.figma)
+      return `- Figma link: ${a.url} (Forge cannot open Figma links yet; if you need the design, ask the user to export the frame as PNG and attach it)`
+    return a.screenshot
+      ? `- Website: ${a.url}. A screenshot is at ${a.screenshot} (open it with the Read tool); you may also fetch the page.`
+      : `- Website: ${a.url} (Forge could not take a screenshot; you may fetch the page).`
+  })
+  return `${text}\n\nThe user attached these for reference:\n${lines.join('\n')}\nUse them as visual reference. Do not copy text, logos or photos from websites unless the user asks.`
+}

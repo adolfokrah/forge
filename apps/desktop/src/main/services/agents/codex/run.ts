@@ -1,0 +1,411 @@
+import { join, relative, isAbsolute } from 'path'
+import type { AgentEvent, AgentStep, Effort, PermissionLevel } from '@shared/models'
+import type { AskUser } from '../runner'
+import { FORGE_PLUGIN_DIR } from '../instructions'
+import { SERVER_NAME as BROWSER_SERVER } from '../../browser/mcp-server'
+import { browserLabel } from '../../browser/labels'
+import type { RunConnectors } from '../../connectors/run-config'
+import { CodexAppServer } from './app-server'
+import { describeFile } from '../claude/parse'
+import { parseCodexRateLimits, recordUsage } from '../../usage/usage'
+
+// Runs one chat turn with Codex over `codex app-server`, turning its
+// notifications into the same AgentEvents Claude produces.
+
+export interface CodexRun {
+  done: Promise<void>
+  cancel: () => void
+}
+
+interface Item {
+  type: string
+  id: string
+  text?: string
+  command?: string
+  status?: string
+  exitCode?: number | null
+  changes?: { path: string; kind: unknown; diff: string }[]
+  server?: string
+  tool?: string
+  /** An MCP tool call's arguments. */
+  arguments?: unknown
+  query?: string
+  prompt?: string | null
+  aggregatedOutput?: string | null
+}
+
+const PREVIEW_LINES = 14
+
+function countDiff(diff: string): { added: number; removed: number; preview: string | null } {
+  const lines = diff.split('\n')
+  const isHeader = (l: string): boolean => l.startsWith('+++') || l.startsWith('---')
+  const added = lines.filter((l) => l.startsWith('+') && !isHeader(l))
+  const removed = lines.filter((l) => l.startsWith('-') && !isHeader(l))
+  const preview = added
+    .slice(0, PREVIEW_LINES)
+    .map((l) => l.slice(1))
+    .join('\n')
+  // A brand-new file may come as plain content, not a diff.
+  if (!added.length && !removed.length && diff.trim())
+    return { added: lines.length, removed: 0, preview: lines.slice(0, PREVIEW_LINES).join('\n') }
+  return { added: added.length, removed: removed.length, preview: preview || null }
+}
+
+function describeCommand(cmd: string): string {
+  if (/\b(pnpm|npm|yarn|bun)\s+(add|install|i)\b/.test(cmd)) return 'Added a package'
+  if (/\b(rg|grep|find|ls|cat|sed -n|head|tail)\b/.test(cmd)) return 'Looked through the project'
+  if (/\bgit\b/.test(cmd)) return 'Checked the saved versions'
+  return 'Ran a command'
+}
+
+/** Steps shown for an item Codex starts. Exported for tests. */
+export function stepsForItem(item: Item, cwd: string): AgentStep[] {
+  const rel = (p: string): string => (isAbsolute(p) ? relative(cwd, p) : p)
+  switch (item.type) {
+    case 'commandExecution':
+      return [
+        {
+          id: item.id,
+          label: describeCommand(item.command ?? ''),
+          detail: item.command ?? null,
+          state: 'running'
+        }
+      ]
+    case 'fileChange':
+      return (item.changes ?? []).map((c, i) => {
+        const kind = JSON.stringify(c.kind)
+        const verb = kind.includes('add')
+          ? 'Created'
+          : kind.includes('delete')
+            ? 'Removed'
+            : 'Updated'
+        return {
+          id: i === 0 ? item.id : `${item.id}:${i}`,
+          label: `${verb} ${describeFile(rel(c.path))}`,
+          detail: rel(c.path),
+          state: 'running',
+          ...countDiff(c.diff ?? '')
+        }
+      })
+    case 'mcpToolCall':
+      return [
+        {
+          id: item.id,
+          label:
+            browserLabel(item.server, item.tool ?? '', item.arguments) ??
+            `Used ${item.tool ?? 'a tool'}`,
+          detail: item.server === 'forge-browser' ? null : (item.server ?? null),
+          state: 'running'
+        }
+      ]
+    case 'webSearch':
+      return [
+        { id: item.id, label: 'Searched the web', detail: item.query || null, state: 'running' }
+      ]
+    case 'collabAgentToolCall':
+      return [
+        {
+          id: item.id,
+          label: 'Asked a helper',
+          detail: item.prompt?.slice(0, 400) ?? null,
+          state: 'running'
+        }
+      ]
+    default:
+      return []
+  }
+}
+
+function itemOk(item: Item): boolean {
+  if (item.type === 'commandExecution') return item.exitCode === 0 || item.status === 'completed'
+  return !/fail|declin|error/i.test(item.status ?? '')
+}
+
+const OUTPUT_LINES = 40
+const tail = (s: string): string => s.trimEnd().split('\n').slice(-OUTPUT_LINES).join('\n')
+
+const PLAN_ONLY = [
+  'Plan first: do not change any files yet.',
+  'Look at the project, then reply with a short, numbered plan in plain words for a non-developer: what you will change and how it will look.',
+  'End there. The user approves the plan before you build it.',
+  ''
+].join('\n')
+
+const BUILD_PLAN = 'The plan is approved. Build it now, following the plan.'
+
+export function runCodex(opts: {
+  binary: string
+  env: NodeJS.ProcessEnv
+  cwd: string
+  prompt: string
+  images: string[]
+  model: string
+  threadId?: string
+  effort?: Effort
+  planFirst?: boolean
+  permissions: PermissionLevel
+  instructions: string
+  connectors: RunConnectors
+  ask: AskUser
+  onEvent: (e: AgentEvent) => void
+}): CodexRun {
+  let server: CodexAppServer | null = null
+  let threadId = opts.threadId ?? null
+  let turnId: string | null = null
+  let cancelled = false
+  let finished = false
+  const streamed = new Set<string>()
+  const stepIds = new Map<string, string[]>()
+  const output = new Map<string, string>()
+  let turnText = ''
+  // One turn at a time; Plan first may run a planning turn, then a building turn.
+  let turnEnded: ((ok: boolean, message: string | null) => void) | null = null
+
+  const finish = (ok: boolean, message: string | null): void => {
+    if (finished) return
+    finished = true
+    opts.onEvent({ type: 'done', ok, message })
+  }
+
+  const done = (async () => {
+    try {
+      server = await CodexAppServer.start(opts.binary, { ...opts.env, ...opts.connectors.env })
+      {
+        server.onNotification((method, params) => {
+          const p = params as Record<string, unknown>
+          if (method === 'item/agentMessage/delta') {
+            streamed.add(String(p.itemId))
+            turnText += String(p.delta ?? '')
+            opts.onEvent({ type: 'text', delta: String(p.delta ?? '') })
+          } else if (method === 'item/reasoning/summaryTextDelta') {
+            opts.onEvent({ type: 'thinking', delta: String(p.delta ?? '') })
+          } else if (method === 'item/reasoning/summaryPartAdded') {
+            opts.onEvent({ type: 'thinking', delta: '\n\n' })
+          } else if (method === 'item/commandExecution/outputDelta') {
+            const id = String(p.itemId)
+            output.set(id, (output.get(id) ?? '') + String(p.delta ?? ''))
+          } else if (method === 'turn/plan/updated') {
+            const plan = (p.plan ?? []) as { step: string; status: string }[]
+            opts.onEvent({
+              type: 'todos',
+              items: plan.map((s) => ({
+                text: s.step,
+                status:
+                  s.status === 'completed'
+                    ? 'completed'
+                    : s.status === 'inProgress'
+                      ? 'in_progress'
+                      : 'pending'
+              }))
+            })
+          } else if (method === 'item/started') {
+            const steps = stepsForItem(p.item as Item, opts.cwd)
+            stepIds.set(
+              (p.item as Item).id,
+              steps.map((s) => s.id)
+            )
+            for (const step of steps) opts.onEvent({ type: 'step-start', step })
+          } else if (method === 'item/completed') {
+            const item = p.item as Item
+            if (item.type === 'agentMessage' && item.text && !streamed.has(item.id)) {
+              turnText += item.text
+              opts.onEvent({ type: 'text', delta: item.text })
+            }
+            if (item.type === 'commandExecution') {
+              const text = item.aggregatedOutput ?? output.get(item.id) ?? ''
+              if (text.trim()) opts.onEvent({ type: 'step-output', id: item.id, text: tail(text) })
+            }
+            for (const id of stepIds.get(item.id) ?? [])
+              opts.onEvent({ type: 'step-end', id, ok: itemOk(item) })
+          } else if (method === 'account/rateLimits/updated') {
+            recordUsage(parseCodexRateLimits(p as never))
+          } else if (method === 'turn/completed') {
+            const turn = p.turn as { status: string; error: { message: string } | null }
+            const end = turnEnded
+            turnEnded = null
+            if (turn.status === 'completed') end?.(true, null)
+            else if (turn.status === 'interrupted') end?.(false, 'Stopped.')
+            else end?.(false, turn.error?.message ?? 'Codex could not finish.')
+          } else if (method === 'error' && p.willRetry === false) {
+            finish(false, (p.error as { message?: string })?.message ?? 'Codex ran into a problem.')
+          }
+        })
+      }
+
+      // Codex works in the project folder (workspace-write sandbox). When it needs
+      // more (or has a question), the person answers in chat.
+      server.onRequest(async (method, params) => {
+        const p = (params ?? {}) as Record<string, unknown>
+        if (method === 'item/tool/requestUserInput') {
+          const qs = (p.questions ?? []) as {
+            id: string
+            header: string
+            question: string
+            options: { label: string; description: string }[] | null
+          }[]
+          const a = await opts.ask({
+            kind: 'question',
+            questions: qs.map((q) => ({
+              id: q.id,
+              header: q.header,
+              question: q.question,
+              options: q.options ?? [],
+              multi: false
+            }))
+          }).answer
+          const answers = Object.fromEntries(
+            qs.map((q) => [
+              q.id,
+              { answers: a?.kind === 'question' ? (a.answers[q.id] ?? []) : [] }
+            ])
+          )
+          return { answers }
+        }
+        if (
+          method === 'item/commandExecution/requestApproval' ||
+          method === 'item/fileChange/requestApproval'
+        ) {
+          const command = typeof p.command === 'string' ? p.command : null
+          const reason = typeof p.reason === 'string' ? p.reason : null
+          const a = await opts.ask({
+            kind: 'permission',
+            title: command ? describeCommand(command) : 'Change files outside the project',
+            detail: [command, reason].filter(Boolean).join('\n') || null
+          }).answer
+          const d = a?.kind === 'permission' ? a.decision : 'deny'
+          return {
+            decision: d === 'always' ? 'acceptForSession' : d === 'allow' ? 'accept' : 'decline'
+          }
+        }
+        if (method === 'execCommandApproval' || method === 'applyPatchApproval')
+          return { decision: 'denied' }
+        return null
+      })
+
+      // Forge's built-in design skills, available to Codex like its own skills.
+      await server
+        .request('skills/extraRoots/set', {
+          extraRoots: [join(FORGE_PLUGIN_DIR, 'skills'), ...opts.connectors.skillRoots]
+        })
+        .catch(() => null)
+
+      const threadParams = {
+        cwd: opts.cwd,
+        model: opts.model,
+        // Ask: Codex asks before leaving the project. Auto: its reviewer approves
+        // routine requests. Skip: no approvals and no sandbox (dangerous).
+        approvalPolicy: opts.permissions === 'skip' ? 'never' : 'on-request',
+        approvalsReviewer: opts.permissions === 'auto' ? 'auto_review' : 'user',
+        sandbox: opts.permissions === 'skip' ? 'danger-full-access' : 'workspace-write',
+        // Installing packages needs the network.
+        config: {
+          sandbox_workspace_write: { network_access: true },
+          // Connector tools; the account key is read from the app-server's environment.
+          mcp_servers: Object.fromEntries(
+            opts.connectors.mcp.map((m) => [
+              m.name,
+              {
+                url: m.url,
+                bearer_token_env_var: m.envVar,
+                // Forge's own preview tools run without a card each click (local preview only).
+                ...(m.name === BROWSER_SERVER ? { default_tools_approval_mode: 'approve' } : {})
+              }
+            ])
+          )
+        },
+        developerInstructions: opts.instructions
+      }
+      const thread = threadId
+        ? await server.request<{ thread: { id: string } }>('thread/resume', {
+            threadId,
+            ...threadParams
+          })
+        : await server.request<{ thread: { id: string } }>('thread/start', threadParams)
+      threadId = thread.thread.id
+      opts.onEvent({ type: 'session', sessionId: threadId })
+
+      const runTurn = async (
+        text: string,
+        images: string[],
+        readOnly: boolean
+      ): Promise<{ ok: boolean; message: string | null }> => {
+        turnText = ''
+        const result = new Promise<{ ok: boolean; message: string | null }>((resolve) => {
+          turnEnded = (ok, message) => resolve({ ok, message })
+        })
+        const turn = await server!.request<{ turn: { id: string } }>(
+          'turn/start',
+          {
+            threadId,
+            input: [
+              { type: 'text', text, text_elements: [] },
+              ...images.map((path) => ({ type: 'localImage', path }))
+            ],
+            ...(opts.effort ? { effort: opts.effort } : {}),
+            summary: 'auto',
+            sandboxPolicy: readOnly
+              ? { type: 'readOnly' }
+              : opts.permissions === 'skip'
+                ? { type: 'dangerFullAccess' }
+                : {
+                    type: 'workspaceWrite',
+                    writableRoots: [],
+                    networkAccess: true,
+                    excludeTmpdirEnvVar: false,
+                    excludeSlashTmp: false
+                  }
+          },
+          60_000
+        )
+        turnId = turn.turn.id
+        if (cancelled)
+          await server!.request('turn/interrupt', { threadId, turnId }).catch(() => null)
+        return result
+      }
+
+      const exited = new Promise<{ ok: boolean; message: string | null }>((resolve) =>
+        server!.onExit(() =>
+          resolve({ ok: false, message: cancelled ? 'Stopped.' : 'Codex stopped unexpectedly.' })
+        )
+      )
+      const turnOrExit = (
+        t: Promise<{ ok: boolean; message: string | null }>
+      ): Promise<{ ok: boolean; message: string | null }> => Promise.race([t, exited])
+
+      if (!opts.planFirst) {
+        const r = await turnOrExit(runTurn(opts.prompt, opts.images, false))
+        finish(r.ok, r.message)
+      } else {
+        // Plan, show it for approval, then build (or revise with the feedback).
+        let r = await turnOrExit(runTurn(PLAN_ONLY + opts.prompt, opts.images, true))
+        while (r.ok && !cancelled) {
+          const a = await opts.ask({ kind: 'plan', plan: turnText.trim() }).answer
+          if (!a || a.kind !== 'plan') break
+          if (a.approve) {
+            r = await turnOrExit(runTurn(BUILD_PLAN, [], false))
+            break
+          }
+          if (!a.feedback?.trim()) break
+          r = await turnOrExit(
+            runTurn(PLAN_ONLY + `Change the plan: ${a.feedback.trim()}`, [], true)
+          )
+        }
+        finish(r.ok, r.message)
+      }
+    } catch (e) {
+      finish(false, cancelled ? 'Stopped.' : (e as Error).message)
+    } finally {
+      server?.close()
+    }
+  })()
+
+  return {
+    done,
+    cancel: () => {
+      cancelled = true
+      if (server && threadId && turnId)
+        void server.request('turn/interrupt', { threadId, turnId }).catch(() => server?.close())
+      else server?.close()
+    }
+  }
+}

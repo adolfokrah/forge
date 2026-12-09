@@ -1,0 +1,70 @@
+import { ipcMain } from 'electron'
+import { z } from 'zod'
+import { toResult, err } from '../lib/result'
+import { getProject } from '../services/projects/store'
+import { isBusy } from '../services/agents/runner'
+import { listVersions, restoreVersion, versionDiff, versionFiles } from '../services/history/git'
+import {
+  startVersionPreview,
+  stopVersionPreview,
+  versionKey
+} from '../services/preview/version-preview'
+
+const Id = z.string().uuid()
+const Hash = z.string().regex(/^[0-9a-f]{7,40}$/)
+const RelPath = z.string().min(1).max(1000)
+
+export function registerHistoryHandlers(): void {
+  ipcMain.handle('history:list', async (_e, projectId: unknown) => {
+    const p = Id.safeParse(projectId)
+    if (!p.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('HISTORY_LIST_FAILED', async () =>
+      listVersions((await getProject(p.data)).path)
+    )
+  })
+
+  ipcMain.handle('history:files', async (_e, projectId: unknown, hash: unknown) => {
+    const a = z.tuple([Id, Hash]).safeParse([projectId, hash])
+    if (!a.success) return err('Unknown version.', 'INVALID_VERSION')
+    return toResult('HISTORY_FILES_FAILED', async () =>
+      versionFiles((await getProject(a.data[0])).path, a.data[1])
+    )
+  })
+
+  ipcMain.handle('history:diff', async (_e, projectId: unknown, hash: unknown, path: unknown) => {
+    const a = z.tuple([Id, Hash, RelPath]).safeParse([projectId, hash, path])
+    if (!a.success) return err('Unknown version.', 'INVALID_VERSION')
+    return toResult('HISTORY_DIFF_FAILED', async () =>
+      versionDiff((await getProject(a.data[0])).path, a.data[1], a.data[2])
+    )
+  })
+
+  ipcMain.handle('history:preview-start', async (_e, projectId: unknown, hash: unknown) => {
+    const a = z.tuple([Id, Hash]).safeParse([projectId, hash])
+    if (!a.success) return err('Unknown version.', 'INVALID_VERSION')
+    return toResult('HISTORY_PREVIEW_FAILED', async () => {
+      const project = await getProject(a.data[0])
+      const status = await startVersionPreview(project.id, project.path, a.data[1])
+      return { key: versionKey(project.id, a.data[1]), status }
+    })
+  })
+
+  ipcMain.handle('history:preview-stop', async (_e, projectId: unknown, hash: unknown) => {
+    const a = z.tuple([Id, Hash]).safeParse([projectId, hash])
+    if (!a.success) return err('Unknown version.', 'INVALID_VERSION')
+    return toResult('HISTORY_PREVIEW_FAILED', async () => {
+      const project = await getProject(a.data[0])
+      await stopVersionPreview(project.id, project.path, a.data[1])
+      return null
+    })
+  })
+
+  ipcMain.handle('history:restore', async (_e, projectId: unknown, hash: unknown) => {
+    const a = z.tuple([Id, Hash]).safeParse([projectId, hash])
+    if (!a.success) return err('Unknown version.', 'INVALID_VERSION')
+    if (isBusy(a.data[0])) return err('Wait for Forge to finish before restoring.', 'BUSY')
+    return toResult('HISTORY_RESTORE_FAILED', async () =>
+      restoreVersion((await getProject(a.data[0])).path, a.data[0], a.data[1])
+    )
+  })
+}

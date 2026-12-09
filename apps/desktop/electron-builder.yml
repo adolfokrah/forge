@@ -1,0 +1,78 @@
+# Packaging for Forge (electron-builder). `pnpm dist:mac` makes the .dmg in dist/.
+appId: com.forge.app
+productName: Forge
+copyright: Forge
+directories:
+  buildResources: build
+  output: dist
+files:
+  - 'out/**'
+  - 'resources/**'
+  - 'package.json'
+  - '!**/*.map'
+# Built-in skills, connectors and AI instructions: Claude Code and Codex read
+# these from disk, so they can't stay inside the app archive.
+asarUnpack:
+  - 'resources/**'
+extraResources:
+  # Starter templates for new projects (see services/projects/paths.ts).
+  - from: templates
+    to: templates
+    filter: ['**/*', '!**/node_modules/**']
+mac:
+  category: public.app-category.developer-tools
+  icon: resources/icon.png
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    # Mac updates install from a zip (the dmg is only for first-time downloads).
+    - target: zip
+      arch: [arm64, x64]
+  # Signed with the "Developer ID Application" certificate in the login keychain
+  # (found automatically) and notarized by Apple, so it opens without warnings.
+  # Notarization reads the credentials saved with:
+  #   xcrun notarytool store-credentials forge-notary --key AuthKey_XXXX.p8 --key-id XXXX --issuer XXXX
+  # and is pointed at them by APPLE_KEYCHAIN_PROFILE=forge-notary (see package.json).
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  notarize: true
+  extendInfo:
+    NSHumanReadableCopyright: Forge
+win:
+  icon: resources/icon.png
+  target:
+    - target: nsis
+      arch: [x64, arm64]
+  # Unsigned for now: Windows SmartScreen warns until a code-signing certificate is added.
+nsis:
+  artifactName: Forge-Setup-${version}-${arch}.${ext}
+  oneClick: false
+  perMachine: false # installs for the current user only: no admin password
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Forge
+linux:
+  icon: resources/icon.png
+  category: Development
+  synopsis: Build websites and apps by chatting
+  maintainer: HOGANAM LTD <hello@usehoga.com>
+  target:
+    - target: AppImage
+      arch: [x64, arm64]
+    - target: deb
+      arch: [x64, arm64]
+appImage:
+  artifactName: Forge-${version}-${arch}.${ext}
+deb:
+  artifactName: forge_${version}_${arch}.${ext}
+dmg:
+  artifactName: Forge-${version}-${arch}.dmg
+  title: Forge ${version}
+npmRebuild: false
+
+# Where installed copies look for updates: Forge Cloud's /updates route, which
+# serves latest*.yml and the installers from the current release in the bucket.
+publish:
+  provider: generic
+  url: https://forge-cloud.forge-live.workers.dev/updates

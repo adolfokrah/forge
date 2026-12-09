@@ -1,0 +1,533 @@
+// Domain types shared by main, preload and renderer. Types only: no runtime code.
+
+export type AgentId = 'claude' | 'codex'
+
+export type AgentStatus =
+  | { id: AgentId; installed: false }
+  | {
+      id: AgentId
+      installed: true
+      path: string
+      version: string | null
+      /** null when the CLI gives no reliable answer (treat as unknown, not signed out) */
+      loggedIn: boolean | null
+      account: string | null
+      plan: string | null
+    }
+
+/** One entry in the model picker. Users pick a model; Forge routes it to the right CLI. */
+export interface ModelOption {
+  /** Value passed to the CLI (`claude --model`, Codex `model`). */
+  id: string
+  label: string
+  family: 'claude' | 'gpt'
+  agent: AgentId
+  available: boolean
+  /** Why it can't be used yet, in plain words. */
+  note: string | null
+}
+
+export interface AppInfo {
+  name: string
+  version: string
+  platform: NodeJS.Platform
+}
+
+export interface Project {
+  id: string
+  name: string
+  path: string
+  createdAt: string
+  updatedAt: string
+  /** Agent session per CLI, so chats continue across launches. */
+  sessions: Partial<Record<AgentId, string>>
+  /** Opened from GitHub and not set up yet: the AI works out how to start it. */
+  needsSetup?: boolean
+}
+
+export type SetupStep = 'files' | 'install' | 'preview'
+export type StepState = 'pending' | 'running' | 'done' | 'failed'
+
+export type PreviewStatus =
+  | { state: 'stopped' }
+  | { state: 'starting' }
+  | { state: 'running'; url: string }
+  | { state: 'failed'; message: string }
+
+/** One thing the agent does, already worded for non-developers. */
+export interface AgentStep {
+  id: string
+  label: string
+  /** File path or command, shown on hover. */
+  detail: string | null
+  state: 'running' | 'done' | 'failed'
+  /** Lines added and removed, for file changes. */
+  added?: number
+  removed?: number
+  /** First lines of the new code, shown only when the user opens the step. */
+  preview?: string | null
+  /** What the command printed (tail), shown when the user opens the step. */
+  output?: string | null
+}
+
+export interface TodoItem {
+  text: string
+  status: 'pending' | 'in_progress' | 'completed'
+}
+
+export interface AgentQuestion {
+  id: string
+  header: string
+  question: string
+  options: { label: string; description: string }[]
+  multi: boolean
+}
+
+/** Something the AI needs from the person before it can carry on. */
+export type AgentPrompt =
+  | { kind: 'question'; id: string; questions: AgentQuestion[] }
+  | { kind: 'permission'; id: string; title: string; detail: string | null }
+  | { kind: 'plan'; id: string; plan: string }
+
+export type PromptAnswer =
+  /** Question id to chosen option labels, or typed text. */
+  | { kind: 'question'; answers: Record<string, string[]> }
+  | { kind: 'permission'; decision: 'allow' | 'always' | 'deny' }
+  | { kind: 'plan'; approve: boolean; feedback?: string }
+
+/** A slash command or skill the AI can run, for the composer's / menu. */
+export interface SlashCommandInfo {
+  name: string
+  description: string
+  source: 'forge' | 'project' | 'yours' | 'built-in'
+}
+
+export type Effort = 'low' | 'medium' | 'high'
+
+/** What every agent CLI's output is turned into. The UI never knows which CLI ran. */
+export type AgentEvent =
+  | { type: 'session'; sessionId: string }
+  | { type: 'text'; delta: string }
+  | { type: 'step-start'; step: AgentStep }
+  | { type: 'step-end'; id: string; ok: boolean }
+  | { type: 'thinking'; delta: string }
+  | { type: 'todos'; items: TodoItem[] }
+  | { type: 'step-output'; id: string; text: string }
+  | { type: 'prompt'; prompt: AgentPrompt }
+  | { type: 'prompt-resolved'; id: string; answer: PromptAnswer | null }
+  | { type: 'done'; ok: boolean; message: string | null }
+
+export type AttachmentMime =
+  'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif' | 'image/svg+xml' | 'application/pdf'
+
+/** What the renderer sends with a message. Files travel as bytes; links as URLs. */
+export type AttachmentInput =
+  | { kind: 'file'; name: string; mime: AttachmentMime; data: Uint8Array }
+  | { kind: 'link'; url: string }
+  /** Screens from a Figma .fig file on this Mac (File > Save local copy). */
+  | { kind: 'figma'; path: string; name: string; screens: { id: string; name: string }[] }
+  /** An element picked on the live preview, with a screenshot of it. */
+  | {
+      kind: 'element'
+      selector: string
+      tag: string
+      text: string
+      html: string
+      image: Uint8Array
+    }
+
+/** A chat in a project. Each chat is its own agent session. */
+export interface ChatSummary {
+  id: string
+  title: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Chat extends ChatSummary {
+  /** Agent session per CLI for this chat. */
+  sessions: Partial<Record<AgentId, string>>
+  /** Messages as the UI stores them. Main keeps them as opaque JSON. */
+  messages: unknown[]
+}
+
+export interface FileNode {
+  name: string
+  /** Path relative to the project, with forward slashes. */
+  path: string
+  kind: 'file' | 'dir'
+  children?: FileNode[]
+}
+
+/** One saved version of a project (a git commit). */
+export interface Version {
+  hash: string
+  /** 1 is the first version. */
+  number: number
+  /** What the user asked for. */
+  title: string
+  /** The agent's plain-language summary of what changed, if any. */
+  summary: string | null
+  date: string
+  current: boolean
+}
+
+export interface VersionFile {
+  path: string
+  /** Plain words, e.g. "the page layout". */
+  label: string
+  status: 'added' | 'changed' | 'removed'
+  added: number
+  removed: number
+}
+
+/** What the preview picker returns for the element the user clicked. */
+export interface PickedElement {
+  selector: string
+  tag: string
+  text: string
+  html: string
+  image: Uint8Array
+}
+
+/** A secret or setting in the project's .env.local. */
+export interface EnvVar {
+  key: string
+  value: string
+}
+
+/** A Claude Code skill stored in the project at .claude/skills/<slug>/SKILL.md. */
+export interface Skill {
+  slug: string
+  name: string
+  description: string
+  body: string
+}
+
+export interface ProjectSettings {
+  env: EnvVar[]
+  skills: Skill[]
+  /** Notes for the AI, from AGENTS.md (CLAUDE.md points to it). */
+  notes: string
+  permissions: PermissionLevel
+}
+
+/**
+ * How much the AI asks before acting: ask for anything outside its safe list,
+ * let a safety check approve routine actions, or never ask (dangerous).
+ */
+export type PermissionLevel = 'ask' | 'auto' | 'skip'
+
+/** One usage window of a plan, e.g. Claude's 5-hour limit. */
+export interface UsageWindow {
+  label: string
+  /** 0 to 100. */
+  usedPercent: number
+  /** ISO time the window resets, if known. */
+  resetsAt: string | null
+}
+
+export interface AgentUsage {
+  agent: AgentId
+  windows: UsageWindow[]
+  /** True when the plan refuses new work until a reset. */
+  blocked: boolean
+  /** When work is possible again, if blocked. */
+  blockedUntil: string | null
+  /** When these numbers were read. */
+  checkedAt: string
+}
+
+export type ToolId = 'git' | 'node'
+
+/** A build tool Forge needs on this Mac. */
+export interface ToolStatus {
+  id: ToolId
+  installed: boolean
+  version: string | null
+  /** Installed and new enough. */
+  ok: boolean
+  /** Plain-words problem, e.g. "Version 16 is too old". */
+  note: string | null
+}
+
+export type Installable = ToolId | 'claude' | 'codex'
+
+export interface SetupProgress {
+  target: Installable | 'claude-login' | 'codex-login'
+  state: 'running' | 'done' | 'failed' | 'waiting'
+  /** 0 to 100 when known. */
+  percent: number | null
+  message: string
+}
+
+export interface GitHubAccount {
+  login: string
+  name: string | null
+  avatarUrl: string
+}
+
+/** A GitHub repository Forge can use. */
+export interface GitHubRepo {
+  fullName: string
+  name: string
+  owner: string
+  private: boolean
+  url: string
+  description: string | null
+  updatedAt: string
+}
+
+/** Somewhere a new repository can be created: the person or an organization. */
+export interface GitHubOwner {
+  login: string
+  kind: 'user' | 'org'
+}
+
+/** How a project stands against its GitHub copy. */
+export type GitHubSync =
+  | { connected: false }
+  | {
+      connected: true
+      fullName: string
+      url: string
+      branch: string
+      /** Versions here that GitHub doesn't have yet. */
+      ahead: number
+      /** Versions on GitHub that are not here yet. */
+      behind: number
+      autoBackup: boolean
+      /** Where uploads go: straight to the branch, or through a review. */
+      mode: UploadMode
+      /** The person has picked where uploads go (or GitHub decided it). */
+      modeChosen: boolean
+      /** GitHub only accepts changes to the branch through a review. */
+      requiresReview: boolean
+      /** The open Forge review, and how many versions aren't in it yet. */
+      review: (ReviewRequest & { pending: number }) | null
+    }
+
+export type UploadMode = 'direct' | 'review'
+
+export type SyncResult =
+  { ok: true; pushed: number; pulled: number } | { ok: false; conflict: true; files: string[] }
+
+export interface ReviewRequest {
+  number: number
+  title: string
+  url: string
+  branch: string
+  state: 'open' | 'merged' | 'closed'
+  updatedAt: string
+}
+
+/** A screen in a Figma file, for picking what to build. */
+export interface FigmaScreen {
+  id: string
+  name: string
+  page: string
+  width: number
+  height: number
+  /** What it looks like it is, for grouping the picker. */
+  kind: 'website' | 'phone' | 'other' | 'component'
+  /** Its first line of text, to tell unnamed frames ("Frame 258") apart. */
+  hint: string | null
+}
+
+/** A service the AI can build with (database, sign-in, uploads, a store), per project. */
+export interface ConnectorInfo {
+  id: string
+  name: string
+  publisher: string
+  tagline: string
+  category: string
+  description: string
+  canBuild: string[]
+  tryAsking: string[]
+  features: { icon: string; title: string; text: string }[]
+  /** "What Forge can do in your account", in plain words. */
+  actions: { text: string; mode: 'always' | 'asks' }[]
+  links: { label: string; url: string }[]
+  /** SVG as a data URL. */
+  icon: string
+  /** An account-level key (kept in the Keychain), e.g. a Neon API key. */
+  account: { label: string; help: string; url: string; placeholder?: string } | null
+  /** Keys the site itself needs, written to the project's .env.local. */
+  secrets: { name: string; label: string; help: string; url: string; placeholder?: string }[]
+  requires: string[]
+  needsServer: boolean
+  /** State for the open project. */
+  added: boolean
+  accountConnected: boolean
+  secretsMissing: string[]
+}
+
+/** The Database tab: off (no Neon), empty (Neon added, no database yet) or ready. */
+export type DbStatus = { state: 'off' | 'empty' | 'ready' }
+
+export interface DbTable {
+  schema: string
+  name: string
+  /** Shown name ("Signed-up users" for Neon Auth's users). */
+  label: string
+  rows: number
+}
+
+export interface DbRows {
+  columns: { name: string; type: string; masked: boolean }[]
+  rows: Record<string, string | null>[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+/** A project published on Forge hosting. */
+export interface PublishedSite {
+  /** The first part of the address (my-bakery). */
+  name: string
+  url: string
+  publishedAt: string
+  /** The saved version (git commit) that went live. */
+  commit?: string | null
+}
+
+export interface HostingStatus {
+  site: PublishedSite | null
+  /** A name to start with, from the project's name. */
+  suggested: string
+  /** Publishing needs the GitHub sign-in (it identifies who owns a site). */
+  githubConnected: boolean
+  /** The site is live and the project has changed since it was published. */
+  hasChanges: boolean
+}
+
+/** Traffic for a site on Forge hosting, one entry per day. */
+export interface SiteAnalytics {
+  days: number
+  /** Server requests per day (Cloudflare Workers analytics). */
+  series: { date: string; requests: number; errors: number; cpuMs: number }[]
+  /**
+   * Forge's visit counter; null for sites published before it existed. `visitors` are
+   * unique people (anonymous ids that change daily), `visits` are page views.
+   */
+  visits: {
+    /** Visitors in the last 5 minutes. */
+    live?: VisitRow[]
+    daily: VisitRow[]
+    countries: VisitRow[]
+    pages: VisitRow[]
+    referrers: VisitRow[]
+    devices: VisitRow[]
+    /** Cities with their approximate location. */
+    cities?: (VisitRow & { country: string; lat: number; lon: number })[]
+  } | null
+}
+
+/** Forge's own updates (packaged app only). */
+export type UpdateStatus =
+  | { state: 'idle' }
+  | { state: 'checking' }
+  | { state: 'current'; version: string }
+  | { state: 'downloading'; version: string; percent: number }
+  | { state: 'ready'; version: string }
+  /** A Linux .deb install: it can't update itself, so the person downloads it. */
+  | { state: 'manual'; version: string; url: string }
+
+/** A customer domain (like www.bakery.com) connected to a published site. */
+export interface SiteDomain {
+  hostname: string
+  /** dns: waiting for the CNAME; certificate: getting https; live; failed. */
+  state: 'dns' | 'certificate' | 'live' | 'failed'
+  message: string
+  /** The record to add at their domain provider. */
+  record: { type: 'CNAME'; name: string; value: string }
+  /** A root domain (bakery.com), which needs a provider that allows a CNAME there. */
+  apex: boolean
+}
+
+export interface SiteDomains {
+  /** False until Forge hosting has its customer-domain zone set up. */
+  ready: boolean
+  plan: 'free' | 'pro'
+  max: number
+  domains: SiteDomain[]
+}
+
+/** The person's Forge hosting plan (paid through Stripe). */
+export interface HostingPlan {
+  plan: 'free' | 'pro'
+  /** Stripe's subscription status (active, past_due…); null on free. */
+  status: string | null
+  renewsAt: string | null
+  cancelsAtPeriodEnd: boolean
+  /** What each plan offers, with Pro's current price from Stripe. */
+  plans: PlanOffer[]
+}
+
+/** One priced item of a hosting bill (server requests or server time). */
+export interface UsageLine {
+  used: number
+  included: number
+  /** Above what the plan includes. */
+  extra: number
+  /** Cents per extra million; 0 on Free (never billed). */
+  pricePerMillion: number
+  cents: number
+}
+
+export interface UsageBill {
+  requests: UsageLine
+  cpuMs: UsageLine
+  cents: number
+}
+
+/** What the person's sites used this month, what it costs, and their invoices. */
+export interface BillingUsage {
+  period: { start: string; end: string }
+  plan: 'free' | 'pro'
+  /** Server code limit per site on their plan. */
+  limitBytes: number
+  allowance: { requests: number; cpuMs: number }
+  /** So far this month, and projected for the whole month at the same pace. */
+  current: UsageBill
+  estimate: UsageBill
+  /** Server usage per day this month (sites with server code only). */
+  daily: { date: string; requests: number; cpuMs: number }[]
+  /** Sites paused this month, and why (free allowance, or the Pro spending limit). */
+  paused: string[]
+  pauseReason: 'free' | 'cap' | null
+  /** Pro's monthly limit on extra charges, in cents; null = no limit. */
+  cap: number | null
+  sites: {
+    name: string
+    url: string
+    /** Null for sites last published before sizes were recorded. */
+    serverBytes: number | null
+    requests: number
+    errors: number
+    cpuMs: number
+  }[]
+  invoices: {
+    number: string | null
+    date: string
+    amount: number
+    currency: string
+    status: string
+    url: string | null
+  }[]
+}
+
+export interface PlanOffer {
+  id: 'free' | 'pro'
+  name: string
+  /** Per month, in cents. */
+  amount: number
+  currency: string
+  features: string[]
+}
+
+export interface VisitRow {
+  key: string
+  visits: number
+  visitors?: number
+}

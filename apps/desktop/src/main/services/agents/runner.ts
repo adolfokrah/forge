@@ -1,0 +1,265 @@
+import type { AgentEvent } from '@shared/models'
+import type { SendMessageArgs } from '@shared/ipc-types'
+import { emit } from '../../lib/events'
+import { getProject } from '../projects/store'
+import { getChat, setChatSession } from '../chats/store'
+import { recordAttachments } from '../chats/attachments'
+import { isBlocked, whenText } from '../usage/usage'
+import { saveVersion } from '../history/git'
+import { autoBackup } from '../github/projects'
+import { previewStatus } from '../preview/dev-server'
+import { prepareProject } from '../projects/setup'
+import { agentInstructions } from './instructions'
+import { browserServerUrl, CLAUDE_TOOL_NAMES, grant, SERVER_NAME } from '../browser/mcp-server'
+
+const BROWSER_NOTE = `
+
+## Using the live preview
+
+You have forge-browser tools that drive the live preview the person sees in Forge: look (screenshot + numbered list of what you can click), click, type, press, scroll, go (open a page like "/pricing"), resize (phone or desktop) and logs (browser errors).
+- After building something people interact with (forms, menus, buttons, links, sign-in), check it: look, use it like a visitor, and fix what doesn't work before you say it is done. Also check the phone size for layout work.
+- Don't check after every small text or style change unless asked.
+- The person watches you use the preview, so act like a careful visitor. Only use test data you make up; never real people's details.
+- If the preview isn't running, say so in one sentence instead of retrying.
+`
+import { getPermissionLevel } from '../settings/permissions'
+import { runConnectors } from '../connectors/run-config'
+import { readEnv } from '../settings/project-settings'
+import { ask, withdrawAll, type NewPrompt } from './prompts'
+import type { PromptAnswer } from '@shared/models'
+import { getUserEnv } from './shell-env'
+import { findAgentBinary } from './locations'
+import { claudeOptions, listModels } from './models'
+import { detectAgents } from './registry'
+import { runClaude } from './claude/run'
+import { runCodex } from './codex/run'
+import { join } from 'path'
+import { saveAttachments, promptWithAttachments } from '../attachments/save'
+import { ensureIgnored } from '../projects/gitignore'
+import { listSkills } from '../settings/project-settings'
+
+/** Shows a prompt in chat; resolves with the answer, or null if the run stopped. */
+export type AskUser = (prompt: NewPrompt) => { id: string; answer: Promise<PromptAnswer | null> }
+
+const active = new Map<string, { done: Promise<void>; cancel: () => void; chatId?: string }>()
+
+const LIMIT_WORDS = /usage limit|rate limit|limit reached|quota|out of (extra )?usage/i
+
+/** Runs one chat turn. Events stream to the UI; the turn ends as a saved version. */
+export async function sendMessage({
+  projectId,
+  chatId,
+  text,
+  modelId,
+  attachments,
+  effort,
+  planFirst
+}: SendMessageArgs): Promise<void> {
+  const busy = active.get(projectId)
+  if (busy)
+    throw new Error(
+      busy.chatId && busy.chatId !== chatId
+        ? 'Forge is still working in another chat in this project. Open the chat history (clock icon) to follow it, or wait for it to finish.'
+        : 'Forge is still working on your last message.'
+    )
+
+  const project = await getProject(projectId)
+  const chat = getChat(projectId, chatId)
+  const agents = await detectAgents()
+  // Claude entries are fixed, so skip asking Codex for its list when a Claude model is picked.
+  const model =
+    claudeOptions(agents.find((a) => a.id === 'claude')).find((m) => m.id === modelId) ??
+    (await listModels(agents)).find((m) => m.id === modelId)
+  if (!model?.available) throw new Error(model?.note ?? 'That model is not available right now.')
+
+  const blocked = isBlocked(model.agent)
+  if (blocked) throw new Error(limitMessage(model.agent, blocked.blockedUntil))
+
+  const env = await getUserEnv()
+  const agent = model.agent
+  const binary = await findAgentBinary(agent, env)
+  if (!binary)
+    throw new Error(
+      agent === 'claude'
+        ? 'Claude Code is not set up on this Mac.'
+        : 'Codex is not set up on this Mac.'
+    )
+
+  // The agent's last paragraph of text becomes the version's plain-language summary.
+  let lastText = ''
+  let textEndedByStep = false
+  const send = (event: AgentEvent): void => {
+    if (event.type === 'text') {
+      if (textEndedByStep) lastText = ''
+      textEndedByStep = false
+      lastText += event.delta
+    } else if (event.type === 'step-start') textEndedByStep = true
+    emit('agent:event', { projectId, chatId, event })
+  }
+
+  if (attachments.length) {
+    await ensureIgnored(project.path, '.forge/')
+    send({
+      type: 'step-start',
+      step: {
+        id: 'attachments',
+        label: 'Looked at what you attached',
+        detail: null,
+        state: 'running'
+      }
+    })
+  }
+  const saved = await saveAttachments(project.path, attachments)
+  recordAttachments(chatId, attachments, saved)
+  if (attachments.length) send({ type: 'step-end', id: 'attachments', ok: true })
+
+  let asked = await withSkill(project.path, text)
+  // Codex has no "/" commands; name the skill instead (Claude runs "/name" itself).
+  const slash = agent === 'codex' && asked.match(/^\/([\w:.-]{1,80})(?:\s+([\s\S]*))?$/)
+  if (slash)
+    asked = `Use the "${slash[1]}" skill for this request.\n\n${slash[2]?.trim() || 'Apply it to the current site.'}`
+  const prompt = promptWithAttachments(asked, saved)
+  const onEvent = (raw: AgentEvent): void => {
+    // A run that fails because the plan's limit was hit gets a plain explanation.
+    const failed = raw.type === 'done' && !raw.ok
+    const limit = failed ? isBlocked(agent) : null
+    const saysLimit = failed && LIMIT_WORDS.test(raw.message ?? '')
+    const e =
+      limit || saysLimit
+        ? { ...raw, message: limitMessage(agent, limit?.blockedUntil ?? null) }
+        : raw
+    if (e.type === 'session') setChatSession(projectId, chatId, agent, e.sessionId)
+    send(e)
+  }
+
+  const permissions = getPermissionLevel(projectId)
+  // The project's connectors: their skills, tools and a note on what else is available.
+  const envSet = new Set((await readEnv(project.path)).filter((v) => v.value).map((v) => v.key))
+  const connectors = await runConnectors(projectId, envSet)
+  // The AI's hands in the live preview (forge-browser), reachable only by this run.
+  const browser = grant(projectId)
+  connectors.mcp.push({
+    name: SERVER_NAME,
+    url: await browserServerUrl(),
+    envVar: 'FORGE_BROWSER_TOKEN'
+  })
+  connectors.env.FORGE_BROWSER_TOKEN = browser.token
+  connectors.alwaysTools.push(...CLAUDE_TOOL_NAMES)
+  const instructions = (await agentInstructions()) + connectors.instructions + BROWSER_NOTE
+  // Slash commands must stay first and alone on their line, so they get no note.
+  const sent = /^\//.test(prompt) ? prompt : `${prompt}\n\n${connectors.reminder}`
+
+  // Questions, permission requests and plans wait for the person's answer in chat.
+  const askUser: AskUser = (prompt) => {
+    // Read the setting now, not when the reply started: switching to "Skip all
+    // permissions" mid-reply stops the cards straight away.
+    if (prompt.kind === 'permission' && getPermissionLevel(projectId) === 'skip')
+      return {
+        id: 'auto',
+        answer: Promise.resolve({ kind: 'permission', decision: 'allow' } as PromptAnswer)
+      }
+    const { id, answer } = ask(projectId, prompt, (p) => send({ type: 'prompt', prompt: p }))
+    return {
+      id,
+      answer: answer.then((a) => {
+        send({ type: 'prompt-resolved', id, answer: a })
+        return a
+      })
+    }
+  }
+
+  // Images (attached files, picked elements, website screenshots) also go to Codex as images.
+  const images = saved
+    .flatMap((a) =>
+      a.kind === 'link'
+        ? [a.screenshot]
+        : a.kind === 'figma'
+          ? a.screens.map((sc) => `${sc.dir}/references/screen.png`)
+          : [a.path]
+    )
+    .filter((p): p is string => !!p && /\.(png|jpe?g|webp|gif)$/i.test(p))
+    .map((p) => join(project.path, p))
+
+  const handle =
+    agent === 'claude'
+      ? runClaude({
+          binary,
+          env,
+          cwd: project.path,
+          prompt: sent,
+          model: model.id,
+          sessionId: chat.sessions.claude,
+          instructions,
+          connectors,
+          effort,
+          planFirst,
+          permissions,
+          ask: askUser,
+          onEvent
+        })
+      : runCodex({
+          binary,
+          env,
+          cwd: project.path,
+          prompt: sent,
+          images,
+          model: model.id,
+          threadId: chat.sessions.codex,
+          instructions,
+          connectors,
+          effort,
+          planFirst,
+          permissions,
+          ask: askUser,
+          onEvent
+        })
+  active.set(projectId, { ...handle, chatId })
+
+  void handle.done.then(async () => {
+    active.delete(projectId)
+    browser.revoke()
+    if (await saveVersion(project.path, projectId, text, lastText))
+      void autoBackup(projectId, project.path)
+    // The AI may have just set the project up, or fixed what stopped the preview.
+    if (previewStatus(projectId).state !== 'running')
+      void getProject(projectId).then(prepareProject, () => null)
+  })
+}
+
+/**
+ * "/brand-voice make the hero friendlier" runs the project's brand-voice skill.
+ * Spelled out for the AI so it works the same for Claude and Codex.
+ */
+export async function withSkill(projectDir: string, text: string): Promise<string> {
+  const m = text.match(/^\/([a-z0-9][a-z0-9-]{0,39})(?:\s+([\s\S]*))?$/)
+  if (!m) return text
+  const skills = await listSkills(projectDir)
+  if (!skills.some((s) => s.slug === m[1])) return text
+  return [
+    `Use the project's "${m[1]}" skill for this request.`,
+    `Its instructions are in .claude/skills/${m[1]}/SKILL.md: read that file first and follow it.`,
+    '',
+    m[2]?.trim() || 'Apply the skill to the current site.'
+  ].join('\n')
+}
+
+/** True while an agent turn is running in this project. */
+export function isBusy(projectId: string): boolean {
+  return active.has(projectId)
+}
+
+/** What people see when their plan has no room left. */
+export function limitMessage(agent: 'claude' | 'codex', until: string | null): string {
+  const name = agent === 'claude' ? 'Claude' : 'ChatGPT'
+  const other = agent === 'claude' ? 'a GPT model' : 'a Claude model'
+  return `You've reached your ${name} plan's usage limit, so nothing more can run right now. It resets ${until ? `at ${whenText(until)}` : 'soon'}. Switch to ${other} to keep going, or try again then.`
+}
+
+export function cancelMessage(projectId: string): void {
+  withdrawAll(projectId)
+  active.get(projectId)?.cancel()
+}
+
+export function cancelAll(): void {
+  for (const run of active.values()) run.cancel()
+}

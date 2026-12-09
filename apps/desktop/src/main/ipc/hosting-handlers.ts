@@ -1,0 +1,135 @@
+import { ipcMain, shell } from 'electron'
+import { z } from 'zod'
+import { err, toResult } from '../lib/result'
+import { getProject } from '../services/projects/store'
+import { loadToken } from '../services/github/auth'
+import { isBusy } from '../services/agents/runner'
+import {
+  checkName,
+  connectDomain,
+  disconnectDomain,
+  hasUnpublishedChanges,
+  siteDomains,
+  billingUsage,
+  hostingPlan,
+  setSpendingCap,
+  openBilling,
+  openInvoice,
+  publish,
+  publishedSite,
+  siteAnalytics,
+  suggestName,
+  unpublish
+} from '../services/hosting/publish'
+
+const Id = z.string().uuid()
+const Name = z
+  .string()
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and single dashes.')
+  .min(3, 'Use at least 3 characters.')
+  .max(40, 'Use at most 40 characters.')
+
+const publishing = new Set<string>()
+
+export function registerHostingHandlers(): void {
+  ipcMain.handle('hosting:status', (_e, projectId: unknown) => {
+    const p = Id.safeParse(projectId)
+    if (!p.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('HOSTING_STATUS_FAILED', async () => {
+      const project = await getProject(p.data)
+      return {
+        site: publishedSite(p.data),
+        suggested: suggestName(project.name),
+        githubConnected: !!loadToken(),
+        hasChanges: await hasUnpublishedChanges(p.data, project.path)
+      }
+    })
+  })
+
+  ipcMain.handle('hosting:check', (_e, name: unknown) => {
+    const n = Name.safeParse(name)
+    if (!n.success)
+      return toResult('HOSTING_CHECK_FAILED', async () => ({
+        available: false,
+        mine: false,
+        reason: n.error.issues[0]?.message ?? 'Invalid name.',
+        url: ''
+      }))
+    return toResult('HOSTING_CHECK_FAILED', () => checkName(n.data))
+  })
+
+  ipcMain.handle('hosting:publish', (_e, projectId: unknown, name: unknown) => {
+    const a = z.tuple([Id, Name]).safeParse([projectId, name])
+    if (!a.success) return err(a.error.issues[0]?.message ?? 'Check the name.', 'INVALID_NAME')
+    if (isBusy(a.data[0])) return err('Wait for Forge to finish its current change.', 'BUSY')
+    if (publishing.has(a.data[0])) return err('Already publishing.', 'BUSY')
+    publishing.add(a.data[0])
+    return toResult('HOSTING_PUBLISH_FAILED', async () =>
+      publish(a.data[0], (await getProject(a.data[0])).path, a.data[1])
+    ).finally(() => publishing.delete(a.data[0]))
+  })
+
+  ipcMain.handle('hosting:unpublish', (_e, projectId: unknown) => {
+    const p = Id.safeParse(projectId)
+    if (!p.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('HOSTING_UNPUBLISH_FAILED', async () => (await unpublish(p.data), null))
+  })
+
+  ipcMain.handle('hosting:analytics', (_e, projectId: unknown, days: unknown) => {
+    const a = z.tuple([Id, z.number().int().min(1).max(30)]).safeParse([projectId, days])
+    if (!a.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('HOSTING_ANALYTICS_FAILED', () => siteAnalytics(...a.data))
+  })
+
+  ipcMain.handle('hosting:plan', (_e, fresh: unknown) =>
+    toResult('HOSTING_PLAN_FAILED', () => hostingPlan(fresh === true))
+  )
+
+  ipcMain.handle('hosting:billing', (_e, kind: unknown) => {
+    const k = z.enum(['upgrade', 'manage']).safeParse(kind)
+    if (!k.success) return err('Unknown billing action.', 'INVALID_ARG')
+    return toResult('HOSTING_BILLING_FAILED', async () => (await openBilling(k.data), null))
+  })
+
+  ipcMain.handle('hosting:usage', () => toResult('HOSTING_USAGE_FAILED', billingUsage))
+
+  ipcMain.handle('hosting:cap', (_e, cents: unknown) => {
+    const c = z.number().int().min(0).max(1_000_000).nullable().safeParse(cents)
+    if (!c.success) return err('Enter an amount in dollars, like 20.', 'INVALID_ARG')
+    return toResult('HOSTING_CAP_FAILED', async () => (await setSpendingCap(c.data), null))
+  })
+
+  ipcMain.handle('hosting:invoice', (_e, url: unknown) => {
+    const u = z.string().url().max(2000).safeParse(url)
+    if (!u.success) return err('Unknown invoice.', 'INVALID_ARG')
+    return toResult('HOSTING_INVOICE_FAILED', async () => (await openInvoice(u.data), null))
+  })
+
+  ipcMain.handle('hosting:domains', (_e, projectId: unknown) => {
+    const p = Id.safeParse(projectId)
+    if (!p.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('HOSTING_DOMAINS_FAILED', () => siteDomains(p.data))
+  })
+
+  ipcMain.handle('hosting:domain-add', (_e, projectId: unknown, hostname: unknown) => {
+    const a = z.tuple([Id, z.string().min(1).max(300)]).safeParse([projectId, hostname])
+    if (!a.success) return err('Type your domain, like www.bakery.com.', 'INVALID_ARG')
+    return toResult('HOSTING_DOMAIN_FAILED', () => connectDomain(...a.data))
+  })
+
+  ipcMain.handle('hosting:domain-remove', (_e, projectId: unknown, hostname: unknown) => {
+    const a = z.tuple([Id, z.string().min(1).max(300)]).safeParse([projectId, hostname])
+    if (!a.success) return err('Unknown domain.', 'INVALID_ARG')
+    return toResult('HOSTING_DOMAIN_FAILED', async () => (await disconnectDomain(...a.data), null))
+  })
+
+  ipcMain.handle('hosting:open', (_e, projectId: unknown) => {
+    const p = Id.safeParse(projectId)
+    if (!p.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('HOSTING_OPEN_FAILED', async () => {
+      const site = publishedSite(p.data)
+      if (site) await shell.openExternal(site.url)
+      return null
+    })
+  })
+}

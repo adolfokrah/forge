@@ -1,0 +1,84 @@
+import { describe, expect, it, vi } from 'vitest'
+import { mkdir, mkdtemp, writeFile } from 'fs/promises'
+import { tmpdir } from 'os'
+import { join } from 'path'
+
+vi.mock('electron', () => ({ BrowserWindow: { getAllWindows: () => [] } }))
+vi.mock('../../lib/db', () => ({ getDb: () => ({}) }))
+const { manifestFor, suggestName } = await import('./publish')
+
+describe('publishing', () => {
+  it('suggests an address from the project name', () => {
+    expect(suggestName('Online Store Handmade')).toBe('online-store-handmade')
+    expect(suggestName('Café Ñandú!!')).toBe('cafe-nandu')
+    expect(suggestName('!!!')).toBe('my-site')
+  })
+
+  it('lists built files with sizes and fingerprints, never secrets', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-pub-'))
+    await mkdir(join(dir, 'assets'))
+    await writeFile(join(dir, 'index.html'), '<h1>Hi</h1>')
+    await writeFile(join(dir, 'assets', 'app.js'), 'console.log(1)')
+    await writeFile(join(dir, '.env.local'), 'SECRET=1')
+    const m = await manifestFor(dir)
+    expect(m.map((a) => a.path).sort()).toEqual(['/assets/app.js', '/index.html'])
+    for (const a of m) expect(a.hash).toMatch(/^[0-9a-f]{32}$/)
+    expect(m.find((a) => a.path === '/index.html')?.size).toBe(11)
+  })
+})
+
+describe('publishing sites with a server', async () => {
+  const { findLeaks, findWorkerBuild } = await import('./publish')
+
+  it('finds a Cloudflare build: server modules, settings and public files', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-wk-'))
+    await mkdir(join(dir, 'dist', 'server', 'assets'), { recursive: true })
+    await mkdir(join(dir, 'dist', 'client'), { recursive: true })
+    await writeFile(join(dir, 'dist', 'server', 'index.js'), 'export default {}')
+    await writeFile(join(dir, 'dist', 'server', 'index.js.map'), '{}')
+    await writeFile(join(dir, 'dist', 'server', 'assets', 'router.js'), 'export const r = 1')
+    await writeFile(
+      join(dir, 'dist', 'server', 'wrangler.json'),
+      JSON.stringify({
+        main: 'index.js',
+        compatibility_date: '2025-09-02',
+        compatibility_flags: ['nodejs_compat'],
+        assets: { directory: '../client', run_worker_first: ['/api/*'] }
+      })
+    )
+    const b = await findWorkerBuild(dir)
+    expect(b?.assets).toBe(join(dir, 'dist', 'client'))
+    expect(b?.worker?.mainModule).toBe('index.js')
+    expect(b?.worker?.modules.map((m) => m.name).sort()).toEqual(['assets/router.js', 'index.js'])
+    expect(b?.worker?.compatibilityFlags).toEqual(['nodejs_compat'])
+    expect(b?.worker?.assetsConfig).toEqual({ run_worker_first: ['/api/*'] })
+  })
+
+  it('refuses public files that contain a server secret or a private key format', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-leak-'))
+    await writeFile(join(dir, 'a.js'), 'const k = "super-secret-value-123"')
+    await writeFile(join(dir, 'b.js'), 'const db = "postgres://u:pw@host/db"')
+    await writeFile(join(dir, 'c.js'), 'const ok = 1')
+    const files = ['a.js', 'b.js', 'c.js'].map((f) => ({ path: `/${f}`, file: join(dir, f) }))
+    expect(await findLeaks(files, { API_KEY: 'super-secret-value-123' })).toEqual([
+      '/a.js (API_KEY)',
+      '/b.js (a private key)'
+    ])
+  })
+})
+
+describe('Cloudflare project settings', async () => {
+  const { readWranglerConfig, stripJsonc } = await import('./publish')
+
+  it('reads wrangler.jsonc with comments and trailing commas, keeping strings intact', async () => {
+    expect(
+      JSON.parse(stripJsonc('{\n // note\n "a": "http://x//y", /* b */ "c": [1, 2,],\n}'))
+    ).toEqual({ a: 'http://x//y', c: [1, 2] })
+    const dir = await mkdtemp(join(tmpdir(), 'forge-wr-'))
+    await writeFile(
+      join(dir, 'wrangler.jsonc'),
+      '{\n  // OpenNext\n  "main": ".open-next/worker.js",\n  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "nx" }],\n}'
+    )
+    expect(await readWranglerConfig(dir)).toMatchObject({ main: '.open-next/worker.js' })
+  })
+})

@@ -1,0 +1,21 @@
+*.log*
+.DS_Store
+.eslintcache
+dist
+node_modules
+out
+playwright-report
+test-results
+.env
+.env.*
+!.env.example
+*.pem
+.claude/settings.local.json
+
+# Apple signing and notarization secrets: they live in the Keychain, never in the repo.
+*.p8
+*.p12
+*.cer
+*.certSigningRequest
+*.mobileprovision
+*.provisionprofile

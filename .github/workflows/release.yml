@@ -1,0 +1,85 @@
+# Builds the Forge installers when a version tag is pushed (e.g. `git tag v0.1.0 && git push --tags`)
+# and uploads them to a DRAFT GitHub Release, to check before publishing.
+#
+# Linux: AppImage + .deb (x64, arm64). Windows: NSIS installer (x64, arm64), unsigned
+# for now, so SmartScreen warns until a Windows code-signing certificate is added.
+#
+# macOS: signed with the HOGANAM LTD Developer ID certificate and notarized by Apple.
+# Secrets (Settings > Secrets and variables > Actions), never in the code:
+#   MAC_CERT_P12       base64 of the Developer ID Application certificate + private key (.p12)
+#   MAC_CERT_PASSWORD  the password chosen when exporting that .p12
+#   APPLE_API_KEY_P8   contents of the App Store Connect API key (AuthKey_XXXX.p8)
+#   APPLE_API_KEY_ID   that key's ID
+#   APPLE_API_ISSUER   the Issuer ID from App Store Connect
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write # to create the draft release
+
+jobs:
+  mac:
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Notarization key
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "$APPLE_API_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey.p8"
+          echo "APPLE_API_KEY=$RUNNER_TEMP/keys/AuthKey.p8" >> "$GITHUB_ENV"
+        env:
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+      - name: Build, sign, notarize and upload
+        working-directory: apps/desktop
+        run: pnpm exec electron-vite build && pnpm exec electron-builder --mac --publish never
+        env:
+          CSC_LINK: ${{ secrets.MAC_CERT_P12 }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build and upload
+        working-directory: apps/desktop
+        run: pnpm exec electron-vite build && pnpm exec electron-builder --linux --publish never
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build and upload
+        working-directory: apps/desktop
+        run: pnpm exec electron-vite build && pnpm exec electron-builder --win --publish never
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

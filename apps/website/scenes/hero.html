@@ -1,0 +1,2275 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<base href="../../../prototype/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forge Prototype</title>
+<link rel="icon" href="brand/logo.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@vscode/codicons@0.0.36/dist/codicon.css">
+<style>
+/* ============================================================
+   Forge design tokens: VS Code Dark Modern / Light Modern.
+   Token names mirror VS Code theme keys so real theme JSON
+   can be mapped onto them later.
+   ============================================================ */
+:root,
+[data-theme="dark"] {
+  --titleBar-bg: #181818;
+  --sideBar-bg: #181818;
+  --editor-bg: #1F1F1F;
+  --panel-bg: #181818;
+  --statusBar-bg: #181818;
+  --border: #2B2B2B;
+  --fg: #CCCCCC;
+  --fg-strong: #E7E7E7;
+  --fg-muted: #9D9D9D;
+  --fg-faint: #6E7681;
+  --accent: #0078D4;
+  --accent-hover: #026EC1;
+  --accent-fg: #FFFFFF;
+  --focus: #0078D4;
+  --link: #4daafc;
+  --hover: #2A2D2E;
+  --active: #37373D;
+  --selection: #04395E;
+  --input-bg: #313131;
+  --input-border: #3C3C3C;
+  --button2-bg: #313131;
+  --button2-hover: #3C3C3C;
+  --badge-bg: #616161;
+  --widget-bg: #202020;
+  --widget-shadow: 0 0 8px 2px rgba(0,0,0,.36);
+  --tab-inactive-bg: #181818;
+  --tab-active-bg: #1F1F1F;
+  --error: #F85149;
+  --warning: #CCA700;
+  --success: #2EA043;
+  --info: #3794FF;
+  --diff-add-bg: rgba(46,160,67,.15);
+  --diff-del-bg: rgba(248,81,73,.15);
+  --diff-add-gutter: rgba(46,160,67,.35);
+  --diff-del-gutter: rgba(248,81,73,.35);
+  /* syntax */
+  --syn-kw: #569CD6; --syn-ctrl: #C586C0; --syn-str: #CE9178; --syn-fn: #DCDCAA;
+  --syn-type: #4EC9B0; --syn-var: #9CDCFE; --syn-com: #6A9955; --syn-num: #B5CEA8;
+  --syn-tag: #569CD6; --syn-attr: #9CDCFE; --syn-punc: #808080;
+  color-scheme: dark;
+}
+[data-theme="light"] {
+  --titleBar-bg: #F8F8F8;
+  --sideBar-bg: #F8F8F8;
+  --editor-bg: #FFFFFF;
+  --panel-bg: #F8F8F8;
+  --statusBar-bg: #F8F8F8;
+  --border: #E5E5E5;
+  --fg: #3B3B3B;
+  --fg-strong: #1F1F1F;
+  --fg-muted: #616161;
+  --fg-faint: #8B949E;
+  --accent: #005FB8;
+  --accent-hover: #0258A8;
+  --accent-fg: #FFFFFF;
+  --focus: #005FB8;
+  --link: #005FB8;
+  --hover: #F2F2F2;
+  --active: #E4E6F1;
+  --selection: #E8E8E8;
+  --input-bg: #FFFFFF;
+  --input-border: #CECECE;
+  --button2-bg: #E5E5E5;
+  --button2-hover: #CCCCCC;
+  --badge-bg: #CCCCCC;
+  --widget-bg: #F8F8F8;
+  --widget-shadow: 0 0 8px 2px rgba(0,0,0,.16);
+  --tab-inactive-bg: #F8F8F8;
+  --tab-active-bg: #FFFFFF;
+  --error: #F85149;
+  --warning: #BF8803;
+  --success: #2EA043;
+  --info: #1A85FF;
+  --diff-add-bg: rgba(46,160,67,.12);
+  --diff-del-bg: rgba(248,81,73,.12);
+  --diff-add-gutter: rgba(46,160,67,.3);
+  --diff-del-gutter: rgba(248,81,73,.3);
+  --syn-kw: #0000FF; --syn-ctrl: #AF00DB; --syn-str: #A31515; --syn-fn: #795E26;
+  --syn-type: #267F99; --syn-var: #001080; --syn-com: #008000; --syn-num: #098658;
+  --syn-tag: #800000; --syn-attr: #E50000; --syn-punc: #800000;
+  color-scheme: light;
+}
+
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", system-ui, Ubuntu, sans-serif;
+  --font-mono: "SF Mono", Menlo, Monaco, Consolas, "Courier New", monospace;
+  --fs: 13px;
+  --fs-sm: 12px;
+  --fs-xs: 11px;
+  --row: 22px;
+  --bar: 35px;
+  --radius: 4px;
+  --radius-sm: 2px;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  font: var(--fs)/1.4 var(--font-ui);
+  background: var(--editor-bg);
+  color: var(--fg);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+:focus-visible { outline: 1px solid var(--focus); outline-offset: -1px; }
+.codicon { font-size: 16px; line-height: 1; }
+.muted { color: var(--fg-muted); }
+.mono { font-family: var(--font-mono); }
+
+/* ---------- primitives ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 26px; padding: 0 12px; border-radius: var(--radius-sm);
+  border: 1px solid transparent; cursor: pointer; white-space: nowrap;
+  background: var(--accent); color: var(--accent-fg);
+}
+.btn:hover { background: var(--accent-hover); }
+.btn.secondary { background: var(--button2-bg); color: var(--fg); }
+.btn.secondary:hover { background: var(--button2-hover); }
+.btn.ghost { background: transparent; color: var(--fg); }
+.btn.ghost:hover { background: var(--hover); }
+.btn.lg { height: 32px; padding: 0 16px; }
+.icon-btn {
+  display: inline-grid; place-items: center; width: 22px; height: 22px;
+  border: 0; border-radius: var(--radius); background: transparent; color: var(--fg); cursor: pointer;
+}
+.icon-btn:hover { background: var(--hover); }
+.icon-btn.on { background: var(--active); }
+.input {
+  height: 26px; padding: 0 8px; border-radius: var(--radius-sm);
+  background: var(--input-bg); border: 1px solid var(--input-border); outline: none; width: 100%;
+}
+.input:focus { border-color: var(--focus); }
+.badge {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 9px; font-size: var(--fs-xs); background: var(--badge-bg); color: var(--fg-strong);
+}
+.badge.accent { background: var(--accent); color: var(--accent-fg); }
+.section-label {
+  font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; font-weight: 600;
+  color: var(--fg-muted);
+}
+.row {
+  display: flex; align-items: center; gap: 6px; height: var(--row); padding: 0 8px;
+  cursor: pointer; white-space: nowrap;
+}
+.row:hover { background: var(--hover); }
+.row.selected { background: var(--selection); }
+.kbd {
+  font: 11px var(--font-mono); padding: 1px 5px; border-radius: 3px;
+  border: 1px solid var(--input-border); border-bottom-width: 2px; color: var(--fg-muted);
+}
+.chip {
+  display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: 12px; background: transparent; cursor: pointer; color: var(--fg);
+  font-size: var(--fs-sm);
+}
+.chip:hover { background: var(--hover); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+/* ---------- window shell ---------- */
+.window { position: fixed; inset: 0; display: flex; flex-direction: column; }
+.titlebar {
+  height: var(--bar); flex: none; display: grid; grid-template-columns: 1fr minmax(240px, 520px) 1fr;
+  align-items: center; background: var(--titleBar-bg); border-bottom: 1px solid var(--border);
+  -webkit-app-region: drag; padding: 0 8px;
+}
+.traffic { display: flex; gap: 8px; padding-left: 6px; }
+.traffic span { width: 12px; height: 12px; border-radius: 50%; }
+.traffic span:nth-child(1) { background: #FF5F57; }
+.traffic span:nth-child(2) { background: #FEBC2E; }
+.traffic span:nth-child(3) { background: #28C840; }
+.command-center {
+  display: flex; align-items: center; justify-content: center; gap: 6px; height: 24px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--input-bg);
+  color: var(--fg-muted); font-size: var(--fs-sm); cursor: pointer;
+}
+.command-center:hover { border-color: var(--input-border); color: var(--fg); }
+.titlebar-right { display: flex; justify-content: flex-end; gap: 2px; align-items: center; }
+.title-brand { display: flex; align-items: center; gap: 8px; }
+.title-brand b { font-weight: 600; color: var(--fg-strong); }
+
+.statusbar {
+  height: 22px; flex: none; display: flex; justify-content: space-between; align-items: stretch;
+  background: var(--statusBar-bg); border-top: 1px solid var(--border); font-size: var(--fs-sm);
+}
+.statusbar .group { display: flex; align-items: stretch; }
+.sb-item { display: flex; align-items: center; gap: 4px; padding: 0 8px; cursor: pointer; color: var(--fg-muted); }
+.sb-item:hover { background: var(--hover); color: var(--fg); }
+.sb-item .codicon { font-size: 14px; }
+.sb-remote { background: var(--accent); color: var(--accent-fg); padding: 0 10px; }
+.sb-remote:hover { background: var(--accent-hover); color: var(--accent-fg); }
+
+.screen { display: none; flex: 1; min-height: 0; }
+.screen.active { display: flex; }
+
+/* ---------- screen: onboarding ---------- */
+.center-page { flex: 1; overflow: auto; display: flex; justify-content: center; padding: 64px 24px; }
+.onboard { width: 100%; max-width: 620px; display: flex; flex-direction: column; gap: 28px; }
+.logo-mark {
+  width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center;
+  background: linear-gradient(140deg, #0078D4 0%, #3794FF 100%); color: #fff;
+}
+.logo-mark .codicon { font-size: 24px; }
+.h1 { font-size: 26px; font-weight: 400; color: var(--fg-strong); margin: 0; letter-spacing: -.01em; }
+.h2 { font-size: 15px; font-weight: 600; color: var(--fg-strong); margin: 0; }
+.lede { color: var(--fg-muted); margin: 6px 0 0; max-width: 60ch; }
+.check-list { border: 1px solid var(--border); border-radius: var(--radius); background: var(--sideBar-bg); }
+.check-item { display: grid; grid-template-columns: 20px 1fr auto; gap: 12px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--border); }
+.check-item:first-child { border-top: 0; }
+.check-item .name { color: var(--fg-strong); }
+.check-item .detail { font-size: var(--fs-sm); color: var(--fg-muted); }
+.check-item code { font-family: var(--font-mono); font-size: 12px; background: var(--input-bg); padding: 1px 5px; border-radius: 3px; }
+.ok { color: var(--success); }
+.bad { color: var(--error); }
+.warn { color: var(--warning); }
+.callout {
+  display: flex; gap: 10px; padding: 10px 12px; border-radius: var(--radius); font-size: var(--fs-sm);
+  border: 1px solid var(--border); border-left: 3px solid var(--info); background: var(--sideBar-bg);
+}
+
+/* ---------- screen: home ---------- */
+.home { width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 36px; }
+.prompt-box {
+  border: 1px solid var(--input-border); border-radius: 8px; background: var(--input-bg);
+  display: flex; flex-direction: column;
+}
+.prompt-box:focus-within { border-color: var(--focus); }
+.prompt-box textarea {
+  border: 0; outline: none; background: transparent; resize: none; padding: 14px 14px 4px;
+  min-height: 84px; font-size: 14px; line-height: 1.5;
+}
+.prompt-toolbar { display: flex; align-items: center; gap: 4px; padding: 6px 8px 8px; }
+.prompt-toolbar .spacer { flex: 1; }
+.select {
+  display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px;
+  border-radius: var(--radius); border: 1px solid transparent; background: transparent; cursor: pointer;
+  font-size: var(--fs-sm); color: var(--fg-muted);
+}
+.select:hover { background: var(--hover); color: var(--fg); }
+.send-btn {
+  width: 28px; height: 28px; border-radius: var(--radius); border: 0; display: grid; place-items: center;
+  background: var(--accent); color: var(--accent-fg); cursor: pointer;
+}
+.send-btn:hover { background: var(--accent-hover); }
+.templates { display: flex; flex-wrap: wrap; gap: 8px; }
+.home-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.list-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.recent-row {
+  display: grid; grid-template-columns: 16px 1fr auto; gap: 10px; align-items: center;
+  padding: 6px 8px; border-radius: var(--radius); cursor: pointer;
+}
+.recent-row:hover { background: var(--hover); }
+.recent-row .path { font-size: var(--fs-sm); color: var(--fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recent-row .when { font-size: var(--fs-sm); color: var(--fg-faint); }
+.link { color: var(--link); cursor: pointer; text-decoration: none; }
+.link:hover { text-decoration: underline; }
+.walk { display: flex; flex-direction: column; gap: 4px; }
+.walk-item { display: flex; gap: 10px; padding: 8px; border-radius: var(--radius); cursor: pointer; }
+.walk-item:hover { background: var(--hover); }
+.walk-item .codicon { color: var(--accent); margin-top: 1px; }
+.walk-item small { display: block; color: var(--fg-muted); font-size: var(--fs-sm); }
+
+/* ---------- screen: workspace ---------- */
+.workspace { flex: 1; display: flex; min-width: 0; min-height: 0; }
+.chat {
+  width: 380px; flex: none; display: flex; flex-direction: column; background: var(--sideBar-bg);
+  border-right: 1px solid var(--border); min-height: 0;
+}
+.pane-head {
+  height: var(--bar); flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 12px;
+}
+.pane-head .title { flex: 1; }
+.chat-scroll { flex: 1; overflow: auto; padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 18px; }
+.msg { display: flex; flex-direction: column; gap: 8px; }
+.msg-head { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--fg-strong); }
+.avatar { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; }
+.avatar.user { background: #5A4FCF; color: #fff; }
+.avatar.agent { background: #D97757; color: #fff; }
+.avatar.agent .codicon { font-size: 12px; }
+.msg-body { padding-left: 28px; display: flex; flex-direction: column; gap: 8px; }
+.msg-body p { margin: 0; }
+.msg-body ul { margin: 0; padding-left: 18px; }
+.msg-body code { font-family: var(--font-mono); font-size: 12px; background: var(--input-bg); padding: 1px 4px; border-radius: 3px; }
+.user-bubble { background: var(--input-bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
+.tool {
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--editor-bg); font-size: var(--fs-sm);
+}
+.tool-row { display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 8px; cursor: pointer; }
+.tool-row + .tool-row { border-top: 1px solid var(--border); }
+.tool-row:hover { background: var(--hover); }
+.tool-row .codicon { font-size: 14px; color: var(--fg-muted); }
+.tool-row .file { font-family: var(--font-mono); font-size: 12px; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tool-row .verb { color: var(--fg-muted); }
+.tool-row .stat { margin-left: auto; font-family: var(--font-mono); font-size: 11px; display: flex; gap: 6px; }
+.add { color: var(--success); }
+.del { color: var(--error); }
+.checkpoint-line { display: flex; align-items: center; gap: 8px; font-size: var(--fs-xs); color: var(--fg-faint); }
+.checkpoint-line::before, .checkpoint-line::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.checkpoint-line a { color: var(--fg-muted); cursor: pointer; }
+.checkpoint-line a:hover { color: var(--link); }
+.thinking { display: flex; align-items: center; gap: 8px; color: var(--fg-muted); font-size: var(--fs-sm); }
+.thinking .codicon { font-size: 14px; }
+.shimmer {
+  background: linear-gradient(90deg, var(--fg-muted) 0%, var(--fg-strong) 50%, var(--fg-muted) 100%);
+  background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: shimmer 1.8s linear infinite;
+}
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .shimmer, .codicon-modifier-spin { animation: none !important; } }
+
+.composer { flex: none; padding: 8px 12px 12px; }
+.composer .prompt-box textarea { min-height: 56px; font-size: var(--fs); padding: 10px 10px 2px; }
+.ctx-chips { display: flex; gap: 4px; padding: 8px 8px 0; flex-wrap: wrap; }
+.ctx-chip {
+  display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border-radius: 3px;
+  border: 1px solid var(--border); font-size: 11px; color: var(--fg-muted); background: var(--editor-bg);
+}
+.ctx-chip .codicon { font-size: 12px; }
+
+.editor-group { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.tabs { height: var(--bar); flex: none; display: flex; background: var(--tab-inactive-bg); border-bottom: 1px solid var(--border); }
+.tab {
+  display: flex; align-items: center; gap: 6px; padding: 0 12px; cursor: pointer; color: var(--fg-muted);
+  border-right: 1px solid var(--border); position: relative; white-space: nowrap; background: var(--tab-inactive-bg);
+}
+.tab:hover { color: var(--fg); }
+.tab.active { background: var(--tab-active-bg); color: var(--fg-strong); }
+.tab.active::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--accent); }
+.tab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--tab-active-bg); }
+.tab .codicon { font-size: 14px; }
+.tabs .fill { flex: 1; }
+.tabs-actions { display: flex; align-items: center; gap: 2px; padding: 0 8px; }
+
+.tab-view { display: none; flex: 1; min-height: 0; flex-direction: column; }
+.tab-view.active { display: flex; }
+
+/* preview */
+.preview-toolbar {
+  height: 32px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px;
+  border-bottom: 1px solid var(--border); background: var(--editor-bg);
+}
+.url-bar {
+  flex: 1; max-width: 520px; height: 22px; margin: 0 auto; display: flex; align-items: center; gap: 6px;
+  padding: 0 8px; border-radius: var(--radius); background: var(--input-bg); border: 1px solid var(--border);
+  font-family: var(--font-mono); font-size: 12px; color: var(--fg-muted);
+}
+.url-bar .codicon { font-size: 13px; }
+.seg { display: flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.seg button { border: 0; background: transparent; width: 26px; height: 20px; display: grid; place-items: center; cursor: pointer; color: var(--fg-muted); }
+.seg button.on { background: var(--active); color: var(--fg-strong); }
+.seg .codicon { font-size: 14px; }
+.preview-stage { flex: 1; min-height: 0; overflow: auto; background: var(--editor-bg); display: flex; justify-content: center; padding: 0; }
+.preview-stage.mobile { padding: 20px; background: var(--sideBar-bg); }
+.site-frame { width: 100%; height: 100%; background: #FBF7F2; overflow: auto; transition: width .2s; }
+.preview-stage.mobile .site-frame { width: 390px; height: auto; min-height: 100%; border-radius: 22px; border: 6px solid #2B2B2B; }
+
+/* mock user site (deliberately not VS Code styled: it is the user's app) */
+.site { font-family: Georgia, "Times New Roman", serif; color: #2A1B12; }
+.site nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 40px; font-family: var(--font-ui); font-size: 14px; }
+.site nav .brand { font-family: Georgia, serif; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+.site nav .links { display: flex; gap: 24px; color: #6B4F3A; }
+.site .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; padding: 48px 40px 64px; align-items: center; background: #2A1B12; color: #FBF7F2; }
+.site .hero h1 { font-size: 46px; line-height: 1.05; margin: 0 0 16px; font-weight: 400; letter-spacing: -.02em; }
+.site .hero p { font-family: var(--font-ui); font-size: 16px; color: #D9C7B5; margin: 0 0 24px; max-width: 40ch; }
+.site .hero .cta { display: inline-block; padding: 12px 20px; background: #E0A04A; color: #2A1B12; border-radius: 999px; font-family: var(--font-ui); font-weight: 600; font-size: 14px; }
+.site .cup { aspect-ratio: 1; max-width: 100%; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #6B3E1F 0 38%, #3B2213 39% 46%, #F1E6D8 47% 62%, transparent 63%), radial-gradient(circle at 50% 50%, #3E2A1E 0 70%, transparent 71%); }
+.site .feats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 48px 40px; }
+.site .feat h3 { margin: 0 0 6px; font-size: 20px; font-weight: 400; }
+.site .feat p { margin: 0; font-family: var(--font-ui); font-size: 14px; color: #6B4F3A; }
+.site .pricing-ghost { margin: 0 40px 48px; height: 160px; border: 2px dashed #D9C7B5; border-radius: 12px; display: grid; place-items: center; font-family: var(--font-ui); color: #A08670; font-size: 14px; }
+.preview-stage.mobile .site .hero, .preview-stage.mobile .site .feats { grid-template-columns: 1fr; padding: 32px 20px; }
+.preview-stage.mobile .site nav { padding: 14px 20px; }
+.preview-stage.mobile .site nav .links { display: none; }
+.preview-stage.mobile .site .hero h1 { font-size: 34px; }
+.preview-stage.mobile .site .pricing-ghost { margin: 0 20px 32px; }
+
+/* code */
+.code-split { flex: 1; display: flex; min-height: 0; }
+.explorer { width: 230px; flex: none; background: var(--sideBar-bg); border-right: 1px solid var(--border); overflow: auto; padding-bottom: 8px; }
+.explorer .pane-head { height: 30px; padding: 0 8px 0 12px; }
+.tree .row { padding-left: calc(8px + var(--d, 0) * 12px); font-size: var(--fs); }
+.tree .row .codicon { font-size: 14px; }
+.tree .row .codicon.chev { color: var(--fg-muted); }
+.tree .row .m { margin-left: auto; font-size: 11px; font-weight: 600; }
+.m.mod { color: #E2C08D; }
+.m.new { color: #73C991; }
+.fi-tsx { color: #4FC1FF; }
+.fi-json { color: #CBCB41; }
+.fi-css { color: #519ABA; }
+.fi-html { color: #E37933; }
+.fi-folder { color: #C09553; }
+.editor { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--editor-bg); }
+.breadcrumbs { height: 22px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 12px; font-size: var(--fs-sm); color: var(--fg-muted); }
+.breadcrumbs .codicon { font-size: 12px; }
+.code { flex: 1; overflow: auto; font: 13px/19px var(--font-mono); padding: 4px 0 24px; tab-size: 2; }
+.code .ln { display: grid; grid-template-columns: 56px 1fr; white-space: pre; }
+.code .ln > span:first-child { color: var(--fg-faint); text-align: right; padding-right: 20px; user-select: none; }
+.code .ln.cur { background: rgba(255,255,255,.04); }
+[data-theme="light"] .code .ln.cur { background: rgba(0,0,0,.04); }
+.code .ln.cur > span:first-child { color: var(--fg-strong); }
+.code .ln.added > span:first-child { box-shadow: inset -3px 0 0 var(--success); }
+.code .ln.modified > span:first-child { box-shadow: inset -3px 0 0 var(--info); }
+.k { color: var(--syn-kw); } .c { color: var(--syn-ctrl); } .s { color: var(--syn-str); } .f { color: var(--syn-fn); }
+.t { color: var(--syn-type); } .v { color: var(--syn-var); } .cm { color: var(--syn-com); font-style: italic; } .n { color: var(--syn-num); }
+.tg { color: var(--syn-tag); } .at { color: var(--syn-attr); } .p { color: var(--syn-punc); }
+
+/* changes / checkpoints */
+.changes-split { flex: 1; display: flex; min-height: 0; }
+.cp-list { width: 300px; flex: none; background: var(--sideBar-bg); border-right: 1px solid var(--border); overflow: auto; }
+.cp { padding: 8px 12px; border-bottom: 1px solid var(--border); cursor: pointer; display: flex; flex-direction: column; gap: 4px; position: relative; }
+.cp:hover { background: var(--hover); }
+.cp.selected { background: var(--selection); }
+.cp .cp-top { display: flex; align-items: center; gap: 8px; }
+.cp .cp-title { color: var(--fg-strong); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp .cp-meta { font-size: var(--fs-xs); color: var(--fg-muted); display: flex; gap: 8px; }
+.cp .cp-meta .mono { font-size: 11px; }
+.cp .current-tag { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; padding: 1px 5px; border-radius: 3px; background: var(--accent); color: var(--accent-fg); }
+.cp-files { padding: 2px 0 4px; }
+.cp-files .row { height: 22px; font-size: var(--fs-sm); padding-left: 20px; }
+.cp-files .row .codicon { font-size: 14px; }
+.cp-files .row .m { margin-left: auto; font-weight: 600; font-size: 11px; }
+.diff-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.diff-head { height: 32px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid var(--border); font-size: var(--fs-sm); }
+.diff-head .spacer { flex: 1; }
+.diff { flex: 1; overflow: auto; font: 13px/19px var(--font-mono); }
+.diff .ln { display: grid; grid-template-columns: 44px 44px 18px 1fr; white-space: pre; }
+.diff .ln > span:nth-child(-n+2) { color: var(--fg-faint); text-align: right; padding-right: 8px; user-select: none; }
+.diff .ln > span:nth-child(3) { color: var(--fg-muted); text-align: center; }
+.diff .ln.a { background: var(--diff-add-bg); }
+.diff .ln.a > span:nth-child(-n+3) { background: var(--diff-add-gutter); color: var(--fg-strong); }
+.diff .ln.d { background: var(--diff-del-bg); }
+.diff .ln.d > span:nth-child(-n+3) { background: var(--diff-del-gutter); color: var(--fg-strong); }
+.diff .hunk { padding: 2px 12px; color: var(--fg-muted); background: var(--sideBar-bg); border-block: 1px solid var(--border); font-size: 12px; }
+
+/* bottom panel */
+.panel { height: 180px; flex: none; display: flex; flex-direction: column; border-top: 1px solid var(--border); background: var(--panel-bg); }
+.panel.collapsed { height: var(--bar); }
+.panel.collapsed .panel-body { display: none; }
+.panel-tabs { height: var(--bar); flex: none; display: flex; align-items: center; gap: 2px; padding: 0 8px 0 12px; }
+.ptab { padding: 0 8px; height: 100%; display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--fg-muted); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; position: relative; }
+.ptab:hover { color: var(--fg); }
+.ptab.active { color: var(--fg-strong); }
+.ptab.active::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 4px; height: 1px; background: var(--accent); }
+.panel-tabs .spacer { flex: 1; }
+.panel-body { flex: 1; overflow: auto; padding: 4px 16px 8px; font: 12px/18px var(--font-mono); }
+.log-time { color: var(--fg-faint); }
+.log-ok { color: var(--success); }
+.log-info { color: var(--info); }
+.log-warn { color: var(--warning); }
+.log-dim { color: var(--fg-muted); }
+
+/* ---------- settings ---------- */
+.settings { flex: 1; display: flex; min-height: 0; }
+.settings-nav { width: 220px; flex: none; padding: 12px 0; border-right: 1px solid var(--border); background: var(--sideBar-bg); }
+.settings-nav .row { height: 26px; padding-left: 16px; }
+.settings-main { flex: 1; overflow: auto; padding: 16px 32px 48px; }
+.settings-search { max-width: 760px; margin-bottom: 20px; }
+.settings-search .input { height: 28px; }
+.set-section { max-width: 760px; margin-bottom: 28px; }
+.set-section > h3 { font-size: 20px; font-weight: 400; color: var(--fg-strong); margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.setting { padding: 10px 12px; margin: 0 -12px; border-radius: var(--radius); display: flex; flex-direction: column; gap: 6px; }
+.setting:hover { background: rgba(127,127,127,.06); }
+.setting .lbl { font-weight: 600; color: var(--fg-strong); }
+.setting .lbl span { font-weight: 400; color: var(--fg-muted); }
+.setting .desc { color: var(--fg-muted); font-size: var(--fs-sm); max-width: 70ch; }
+.setting select { height: 26px; padding: 0 6px; background: var(--input-bg); border: 1px solid var(--input-border); border-radius: var(--radius-sm); width: 280px; }
+.setting .checkbox { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.setting .checkbox input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+.provider-card { display: grid; grid-template-columns: 32px 1fr auto; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--sideBar-bg); margin-top: 8px; }
+.provider-card .pl { width: 32px; height: 32px; border-radius: 6px; display: grid; place-items: center; font-weight: 700; color: #fff; }
+.provider-card .sub { font-size: var(--fs-sm); color: var(--fg-muted); }
+
+/* ---------- command palette ---------- */
+.overlay { position: fixed; inset: 0; display: none; justify-content: center; align-items: flex-start; padding-top: 44px; z-index: 50; }
+.overlay.open { display: flex; }
+.palette { width: min(600px, calc(100vw - 32px)); background: var(--widget-bg); border: 1px solid var(--border); border-radius: 6px; box-shadow: var(--widget-shadow); overflow: hidden; }
+.palette .input-wrap { padding: 6px; }
+.palette .input { height: 26px; }
+.palette .group-label { padding: 6px 12px 2px; font-size: var(--fs-xs); color: var(--fg-muted); display: flex; justify-content: space-between; }
+.palette .row { height: 24px; padding: 0 12px; }
+.palette .row .codicon { font-size: 14px; color: var(--fg-muted); }
+.palette .row .kb { margin-left: auto; display: flex; gap: 3px; }
+.palette .row.selected { background: var(--selection); }
+.palette .hl { color: var(--link); font-weight: 600; }
+.palette .list { padding-bottom: 6px; max-height: 360px; overflow: auto; }
+
+/* ---------- dialogs ---------- */
+.modal-overlay { position: fixed; inset: 0; z-index: 55; display: none; align-items: flex-start; justify-content: center; padding: 72px 16px 16px; background: rgba(0,0,0,.35); }
+.modal-overlay.open { display: flex; }
+.modal { width: min(560px, 100%); background: var(--widget-bg); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--widget-shadow); display: flex; flex-direction: column; max-height: calc(100vh - 100px); }
+.modal-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px; }
+.modal-head .h2 { flex: 1; }
+.modal-body { padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 14px; overflow: auto; }
+.modal-foot { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); }
+.modal-foot .left { margin-right: auto; font-size: var(--fs-sm); color: var(--fg-muted); display: flex; align-items: center; gap: 6px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: var(--fs-sm); color: var(--fg-strong); font-weight: 600; }
+.field .hint { font-size: var(--fs-sm); color: var(--fg-muted); }
+.field-row { display: grid; grid-template-columns: 160px 1fr; gap: 8px; align-items: center; }
+.field-row .slash { color: var(--fg-muted); }
+.radio-card { display: grid; grid-template-columns: 18px 20px 1fr; gap: 8px; align-items: start; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; }
+.radio-card:hover { background: var(--hover); }
+.radio-card.on { border-color: var(--focus); background: var(--selection); }
+.radio-card input { margin: 2px 0 0; accent-color: var(--accent); }
+.radio-card small { display: block; color: var(--fg-muted); font-size: var(--fs-sm); }
+.repo-list { border: 1px solid var(--border); border-radius: var(--radius); max-height: 280px; overflow: auto; }
+.repo { display: grid; grid-template-columns: 16px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-top: 1px solid var(--border); cursor: pointer; }
+.repo:first-child { border-top: 0; }
+.repo:hover { background: var(--hover); }
+.repo.selected { background: var(--selection); }
+.repo .rn { color: var(--fg-strong); }
+.repo .rd { font-size: var(--fs-sm); color: var(--fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.repo .rm { font-size: var(--fs-xs); color: var(--fg-faint); display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+.lang-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.vis { font-size: 10px; border: 1px solid var(--border); border-radius: 10px; padding: 0 6px; color: var(--fg-muted); }
+.account-line { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--fg-muted); }
+.gh-avatar { width: 20px; height: 20px; border-radius: 50%; background: #6E40C9; color: #fff; display: grid; place-items: center; font-size: 10px; font-weight: 700; }
+.toggle { position: relative; width: 30px; height: 16px; flex: none; }
+.toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+.toggle span { position: absolute; inset: 0; background: var(--button2-hover); border-radius: 8px; cursor: pointer; transition: background .15s; }
+.toggle span::before { content: ""; position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.toggle input:checked + span { background: var(--accent); }
+.toggle input:checked + span::before { transform: translateX(14px); }
+.toggle input:focus-visible + span { outline: 1px solid var(--focus); outline-offset: 1px; }
+
+/* sync pill in tab bar */
+.sync-pill { display: inline-flex; align-items: stretch; height: 24px; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; font-size: var(--fs-sm); }
+.sync-pill > * { display: flex; align-items: center; gap: 5px; padding: 0 8px; background: transparent; border: 0; cursor: pointer; color: var(--fg); }
+.sync-pill > * + * { border-left: 1px solid var(--border); }
+.sync-pill > *:hover { background: var(--hover); }
+.sync-pill .codicon { font-size: 14px; }
+
+/* cashiar */
+.cashiar-mark { width: 20px; height: 20px; border-radius: 5px; background: #0E9F6E; color: #fff; display: inline-grid; place-items: center; font-weight: 700; font-size: 11px; flex: none; }
+.cashiar-mark.lg { width: 32px; height: 32px; border-radius: 7px; font-size: 15px; }
+.chip.cashiar { border-color: rgba(14,159,110,.5); }
+.chip .cashiar-mark { width: 14px; height: 14px; font-size: 8px; border-radius: 3px; }
+.store-wrap { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.store-head { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.store-head { flex-wrap: wrap; }
+.store-head .who { flex: 1; min-width: 200px; }
+.store-head .who b { color: var(--fg-strong); font-weight: 600; }
+.store-head .who small { display: block; font-size: var(--fs-sm); color: var(--fg-muted); }
+.store-stats { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--border); }
+.stat { padding: 10px 16px; border-left: 1px solid var(--border); }
+.stat:first-child { border-left: 0; }
+.stat .sv { font-size: 18px; color: var(--fg-strong); font-variant-numeric: tabular-nums; }
+.stat .sl { font-size: var(--fs-xs); color: var(--fg-muted); text-transform: uppercase; letter-spacing: .05em; }
+.store-toolbar { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px; }
+.store-toolbar .input { max-width: 280px; height: 24px; }
+.store-toolbar .spacer { flex: 1; }
+.table-wrap { flex: 1; overflow: auto; }
+table.grid { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+table.grid th { position: sticky; top: 0; background: var(--editor-bg); text-align: left; font-weight: 600; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .05em; color: var(--fg-muted); padding: 6px 16px; border-bottom: 1px solid var(--border); }
+table.grid td { padding: 0 16px; height: 30px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+table.grid tr:hover td { background: var(--hover); }
+table.grid .num { text-align: right; }
+table.grid .sku { font-family: var(--font-mono); font-size: 12px; color: var(--fg-muted); }
+.thumb { width: 20px; height: 20px; border-radius: 3px; display: inline-block; vertical-align: middle; margin-right: 8px; }
+.pill { display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 7px; border-radius: 9px; font-size: 11px; }
+.pill.in { background: rgba(46,160,67,.15); color: var(--success); }
+.pill.low { background: rgba(204,167,0,.15); color: var(--warning); }
+.pill.out { background: rgba(248,81,73,.15); color: var(--error); }
+.used-by { font-size: var(--fs-sm); color: var(--fg-muted); font-family: var(--font-mono); }
+.mcp-note { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-top: 1px solid var(--border); font-size: var(--fs-sm); color: var(--fg-muted); background: var(--sideBar-bg); }
+
+/* ---------- connectors / plugins ---------- */
+.pmark { width: 24px; height: 24px; border-radius: 6px; display: inline-grid; place-items: center; flex: none; color: #fff; font-weight: 700; font-size: 12px; }
+.pmark.lg { width: 36px; height: 36px; border-radius: 8px; font-size: 16px; }
+.plug-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 12px; cursor: pointer; }
+.plug-row:hover { background: var(--hover); }
+.plug-row.selected { background: var(--selection); }
+.plug-row .pn { color: var(--fg-strong); }
+.plug-row .ps { font-size: var(--fs-xs); color: var(--fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.suggest { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1px solid var(--border); border-left: 3px solid #635BFF; border-radius: var(--radius); background: var(--editor-bg); flex-wrap: wrap; }
+.suggest b { color: var(--fg-strong); font-weight: 600; display: block; }
+.suggest small { color: var(--fg-muted); font-size: var(--fs-sm); display: block; margin-top: 2px; }
+.market { width: 100%; max-width: 1080px; display: flex; flex-direction: column; gap: 20px; }
+.market-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.market-bar .input { max-width: 320px; height: 28px; }
+.cat-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.cat-tabs .chip.on { background: var(--selection); border-color: var(--focus); }
+.int-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.int-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 6px; background: var(--sideBar-bg); }
+.int-card:hover { border-color: var(--input-border); }
+.int-card .top { display: flex; gap: 10px; align-items: center; }
+.int-card .nm { color: var(--fg-strong); font-weight: 600; }
+.int-card .cat { font-size: var(--fs-xs); color: var(--fg-muted); }
+.int-card p { margin: 0; color: var(--fg-muted); font-size: var(--fs-sm); flex: 1; }
+.int-card .foot { display: flex; align-items: center; gap: 8px; font-size: var(--fs-xs); color: var(--fg-faint); }
+.int-card .foot .btn { margin-left: auto; height: 22px; font-size: 12px; }
+.int-card .provides { display: flex; gap: 4px; flex-wrap: wrap; }
+.tag { font-size: 10px; padding: 1px 6px; border-radius: 3px; border: 1px solid var(--border); color: var(--fg-muted); }
+.adds { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius); }
+.adds > div { display: grid; grid-template-columns: 20px 1fr; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--border); font-size: var(--fs-sm); }
+.adds > div:first-child { border-top: 0; }
+.adds b { color: var(--fg-strong); font-weight: 600; }
+.adds .codicon { font-size: 14px; color: var(--fg-muted); margin-top: 1px; }
+
+/* connectors dialog */
+.cx { width: min(1000px, 100%); height: min(720px, calc(100vh - 96px)); display: grid; grid-template-columns: 210px minmax(0, 1fr); background: var(--widget-bg); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--widget-shadow); overflow: hidden; }
+.cx-nav { display: flex; flex-direction: column; gap: 1px; padding: 8px; background: var(--sideBar-bg); border-right: 1px solid var(--border); }
+.cx-nav .row { height: 28px; border-radius: var(--radius); padding: 0 8px; gap: 8px; }
+.cx-nav .row .codicon { font-size: 14px; color: var(--fg-muted); }
+.cx-nav .row.selected .codicon { color: var(--fg-strong); }
+.cx-sep { height: 1px; background: var(--border); margin: 6px 4px; }
+.cx-nav-foot { margin-top: auto; display: flex; gap: 6px; align-items: center; }
+.cx-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.cx-head { height: 44px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 16px; border-bottom: 1px solid var(--border); }
+.cx-head .codicon-plug { font-size: 14px; }
+.cx-search { margin-left: auto; width: min(300px, 45%); height: 26px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border: 1px solid var(--input-border); border-radius: 6px; background: var(--input-bg); }
+.cx-search:focus-within { border-color: var(--focus); }
+.cx-search .codicon { font-size: 14px; color: var(--fg-muted); }
+.cx-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: var(--fs-sm); }
+.cx-scroll { flex: 1; overflow: auto; padding: 16px 16px 24px; display: flex; flex-direction: column; gap: 24px; }
+.cx-scroll > * { flex: none; }
+.cx-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--sideBar-bg); }
+.cx-hero-copy { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.cx-hero h2 { margin: 0; font-size: 22px; line-height: 1.2; font-weight: 600; color: var(--fg-strong); letter-spacing: -.01em; }
+.cx-hero p { margin: 0 0 6px; color: var(--fg-muted); font-size: var(--fs-sm); max-width: 44ch; }
+.cx-hero-art { margin: 6px; border-radius: 6px; background: linear-gradient(135deg, #0B5D43 0%, #0E9F6E 55%, #7BD9B0 100%); display: grid; place-items: center; min-height: 170px; }
+.shelf { display: grid; grid-template-columns: repeat(4, 36px); gap: 10px; padding: 16px; border-radius: 8px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); }
+.shelf span { height: 44px; border-radius: 5px; background: rgba(255,255,255,.85); position: relative; }
+.shelf span::after { content: ""; position: absolute; right: 4px; top: 4px; width: 6px; height: 6px; border-radius: 50%; background: #2EA043; }
+.shelf span.low::after { background: #CCA700; }
+.shelf span.out { background: rgba(255,255,255,.35); }
+.shelf span.out::after { background: #F85149; }
+.cx-section h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--fg-strong); display: flex; align-items: center; gap: 4px; }
+.cx-section h3 .codicon { font-size: 14px; color: var(--fg-muted); }
+.cx-section .sub { font-size: var(--fs-xs); color: var(--fg-muted); margin: 2px 0 10px; }
+.cx-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cx-tile { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--sideBar-bg); cursor: pointer; min-width: 0; }
+.cx-tile:hover { background: var(--hover); border-color: var(--input-border); }
+.cx-tile .pmark { width: 28px; height: 28px; border-radius: 6px; font-size: 13px; }
+.cx-tile .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--fg-strong); font-weight: 500; }
+.cx-tile .on { font-size: 14px; color: var(--success); }
+@media (max-width: 820px) { .cx { grid-template-columns: 1fr; } .cx-nav { display: none; } .cx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cx-hero { grid-template-columns: 1fr; } }
+
+.cx-detail { flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 20px; }
+.cx-detail h4 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--fg-strong); display: flex; align-items: center; gap: 6px; }
+.cx-detail h4 .codicon { font-size: 14px; color: var(--fg-muted); }
+.cx-detail h4 .muted { font-weight: 400; font-size: 12px; }
+.adds.tools > div { grid-template-columns: 20px 1fr auto; align-items: center; }
+.adds.tools b { margin-right: 8px; }
+/* connector detail page, modeled on the VS Code extension editor */
+.crumb { cursor: pointer; color: var(--fg-muted); }
+.crumb:hover { color: var(--fg-strong); }
+.cx-scroll.ext { padding: 0; gap: 0; }
+.ext-head { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 20px; padding: 20px 20px 16px; }
+.ext-icon { width: 88px !important; height: 88px !important; border-radius: 16px !important; font-size: 40px !important; }
+.ext-title { display: flex; align-items: center; gap: 10px; }
+.ext-title h2 { margin: 0; font-size: 22px; font-weight: 600; color: var(--fg-strong); }
+.ext-sub { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; font-size: var(--fs-sm); color: var(--fg-muted); }
+.ext-sub .sep { color: var(--border); }
+.ext-meta p { margin: 8px 0 12px; color: var(--fg); }
+.ext-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.ext-actions .btn { height: 24px; }
+.ext-tabs { position: sticky; top: 0; z-index: 1; display: flex; gap: 20px; padding: 0 20px; border-bottom: 1px solid var(--border); background: var(--widget-bg); }
+.ext-tabs span { height: 34px; display: flex; align-items: center; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--fg-muted); cursor: pointer; border-bottom: 1px solid transparent; margin-bottom: -1px; }
+.ext-tabs span:hover { color: var(--fg); }
+.ext-tabs span.active { color: var(--fg-strong); border-bottom-color: var(--accent); }
+.ext-body { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 24px; padding: 16px 20px 32px; }
+.ext-main { line-height: 1.55; min-width: 0; }
+.ext-main h3 { font-size: 14px; font-weight: 600; color: var(--fg-strong); margin: 20px 0 8px; }
+.ext-main p { margin: 0 0 8px; max-width: 70ch; }
+.ext-main ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.ext-main ul b { color: var(--fg-strong); }
+.ext-prompts { display: flex; flex-wrap: wrap; gap: 6px; }
+.ext-table { border: 1px solid var(--border); }
+.ext-table td { height: 30px; }
+.ext-table td.mono { font-size: 12px; color: var(--fg-strong); width: 45%; }
+.ext-side { display: flex; flex-direction: column; gap: 20px; font-size: var(--fs-sm); border-left: 1px solid var(--border); padding-left: 16px; }
+.ext-side h4 { margin: 0 0 8px; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--fg-muted); font-weight: 600; }
+.ext-side section { display: flex; flex-direction: column; gap: 4px; }
+.ext-cats { display: flex; flex-wrap: wrap; gap: 4px; }
+.ext-side dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; }
+.ext-side dt { color: var(--fg-muted); }
+.ext-side dd { margin: 0; color: var(--fg); }
+@media (max-width: 820px) { .ext-body { grid-template-columns: 1fr; } .ext-side { border-left: 0; padding-left: 0; } }
+
+/* connectors tab: side list like the VS Code Extensions view */
+.cx-side { width: 300px; flex: none; display: flex; flex-direction: column; background: var(--sideBar-bg); border-right: 1px solid var(--border); min-height: 0; }
+.cx-side-search { display: flex; gap: 4px; align-items: center; padding: 8px; }
+.cx-side-search .cx-search { margin: 0; width: auto; flex: 1; }
+.cx-side-scroll { flex: 1; overflow: auto; }
+.cx-side-foot { padding: 8px; border-top: 1px solid var(--border); }
+.cx-group > summary { list-style: none; display: flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px 0 4px; cursor: pointer; font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--fg); border-top: 1px solid var(--border); }
+.cx-group > summary::-webkit-details-marker { display: none; }
+.cx-group > summary .badge { margin-left: auto; height: 16px; min-width: 16px; font-size: 10px; }
+.cx-group > summary .codicon { font-size: 14px; transition: transform .1s; }
+.cx-group[open] > summary .codicon { transform: rotate(90deg); }
+.cx-row { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 10px; padding: 8px 12px 8px 16px; cursor: pointer; }
+.cx-row:hover { background: var(--hover); }
+.cx-row.selected { background: var(--selection); }
+.cx-row .pmark { width: 36px; height: 36px; border-radius: 8px; font-size: 16px; }
+.cx-row-top { display: flex; align-items: center; gap: 6px; }
+.cx-row-top b { color: var(--fg-strong); font-weight: 600; }
+.cx-row-top .codicon { font-size: 12px; }
+.cx-row-desc { font-size: var(--fs-sm); color: var(--fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cx-row-pub { display: flex; align-items: center; justify-content: space-between; font-size: var(--fs-xs); color: var(--fg-faint); margin-top: 2px; }
+.cx-row-pub .codicon { font-size: 14px; color: var(--fg-muted); }
+.cx-detail-wrap { flex: 1; overflow: auto; min-width: 0; background: var(--editor-bg); }
+.cx-detail-wrap .ext-tabs { background: var(--editor-bg); }
+.feat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.feat-card { display: grid; grid-template-columns: 20px 1fr; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--sideBar-bg); }
+.feat-card .codicon { font-size: 18px; color: var(--accent); margin-top: 1px; }
+.feat-card b { color: var(--fg-strong); font-weight: 600; }
+.feat-card p { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--fg-muted); }
+.access { border: 1px solid var(--border); border-radius: var(--radius); }
+.access > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-top: 1px solid var(--border); }
+.access > div:first-child { border-top: 0; }
+.cx-empty { padding: 16px; color: var(--fg-muted); font-size: var(--fs-sm); line-height: 1.6; }
+/* publish site dialog */
+.stepper { display: flex; align-items: center; gap: 6px; padding: 0 16px 10px; font-size: var(--fs-sm); color: var(--fg-faint); }
+.stepper .codicon { font-size: 12px; }
+.stepper span.on { color: var(--fg-strong); font-weight: 600; }
+.stepper span.done { color: var(--success); }
+.domain-search { display: flex; flex-direction: column; gap: 8px; padding-left: 28px; }
+.dom-list { border: 1px solid var(--border); border-radius: var(--radius); }
+.dom { display: grid; grid-template-columns: 16px auto 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-top: 1px solid var(--border); cursor: pointer; }
+.dom:first-child { border-top: 0; }
+.dom:hover { background: var(--hover); }
+.dom.selected { background: var(--selection); }
+.dom .codicon { font-size: 14px; }
+.dom b { color: var(--fg-strong); font-weight: 600; }
+.dom .price { font-variant-numeric: tabular-nums; color: var(--fg); font-size: var(--fs-sm); }
+.dom-tag { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--success); }
+.dom.taken { cursor: default; opacity: .55; }
+.dom.taken .dom-tag { color: var(--fg-muted); }
+.plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.plan { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; position: relative; }
+.plan:hover { background: var(--hover); }
+.plan.on { border-color: var(--focus); background: var(--selection); }
+.plan input { position: absolute; opacity: 0; }
+.plan-top { display: flex; justify-content: space-between; align-items: baseline; }
+.plan-top b { color: var(--fg-strong); }
+.plan-price { font-size: 20px; color: var(--fg-strong); font-variant-numeric: tabular-nums; }
+.plan-price small { font-size: 12px; color: var(--fg-muted); }
+.plan ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); }
+.plan li::before { content: "✓ "; color: var(--success); }
+.plan li.no { color: var(--fg-faint); }
+.plan li.no::before { content: "– "; color: var(--fg-faint); }
+.review { border: 1px solid var(--border); border-radius: var(--radius); }
+.review > div { display: grid; grid-template-columns: 110px 1fr auto; gap: 10px; align-items: center; padding: 9px 12px; border-top: 1px solid var(--border); font-size: var(--fs-sm); }
+.review > div:first-child { border-top: 0; }
+.review span:first-child { color: var(--fg-muted); }
+.review b { color: var(--fg-strong); font-weight: 500; }
+.live-pill a { color: var(--fg-strong); }
+@media (max-width: 640px) { .plans { grid-template-columns: 1fr; } }
+
+/* analytics */
+.an { flex: 1; overflow: auto; padding: 12px 16px 24px; display: flex; flex-direction: column; gap: 12px; }
+.an-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.an-bar .spacer { flex: 1; }
+.an-range button { width: auto; padding: 0 10px; font-size: var(--fs-sm); }
+.an-live { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--fg); }
+.an-live .codicon { font-size: 9px; color: var(--success); animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .an-live .codicon { animation: none; } }
+.an-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: 6px; background: var(--sideBar-bg); }
+.an-stats .stat { padding: 12px 14px; }
+.an-stats .sv { font-size: 22px; margin-top: 2px; }
+.delta { font-size: var(--fs-xs); color: var(--fg-muted); margin-top: 2px; }
+.delta.up { color: var(--success); }
+.an-chart-card, .an-card { border: 1px solid var(--border); border-radius: 6px; background: var(--sideBar-bg); padding: 12px 14px; }
+.an-chart-head { display: flex; gap: 10px; align-items: baseline; font-size: var(--fs-sm); }
+.an-chart-head b { color: var(--fg-strong); font-size: 13px; }
+.an-chart { position: relative; height: 200px; margin-top: 8px; }
+.an-chart svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.an-tip { position: absolute; pointer-events: none; background: var(--widget-bg); border: 1px solid var(--border); box-shadow: var(--widget-shadow); border-radius: 4px; padding: 6px 8px; font-size: 12px; white-space: nowrap; transform: translate(-50%, -110%); }
+.an-tip b { color: var(--fg-strong); font-variant-numeric: tabular-nums; }
+.an-tables { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.an-card h4 { margin: 0 0 8px; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--fg-muted); font-weight: 600; display: flex; justify-content: space-between; }
+.bar-row { position: relative; display: flex; justify-content: space-between; gap: 12px; height: 26px; align-items: center; padding: 0 8px; font-size: var(--fs-sm); margin-bottom: 2px; }
+.bar-row .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.bar-row span { position: relative; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-row .v { color: var(--fg-strong); font-variant-numeric: tabular-nums; flex: none; }
+@media (max-width: 1000px) { .an-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .an-tables { grid-template-columns: 1fr; } }
+
+.tool-row .step { color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ver { flex: 1; overflow: auto; padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 10px; }
+.ver-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ver-head .spacer { flex: 1; }
+.ver-head .btn { height: 24px; }
+.ver-title { font-size: 15px; font-weight: 600; color: var(--fg-strong); }
+.ver-h { margin: 8px 0 0; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--fg-muted); font-weight: 600; }
+.ver-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; line-height: 1.5; }
+.ver-code, details.adv { border: 1px solid var(--border); border-radius: var(--radius); margin-top: 6px; }
+.ver-code > summary, details.adv > summary { list-style: none; display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; cursor: pointer; font-size: var(--fs-sm); }
+.ver-code > summary::-webkit-details-marker, details.adv > summary::-webkit-details-marker { display: none; }
+.ver-code > summary .codicon, details.adv > summary .codicon { font-size: 14px; transition: transform .1s; }
+.ver-code[open] > summary .codicon, details.adv[open] > summary .codicon { transform: rotate(90deg); }
+.ver-code .diff-head { border-top: 1px solid var(--border); }
+details.adv { border: 0; margin-left: -10px; }
+details.adv > .setting { margin-left: 0; }
+.url-bar .page-pick { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; color: var(--fg); font-family: var(--font-ui); cursor: pointer; }
+.url-bar .page-pick .codicon { font-size: 12px; }
+.url-bar { font-family: var(--font-ui); }
+details.steps > summary { list-style: none; display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--fg-muted); cursor: pointer; padding: 2px 0; }
+details.steps > summary::-webkit-details-marker { display: none; }
+details.steps > summary .codicon { font-size: 14px; transition: transform .1s; }
+details.steps[open] > summary .codicon { transform: rotate(90deg); }
+details.steps > summary .muted { color: var(--fg-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+details.steps[open] > .tool { margin-top: 6px; }
+/* ---------- prototype navigator (not part of the product) ---------- */
+.proto-nav {
+  position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 60;
+  display: flex; gap: 2px; padding: 4px; border-radius: 8px;
+  background: rgba(20,20,20,.92); border: 1px solid #3C3C3C; box-shadow: 0 6px 24px rgba(0,0,0,.4);
+  font-size: 12px; color: #CCC;
+}
+.proto-nav button { white-space: nowrap; border: 0; background: transparent; color: #CCC; height: 26px; padding: 0 10px; border-radius: 5px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.proto-nav button:hover { background: #2A2D2E; }
+.proto-nav button.on { background: #0078D4; color: #fff; }
+.proto-nav .sep { width: 1px; background: #3C3C3C; margin: 4px 2px; }
+.proto-nav .k { font: 10px var(--font-mono); opacity: .6; }
+.proto-nav.hidden { display: none; }
+
+@media (max-width: 900px) {
+  .chat { width: 300px; }
+  .explorer { display: none; }
+  .cp-list { width: 220px; }
+  .home-cols { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="window">
+
+  <!-- ============ TITLE BAR ============ -->
+  <header class="titlebar">
+    <div class="title-brand">
+      <div class="traffic"><span></span><span></span><span></span></div>
+      <span id="tb-crumb" class="muted" style="margin-left:12px;font-size:12px"></span>
+    </div>
+    <div class="command-center" data-open-palette>
+      <i class="codicon codicon-search" style="font-size:14px"></i>
+      <span id="cc-label">Forge</span>
+    </div>
+    <div class="titlebar-right">
+      <button class="icon-btn" title="Toggle chat" id="tb-chat"><i class="codicon codicon-layout-sidebar-left"></i></button>
+      <button class="icon-btn" title="Toggle panel" id="tb-panel"><i class="codicon codicon-layout-panel"></i></button>
+      <button class="icon-btn ws-only" title="Connectors" data-tab="connectors"><i class="codicon codicon-plug"></i></button>
+      <button class="icon-btn" title="Settings" data-go="settings"><i class="codicon codicon-settings-gear"></i></button>
+      <button class="icon-btn" title="Account"><i class="codicon codicon-account"></i></button>
+    </div>
+  </header>
+
+  <!-- ============ SCREEN 1: ONBOARDING ============ -->
+  <section class="screen" id="s-onboarding">
+    <div class="center-page">
+      <div class="onboard">
+        <div style="display:flex;gap:16px;align-items:center">
+          <img src="brand/logo.png" width="48" height="48" alt="Forge">
+          <div>
+            <h1 class="h1">Welcome to Forge</h1>
+            <p class="lede" style="margin-top:2px">Build websites and apps by chatting. Forge uses the Claude and Codex accounts you already have.</p>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="list-head"><span class="section-label">AI helpers</span><a class="link" style="font-size:12px"><i class="codicon codicon-refresh" style="font-size:12px;vertical-align:-1px"></i> Check again</a></div>
+          <div class="check-list">
+            <div class="check-item">
+              <i class="codicon codicon-pass-filled ok"></i>
+              <div><div class="name">Claude Code</div><div class="detail">Ready · signed in as you@example.com</div></div>
+              <span class="badge accent">Default</span>
+            </div>
+            <div class="check-item">
+              <i class="codicon codicon-circle-large-outline muted"></i>
+              <div><div class="name">Codex</div><div class="detail">Optional second AI helper from OpenAI. Not installed yet.</div></div>
+              <button class="btn secondary">Install for me</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <span class="section-label">Setup</span>
+          <div class="check-list">
+            <div class="check-item"><i class="codicon codicon-pass-filled ok"></i><div><div class="name">Build tools</div><div class="detail">Ready. Forge installs and updates what it needs on its own.</div></div><span></span></div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <span class="section-label">Accounts</span>
+          <div class="check-list">
+            <div class="check-item">
+              <i class="codicon codicon-pass-filled ok"></i>
+              <div><div class="name">GitHub</div><div class="detail">Signed in as adolfokrah. Optional: back up projects to GitHub or bring one in.</div></div>
+              <span></span>
+            </div>
+          </div>
+          <span class="muted" style="font-size:12px">Payments, databases, inventory and email come from connectors. Add them per project when you need them.</span>
+        </div>
+
+        <div class="callout">
+          <i class="codicon codicon-info" style="color:var(--info)"></i>
+          <div>Forge uses your own Claude and Codex accounts. Your projects stay on this Mac, in the Forge folder.</div>
+        </div>
+
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn secondary lg">Change where projects are saved…</button>
+          <button class="btn lg" data-go="home">Continue <i class="codicon codicon-arrow-right" style="font-size:14px"></i></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 2: HOME ============ -->
+  <section class="screen" id="s-home">
+    <div class="center-page" style="padding-top:72px">
+      <div class="home">
+        <div>
+          <h1 class="h1">What do you want to build?</h1>
+          <p class="lede">Describe it in your own words. Forge builds it and you watch it come together.</p>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="prompt-box">
+            <textarea id="home-prompt" rows="3" placeholder="A landing page for a coffee subscription called Brewline, with pricing and an FAQ…"></textarea>
+            <div class="prompt-toolbar">
+              <button class="icon-btn" title="Attach image"><i class="codicon codicon-file-media"></i></button>
+              <span class="spacer"></span>
+              <button class="select" title="Agent"><span class="dot" style="background:#D97757"></span> Claude Code · Opus <i class="codicon codicon-chevron-down" style="font-size:12px"></i></button>
+              <button class="send-btn" data-go="workspace" title="Create project (⌘↵)"><i class="codicon codicon-arrow-up"></i></button>
+            </div>
+          </div>
+          <div class="templates">
+            <button class="chip"><i class="codicon codicon-package" style="font-size:14px"></i> Online store</button>
+            <button class="chip"><i class="codicon codicon-list-unordered" style="font-size:14px"></i> Food ordering</button>
+            <button class="chip"><i class="codicon codicon-globe" style="font-size:14px"></i> Landing page</button>
+            <button class="chip"><i class="codicon codicon-dashboard" style="font-size:14px"></i> Dashboard</button>
+            <button class="chip"><i class="codicon codicon-book" style="font-size:14px"></i> Blog</button>
+            <button class="chip"><i class="codicon codicon-account" style="font-size:14px"></i> Portfolio</button>
+          </div>
+        </div>
+
+        <div class="home-cols">
+          <div>
+            <div class="list-head"><span class="section-label">Recent</span><span style="display:flex;gap:12px;font-size:12px"><a class="link" data-modal="m-import"><i class="codicon codicon-github" style="font-size:12px;vertical-align:-1px"></i> Import from GitHub</a><a class="link">Open from this Mac…</a></span></div>
+            <div class="recent-row" data-go="workspace"><i class="codicon codicon-folder fi-folder"></i><div style="min-width:0"><div>brewline</div></div><span class="when">2m ago</span></div>
+            <div class="recent-row"><i class="codicon codicon-folder fi-folder"></i><div style="min-width:0"><div>invoice-dash</div></div><span class="when">Yesterday</span></div>
+            <div class="recent-row"><i class="codicon codicon-folder fi-folder"></i><div style="min-width:0"><div>trail-journal</div></div><span class="when">Dec 3</span></div>
+            <div class="recent-row"><i class="codicon codicon-folder fi-folder"></i><div style="min-width:0"><div>portfolio-v2</div></div><span class="when">Nov 28</span></div>
+          </div>
+          <div>
+            <div class="list-head"><span class="section-label">Get started</span></div>
+            <div class="walk">
+              <div class="walk-item"><i class="codicon codicon-comment-discussion"></i><div>Chat to build<small>Ask for anything. Every change is saved as a version.</small></div></div>
+              <div class="walk-item"><i class="codicon codicon-history"></i><div>Go back anytime<small>Restore any earlier version from History.</small></div></div>
+              <div class="walk-item"><i class="codicon codicon-code"></i><div>Peek at the code<small>Curious? Open the Code tab and edit by hand.</small></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 3: WORKSPACE ============ -->
+  <section class="screen" id="s-workspace">
+    <div class="workspace">
+
+      <!-- chat -->
+      <aside class="chat" id="chat">
+        <div class="pane-head">
+          <span class="section-label title">Chat</span>
+          <button class="icon-btn" title="New chat"><i class="codicon codicon-add"></i></button>
+          <button class="icon-btn" title="History"><i class="codicon codicon-history"></i></button>
+          <button class="icon-btn" title="More"><i class="codicon codicon-ellipsis"></i></button>
+        </div>
+        <div class="chat-scroll">
+          <div class="msg">
+            <div class="msg-head"><span class="avatar user">AO</span>You</div>
+            <div class="msg-body"><div class="user-bubble">Build a landing page for a coffee subscription called Brewline. Warm, editorial feel. Hero, three features, CTA.</div></div>
+          </div>
+
+          <div class="msg">
+            <div class="msg-head"><span class="avatar agent"><i class="codicon codicon-sparkle"></i></span>Claude Code <span class="muted" style="font-weight:400;font-size:12px">· 41s</span></div>
+            <div class="msg-body">
+              <details class="steps"><summary><i class="codicon codicon-chevron-right"></i><span style="flex:none">6 steps</span><span class="muted">· created the hero and features, updated the layout</span></summary><div class="tool">
+                <div class="tool-row" title="package.json"><i class="codicon codicon-eye"></i><span class="step">Looked at your project</span></div>
+                <div class="tool-row" title="pnpm add lucide-react"><i class="codicon codicon-package"></i><span class="step">Added an icon pack</span></div>
+                <div class="tool-row" data-tab="code" title="src/components/Hero.tsx"><i class="codicon codicon-add"></i><span class="step">Created the hero section</span></div>
+                <div class="tool-row" data-tab="code" title="src/components/Features.tsx"><i class="codicon codicon-add"></i><span class="step">Created the features section</span></div>
+                <div class="tool-row" data-tab="changes" title="src/App.tsx"><i class="codicon codicon-layout"></i><span class="step">Updated the page layout</span></div>
+                <div class="tool-row" title="index.html"><i class="codicon codicon-browser"></i><span class="step">Set the tab title and icon</span></div>
+              </div></details>
+              <p>Brewline landing page is live in the preview. I used a dark roast hero with Georgia headings and an amber call-to-action.</p>
+              <ul>
+                <li>Hero with headline and Start subscription button</li>
+                <li>Features: roasted to order, ships free, pause anytime</li>
+                <li>Browser tab title and icon</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="checkpoint-line">Saved as version 3 · <a data-tab="changes">View</a> · <a>Restore</a></div>
+
+          <div class="msg">
+            <div class="msg-head"><span class="avatar user">AO</span>You</div>
+            <div class="msg-body"><div class="user-bubble">Add a pricing section with three plans under the features. Highlight the middle one.</div></div>
+          </div>
+
+          <div class="msg">
+            <div class="msg-head"><span class="avatar agent"><i class="codicon codicon-sparkle"></i></span>Claude Code</div>
+            <div class="msg-body">
+              <div class="tool">
+                <div class="tool-row" title="src/App.tsx"><i class="codicon codicon-eye"></i><span class="step">Looked at the current page</span></div>
+                <div class="tool-row" data-cx-open="cashiar"><span class="cashiar-mark" style="width:14px;height:14px;font-size:8px;border-radius:3px">C</span><span class="step">Read 3 subscription products from Cashiar</span></div>
+                <div class="tool-row"><i class="codicon codicon-loading codicon-modifier-spin"></i><span class="step">Building the pricing section</span></div>
+              </div>
+              <p>Your Cashiar account has 3 subscription products. The plan cards will load them from Cashiar at runtime so prices and stock stay in sync. A plan shows "Sold out" when stock is 0.</p>
+              <div class="suggest">
+                <span class="pmark" style="background:#635BFF">S</span>
+                <div style="flex:1;min-width:0"><b>Monthly plans need recurring payments</b><small>Connect Stripe and I'll wire the Subscribe buttons to Stripe Checkout. Without it, the buttons will link to your Cashiar order page.</small></div>
+                <div style="display:flex;gap:6px;flex:none"><button class="btn secondary" style="height:24px">Skip</button><button class="btn" style="height:24px" data-modal="m-stripe">Connect Stripe</button></div>
+              </div>
+              <div class="thinking"><i class="codicon codicon-loading codicon-modifier-spin"></i><span class="shimmer">Writing three plan cards…</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="composer">
+          <div class="prompt-box">
+            <div class="ctx-chips">
+              
+              <span class="ctx-chip"><span class="cashiar-mark" style="width:12px;height:12px;font-size:7px;border-radius:2px">C</span>Cashiar: Brewline Roasters</span>
+            </div>
+            <textarea rows="2" placeholder="Ask for a change…"></textarea>
+            <div class="prompt-toolbar">
+              <button class="icon-btn" title="Attach image"><i class="codicon codicon-file-media"></i></button>
+              <button class="icon-btn" title="Click something on the page to change it"><i class="codicon codicon-inspect"></i></button>
+              <button class="icon-btn" title="Mention a page or section"><i class="codicon codicon-mention"></i></button>
+              <span class="spacer"></span>
+              <button class="select"><span class="dot" style="background:#D97757"></span> Opus <i class="codicon codicon-chevron-down" style="font-size:12px"></i></button>
+              <button class="send-btn" title="Stop" style="background:var(--button2-bg);color:var(--fg)"><i class="codicon codicon-debug-stop"></i></button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- editor group -->
+      <main class="editor-group">
+        <div class="tabs">
+          <div class="tab active" data-tab="preview"><i class="codicon codicon-browser"></i>Preview</div>
+          <div class="tab" data-tab="changes"><i class="codicon codicon-history"></i>History <span class="badge">3</span></div>
+          <div class="tab" data-tab="analytics" id="tab-analytics" hidden><i class="codicon codicon-graph-line"></i>Analytics</div>
+          <div class="tab" data-tab="connectors"><i class="codicon codicon-plug"></i>Connectors <span class="badge">2</span></div>
+          <div class="tab" data-tab="code"><i class="codicon codicon-code"></i>Code</div>
+          <div class="fill"></div>
+          <div class="tabs-actions" style="gap:6px">
+            <button class="btn secondary" style="height:24px" id="publish-btn" data-modal="m-publish"><i class="codicon codicon-github" style="font-size:14px"></i> Save to GitHub</button>
+            <div class="sync-pill" id="sync-pill" hidden>
+              <a title="Open adolfokrah/brewline on GitHub"><i class="codicon codicon-github"></i>adolfokrah/brewline</a>
+              <button title="Save 2 new versions to GitHub"><i class="codicon codicon-sync"></i>2 to save</button>
+            </div>
+            <button class="btn" style="height:24px" id="site-publish-btn" data-modal="m-site"><i class="codicon codicon-globe" style="font-size:14px"></i> Publish</button>
+            <div class="sync-pill live-pill" id="site-live" hidden>
+              <a title="Visit brewline.com"><i class="codicon codicon-circle-filled" style="color:var(--success);font-size:9px"></i>brewline.com</a>
+              <button title="Publish latest changes"><i class="codicon codicon-cloud-upload"></i>Update</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- preview -->
+        <div class="tab-view active" id="v-preview">
+          <div class="preview-toolbar">
+            <button class="icon-btn" title="Back"><i class="codicon codicon-arrow-left"></i></button>
+            <button class="icon-btn" title="Forward"><i class="codicon codicon-arrow-right"></i></button>
+            <button class="icon-btn" title="Reload"><i class="codicon codicon-refresh"></i></button>
+            <div class="url-bar"><i class="codicon codicon-eye"></i><span>Preview · only you can see this</span><span class="page-pick">Home <i class="codicon codicon-chevron-down"></i></span></div>
+            <div class="seg" id="device-seg">
+              <button class="on" data-device="desktop" title="Desktop"><i class="codicon codicon-device-desktop"></i></button>
+              <button data-device="mobile" title="Mobile"><i class="codicon codicon-device-mobile"></i></button>
+            </div>
+            <button class="icon-btn" title="Click something on the page to change it"><i class="codicon codicon-inspect"></i></button>
+            <button class="icon-btn" title="Open preview in your browser"><i class="codicon codicon-link-external"></i></button>
+          </div>
+          <div class="preview-stage" id="stage">
+            <div class="site-frame">
+              <div class="site">
+                <nav><span class="brand">Brewline</span><span class="links"><span>Roasts</span><span>How it works</span><span>Pricing</span><span>Log in</span></span></nav>
+                <section class="hero">
+                  <div>
+                    <h1>Fresh coffee,<br>roasted the week<br>it reaches you.</h1>
+                    <p>Single-origin beans from small farms, roasted to order and delivered every two weeks. Pause or skip anytime.</p>
+                    <span class="cta">Start subscription</span>
+                  </div>
+                  <div class="cup"></div>
+                </section>
+                <section class="feats">
+                  <div class="feat"><h3>Roasted to order</h3><p>Every bag is roasted within 48 hours of shipping.</p></div>
+                  <div class="feat"><h3>Ships free</h3><p>Free delivery on every order, no minimum.</p></div>
+                  <div class="feat"><h3>Pause anytime</h3><p>Skip a delivery or cancel in two clicks.</p></div>
+                </section>
+                <div class="pricing-ghost">Pricing section is being written…</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- code -->
+        <div class="tab-view" id="v-code">
+          <div class="code-split">
+            <div class="explorer">
+              <div class="pane-head"><span class="section-label title">Brewline</span>
+                <button class="icon-btn"><i class="codicon codicon-new-file" style="font-size:14px"></i></button>
+                <button class="icon-btn"><i class="codicon codicon-collapse-all" style="font-size:14px"></i></button>
+              </div>
+              <div class="tree">
+                <div class="row" style="--d:0"><i class="codicon codicon-chevron-right chev"></i><i class="codicon codicon-folder fi-folder"></i>node_modules</div>
+                <div class="row" style="--d:0"><i class="codicon codicon-chevron-right chev"></i><i class="codicon codicon-folder fi-folder"></i>public</div>
+                <div class="row" style="--d:0"><i class="codicon codicon-chevron-down chev"></i><i class="codicon codicon-folder-opened fi-folder"></i>src</div>
+                <div class="row" style="--d:1"><i class="codicon codicon-chevron-down chev"></i><i class="codicon codicon-folder-opened fi-folder"></i>components</div>
+                <div class="row" style="--d:2"><span style="width:14px"></span><i class="codicon codicon-file-code fi-tsx"></i>Features.tsx<span class="m new">U</span></div>
+                <div class="row selected" style="--d:2"><span style="width:14px"></span><i class="codicon codicon-file-code fi-tsx"></i>Hero.tsx<span class="m new">U</span></div>
+                <div class="row" style="--d:2"><span style="width:14px"></span><i class="codicon codicon-file-code fi-tsx"></i>Pricing.tsx<span class="m new">U</span></div>
+                <div class="row" style="--d:1"><span style="width:14px"></span><i class="codicon codicon-file-code fi-tsx"></i>App.tsx<span class="m mod">M</span></div>
+                <div class="row" style="--d:1"><span style="width:14px"></span><i class="codicon codicon-file fi-css"></i>index.css</div>
+                <div class="row" style="--d:1"><span style="width:14px"></span><i class="codicon codicon-file-code fi-tsx"></i>main.tsx</div>
+                <div class="row" style="--d:0"><span style="width:14px"></span><i class="codicon codicon-file fi-html"></i>index.html<span class="m mod">M</span></div>
+                <div class="row" style="--d:0"><span style="width:14px"></span><i class="codicon codicon-json fi-json"></i>package.json</div>
+                <div class="row" style="--d:0"><span style="width:14px"></span><i class="codicon codicon-file-code fi-tsx"></i>vite.config.ts</div>
+              </div>
+            </div>
+            <div class="editor">
+              <div class="tabs" style="height:30px">
+                <div class="tab active"><i class="codicon codicon-file-code fi-tsx"></i>Hero.tsx<i class="codicon codicon-close" style="font-size:12px;margin-left:4px;opacity:.7"></i></div>
+                <div class="tab"><i class="codicon codicon-file-code fi-tsx"></i>App.tsx<i class="codicon codicon-circle-filled" style="font-size:10px;margin-left:4px"></i></div>
+                <div class="fill"></div>
+                <div class="tabs-actions"><button class="icon-btn" title="Split"><i class="codicon codicon-split-horizontal" style="font-size:14px"></i></button></div>
+              </div>
+              <div class="breadcrumbs">src <i class="codicon codicon-chevron-right"></i> components <i class="codicon codicon-chevron-right"></i> <i class="codicon codicon-file-code fi-tsx"></i> Hero.tsx <i class="codicon codicon-chevron-right"></i> <i class="codicon codicon-symbol-method" style="color:#B180D7"></i> Hero</div>
+              <div class="code" id="code"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- checkpoints -->
+        <div class="tab-view" id="v-changes">
+          <div class="changes-split">
+            <div class="cp-list">
+              <div class="pane-head" style="height:30px"><span class="section-label title">Versions</span><span class="muted" style="font-size:11px">Saved after every change</span></div>
+              <div class="cp">
+                <div class="cp-top"><i class="codicon codicon-loading codicon-modifier-spin" style="font-size:14px;color:var(--info)"></i><span class="cp-title">Add a pricing section with three plans…</span></div>
+                <div class="cp-meta"><span>Working on it…</span></div>
+              </div>
+              <div class="cp selected">
+                <div class="cp-top"><i class="codicon codicon-circle-filled" style="font-size:10px;color:var(--accent)"></i><span class="cp-title">Build a landing page for a coffee…</span><span class="current-tag">Current</span></div>
+                <div class="cp-meta"><span>Version 3</span><span>2m ago</span></div>
+              </div>
+              <div class="cp">
+                <div class="cp-top"><i class="codicon codicon-circle-large-outline" style="font-size:10px"></i><span class="cp-title">Set up the project</span></div>
+                <div class="cp-meta"><span>Version 2</span><span>3m ago</span></div>
+              </div>
+              <div class="cp">
+                <div class="cp-top"><i class="codicon codicon-circle-large-outline" style="font-size:10px"></i><span class="cp-title">Started from a blank site</span></div>
+                <div class="cp-meta"><span>Version 1</span><span>3m ago</span></div>
+              </div>
+            </div>
+            <div class="diff-wrap">
+              <div class="ver">
+                <div class="ver-head">
+                  <div><div class="ver-title">Version 3 · Build a landing page for a coffee subscription</div><div class="muted" style="font-size:12px">Today at 4:31 PM · Claude Code</div></div>
+                  <span class="spacer"></span>
+                  <button class="btn secondary"><i class="codicon codicon-eye" style="font-size:14px"></i> Preview this version</button>
+                  <button class="btn secondary"><i class="codicon codicon-discard" style="font-size:14px"></i> Restore</button>
+                </div>
+                <h4 class="ver-h">What changed</h4>
+                <ul class="ver-list">
+                  <li>Added a dark hero section with the headline and a Start subscription button</li>
+                  <li>Added three feature blocks: roasted to order, free shipping, pause anytime</li>
+                  <li>Replaced the starter page with the new layout</li>
+                  <li>Set the browser tab title and icon</li>
+                </ul>
+                <details class="ver-code">
+                  <summary><i class="codicon codicon-chevron-right"></i>Show code changes <span class="muted">· 4 files</span></summary>
+                  <div class="diff-head"><i class="codicon codicon-file-code fi-tsx"></i><span>src/App.tsx</span><span class="spacer"></span><span class="add mono" style="font-size:11px">+14</span><span class="del mono" style="font-size:11px">−22</span></div>
+                  <div class="diff" id="diff"></div>
+                </details>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- analytics: only shown when the site is hosted by Forge -->
+        <div class="tab-view" id="v-analytics">
+          <div class="an">
+            <div class="an-bar">
+              <div class="seg an-range"><button>Today</button><button class="on">7 days</button><button>30 days</button><button>12 months</button></div>
+              <span class="an-live"><i class="codicon codicon-circle-filled"></i>4 people on the site now</span>
+              <span class="spacer"></span>
+              <span class="muted" style="font-size:12px">brewline.com · private by design, no cookie banner needed</span>
+            </div>
+            <div class="an-stats">
+              <div class="stat"><div class="sl">Visitors</div><div class="sv">1,284</div><div class="delta up">+12% vs last week</div></div>
+              <div class="stat"><div class="sl">Page views</div><div class="sv">3,902</div><div class="delta up">+8%</div></div>
+              <div class="stat"><div class="sl">Time on site</div><div class="sv">1m 42s</div><div class="delta">±0%</div></div>
+              <div class="stat"><div class="sl">Left after 1 page</div><div class="sv">38%</div><div class="delta up">3% fewer</div></div>
+              <div class="stat"><div class="sl">Subscribe clicks</div><div class="sv">96</div><div class="delta up">7.5% of visitors</div></div>
+            </div>
+            <div class="an-chart-card">
+              <div class="an-chart-head"><b>Visitors</b><span class="muted">Dec 2 – Dec 8, 2026</span></div>
+              <div class="an-chart" id="an-chart"></div>
+            </div>
+            <div class="an-tables">
+              <div class="an-card"><h4>Top pages</h4><div id="an-pages"></div></div>
+              <div class="an-card"><h4>Sources</h4><div id="an-refs"></div></div>
+              <div class="an-card"><h4>Countries</h4><div id="an-countries"></div></div>
+              <div class="an-card"><h4>Devices</h4><div id="an-devices"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- connectors: list on the left (like the VS Code Extensions view), detail page on the right -->
+        <div class="tab-view" id="v-connectors">
+          <div class="code-split">
+            <div class="cx-side">
+              <div class="cx-side-search"><div class="cx-search"><i class="codicon codicon-search"></i><input id="cx-q" placeholder="Search connectors" aria-label="Search connectors"></div><button class="icon-btn" title="Filter"><i class="codicon codicon-filter"></i></button></div>
+              <div class="cx-side-scroll" id="cx-side"></div>
+              <div class="cx-side-foot"><button class="btn secondary" style="width:100%" data-modal="m-custom"><i class="codicon codicon-add" style="font-size:14px"></i> Add custom connector</button></div>
+            </div>
+            <div class="cx-detail-wrap" id="cx-detail"></div>
+          </div>
+        </div>
+
+        <!-- bottom panel -->
+        <div class="panel collapsed" id="panel">
+          <div class="panel-tabs">
+            <span class="ptab active">Logs</span>
+            <span class="ptab">Terminal</span>
+            <span class="spacer"></span>
+            <button class="icon-btn" title="Restart the preview"><i class="codicon codicon-debug-restart"></i></button>
+            <button class="icon-btn" title="Clear"><i class="codicon codicon-clear-all"></i></button>
+            <button class="icon-btn" id="panel-toggle" title="Collapse"><i class="codicon codicon-chevron-up"></i></button>
+          </div>
+          <div class="panel-body">
+            <div><span class="log-dim">$ pnpm dev --port 5173</span></div>
+            <div>&nbsp;</div>
+            <div>&nbsp; <span class="log-ok">VITE v7.2.4</span>  ready in <b>312 ms</b></div>
+            <div>&nbsp;</div>
+            <div>&nbsp; <span class="log-ok">➜</span>  <b>Local</b>:   <span class="log-info">http://localhost:5173/</span></div>
+            <div>&nbsp; <span class="log-dim">➜  Network: use --host to expose</span></div>
+            <div><span class="log-time">4:31:07 PM</span> <span class="log-info">[vite]</span> hmr update <span class="log-dim">/src/App.tsx, /src/index.css</span></div>
+            <div><span class="log-time">4:31:09 PM</span> <span class="log-info">[vite]</span> hmr update <span class="log-dim">/src/components/Hero.tsx</span></div>
+            <div><span class="log-time">4:33:42 PM</span> <span class="log-warn">[vite]</span> <span class="log-warn">Pricing section not ready yet, retrying…</span></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 4: SETTINGS ============ -->
+  <section class="screen" id="s-settings">
+    <div class="settings">
+      <nav class="settings-nav">
+        <div class="row selected"><i class="codicon codicon-sparkle" style="font-size:14px"></i>AI helpers</div>
+        <div class="row"><i class="codicon codicon-account" style="font-size:14px"></i>Accounts</div>
+        <div class="row"><i class="codicon codicon-plug" style="font-size:14px"></i>Connectors</div>
+        <div class="row"><i class="codicon codicon-globe" style="font-size:14px"></i>Hosting &amp; domains</div>
+        <div class="row"><i class="codicon codicon-symbol-color" style="font-size:14px"></i>Appearance</div>
+        <div class="row"><i class="codicon codicon-folder" style="font-size:14px"></i>Projects</div>
+        <div class="row"><i class="codicon codicon-shield" style="font-size:14px"></i>Permissions</div>
+        <div class="row"><i class="codicon codicon-keyboard" style="font-size:14px"></i>Keyboard shortcuts</div>
+      </nav>
+      <div class="settings-main">
+        <div class="settings-search"><input class="input" placeholder="Search settings"></div>
+
+        <div class="set-section">
+          <h3>AI helpers</h3>
+          <div class="provider-card">
+            <div class="pl" style="background:#D97757">C</div>
+            <div><div style="color:var(--fg-strong)">Claude Code <span class="badge accent" style="margin-left:6px">Default</span></div><div class="sub">Ready · signed in</div></div>
+            <button class="btn secondary">Check again</button>
+          </div>
+          <div class="provider-card">
+            <div class="pl" style="background:#3C3C3C">O</div>
+            <div><div style="color:var(--fg-strong)">Codex</div><div class="sub">Not installed</div></div>
+            <button class="btn secondary">Install for me</button>
+          </div>
+
+          <details class="adv" style="margin-top:12px"><summary><i class="codicon codicon-chevron-right"></i>Advanced</summary>
+          <div class="setting" style="margin-top:12px">
+            <div class="lbl">Claude model</div>
+            <div class="desc">Which Claude model builds your sites.</div>
+            <select><option>Opus · best results</option><option>Sonnet · faster</option><option>Haiku · fastest</option></select>
+          </div>
+          <div class="setting">
+            <div class="lbl">How much Forge does before asking</div>
+            <div class="desc">How much the agent can do before asking you.</div>
+            <select><option>Make changes, ask before anything risky (recommended)</option><option>Ask before every change</option><option>Only suggest, never change</option></select>
+          </div>
+          </details>
+        </div>
+
+        <div class="set-section">
+          <h3>Accounts</h3>
+          <div class="provider-card">
+            <div class="pl" style="background:#24292F"><i class="codicon codicon-github" style="font-size:18px"></i></div>
+            <div><div style="color:var(--fg-strong)">GitHub</div><div class="sub">Signed in as adolfokrah</div></div>
+            <button class="btn secondary">Switch account</button>
+          </div>
+          <div class="setting" style="margin-top:12px">
+            <div class="lbl">Back up to GitHub automatically</div>
+            <label class="checkbox"><input type="checkbox"> Save every new version to GitHub. When off, save when you choose.</label>
+          </div>
+          <div class="setting">
+            <div class="lbl">Who can see new GitHub copies</div>
+            <div class="desc">Applies when you save a project to GitHub.</div>
+            <select><option>Private</option><option>Public</option></select>
+          </div>
+        </div>
+
+        <div class="set-section">
+          <h3>Connectors</h3>
+          <div class="desc muted" style="font-size:12px;margin-bottom:4px">Connectors you connected. Each project chooses which ones it uses. <a class="link" data-tab="connectors">Browse connectors</a></div>
+          <div class="provider-card">
+            <span class="pmark lg" style="background:#0E9F6E">C</span>
+            <div><div style="color:var(--fg-strong)">Cashiar</div><div class="sub">Brewline Roasters · used by brewline, menu-board</div></div>
+            <button class="btn secondary">Manage</button>
+          </div>
+          <div class="provider-card">
+            <span class="pmark lg" style="background:#3ECF8E;color:#0B3B26">S</span>
+            <div><div style="color:var(--fg-strong)">Supabase</div><div class="sub">Organization: adolfokrah · used by brewline, invoice-dash</div></div>
+            <button class="btn secondary">Manage</button>
+          </div>
+          <div class="setting" style="margin-top:12px">
+            <div class="lbl">Suggest connectors in chat</div>
+            <label class="checkbox"><input type="checkbox" checked> Let the agent suggest an connector when a request needs one, for example payments for a checkout.</label>
+          </div>
+          <div class="setting">
+            <div class="lbl">Changes in connected services</div>
+            <div class="desc">What Forge can change in services like Stripe or Cashiar. Looking is always allowed.</div>
+            <select><option>Ask before every change (recommended)</option><option>Test or sandbox data only</option><option>Never change anything</option></select>
+          </div>
+        </div>
+
+        <div class="set-section">
+          <h3>Hosting &amp; domains</h3>
+          <div class="provider-card">
+            <div class="pl" style="background:var(--accent)"><i class="codicon codicon-globe" style="font-size:18px"></i></div>
+            <div><div style="color:var(--fg-strong)">brewline.com <span class="pill in" style="margin-left:6px">Live</span></div><div class="sub">Pro plan · $9/month · domain renews Dec 8, 2027 ($14)</div></div>
+            <button class="btn secondary">Manage</button>
+          </div>
+          <div class="provider-card">
+            <div class="pl" style="background:var(--button2-hover)"><i class="codicon codicon-globe" style="font-size:18px"></i></div>
+            <div><div style="color:var(--fg-strong)">menu-board.forge.site <span class="pill in" style="margin-left:6px">Live</span></div><div class="sub">Free plan · upgrade for a custom domain and analytics</div></div>
+            <button class="btn secondary">Upgrade</button>
+          </div>
+          <div class="setting" style="margin-top:12px">
+            <div class="lbl">Renew domains automatically</div>
+            <label class="checkbox"><input type="checkbox" checked> Renew domains automatically 30 days before they expire.</label>
+          </div>
+          <div class="setting">
+            <div class="lbl">Payment method</div>
+            <div class="desc">Visa ending 4242 · <a class="link">Change</a> · <a class="link">Invoices</a></div>
+          </div>
+        </div>
+
+        <div class="set-section">
+          <h3>Appearance</h3>
+          <div class="setting">
+            <div class="lbl">Theme</div>
+            <div class="desc">Dark or light.</div>
+            <select id="theme-select"><option value="dark">Dark Modern</option><option value="light">Light Modern</option></select>
+          </div>
+          <div class="setting">
+            <div class="lbl">Code text size</div>
+            <div class="desc">Text size in the Code tab.</div>
+            <input class="input" value="13" style="width:80px">
+          </div>
+        </div>
+
+        <div class="set-section">
+          <h3>Projects</h3>
+          <div class="setting">
+            <div class="lbl">Where projects are saved</div>
+            <div class="desc">A folder on this Mac.</div>
+            <input class="input mono" value="~/Forge/projects" style="width:360px">
+          </div>
+          <div class="setting">
+            <div class="lbl">Save versions automatically</div>
+            <label class="checkbox"><input type="checkbox" checked> Save a version after every change so you can go back to it.</label>
+          </div>
+          <div class="setting">
+            <div class="lbl">Start the preview automatically</div>
+            <label class="checkbox"><input type="checkbox" checked> Show the live preview as soon as a project opens.</label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STATUS BAR ============ -->
+  <footer class="statusbar">
+    <div class="group">
+      <span class="sb-item sb-remote"><img src="brand/logo.png" width="14" height="14" alt="">Forge</span>
+      <span class="sb-item ws-only" id="sb-sync" data-modal="m-publish"><i class="codicon codicon-cloud-upload"></i><span>Not on GitHub</span></span>
+    </div>
+    <div class="group">
+      <span class="sb-item ws-only" id="sb-live" data-modal="m-site"><i class="codicon codicon-globe"></i><span>Not live</span></span>
+      <span class="sb-item ws-only"><i class="codicon codicon-loading codicon-modifier-spin"></i>Claude is writing…</span>
+      <span class="sb-item ws-only" data-cx-open="cashiar"><i class="codicon codicon-plug"></i>Cashiar, Supabase</span>
+      <span class="sb-item"><span class="dot" style="background:#D97757;width:7px;height:7px"></span>Claude ready</span>
+      <span class="sb-item" id="sb-theme"><i class="codicon codicon-color-mode"></i></span>
+      <span class="sb-item"><i class="codicon codicon-bell"></i></span>
+    </div>
+  </footer>
+</div>
+
+<!-- ============ COMMAND PALETTE ============ -->
+<div class="overlay" id="palette">
+  <div class="palette" role="dialog" aria-label="Command palette">
+    <div class="input-wrap"><input class="input" id="palette-input" value="&gt;" aria-label="Command"></div>
+    <div class="list">
+      <div class="group-label"><span>recently used</span></div>
+      <div class="row selected"><i class="codicon codicon-discard"></i>History: <span class="hl">Re</span>store Previous Version<span class="kb"><span class="kbd">⌘</span><span class="kbd">Z</span></span></div>
+      <div class="row"><i class="codicon codicon-debug-restart"></i>Preview: <span class="hl">Re</span>start</div>
+      <div class="group-label"><span>other commands</span></div>
+      <div class="row"><i class="codicon codicon-add"></i>Project: New Project…<span class="kb"><span class="kbd">⌘</span><span class="kbd">N</span></span></div>
+      <div class="row"><i class="codicon codicon-folder-opened"></i>Project: Open from This Mac…<span class="kb"><span class="kbd">⌘</span><span class="kbd">O</span></span></div>
+      <div class="row"><i class="codicon codicon-github"></i>GitHub: Open a Project from GitHub…</div>
+      <div class="row"><i class="codicon codicon-cloud-upload"></i>GitHub: Save Project to GitHub…</div>
+      <div class="row"><i class="codicon codicon-sync"></i>GitHub: Sync (Pull and Push)</div>
+      <div class="row"><i class="codicon codicon-plug"></i>Connectors: Browse…</div>
+      <div class="row"><i class="codicon codicon-plug"></i>Connectors: Add Stripe to Project…</div>
+      <div class="row"><i class="codicon codicon-sparkle"></i>AI helper: Switch to Codex</div>
+      <div class="row"><i class="codicon codicon-comment-discussion"></i>Chat: New Chat<span class="kb"><span class="kbd">⌘</span><span class="kbd">L</span></span></div>
+      <div class="row"><i class="codicon codicon-browser"></i>Preview: Open in Browser</div>
+      <div class="row"><i class="codicon codicon-device-mobile"></i>Preview: Toggle Mobile Viewport</div>
+      <div class="row"><i class="codicon codicon-color-mode"></i>Preferences: Toggle Light/Dark Theme</div>
+      <div class="row"><i class="codicon codicon-globe"></i>Publish: Publish Site…</div>
+      <div class="row"><i class="codicon codicon-search"></i>Domains: Buy a Domain…</div>
+      <div class="row"><i class="codicon codicon-graph-line"></i>Analytics: Open</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DIALOG: PUBLISH SITE (Forge hosting + domains) ============ -->
+<div class="modal-overlay" id="m-site">
+  <div class="modal" role="dialog" aria-labelledby="m-site-t" style="width:min(640px,100%)">
+    <div class="modal-head"><i class="codicon codicon-globe" style="font-size:20px"></i><h2 class="h2" id="m-site-t">Publish brewline</h2><button class="icon-btn" data-close><i class="codicon codicon-close"></i></button></div>
+    <div class="stepper"><span class="on" data-step-dot="1">1 · Address</span><i class="codicon codicon-chevron-right"></i><span data-step-dot="2">2 · Plan</span><i class="codicon codicon-chevron-right"></i><span data-step-dot="3">3 · Review</span></div>
+
+    <!-- step 1: address -->
+    <div class="modal-body" data-step="1">
+      <label class="radio-card" data-addr="free"><input type="radio" name="addr"><i class="codicon codicon-gift"></i><span>Free address<small class="mono">brewline.forge.site</small></span></label>
+      <label class="radio-card on" data-addr="buy"><input type="radio" name="addr" checked><i class="codicon codicon-search"></i><span>Buy a domain<small>Search, buy and connect in one step. Renews yearly.</small></span></label>
+      <div class="domain-search" id="domain-search">
+        <div class="cx-search" style="width:auto;margin:0;height:30px"><i class="codicon codicon-search"></i><input id="dom-q" value="brewline" aria-label="Search domains"><span class="muted" style="font-size:12px">.com .co .shop …</span></div>
+        <div class="dom-list">
+          <div class="dom selected"><i class="codicon codicon-pass-filled ok"></i><b>brewline.com</b><span class="dom-tag">Best match</span><span class="price">$14 / year</span></div>
+          <div class="dom"><i class="codicon codicon-circle-large-outline muted"></i><b>brewline.coffee</b><span></span><span class="price">$32 / year</span></div>
+          <div class="dom"><i class="codicon codicon-circle-large-outline muted"></i><b>brewline.shop</b><span></span><span class="price">$4 first year</span></div>
+          <div class="dom"><i class="codicon codicon-circle-large-outline muted"></i><b>getbrewline.com</b><span></span><span class="price">$14 / year</span></div>
+          <div class="dom taken"><i class="codicon codicon-circle-slash"></i><b>brewline.co</b><span class="dom-tag">Taken</span><span class="price"></span></div>
+        </div>
+        <span class="hint muted" style="font-size:12px">Includes the secure padlock (https) and keeps your personal details off public records. The free address keeps working too.</span>
+      </div>
+      <label class="radio-card" data-addr="own"><input type="radio" name="addr"><i class="codicon codicon-link"></i><span>Use a domain I own<small>We show you exactly what to change where you bought it, step by step.</small></span></label>
+    </div>
+
+    <!-- step 2: plan -->
+    <div class="modal-body" data-step="2" hidden>
+      <div class="plans">
+        <label class="plan"><input type="radio" name="plan"><div class="plan-top"><b>Free</b><span class="plan-price">$0</span></div><ul><li>forge.site address</li><li>"Made with Forge" badge</li><li>About 20,000 visits / month</li><li class="no">No custom domain</li><li class="no">No analytics</li></ul></label>
+        <label class="plan on"><input type="radio" name="plan" checked><div class="plan-top"><b>Pro</b><span class="plan-price">$9<small>/mo</small></span></div><ul><li>Custom domain</li><li>No badge</li><li>About 200,000 visits / month</li><li>Analytics tab</li><li>Take payments and orders</li></ul></label>
+        <label class="plan"><input type="radio" name="plan"><div class="plan-top"><b>Business</b><span class="plan-price">$29<small>/mo</small></span></div><ul><li>Everything in Pro</li><li>About 2 million visits / month</li><li>Password-protected pages</li><li>Priority support</li></ul></label>
+      </div>
+      <span class="muted" style="font-size:12px">Prices are placeholders for the prototype.</span>
+    </div>
+
+    <!-- step 3: review -->
+    <div class="modal-body" data-step="3" hidden>
+      <div class="review">
+        <div><span>Address</span><b>brewline.com</b><a class="link" data-step-go="1">Change</a></div>
+        <div><span>Plan</span><b>Pro · $9 / month</b><a class="link" data-step-go="2">Change</a></div>
+        <div><span>Domain</span><b>$14 / year, renews Dec 8, 2027</b><span></span></div>
+        <div><span>Site check</span><b>Everything works</b><span class="pill in">Passed</span></div>
+        <div><span>Connectors</span><b>Cashiar login stored securely</b><span class="pill in">Ready</span></div>
+      </div>
+      <div class="callout"><i class="codicon codicon-credit-card" style="color:var(--info)"></i><div>Due today: <b>$23.00</b> ($14 domain + $9 first month). Card ending 4242.</div></div>
+    </div>
+
+    <div class="modal-foot">
+      <span class="left" id="site-foot-note"><i class="codicon codicon-info" style="font-size:14px"></i>Forge builds, hosts and renews it for you.</span>
+      <button class="btn secondary" id="site-back" hidden>Back</button>
+      <button class="btn" id="site-next">Continue</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DIALOG: IMPORT FROM GITHUB ============ -->
+<div class="modal-overlay" id="m-import">
+  <div class="modal" role="dialog" aria-labelledby="m-import-t">
+    <div class="modal-head"><i class="codicon codicon-github" style="font-size:20px"></i><h2 class="h2" id="m-import-t">Open a project from GitHub</h2><button class="icon-btn" data-close><i class="codicon codicon-close"></i></button></div>
+    <div class="modal-body">
+      <div class="account-line"><span class="gh-avatar">AK</span>adolfokrah <span>· via gh CLI</span><a class="link" style="margin-left:auto">Switch account</a></div>
+      <input class="input" id="import-filter" placeholder="Search your projects on GitHub, or paste a link" style="height:28px">
+      <div class="repo-list">
+        <div class="repo selected"><i class="codicon codicon-repo"></i><div style="min-width:0"><div class="rn">adolfokrah/menu-board</div><div class="rd">Food ordering site for the campus kitchen</div></div><div class="rm"><span class="lang-dot" style="background:#3178C6"></span>TypeScript<span class="vis">Private</span>3d ago</div></div>
+        <div class="repo"><i class="codicon codicon-repo"></i><div style="min-width:0"><div class="rn">adolfokrah/portfolio</div><div class="rd">Personal site, Astro</div></div><div class="rm"><span class="lang-dot" style="background:#FF5D01"></span>Astro<span class="vis">Public</span>2w ago</div></div>
+        <div class="repo"><i class="codicon codicon-repo"></i><div style="min-width:0"><div class="rn">adolfokrah/invoice-dash</div><div class="rd">Internal invoices dashboard</div></div><div class="rm"><span class="lang-dot" style="background:#3178C6"></span>TypeScript<span class="vis">Private</span>1mo ago</div></div>
+        <div class="repo"><i class="codicon codicon-repo"></i><div style="min-width:0"><div class="rn">adolfokrah/trail-journal</div><div class="rd">Hiking log with maps</div></div><div class="rm"><span class="lang-dot" style="background:#F1E05A"></span>JavaScript<span class="vis">Public</span>2mo ago</div></div>
+        <div class="repo"><i class="codicon codicon-organization"></i><div style="min-width:0"><div class="rn">acme/marketing-site</div><div class="rd">Organization repo</div></div><div class="rm"><span class="lang-dot" style="background:#3178C6"></span>TypeScript<span class="vis">Private</span>4mo ago</div></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="left"><i class="codicon codicon-info" style="font-size:14px"></i>Forge gets it ready and opens the preview.</span>
+      <button class="btn secondary" data-close>Cancel</button>
+      <button class="btn" data-close data-go="workspace">Open project</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DIALOG: PUBLISH TO GITHUB ============ -->
+<div class="modal-overlay" id="m-publish">
+  <div class="modal" role="dialog" aria-labelledby="m-publish-t">
+    <div class="modal-head"><i class="codicon codicon-github" style="font-size:20px"></i><h2 class="h2" id="m-publish-t">Save to GitHub</h2><button class="icon-btn" data-close><i class="codicon codicon-close"></i></button></div>
+    <div class="modal-body">
+      <p class="muted" style="margin:0">Saves a copy of this project to your GitHub account, with all 3 versions. Handy as a backup or to share with a developer.</p>
+      <div class="field">
+        <label for="pub-name">Name on GitHub</label>
+        <div class="field-row">
+          <select class="input" id="pub-owner" aria-label="Owner"><option>adolfokrah</option><option>acme</option></select>
+          <input class="input" id="pub-name" value="brewline">
+        </div>
+        <span class="hint">github.com/adolfokrah/brewline is available.</span>
+      </div>
+      <div class="field">
+        <label>Visibility</label>
+        <label class="radio-card on"><input type="radio" name="vis" checked><i class="codicon codicon-lock"></i><span>Private<small>Only you and people you invite can see it.</small></span></label>
+        <label class="radio-card"><input type="radio" name="vis"><i class="codicon codicon-globe"></i><span>Public<small>Anyone on the internet can see it.</small></span></label>
+      </div>
+      <div class="callout" style="border-left-color:var(--success)">
+        <i class="codicon codicon-shield" style="color:var(--success)"></i>
+        <div>Private keys and passwords are never uploaded.</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn secondary" data-close>Cancel</button>
+      <button class="btn" id="do-publish"><i class="codicon codicon-github" style="font-size:14px"></i> Save to GitHub</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DIALOG: CONNECT CASHIAR ============ -->
+<div class="modal-overlay" id="m-cashiar">
+  <div class="modal" role="dialog" aria-labelledby="m-cashiar-t">
+    <div class="modal-head"><span class="cashiar-mark lg">C</span><h2 class="h2" id="m-cashiar-t">Add Cashiar to brewline</h2><button class="icon-btn" data-close><i class="codicon codicon-close"></i></button></div>
+    <div class="modal-body">
+      <p class="muted" style="margin:0">Use your Cashiar store as the inventory for sites you build. Products, prices and stock stay managed in Cashiar. Orders placed on your site go back to Cashiar.</p>
+      <div class="account-line"><i class="codicon codicon-pass-filled ok"></i>Signed in to Cashiar as Brewline Roasters</div>
+      <div class="field">
+        <label>Store location</label>
+        <label class="radio-card on"><input type="radio" name="loc" checked><i class="codicon codicon-location"></i><span>Main location<small>24 products · 5 categories</small></span></label>
+        <label class="radio-card"><input type="radio" name="loc"><i class="codicon codicon-location"></i><span>Airport kiosk<small>9 products · 2 categories</small></span></label>
+      </div>
+      <div class="field">
+        <label>What Forge can do</label>
+        <label class="checkbox" style="display:flex;gap:10px;align-items:center"><span class="toggle"><input type="checkbox" checked><span></span></span>Agent reads products, categories and stock while building</label>
+        <label class="checkbox" style="display:flex;gap:10px;align-items:center"><span class="toggle"><input type="checkbox" checked><span></span></span>Your site shows live prices and stock</label>
+        <label class="checkbox" style="display:flex;gap:10px;align-items:center"><span class="toggle"><input type="checkbox" checked><span></span></span>Your site sends orders to Cashiar</label>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="left"><i class="codicon codicon-lock" style="font-size:14px"></i>Your Cashiar login is stored securely on this Mac.</span>
+      <button class="btn secondary" data-close>Not now</button>
+      <button class="btn" data-close>Connect store</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DIALOG: CONNECT INTEGRATION (Stripe example) ============ -->
+<div class="modal-overlay" id="m-stripe">
+  <div class="modal" role="dialog" aria-labelledby="m-stripe-t">
+    <div class="modal-head"><span class="pmark lg" style="background:#635BFF">S</span><div style="flex:1"><h2 class="h2" id="m-stripe-t">Add Stripe to brewline</h2><div class="muted" style="font-size:12px">Payments · by Forge</div></div><button class="icon-btn" data-close><i class="codicon codicon-close"></i></button></div>
+    <div class="modal-body">
+      <div class="account-line"><i class="codicon codicon-pass-filled ok"></i>Signed in to Stripe as Brewline Roasters · Test mode</div>
+      <div class="field">
+        <label>Forge will be able to</label>
+        <div class="adds">
+          <div><i class="codicon codicon-pass"></i><span><b>See your products and prices</b> so the site shows the right ones.</span></div>
+          <div><i class="codicon codicon-pass"></i><span><b>Make test payments</b> to check that checkout works. No real money.</span></div>
+          <div><i class="codicon codicon-question"></i><span><b>Create products</b> only after asking you first.</span></div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Mode</label>
+        <label class="radio-card on"><input type="radio" name="smode" checked><i class="codicon codicon-beaker"></i><span>Test mode<small>Fake cards only. Switch to live when you deploy.</small></span></label>
+        <label class="radio-card"><input type="radio" name="smode"><i class="codicon codicon-credit-card"></i><span>Live mode<small>Real payments. The agent always asks before it changes anything.</small></span></label>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="left"><i class="codicon codicon-lock" style="font-size:14px"></i>Your Stripe login is stored securely on this Mac.</span>
+      <button class="btn secondary" data-close>Cancel</button>
+      <button class="btn" data-close>Add to project</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DIALOG: ADD CUSTOM CONNECTOR (MCP) ============ -->
+<div class="modal-overlay" id="m-custom">
+  <div class="modal" role="dialog" aria-labelledby="m-custom-t">
+    <div class="modal-head"><i class="codicon codicon-plug" style="font-size:20px"></i><h2 class="h2" id="m-custom-t">Add custom connector</h2><button class="icon-btn" data-close><i class="codicon codicon-close"></i></button></div>
+    <div class="modal-body">
+      <p class="muted" style="margin:0">For advanced users. Connect a service that offers an MCP server, usually with help from its docs or a developer.</p>
+      <div class="field"><label for="cu-name">Name</label><input class="input" id="cu-name" value="Inventory API (staging)"></div>
+      <div class="field">
+        <label>Server type</label>
+        <label class="radio-card on"><input type="radio" name="cut" checked><i class="codicon codicon-globe"></i><span>Remote URL<small>HTTP or SSE endpoint, for example https://mcp.example.com/sse</small></span></label>
+        <label class="radio-card"><input type="radio" name="cut"><i class="codicon codicon-terminal"></i><span>Local command<small>Runs on this machine, for example npx -y @acme/mcp-server</small></span></label>
+      </div>
+      <div class="field"><label for="cu-url">URL</label><input class="input mono" id="cu-url" value="https://mcp.example.com/sse" style="font-size:12px"></div>
+      <div class="field"><label>Secret keys <span class="muted" style="font-weight:400">· stored securely on this Mac</span></label>
+        <div class="field-row"><input class="input mono" value="API_KEY" style="font-size:12px"><input class="input mono" type="password" value="sk_test_123456" style="font-size:12px"></div>
+        <a class="link" style="font-size:12px"><i class="codicon codicon-add" style="font-size:12px;vertical-align:-1px"></i> Add variable</a>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="left"><i class="codicon codicon-pass-filled ok" style="font-size:14px"></i>Test found 6 tools</span>
+      <button class="btn secondary">Test connection</button>
+      <button class="btn" data-close>Add connector</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PROTOTYPE NAV (not product UI) ============ -->
+<div class="proto-nav" id="proto-nav">
+  <button data-go="onboarding"><span class="k">1</span>Onboarding</button>
+  <button data-go="home"><span class="k">2</span>Home</button>
+  <button data-go="workspace" data-goto-tab="preview"><span class="k">3</span>Preview</button>
+  <button data-go="workspace" data-goto-tab="code"><span class="k">4</span>Code</button>
+  <button data-go="workspace" data-goto-tab="changes"><span class="k">5</span>History</button>
+  <button data-go="workspace" data-goto-tab="connectors"><span class="k">6</span>Connectors</button>
+  <button data-go="workspace" data-goto-tab="analytics" data-hosted><span class="k">7</span>Analytics</button>
+  <button data-go="settings"><span class="k">8</span>Settings</button>
+  <span class="sep"></span>
+  <button data-modal="m-import"><i class="codicon codicon-github" style="font-size:14px"></i>Import</button>
+  <button data-modal="m-publish"><i class="codicon codicon-github" style="font-size:14px"></i>GitHub</button>
+  <button data-modal="m-site"><i class="codicon codicon-globe" style="font-size:14px"></i>Publish site</button>
+  <button data-modal="m-stripe"><i class="codicon codicon-plug" style="font-size:14px"></i>Connect</button>
+  <span class="sep"></span>
+  <button data-palette><span class="k">⌘K</span>Palette</button>
+  <button data-theme-toggle title="Toggle theme"><i class="codicon codicon-color-mode" style="font-size:14px"></i></button>
+  <button data-hide title="Hide (H)"><i class="codicon codicon-eye-closed" style="font-size:14px"></i></button>
+</div>
+
+<script>
+/* ---------- fake syntax-highlighted file ---------- */
+const HERO = [
+  ['<span class="k">import</span> { <span class="v">Coffee</span> } <span class="k">from</span> <span class="s">\'lucide-react\'</span>'],
+  [''],
+  ['<span class="k">export</span> <span class="k">function</span> <span class="f">Hero</span>() {', 'added'],
+  ['  <span class="c">return</span> (', 'added'],
+  ['    <span class="p">&lt;</span><span class="tg">section</span> <span class="at">className</span>=<span class="s">"grid gap-10 bg-roast-900 px-10 py-16 text-cream md:grid-cols-[1.1fr_.9fr]"</span><span class="p">&gt;</span>', 'added'],
+  ['      <span class="p">&lt;</span><span class="tg">div</span><span class="p">&gt;</span>', 'added'],
+  ['        <span class="p">&lt;</span><span class="tg">h1</span> <span class="at">className</span>=<span class="s">"font-serif text-5xl leading-none tracking-tight"</span><span class="p">&gt;</span>', 'added cur'],
+  ['          Fresh coffee, roasted the week it reaches you.', 'added'],
+  ['        <span class="p">&lt;/</span><span class="tg">h1</span><span class="p">&gt;</span>', 'added'],
+  ['        <span class="p">&lt;</span><span class="tg">p</span> <span class="at">className</span>=<span class="s">"mt-4 max-w-[40ch] text-roast-200"</span><span class="p">&gt;</span>', 'added'],
+  ['          Single-origin beans from small farms, roasted to order and', 'added'],
+  ['          delivered every two weeks. Pause or skip anytime.', 'added'],
+  ['        <span class="p">&lt;/</span><span class="tg">p</span><span class="p">&gt;</span>', 'added'],
+  ['        <span class="p">&lt;</span><span class="tg">a</span> <span class="at">href</span>=<span class="s">"#pricing"</span> <span class="at">className</span>=<span class="s">"mt-6 inline-flex items-center gap-2 rounded-full bg-amber-500 px-5 py-3 font-semibold"</span><span class="p">&gt;</span>', 'added'],
+  ['          <span class="p">&lt;</span><span class="t">Coffee</span> <span class="at">size</span>={<span class="n">16</span>} <span class="p">/&gt;</span> Start subscription', 'added'],
+  ['        <span class="p">&lt;/</span><span class="tg">a</span><span class="p">&gt;</span>', 'added'],
+  ['      <span class="p">&lt;/</span><span class="tg">div</span><span class="p">&gt;</span>', 'added'],
+  ['      <span class="cm">{/* Illustrated cup, pure CSS so no image request */}</span>', 'added'],
+  ['      <span class="p">&lt;</span><span class="tg">div</span> <span class="at">aria-hidden</span> <span class="at">className</span>=<span class="s">"cup aspect-square rounded-full"</span> <span class="p">/&gt;</span>', 'added'],
+  ['    <span class="p">&lt;/</span><span class="tg">section</span><span class="p">&gt;</span>', 'added'],
+  ['  )', 'added'],
+  ['}', 'added'],
+];
+document.getElementById('code').innerHTML = HERO.map(([src, cls = ''], i) =>
+  `<div class="ln ${cls}"><span>${i + 1}</span><span>${src || ' '}</span></div>`).join('');
+
+/* ---------- fake diff ---------- */
+const DIFF = [
+  ['hunk', '@@ -1,28 +1,20 @@'],
+  [' ', 1, 1, '<span class="k">import</span> <span class="s">\'./index.css\'</span>'],
+  ['-', 2, '', '<span class="k">import</span> <span class="v">reactLogo</span> <span class="k">from</span> <span class="s">\'./assets/react.svg\'</span>'],
+  ['-', 3, '', '<span class="k">import</span> { <span class="v">useState</span> } <span class="k">from</span> <span class="s">\'react\'</span>'],
+  ['+', '', 2, '<span class="k">import</span> { <span class="v">Hero</span> } <span class="k">from</span> <span class="s">\'./components/Hero\'</span>'],
+  ['+', '', 3, '<span class="k">import</span> { <span class="v">Features</span> } <span class="k">from</span> <span class="s">\'./components/Features\'</span>'],
+  [' ', 4, 4, ''],
+  [' ', 5, 5, '<span class="k">export</span> <span class="k">default</span> <span class="k">function</span> <span class="f">App</span>() {'],
+  ['-', 6, '', '  <span class="k">const</span> [<span class="v">count</span>, <span class="f">setCount</span>] = <span class="f">useState</span>(<span class="n">0</span>)'],
+  [' ', 7, 6, '  <span class="c">return</span> ('],
+  ['-', 8, '', '    <span class="p">&lt;</span><span class="tg">div</span> <span class="at">className</span>=<span class="s">"app"</span><span class="p">&gt;</span>'],
+  ['-', 9, '', '      <span class="p">&lt;</span><span class="tg">img</span> <span class="at">src</span>={<span class="v">reactLogo</span>} <span class="at">alt</span>=<span class="s">"React logo"</span> <span class="p">/&gt;</span>'],
+  ['-', 10, '', '      <span class="p">&lt;</span><span class="tg">h1</span><span class="p">&gt;</span>Vite + React<span class="p">&lt;/</span><span class="tg">h1</span><span class="p">&gt;</span>'],
+  ['-', 11, '', '      <span class="p">&lt;</span><span class="tg">button</span> <span class="at">onClick</span>={() =&gt; <span class="f">setCount</span>(<span class="v">c</span> =&gt; <span class="v">c</span> + <span class="n">1</span>)}<span class="p">&gt;</span>'],
+  ['-', 12, '', '        count is {<span class="v">count</span>}'],
+  ['-', 13, '', '      <span class="p">&lt;/</span><span class="tg">button</span><span class="p">&gt;</span>'],
+  ['+', '', 7, '    <span class="p">&lt;</span><span class="tg">main</span> <span class="at">className</span>=<span class="s">"min-h-screen bg-cream-50 text-roast-900"</span><span class="p">&gt;</span>'],
+  ['+', '', 8, '      <span class="p">&lt;</span><span class="t">Nav</span> <span class="p">/&gt;</span>'],
+  ['+', '', 9, '      <span class="p">&lt;</span><span class="t">Hero</span> <span class="p">/&gt;</span>'],
+  ['+', '', 10, '      <span class="p">&lt;</span><span class="t">Features</span> <span class="p">/&gt;</span>'],
+  ['-', 14, '', '    <span class="p">&lt;/</span><span class="tg">div</span><span class="p">&gt;</span>'],
+  ['+', '', 11, '    <span class="p">&lt;/</span><span class="tg">main</span><span class="p">&gt;</span>'],
+  [' ', 15, 12, '  )'],
+  [' ', 16, 13, '}'],
+];
+document.getElementById('diff').innerHTML = DIFF.map(r => {
+  if (r[0] === 'hunk') return `<div class="hunk">${r[1]}</div>`;
+  const [sign, a, b, src] = r;
+  const cls = sign === '+' ? 'a' : sign === '-' ? 'd' : '';
+  return `<div class="ln ${cls}"><span>${a}</span><span>${b}</span><span>${sign.trim()}</span><span>${src || ' '}</span></div>`;
+}).join('');
+
+/* ---------- connectors catalog ---------- */
+const CX = {
+  cashiar: ['Cashiar', '#0E9F6E', 'C'], stripe: ['Stripe', '#635BFF', 'S'], paystack: ['Paystack', '#0BA4DB', 'P'],
+  shopify: ['Shopify', '#5E8E3E', 'S'], lemon: ['Lemon Squeezy', '#FFC233', 'L', '#3A2A00'],
+  supabase: ['Supabase', '#3ECF8E', 'S', '#0B3B26'], firebase: ['Firebase', '#FFA000', 'F', '#3A2400'], clerk: ['Clerk', '#6C47FF', 'C'],
+  neon: ['Neon', '#00E599', 'N', '#003B26'], sheets: ['Google Sheets', '#0F9D58', 'G'],
+  resend: ['Resend', '#111111', 'R'], twilio: ['Twilio', '#F22F46', 'T'], slack: ['Slack', '#4A154B', 'S'], gmail: ['Gmail', '#EA4335', 'G'],
+  ga: ['Google Analytics', '#E37400', 'G'], posthog: ['PostHog', '#F54E00', 'P'], gsc: ['Search Console', '#4285F4', 'G'], maps: ['Google Maps', '#34A853', 'M'],
+  openai: ['OpenAI', '#10A37F', 'O'], elevenlabs: ['ElevenLabs', '#111111', 'E'], firecrawl: ['Firecrawl', '#FF6A00', 'F'], cloudinary: ['Cloudinary', '#3448C5', 'C'],
+  vercel: ['Vercel', '#000000', '▲'], netlify: ['Netlify', '#00AD9F', 'N'], cloudflare: ['Cloudflare', '#F38020', 'C'],
+};
+const ENABLED = new Set(['cashiar', 'supabase']);
+const CX_SECTIONS = [
+  ['Recommended', 'Based on this project: a coffee shop selling subscriptions', ['stripe', 'cashiar', 'resend', 'supabase', 'ga', 'maps']],
+  ['Sell and get paid', 'Checkout, subscriptions, inventory and orders', ['stripe', 'cashiar', 'paystack', 'shopify', 'lemon']],
+  ['Data and sign-in', 'Databases, user accounts and storage', ['supabase', 'firebase', 'clerk', 'neon', 'sheets']],
+  ['Communicate', 'Email, SMS and team alerts', ['resend', 'twilio', 'slack', 'gmail']],
+  ['Get found and grow', 'Analytics, SEO and maps', ['ga', 'posthog', 'gsc', 'maps']],
+  ['AI', 'Text, voice, images and web data', ['openai', 'elevenlabs', 'firecrawl', 'cloudinary']],
+  ['Ship', 'Put the site on a live URL', ['vercel', 'netlify', 'cloudflare']],
+];
+const tile = id => {
+  const [name, bg, letter, fg = '#fff'] = CX[id];
+  return `<div class="cx-tile" data-cx-open="${id}"><span class="pmark" style="background:${bg};color:${fg}${bg === '#111111' || bg === '#000000' ? ';border:1px solid #333' : ''}">${letter}</span><span class="nm">${name}</span>${ENABLED.has(id) ? '<i class="codicon codicon-pass-filled on" title="In this project"></i>' : ''}</div>`;
+};
+const sideRow = id => {
+  const [name, bg, letter, fg = '#fff'] = CX[id];
+  const info = CX_INFO[id] || genericInfo(id);
+  const on = ENABLED.has(id);
+  return `<div class="cx-row" data-cx-open="${id}"><span class="pmark" style="background:${bg};color:${fg}${bg === '#111111' || bg === '#000000' ? ';border:1px solid #333' : ''}">${letter}</span><div class="cx-row-text"><div class="cx-row-top"><b>${name}</b>${on ? '<i class="codicon codicon-pass-filled ok" title="In this project"></i>' : ''}</div><div class="cx-row-desc">${info.short}</div><div class="cx-row-pub"><span>${info.publisher}</span>${on ? '<i class="codicon codicon-settings-gear"></i>' : '<span class="btn" style="height:18px;padding:0 6px;font-size:11px">Add</span>'}</div></div></div>`;
+};
+const sideSection = (title, ids, open = true) => `<details class="cx-group" ${open ? 'open' : ''}><summary><i class="codicon codicon-chevron-right"></i>${title}<span class="badge">${ids.length}</span></summary>${ids.map(sideRow).join('')}</details>`;
+function renderSide(q = '') {
+  const el = document.getElementById('cx-side');
+  q = q.trim().toLowerCase();
+  if (!q) {
+    el.innerHTML = sideSection('Installed', [...ENABLED]) + sideSection('Recommended', ['stripe', 'resend', 'ga', 'maps', 'posthog']);
+  } else {
+    // search replaces the sections with one flat result list, like VS Code
+    const hits = Object.keys(CX).filter(id => {
+      const info = CX_INFO[id] || genericInfo(id);
+      return [CX[id][0], info.short, ...info.cats].join(' ').toLowerCase().includes(q);
+    });
+    el.innerHTML = hits.length ? hits.map(sideRow).join('')
+      : `<div class="cx-empty">No connectors found for "${q.replace(/</g, '&lt;')}".<br><a class="link" data-modal="m-custom">Add a custom connector</a></div>`;
+  }
+  const sel = document.querySelector('.cx-row.selected')?.dataset.cxOpen || currentCx;
+  document.querySelectorAll('.cx-row').forEach(r => r.classList.toggle('selected', r.dataset.cxOpen === sel));
+}
+let currentCx = 'cashiar';
+
+/* ---------- connector detail page (VS Code extension page pattern) ---------- */
+const CX_INFO = {
+  cashiar: {
+    publisher: 'Cashiar', verified: true, projects: 2, version: '1.2.0', auth: 'OAuth', updated: 'Dec 2, 2026', cats: ['Sell', 'Inventory'],
+    short: 'Use your Cashiar store for products, stock and orders in the sites you build.',
+    connect: 'm-cashiar', account: 'Brewline Roasters',
+    about: 'Build online shops and food ordering sites on top of your Cashiar store. The site shows your real products and live stock, and orders go straight back to Cashiar. You keep managing products, prices and stock in Cashiar as usual.',
+    feats: [
+      ['Product catalog', 'Ask for a shop or menu page and Forge builds it from your Cashiar products and categories.'],
+      ['Live stock', 'Items show as sold out when stock reaches 0, with no rebuild.'],
+      ['Cart and orders', 'Checkout sends orders to Cashiar, so they appear next to your in-store sales.'],
+      ['Food ordering', 'Menus with options and add-ons, pickup or delivery, and order status pages.'],
+    ],
+    prompts: ['Build a menu page from my Cashiar products', 'Add a cart and send orders to Cashiar', 'Hide items that are out of stock'],
+    access: [['See your products, categories and stock', 'Always'], ['Place a test order to check checkout', 'Asks you first']],
+    skill: ['cashiar-storefront', 'Show products and stock, build a cart, send orders, handle sold-out items.'],
+    tools: [['list_products', 'Read'], ['list_categories', 'Read'], ['get_stock', 'Read'], ['create_test_order', 'Asks first']],
+    keys: [['VITE_CASHIAR_STORE_ID', 'Public'], ['CASHIAR_SECRET_KEY', 'Secret']],
+    log: [['1.2.0', 'Dec 2, 2026', 'Add-ons and options for food items.'], ['1.1.0', 'Nov 14, 2026', 'Pickup and delivery order types.'], ['1.0.0', 'Oct 30, 2026', 'First release.']],
+  },
+  stripe: {
+    publisher: 'Forge', verified: true, projects: 0, version: '2.0.1', auth: 'OAuth', updated: 'Nov 20, 2026', cats: ['Sell', 'Payments'],
+    short: 'Take payments with Checkout, subscriptions and invoices.', connect: 'm-stripe',
+    about: 'Add payments to any site. Forge builds the checkout, subscription and customer portal flows, and the server code that keeps your secret key off the browser. Projects start in test mode.',
+    feats: [['Checkout', 'One-time payments with Stripe Checkout.'], ['Subscriptions', 'Monthly or yearly plans, upgrades and cancellations.'], ['Customer portal', 'Customers update cards and plans themselves.'], ['Webhooks', 'Fulfil orders when a payment succeeds.']],
+    prompts: ['Add a Subscribe button to each plan', 'Let customers manage their subscription'],
+    access: [['See your products and prices', 'Always'], ['Create test payments', 'Test mode only'], ['Create products and prices', 'Asks you first']],
+    skill: ['stripe-payments', 'Checkout, subscriptions, webhooks and test mode.'],
+    tools: [['list_products', 'Read'], ['list_prices', 'Read'], ['create_checkout_session', 'Test mode only'], ['create_product', 'Asks first']],
+    keys: [['VITE_STRIPE_PUBLISHABLE_KEY', 'Public'], ['STRIPE_SECRET_KEY', 'Secret'], ['STRIPE_WEBHOOK_SECRET', 'Secret']],
+    log: [['2.0.1', 'Nov 20, 2026', 'Customer portal support.'], ['2.0.0', 'Oct 2, 2026', 'Subscriptions.']],
+  },
+  supabase: {
+    publisher: 'Forge', verified: true, projects: 2, version: '1.4.0', auth: 'OAuth', updated: 'Nov 28, 2026', cats: ['Data & sign-in'],
+    short: 'Postgres database, user sign-in and file storage.', account: 'adolfokrah',
+    about: 'Use your own Supabase project for the database, user accounts, file storage and realtime updates. Forge creates the tables and security policies your prompts need.',
+    feats: [['Database', 'Tables and queries generated from your prompts.'], ['Sign-in', 'Email, magic link and social login.'], ['Storage', 'Image and file uploads.'], ['Realtime', 'Live updates for chat, feeds and dashboards.']],
+    prompts: ['Add sign-in with email', 'Save orders to a database'],
+    access: [['See your tables and data', 'Always'], ['Create or change tables', 'Asks you first']],
+    skill: ['supabase-app', 'Schema, row level security, auth and storage.'],
+    tools: [['list_tables', 'Read'], ['run_select', 'Read'], ['apply_migration', 'Asks first']],
+    keys: [['VITE_SUPABASE_URL', 'Public'], ['VITE_SUPABASE_ANON_KEY', 'Public']],
+    log: [['1.4.0', 'Nov 28, 2026', 'Storage buckets.']],
+  },
+};
+const genericInfo = id => ({ publisher: 'Forge', verified: true, projects: 0, version: '1.0.0', auth: 'API key', updated: 'Nov 2026', cats: [CX_SECTIONS.find(s => s[2].includes(id) && s[0] !== 'Recommended')?.[0] || 'Other'],
+  short: `Connect ${CX[id][0]} to the sites you build.`, about: `Give the agent what it needs to build with ${CX[id][0]}.`, feats: [], access: [], prompts: [], skill: [id, ''], tools: [], keys: [], log: [] });
+
+const FEAT_ICON = { 'Product catalog': 'package', 'Live stock': 'pulse', 'Cart and orders': 'checklist', 'Food ordering': 'list-unordered',
+  'Checkout': 'credit-card', 'Subscriptions': 'sync', 'Customer portal': 'account', 'Webhooks': 'zap',
+  'Database': 'database', 'Sign-in': 'lock', 'Storage': 'file-media', 'Realtime': 'broadcast' };
+const authLabel = (a, name) => a === 'OAuth' ? `Sign in with ${name}` : a === 'API key' ? 'Needs a key from ' + name : a === 'CLI login' ? `Sign in with ${name}` : a;
+function openConnector(id) {
+  go('workspace', 'connectors');
+  currentCx = id;
+  document.querySelectorAll('.cx-row').forEach(r => r.classList.toggle('selected', r.dataset.cxOpen === id));
+  const info = CX_INFO[id] || genericInfo(id);
+  const [name, bg, letter, fg = '#fff'] = CX[id];
+  const on = ENABLED.has(id);
+  const tag = t => `<span class="pill ${/Read|Public/.test(t) ? 'in' : 'low'}">${t}</span>`;
+  document.getElementById('cx-detail').innerHTML = `
+    <header class="ext-head">
+      <span class="pmark ext-icon" style="background:${bg};color:${fg}">${letter}</span>
+      <div class="ext-meta">
+        <div class="ext-title"><h2>${name}</h2>${on ? '<span class="pill in">In this project</span>' : ''}</div>
+        <div class="ext-sub"><span>${info.publisher}${info.verified ? ' <i class="codicon codicon-verified-filled" style="color:var(--info);font-size:14px;vertical-align:-2px"></i>' : ''}</span><span class="sep">|</span><span><i class="codicon codicon-folder" style="font-size:13px;vertical-align:-2px"></i> Used in ${info.projects} projects</span><span class="sep">|</span><span>${authLabel(info.auth, name)}</span></div>
+        <p>${info.short}</p>
+        <div class="ext-actions">
+          ${on ? `<button class="btn secondary">Remove from project</button><button class="btn secondary">${info.account ? 'Account: ' + info.account : 'Manage'} <i class="codicon codicon-chevron-down" style="font-size:12px"></i></button>`
+               : `<button class="btn"${info.connect ? ` data-modal="${info.connect}"` : ''}>Add to brewline</button>`}
+          <button class="icon-btn" title="Settings"><i class="codicon codicon-settings-gear"></i></button>
+        </div>
+      </div>
+    </header>
+    <nav class="ext-tabs"><span class="active" data-ext-tab="details">Details</span><span data-ext-tab="features">Features</span><span data-ext-tab="log">Changelog</span></nav>
+    <div class="ext-body">
+      <div class="ext-main">
+        <div class="ext-pane" data-pane="details">
+          <p>${info.about}</p>
+          ${info.prompts.length ? `<h3>Try asking</h3><div class="ext-prompts">${info.prompts.map(p => `<span class="ctx-chip" style="height:24px;font-size:12px"><i class="codicon codicon-comment"></i>${p}</span>`).join('')}</div>` : ''}
+        </div>
+        <div class="ext-pane" data-pane="features" hidden>
+          ${info.feats.length ? `<div class="feat-grid">${info.feats.map(([t, d]) => `<div class="feat-card"><i class="codicon codicon-${FEAT_ICON[t] || 'check'}"></i><div><b>${t}</b><p>${d}</p></div></div>`).join('')}</div>` : '<p class="muted">Feature list coming soon.</p>'}
+          ${info.access.length ? `<h3>What Forge can do in your ${name} account</h3><div class="access">${info.access.map(([t, a]) => `<div><span>${t}</span><span class="pill ${a === 'Always' ? 'in' : 'low'}">${a}</span></div>`).join('')}</div>` : ''}
+          <p class="muted" style="margin-top:16px;font-size:12px"><i class="codicon codicon-lock" style="font-size:12px;vertical-align:-1px"></i> Your ${name} keys stay on this computer and are never pushed to GitHub.</p>
+        </div>
+        <div class="ext-pane" data-pane="log" hidden>
+          ${info.log.map(([v, d, n]) => `<h3>${v} <span class="muted" style="font-weight:400;font-size:12px">· ${d}</span></h3><p>${n}</p>`).join('')}
+        </div>
+      </div>
+      <aside class="ext-side">
+        <section><h4>Categories</h4><div class="ext-cats">${info.cats.map(c => `<span class="chip" style="height:22px">${c}</span>`).join('')}</div></section>
+        <section><h4>Resources</h4><a class="link">Documentation</a><a class="link">${info.publisher} website</a><a class="link">Report an issue</a></section>
+        <section><h4>More info</h4><dl>
+                    <dt>Version</dt><dd>${info.version}</dd>
+          <dt>Last updated</dt><dd>${info.updated}</dd>
+          <dt>Sign-in</dt><dd>${authLabel(info.auth, name)}</dd></dl></section>
+      </aside>
+    </div>`;
+}
+
+/* ---------- publish site (hosting + domains) ---------- */
+let siteStep = 1;
+function setSiteStep(n) {
+  siteStep = n;
+  document.querySelectorAll('#m-site [data-step]').forEach(el => el.hidden = +el.dataset.step !== n);
+  document.querySelectorAll('#m-site [data-step-dot]').forEach(el => {
+    const d = +el.dataset.stepDot; el.classList.toggle('on', d === n); el.classList.toggle('done', d < n);
+  });
+  document.getElementById('site-back').hidden = n === 1;
+  document.getElementById('site-next').innerHTML = n === 3 ? '<i class="codicon codicon-globe" style="font-size:14px"></i> Pay $23.00 and publish' : 'Continue';
+}
+function setHosted(on) {
+  document.getElementById('tab-analytics').hidden = !on;
+  document.getElementById('site-publish-btn').hidden = on;
+  document.getElementById('site-live').hidden = !on;
+  const sb = document.getElementById('sb-live');
+  sb.querySelector('.codicon').style.color = on ? 'var(--success)' : '';
+  sb.querySelector('span').textContent = on ? 'Live · brewline.com' : 'Not live';
+  if (on) sb.removeAttribute('data-modal'); else sb.dataset.modal = 'm-site';
+  try { localStorage.setItem('forge-proto-hosted', on ? '1' : ''); } catch (e) {}
+}
+
+/* ---------- analytics ---------- */
+const VISITS = [['Dec 2', 142], ['Dec 3', 168], ['Dec 4', 151], ['Dec 5', 197], ['Dec 6', 236], ['Dec 7', 214], ['Dec 8', 176]];
+function renderChart() {
+  const box = document.getElementById('an-chart');
+  const W = box.clientWidth || 800, H = box.clientHeight || 200, padL = 36, padB = 22, padT = 8, padR = 8;
+  const max = 250, x = i => padL + i * (W - padL - padR) / (VISITS.length - 1), y = v => padT + (H - padT - padB) * (1 - v / max);
+  const grid = [0, 50, 100, 150, 200, 250].map(v => `<line x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)" stroke-width="1"/><text x="${padL - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--fg-muted)">${v}</text>`).join('');
+  const pts = VISITS.map(([, v], i) => `${x(i)},${y(v)}`).join(' ');
+  const labels = VISITS.map(([d], i) => `<text x="${x(i)}" y="${H - 4}" text-anchor="middle" font-size="11" fill="var(--fg-muted)">${d}</text>`).join('');
+  const last = VISITS.length - 1;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Visitors per day, Dec 2 to Dec 8: ${VISITS.map(v => v[1]).join(', ')}">
+    ${grid}${labels}
+    <polygon points="${padL},${y(0)} ${pts} ${x(last)},${y(0)}" fill="var(--accent)" opacity=".14"/>
+    <polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="${x(last)}" cy="${y(VISITS[last][1])}" r="4" fill="var(--accent)" stroke="var(--sideBar-bg)" stroke-width="2"/>
+    <line id="an-x" y1="${padT}" y2="${y(0)}" stroke="var(--fg-faint)" stroke-dasharray="3 3" visibility="hidden"/>
+    <circle id="an-dot" r="4" fill="var(--accent)" stroke="var(--sideBar-bg)" stroke-width="2" visibility="hidden"/>
+    <rect x="${padL}" y="0" width="${W - padL - padR}" height="${H - padB}" fill="transparent" id="an-hit"/>
+  </svg><div class="an-tip" id="an-tip" hidden></div>`;
+  const hit = box.querySelector('#an-hit'), tip = box.querySelector('#an-tip'), xl = box.querySelector('#an-x'), dot = box.querySelector('#an-dot');
+  hit.addEventListener('mousemove', e => {
+    const r = box.getBoundingClientRect(), mx = (e.clientX - r.left) * (W / r.width);
+    const i = Math.max(0, Math.min(last, Math.round((mx - padL) / ((W - padL - padR) / last))));
+    const [d, v] = VISITS[i];
+    xl.setAttribute('x1', x(i)); xl.setAttribute('x2', x(i)); xl.setAttribute('visibility', 'visible');
+    dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(v)); dot.setAttribute('visibility', 'visible');
+    tip.hidden = false; tip.style.left = (x(i) / W * 100) + '%'; tip.style.top = (y(v) / H * 100) + '%';
+    tip.innerHTML = `<span class="muted">${d}</span> · <b>${v}</b> visitors`;
+  });
+  hit.addEventListener('mouseleave', () => { tip.hidden = true; xl.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); });
+}
+const bars = (id, rows) => {
+  const max = Math.max(...rows.map(r => r[1]));
+  document.getElementById(id).innerHTML = rows.map(([k, v]) => `<div class="bar-row"><i class="fill" style="width:${v / max * 100}%"></i><span>${k}</span><span class="v">${v.toLocaleString()}</span></div>`).join('');
+};
+bars('an-pages', [['/', 1840], ['/pricing', 912], ['/roasts', 604], ['/roasts/ethiopia-yirgacheffe', 318], ['/how-it-works', 228]]);
+bars('an-refs', [['Instagram', 512], ['Google', 401], ['Direct', 236], ['TikTok', 88], ['newsletter.brewline.com', 47]]);
+bars('an-countries', [['United States', 588], ['United Kingdom', 214], ['Ghana', 166], ['Canada', 131], ['Germany', 92]]);
+bars('an-devices', [['Mobile', 842], ['Desktop', 391], ['Tablet', 51]]);
+
+/* ---------- navigation ---------- */
+const screens = ['onboarding', 'home', 'workspace', 'settings'];
+const crumbs = { onboarding: 'Setup', home: 'Home', workspace: 'brewline', settings: 'Settings' };
+const ccLabel = { onboarding: 'Forge', home: 'Search projects and commands', workspace: 'brewline', settings: 'Settings' };
+
+function go(name, tab) {
+  screens.forEach(s => document.getElementById('s-' + s).classList.toggle('active', s === name));
+  document.querySelectorAll('.ws-only').forEach(el => el.hidden = name !== 'workspace');
+  document.getElementById('tb-crumb').textContent = crumbs[name];
+  document.getElementById('cc-label').textContent = ccLabel[name];
+  if (name === 'workspace') showTab(tab || currentTab);
+  document.querySelectorAll('.proto-nav [data-go]').forEach(b => {
+    const t = b.dataset.gotoTab;
+    b.classList.toggle('on', b.dataset.go === name && (!t || t === currentTab));
+  });
+  try { localStorage.setItem('forge-proto', JSON.stringify({ name, tab: currentTab })); } catch (e) {}
+}
+
+let currentTab = 'preview';
+function showTab(tab) {
+  currentTab = tab;
+  if (tab === 'analytics') requestAnimationFrame(renderChart);
+  document.querySelectorAll('.editor-group > .tabs .tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  ['preview', 'code', 'changes', 'analytics', 'connectors'].forEach(v => document.getElementById('v-' + v).classList.toggle('active', v === tab));
+}
+
+/* ---------- dialogs ---------- */
+function openModal(id) { closeModals(); if (id === 'm-site') setSiteStep(1); document.getElementById(id).classList.add('open'); }
+function closeModals() { document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open')); }
+function setPublished(on) {
+  document.getElementById('publish-btn').hidden = on;
+  document.getElementById('sync-pill').hidden = !on;
+  const sb = document.getElementById('sb-sync');
+  sb.querySelector('.codicon').className = 'codicon ' + (on ? 'codicon-sync' : 'codicon-cloud-upload');
+  sb.querySelector('span').textContent = on ? '2 changes to save' : 'Not on GitHub';
+  if (on) sb.removeAttribute('data-modal'); else sb.dataset.modal = 'm-publish';
+}
+
+document.addEventListener('click', e => {
+  if (e.target.closest('#do-publish')) { closeModals(); setPublished(true); return; }
+  if (e.target.closest('#site-next')) { if (siteStep < 3) setSiteStep(siteStep + 1); else { closeModals(); setHosted(true); go('workspace', 'analytics'); } return; }
+  if (e.target.closest('#site-back')) { setSiteStep(siteStep - 1); return; }
+  const stepGo = e.target.closest('[data-step-go]');
+  if (stepGo) { setSiteStep(+stepGo.dataset.stepGo); return; }
+  const dom = e.target.closest('.dom:not(.taken)');
+  if (dom) { dom.parentElement.querySelectorAll('.dom').forEach(d => { d.classList.toggle('selected', d === dom); const i = d.querySelector('.codicon'); if (!d.classList.contains('taken')) i.className = 'codicon ' + (d === dom ? 'codicon-pass-filled ok' : 'codicon-circle-large-outline muted'); }); return; }
+  const plan = e.target.closest('.plan');
+  if (plan) { plan.parentElement.querySelectorAll('.plan').forEach(p => p.classList.toggle('on', p === plan)); }
+  const addr = e.target.closest('[data-addr]');
+  if (addr) document.getElementById('domain-search').hidden = addr.dataset.addr !== 'buy';
+  if (e.target.closest('[data-hosted]')) setHosted(true);
+  const closeEl = e.target.closest('[data-close]');
+  if (closeEl || e.target.classList.contains('modal-overlay')) { closeModals(); if (!closeEl || !closeEl.dataset.go) return; }
+  const modalEl = e.target.closest('[data-modal]');
+  if (modalEl) { openModal(modalEl.dataset.modal); return; }
+  const radio = e.target.closest('.radio-card');
+  if (radio) { radio.parentElement.querySelectorAll('.radio-card').forEach(r => r.classList.toggle('on', r === radio)); }
+  const cxOpen = e.target.closest('[data-cx-open]');
+  if (cxOpen) { openConnector(cxOpen.dataset.cxOpen); return; }
+  const extTab = e.target.closest('[data-ext-tab]');
+  if (extTab) { document.querySelectorAll('[data-ext-tab]').forEach(t => t.classList.toggle('active', t === extTab)); document.querySelectorAll('.ext-pane').forEach(p => p.hidden = p.dataset.pane !== extTab.dataset.extTab); return; }
+  const repo = e.target.closest('.repo');
+  if (repo) { repo.parentElement.querySelectorAll('.repo').forEach(r => r.classList.toggle('selected', r === repo)); return; }
+  const goEl = e.target.closest('[data-go]');
+  if (goEl) { go(goEl.dataset.go, goEl.dataset.gotoTab); return; }
+  const tabEl = e.target.closest('[data-tab]');
+  if (tabEl) { go('workspace', tabEl.dataset.tab); return; }
+  if (e.target.closest('[data-open-palette], [data-palette]')) { openPalette(); return; }
+  if (e.target.closest('[data-theme-toggle], #sb-theme')) { toggleTheme(); return; }
+  if (e.target.closest('[data-hide]')) { document.getElementById('proto-nav').classList.add('hidden'); return; }
+  const dev = e.target.closest('[data-device]');
+  if (dev) {
+    document.querySelectorAll('#device-seg button').forEach(b => b.classList.toggle('on', b === dev));
+    document.getElementById('stage').classList.toggle('mobile', dev.dataset.device === 'mobile');
+    return;
+  }
+  if (e.target.closest('#panel-toggle, #tb-panel')) {
+    const p = document.getElementById('panel');
+    p.classList.toggle('collapsed');
+    document.querySelector('#panel-toggle .codicon').className = 'codicon ' + (p.classList.contains('collapsed') ? 'codicon-chevron-up' : 'codicon-chevron-down');
+    return;
+  }
+  if (e.target.closest('#tb-chat')) { const c = document.getElementById('chat'); c.hidden = !c.hidden; return; }
+  if (e.target.id === 'palette') closePalette();
+});
+
+/* ---------- palette ---------- */
+function openPalette() {
+  document.getElementById('palette').classList.add('open');
+  const i = document.getElementById('palette-input'); i.focus(); i.setSelectionRange(i.value.length, i.value.length);
+}
+function closePalette() { document.getElementById('palette').classList.remove('open'); }
+
+/* ---------- theme ---------- */
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.getElementById('theme-select').value = t;
+  try { localStorage.setItem('forge-proto-theme', t); } catch (e) {}
+}
+function toggleTheme() { setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); }
+document.getElementById('theme-select').addEventListener('change', e => setTheme(e.target.value));
+
+/* ---------- keyboard ---------- */
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || (e.shiftKey && e.key.toLowerCase() === 'p'))) { e.preventDefault(); openPalette(); return; }
+  if (e.key === 'Escape') { closePalette(); closeModals(); return; }
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+  const map = { 1: ['onboarding'], 2: ['home'], 3: ['workspace', 'preview'], 4: ['workspace', 'code'], 5: ['workspace', 'changes'], 6: ['workspace', 'connectors'], 7: ['workspace', 'analytics'], 8: ['settings'] };
+  if (e.key === '7') setHosted(true);
+  if (map[e.key]) go(...map[e.key]);
+  if (e.key.toLowerCase() === 'h') document.getElementById('proto-nav').classList.toggle('hidden');
+});
+
+/* ---------- boot ---------- */
+let saved = { name: 'workspace', tab: 'preview' };
+try { saved = JSON.parse(localStorage.getItem('forge-proto')) || saved; setTheme(localStorage.getItem('forge-proto-theme') || 'dark'); } catch (e) {}
+renderSide();
+try { setHosted(!!localStorage.getItem('forge-proto-hosted')); } catch (e) { setHosted(false); }
+document.getElementById('cx-q').addEventListener('input', e => renderSide(e.target.value));
+openConnector('cashiar');
+go(saved.name, saved.tab);
+</script>
+
+<!-- ===== Hero scene (recorded to video by record.mjs) ===== -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+.proto-nav, .modal-overlay { display: none !important; }
+* { cursor: none !important; }
+.scene-caret { display: inline-block; width: 1.5px; height: 1.1em; background: var(--fg-strong, #fff); vertical-align: -2px; animation: sc-blink 1s steps(1) infinite; }
+@keyframes sc-blink { 50% { opacity: 0; } }
+.scene-typed { min-height: 56px; padding: 10px 10px 2px; font-size: var(--fs); color: var(--fg-strong, #fff); white-space: pre-wrap; }
+.scene-in { animation: sc-in .35s ease-out both; }
+@keyframes sc-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Maison Terre: the shop in the preview */
+#stage .site-frame { background: #f4efe8; }
+.mt { --ink: #1f1a16; --soft: #6f6258; --line: #e3d9cd; --cream: #f4efe8; font-family: Inter, system-ui, sans-serif; color: var(--ink); background: var(--cream); }
+.mt-bar { background: var(--ink); color: #efe6db; text-align: center; font-size: 11px; letter-spacing: .04em; padding: 7px; }
+.mt-nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 18px 40px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+.mt-links, .mt-icons { display: flex; gap: 22px; color: var(--soft); }
+.mt-icons { justify-content: flex-end; }
+.mt-logo { font-family: "Cormorant Garamond", Georgia, serif; font-size: 22px; letter-spacing: .28em; font-weight: 500; }
+.mt-cart b { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 4px; border-radius: 9px; background: var(--ink); color: #fff; font-size: 10.5px; font-weight: 600; transition: transform .3s; }
+.mt-cart b.bump { transform: scale(1.35); }
+.mt-hero { display: grid; grid-template-columns: 1fr 1.05fr; min-height: 420px; }
+.mt-hero-copy { padding: 64px 48px 56px 40px; display: flex; flex-direction: column; justify-content: center; }
+.mt-eyebrow { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--soft); }
+.mt-hero h1 { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 400; font-size: 54px; line-height: 1.02; letter-spacing: -.01em; margin: 16px 0 18px; }
+.mt-hero h1 em { font-style: italic; color: #8a5a3c; }
+.mt-hero p { font-size: 14.5px; line-height: 1.65; color: var(--soft); max-width: 40ch; margin: 0 0 28px; }
+.mt-ctas { display: flex; align-items: center; gap: 22px; }
+.mt-btn { background: var(--ink); color: #fff; padding: 13px 22px; font-size: 12.5px; letter-spacing: .04em; border-radius: 2px; }
+.mt-link { font-size: 12.5px; color: var(--ink); border-bottom: 1px solid var(--ink); padding-bottom: 2px; }
+.mt-hero-img { background-size: cover; background-position: center; }
+.mt-cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 40px 40px 48px; }
+.mt-cat { position: relative; height: 210px; background-size: cover; background-position: center; border-radius: 2px; overflow: hidden; }
+.mt-cat::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 50%, rgb(0 0 0 / .45)); }
+.mt-cat span { position: absolute; left: 18px; bottom: 16px; z-index: 1; color: #fff; font-family: "Cormorant Garamond", Georgia, serif; font-size: 24px; }
+.mt-ghost { margin: 0 40px 48px; height: 150px; border: 1.5px dashed #cdbfae; border-radius: 4px; display: grid; place-items: center; color: #a08f80; font-size: 13px; }
+.mt-best { padding: 8px 40px 56px; }
+.mt-best-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 20px; }
+.mt-best h2 { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 400; font-size: 36px; margin: 0; }
+.mt-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.mt-card { display: flex; flex-direction: column; gap: 3px; font-size: 13px; opacity: 0; transform: translateY(16px); transition: opacity .5s ease, transform .5s ease; }
+.mt-card.on { opacity: 1; transform: none; }
+.mt-card b { font-weight: 500; margin-top: 10px; }
+.mt-card span { color: var(--soft); font-size: 12px; }
+.mt-card i { font-style: normal; font-weight: 500; margin-top: 2px; }
+.mt-ph { position: relative; aspect-ratio: 4 / 5; background-size: cover; background-position: center; border-radius: 2px; overflow: hidden; }
+.mt-tag { position: absolute; top: 10px; left: 10px; background: #fff; color: var(--ink) !important; font-size: 10.5px !important; letter-spacing: .06em; padding: 3px 8px; border-radius: 2px; }
+.mt-add { position: absolute; left: 10px; right: 10px; bottom: 10px; background: rgb(255 255 255 / .94); color: var(--ink) !important; text-align: center; padding: 9px; font-size: 12px !important; letter-spacing: .04em; border-radius: 2px; opacity: 0; transform: translateY(6px); transition: opacity .25s, transform .25s; }
+.mt-card.hover .mt-add { opacity: 1; transform: none; }
+.mt-add.pressed { background: var(--ink); color: #fff !important; }
+/* The AI's pointer, as Forge shows it in the preview */
+.ai-pointer { position: absolute; z-index: 20; width: 22px; height: 22px; pointer-events: none; transition: left .7s cubic-bezier(.3,.7,.2,1), top .7s cubic-bezier(.3,.7,.2,1); filter: drop-shadow(0 1px 2px rgb(0 0 0 / .4)); }
+.ai-badge { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 21; display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 12px; border-radius: 13px; background: #0078d4; color: #fff; font: 12px var(--font-ui); box-shadow: 0 2px 8px rgb(0 0 0 / .3); }
+.ai-badge i { width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: sc-blink 1.2s ease-in-out infinite; }
+</style>
+<script>
+(() => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+  const $ = (s, r = document) => r.querySelector(s)
+  window.__scene = { done: false }
+
+  try { setTheme('dark') } catch (e) {}
+  go('workspace', 'preview')
+  document.querySelector('#tb-crumb') && (document.querySelector('#tb-crumb').textContent = 'maison-terre')
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let t; (t = walk.nextNode()); ) {
+    if (t.nodeValue.includes('Cashiar, Supabase')) t.nodeValue = t.nodeValue.replace('Cashiar, Supabase', 'Cashiar, Neon')
+    if (/^\s*brewline\s*$/i.test(t.nodeValue)) t.nodeValue = 'maison-terre'
+  }
+
+  // The chat so far: the shop was built in an earlier message.
+  const scroll = $('#chat .chat-scroll')
+  scroll.innerHTML = `
+    <div class="msg"><div class="msg-head"><span class="avatar user">AO</span>You</div>
+      <div class="msg-body"><div class="user-bubble">Build an online shop for Maison Terre, our handmade ceramics studio. Calm, elegant, lots of space. Use our product photos.</div></div></div>
+    <div class="msg"><div class="msg-head"><span class="avatar agent"><i class="codicon codicon-sparkle"></i></span>Claude Code <span class="muted" style="font-weight:400;font-size:12px">· 1m 12s</span></div>
+      <div class="msg-body">
+        <details class="steps"><summary><i class="codicon codicon-chevron-right"></i><span style="flex:none">9 steps</span><span class="muted">· built the home page, shop and cart</span></summary></details>
+        <p>Maison Terre is live in the preview: a quiet cream palette, Cormorant headings and your photos front and centre.</p>
+        <ul><li>Home page with the winter collection</li><li>Shop by category: vases, cups, tableware</li><li>Cart and checkout through Cashiar</li></ul>
+      </div></div>
+    <div class="checkpoint-line">Saved as version 5 · <a>View</a> · <a>Restore</a></div>`
+  $('#chat .ctx-chips')?.remove()
+  const send = $('#chat .send-btn')
+  send.removeAttribute('style'); send.title = 'Send'
+  send.innerHTML = '<i class="codicon codicon-arrow-up"></i>'
+  const box = $('#chat .prompt-box textarea')
+  const typed = document.createElement('div')
+  typed.className = 'scene-typed'
+  box.replaceWith(typed)
+
+  // The shop in the preview.
+  const frame = $('#stage .site-frame')
+  frame.innerHTML = "\n<div class=\"mt\">\n  <div class=\"mt-bar\">Free shipping over $80 &nbsp;\u00b7&nbsp; Made by hand in our Accra studio</div>\n  <nav class=\"mt-nav\">\n    <span class=\"mt-links\"><span>Shop</span><span>Collections</span><span>Journal</span><span>Studio</span></span>\n    <span class=\"mt-logo\">MAISON&nbsp;TERRE</span>\n    <span class=\"mt-icons\"><span>Search</span><span>Account</span><span class=\"mt-cart\">Cart <b id=\"mt-count\">2</b></span></span>\n  </nav>\n  <section class=\"mt-hero\">\n    <div class=\"mt-hero-copy\">\n      <span class=\"mt-eyebrow\">New collection \u00b7 Winter 26</span>\n      <h1>Shaped by hand,<br><em>made to be used.</em></h1>\n      <p>Small-batch stoneware for slow mornings and long dinners. Every piece is thrown, glazed and fired in our studio.</p>\n      <div class=\"mt-ctas\"><span class=\"mt-btn\">Shop the collection</span><span class=\"mt-link\">Visit the studio \u2192</span></div>\n    </div>\n    <div class=\"mt-hero-img\" style=\"background-image:url(../apps/website/scenes/assets/hero.jpg)\"></div>\n  </section>\n  <section class=\"mt-cats\">\n    <div class=\"mt-cat\" style=\"background-image:url(../apps/website/scenes/assets/clay-vases.jpg)\"><span>Vases</span></div>\n    <div class=\"mt-cat\" style=\"background-image:url(../apps/website/scenes/assets/stacked-cups.jpg)\"><span>Cups &amp; mugs</span></div>\n    <div class=\"mt-cat\" style=\"background-image:url(../apps/website/scenes/assets/plates.jpg)\"><span>Tableware</span></div>\n  </section>\n</div>"
+  const shop = $('.mt', frame)
+  const stage = $('#stage')
+  stage.style.position = 'relative'
+
+  const step = (icon, text, spin) => {
+    const row = document.createElement('div')
+    row.className = 'tool-row scene-in'
+    row.innerHTML = `<i class="codicon ${spin ? 'codicon-loading codicon-modifier-spin' : icon}"></i><span class="step">${text}</span>`
+    return row
+  }
+
+  async function play() {
+    await wait(900)
+    const ask = 'Add a Bestsellers section with four products and quick add-to-cart buttons.'
+    for (let i = 1; i <= ask.length; i++) {
+      typed.innerHTML = ask.slice(0, i).replace(/&/g, '&amp;') + '<span class="scene-caret"></span>'
+      await wait(ask[i - 1] === ' ' ? 50 : 30 + Math.random() * 26)
+    }
+    await wait(450)
+    send.style.transform = 'scale(.9)'; await wait(120); send.style.transform = ''
+    typed.innerHTML = '<span class="scene-caret"></span>'
+
+    const you = document.createElement('div')
+    you.className = 'msg scene-in'
+    you.innerHTML = '<div class="msg-head"><span class="avatar user">AO</span>You</div><div class="msg-body"><div class="user-bubble"></div></div>'
+    you.querySelector('.user-bubble').textContent = ask
+    scroll.append(you)
+    const ai = document.createElement('div')
+    ai.className = 'msg scene-in'
+    ai.innerHTML = '<div class="msg-head"><span class="avatar agent"><i class="codicon codicon-sparkle"></i></span>Claude Code</div><div class="msg-body"><div class="tool"></div><div class="thinking"><i class="codicon codicon-loading codicon-modifier-spin"></i><span class="shimmer">Reading the shop…</span></div></div>'
+    scroll.append(ai)
+    scroll.scrollTo({ top: scroll.scrollHeight, behavior: 'smooth' })
+    const tool = $('.tool', ai)
+    const think = $('.thinking .shimmer', ai)
+    await wait(1000)
+
+    tool.append(step('codicon-database', 'Read your 4 bestsellers from Cashiar'))
+    think.textContent = 'Designing the product cards…'
+    await wait(800)
+    const making = step('', 'Creating the Bestsellers section', true)
+    tool.append(making)
+    think.textContent = 'Writing the product grid…'
+
+    const ghost = document.createElement('div')
+    ghost.className = 'mt-ghost scene-in'
+    ghost.textContent = 'Bestsellers section is being written…'
+    shop.append(ghost)
+    ghost.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    await wait(1500)
+
+    const best = document.createElement('div')
+    best.innerHTML = "<section class=\"mt-best\">\n  <div class=\"mt-best-head\"><h2>Bestsellers</h2><span class=\"mt-link\">Shop all \u2192</span></div>\n  <div class=\"mt-grid\">\n    <div class=\"mt-card\"><div class=\"mt-ph\" style=\"background-image:url(../apps/website/scenes/assets/ring-vase.jpg)\"><span class=\"mt-add\">Add to cart</span></div><b>Lune vase</b><span>Sand stoneware</span><i>$68</i></div>\n    <div class=\"mt-card\"><div class=\"mt-ph\" style=\"background-image:url(../apps/website/scenes/assets/speckled-cup.jpg)\"><span class=\"mt-tag\">New</span><span class=\"mt-add\">Add to cart</span></div><b>Granite cup</b><span>Speckled glaze</span><i>$28</i></div>\n    <div class=\"mt-card\"><div class=\"mt-ph\" style=\"background-image:url(../apps/website/scenes/assets/ribbed-vase.jpg)\"><span class=\"mt-add\">Add to cart</span></div><b>Fold vessel</b><span>Ribbed, matte white</span><i>$84</i></div>\n    <div class=\"mt-card\"><div class=\"mt-ph\" style=\"background-image:url(../apps/website/scenes/assets/bowl.jpg)\"><span class=\"mt-add\">Add to cart</span></div><b>Morning bowl</b><span>Set of two</span><i>$46</i></div>\n  </div>\n</section>"
+    const section = best.firstElementChild
+    ghost.replaceWith(section)
+    section.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    const cards = [...section.querySelectorAll('.mt-card')]
+    for (const c of cards) { await wait(230); c.classList.add('on') }
+    making.innerHTML = '<i class="codicon codicon-add"></i><span class="step">Created the Bestsellers section</span>'
+    await wait(500)
+
+    // Forge checks its own work in the preview, like a visitor.
+    const badge = document.createElement('div')
+    badge.className = 'ai-badge scene-in'
+    badge.innerHTML = '<i></i>Forge is using the preview'
+    stage.append(badge)
+    const pointer = document.createElement('div')
+    pointer.className = 'ai-pointer'
+    pointer.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2l16 9-7 2-3 7z" fill="#0078D4" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>'
+    const sr = stage.getBoundingClientRect()
+    pointer.style.left = sr.width * 0.5 + 'px'; pointer.style.top = sr.height * 0.25 + 'px'
+    stage.append(pointer)
+    think.textContent = 'Checking it in the preview…'
+    await wait(400)
+    const target = cards[1]
+    const add = $('.mt-add', target)
+    const pr = target.querySelector('.mt-ph').getBoundingClientRect()
+    pointer.style.left = (pr.left - sr.left + pr.width / 2) + 'px'
+    pointer.style.top = (pr.bottom - sr.top - 26) + 'px'
+    await wait(500)
+    target.classList.add('hover')
+    await wait(500)
+    tool.append(step('codicon-inspect', 'Clicked “Add to cart” in the preview'))
+    add.classList.add('pressed'); add.textContent = 'Added ✓'
+    const count = $('#mt-count', shop)
+    count.textContent = '3'; count.classList.add('bump')
+    await wait(300); count.classList.remove('bump')
+    await wait(600)
+    tool.append(step('codicon-device-mobile', 'Checked the phone layout'))
+    await wait(500)
+    badge.remove(); pointer.remove()
+
+    $('.thinking', ai).remove()
+    const p = document.createElement('p')
+    p.className = 'scene-in'
+    p.textContent = 'Added Bestsellers under the categories with your four top pieces. I tried “Add to cart” in the preview: the cart updates to 3.'
+    $('.msg-body', ai).append(p)
+    const saved = document.createElement('div')
+    saved.className = 'checkpoint-line scene-in'
+    saved.innerHTML = 'Saved as version 6 · <a>View</a> · <a>Restore</a>'
+    scroll.append(saved)
+    scroll.scrollTo({ top: scroll.scrollHeight, behavior: 'smooth' })
+    await wait(2600)
+    window.__scene.done = true
+  }
+  // Photos and fonts first, so the first frame is final.
+  const imgs = [...new Set([...document.querySelectorAll('[style*="background-image"]')].map((e) => getComputedStyle(e).backgroundImage.slice(5, -2)))]
+  Promise.all([document.fonts.ready, ...imgs.map((u) => new Promise((r) => { const i = new Image(); i.onload = i.onerror = r; i.src = u }))]).then(() => { window.__scene.ready = true; setTimeout(play, 400) })
+})()
+</script>
+
+</body>
+</html>

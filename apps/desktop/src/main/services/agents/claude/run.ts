@@ -1,0 +1,299 @@
+import { spawnTool as spawn } from '../../../lib/spawn'
+import { createInterface } from 'readline'
+import type { AgentEvent, Effort, PermissionLevel } from '@shared/models'
+import { FORGE_PLUGIN_DIR } from '../instructions'
+import { createClaudeParser, describeTool } from './parse'
+import type { AskUser } from '../runner'
+import { withdraw } from '../prompts'
+import type { RunConnectors } from '../../connectors/run-config'
+import { recordClaudeRateLimit } from '../../usage/usage'
+
+// Shell commands the agent may run without asking. Everything else is refused
+// until Forge has Allow/Deny cards in chat.
+const ALLOWED_TOOLS = [
+  'Bash(pnpm:*)',
+  'Bash(npm:*)',
+  'Bash(npx:*)',
+  'Bash(yarn:*)',
+  'Bash(bun:*)',
+  'Bash(corepack:*)',
+  'Bash(figlens:*)',
+  'Bash(node:*)',
+  'Bash(git status:*)',
+  'Bash(git diff:*)',
+  'Bash(git log:*)',
+  'Bash(ls:*)',
+  'Bash(mkdir:*)',
+  'WebFetch',
+  'Skill'
+].join(',')
+
+export interface ClaudeRun {
+  done: Promise<void>
+  cancel: () => void
+}
+
+type ControlRequest = {
+  type: 'control_request'
+  request_id: string
+  request: {
+    subtype: string
+    tool_name?: string
+    input?: Record<string, unknown>
+    permission_suggestions?: unknown[]
+  }
+}
+
+type PermissionResult =
+  | { behavior: 'allow'; updatedInput: Record<string, unknown>; updatedPermissions?: unknown[] }
+  | { behavior: 'deny'; message: string }
+
+/** Claude's own modes: Forge's safe list + cards, its safety check, or no checks. */
+const MODE: Record<PermissionLevel, string> = {
+  ask: 'acceptEdits',
+  auto: 'auto',
+  skip: 'bypassPermissions'
+}
+
+const EFFORT: Record<Effort, string> = { low: 'low', medium: 'medium', high: 'high' }
+
+/**
+ * Runs one chat turn with Claude Code over its two-way stream-json protocol:
+ * the prompt goes in as a message, events stream out, and Claude's questions,
+ * permission requests and plans come back as control requests that Forge
+ * shows as cards and answers with the person's choice.
+ */
+export function runClaude(opts: {
+  binary: string
+  env: NodeJS.ProcessEnv
+  cwd: string
+  prompt: string
+  model: string
+  sessionId?: string
+  instructions: string
+  effort?: Effort
+  planFirst?: boolean
+  permissions: PermissionLevel
+  connectors: RunConnectors
+  ask: AskUser
+  onEvent: (e: AgentEvent) => void
+}): ClaudeRun {
+  const args = [
+    '-p',
+    '--output-format',
+    'stream-json',
+    '--input-format',
+    'stream-json',
+    '--verbose',
+    '--include-partial-messages',
+    // Permission requests and questions come to Forge instead of being refused.
+    '--permission-prompt-tool',
+    'stdio',
+    '--model',
+    opts.model,
+    '--permission-mode',
+    opts.planFirst ? 'plan' : MODE[opts.permissions],
+    // Lets a plan, once approved, switch to bypass when the project skips permissions.
+    ...(opts.permissions === 'skip' ? ['--allow-dangerously-skip-permissions'] : []),
+    ...(opts.effort ? ['--effort', EFFORT[opts.effort]] : []),
+    '--allowedTools',
+    [ALLOWED_TOOLS, ...opts.connectors.alwaysTools].join(','),
+    // Connector skills, and their tools with the account key read from the environment.
+    ...opts.connectors.pluginDirs.flatMap((d) => ['--plugin-dir', d, '--add-dir', d]),
+    ...(opts.connectors.mcp.length
+      ? [
+          '--mcp-config',
+          JSON.stringify({
+            mcpServers: Object.fromEntries(
+              opts.connectors.mcp.map((m) => [
+                m.name,
+                { type: 'http', url: m.url, headers: { Authorization: `Bearer \${${m.envVar}}` } }
+              ])
+            )
+          })
+        ]
+      : []),
+    '--append-system-prompt',
+    opts.instructions,
+    // Forge's built-in design skills, and permission to read them.
+    '--plugin-dir',
+    FORGE_PLUGIN_DIR,
+    '--add-dir',
+    FORGE_PLUGIN_DIR,
+    ...(opts.sessionId ? ['--resume', opts.sessionId] : [])
+  ]
+  const proc = spawn(opts.binary, args, {
+    cwd: opts.cwd,
+    env: { ...opts.env, ...opts.connectors.env },
+    stdio: 'pipe'
+  })
+  const write = (o: unknown): void => {
+    if (!proc.stdin.destroyed) proc.stdin.write(JSON.stringify(o) + '\n')
+  }
+  let nextId = 0
+  const request = (req: Record<string, unknown>): void =>
+    write({ type: 'control_request', request_id: `forge-${++nextId}`, request: req })
+
+  request({ subtype: 'initialize' })
+  // The prompt travels as a JSON message, so nothing in it can be read as a flag.
+  write({
+    type: 'user',
+    message: { role: 'user', content: opts.prompt },
+    parent_tool_use_id: null,
+    session_id: ''
+  })
+
+  const open = new Map<string, string>() // Claude's request id -> Forge prompt id
+
+  const decide = async (
+    requestId: string,
+    req: ControlRequest['request']
+  ): Promise<PermissionResult> => {
+    const ask: AskUser = (p) => {
+      const asked = opts.ask(p)
+      open.set(requestId, asked.id)
+      return asked
+    }
+    const tool = req.tool_name ?? ''
+    const input = req.input ?? {}
+
+    if (tool === 'AskUserQuestion' && Array.isArray(input.questions)) {
+      const qs = input.questions as {
+        question: string
+        header?: string
+        options?: { label: string; description?: string }[]
+        multiSelect?: boolean
+      }[]
+      const { answer } = ask({
+        kind: 'question',
+        questions: qs.map((q, i) => ({
+          id: String(i),
+          header: q.header ?? '',
+          question: q.question,
+          options: (q.options ?? []).map((o) => ({
+            label: o.label,
+            description: o.description ?? ''
+          })),
+          multi: !!q.multiSelect
+        }))
+      })
+      const a = await answer
+      if (!a || a.kind !== 'question')
+        return { behavior: 'deny', message: 'The user did not answer.' }
+      const answers = Object.fromEntries(
+        qs.map((q, i) => [q.question, (a.answers[String(i)] ?? []).join(', ') || '[No preference]'])
+      )
+      return { behavior: 'allow', updatedInput: { ...input, answers } }
+    }
+
+    if (tool === 'ExitPlanMode') {
+      const plan = typeof input.plan === 'string' ? input.plan : ''
+      const { answer } = ask({ kind: 'plan', plan })
+      const a = await answer
+      if (a?.kind === 'plan' && a.approve) {
+        // Building starts now, with the same rules as a normal turn.
+        request({ subtype: 'set_permission_mode', mode: MODE[opts.permissions] })
+        return { behavior: 'allow', updatedInput: input }
+      }
+      const feedback = a?.kind === 'plan' ? a.feedback?.trim() : ''
+      return {
+        behavior: 'deny',
+        message: feedback
+          ? `The user wants changes to the plan: ${feedback}`
+          : 'The user did not approve the plan yet. Ask what they would like changed.'
+      }
+    }
+
+    const { label, detail } = describeTool(tool, input, opts.cwd)
+    const { answer } = ask({ kind: 'permission', title: label, detail })
+    const a = await answer
+    if (a?.kind === 'permission' && a.decision !== 'deny')
+      return {
+        behavior: 'allow',
+        updatedInput: input,
+        // "Always allow" keeps Claude's own suggested rule for this project.
+        ...(a.decision === 'always' && req.permission_suggestions?.length
+          ? { updatedPermissions: req.permission_suggestions }
+          : {})
+      }
+    return { behavior: 'deny', message: 'The user said no.' }
+  }
+
+  const onControl = (m: ControlRequest): void => {
+    if (m.request.subtype !== 'can_use_tool') {
+      write({
+        type: 'control_response',
+        response: { subtype: 'error', request_id: m.request_id, error: 'Not supported by Forge.' }
+      })
+      return
+    }
+    void decide(m.request_id, m.request).then((response) => {
+      open.delete(m.request_id)
+      write({
+        type: 'control_response',
+        response: { subtype: 'success', request_id: m.request_id, response }
+      })
+    })
+  }
+
+  let finished = false
+  const stderr: string[] = []
+  const parse = createClaudeParser(opts.cwd)
+  createInterface({ input: proc.stdout }).on('line', (line) => {
+    // Claude withdrew a question (e.g. it was answered another way).
+    if (line.startsWith('{"type":"control_cancel_request"')) {
+      try {
+        const id = open.get((JSON.parse(line) as { request_id: string }).request_id)
+        if (id) withdraw(id)
+      } catch {
+        // malformed line: ignore
+      }
+      return
+    }
+    if (line.startsWith('{"type":"control_request"')) {
+      try {
+        return onControl(JSON.parse(line) as ControlRequest)
+      } catch {
+        return
+      }
+    }
+    // Plan usage arrives on every run; keep it so the UI can warn before limits bite.
+    if (line.includes('"rate_limit_event"')) {
+      try {
+        recordClaudeRateLimit(JSON.parse(line).rate_limit_info ?? {})
+      } catch {
+        // malformed line: ignore
+      }
+    }
+    for (const e of parse(line)) {
+      if (e.type === 'done') {
+        finished = true
+        // The turn is over: closing input lets Claude exit.
+        proc.stdin.end()
+      }
+      opts.onEvent(e)
+    }
+  })
+  createInterface({ input: proc.stderr }).on('line', (line) => stderr.push(line))
+  proc.stdin.on('error', () => null)
+
+  const done = new Promise<void>((resolve) => {
+    proc.on('error', (e) => {
+      finished = true
+      opts.onEvent({ type: 'done', ok: false, message: e.message })
+      resolve()
+    })
+    proc.on('exit', (code, signal) => {
+      if (!finished) {
+        const message =
+          signal === 'SIGTERM'
+            ? 'Stopped.'
+            : stderr.slice(-3).join('\n') || `Claude stopped (code ${code}).`
+        opts.onEvent({ type: 'done', ok: false, message })
+      }
+      resolve()
+    })
+  })
+
+  return { done, cancel: () => proc.kill('SIGTERM') }
+}

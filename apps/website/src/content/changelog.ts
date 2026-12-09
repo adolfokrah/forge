@@ -1,0 +1,70 @@
+// What changed in each Forge release, newest first. Shown at /changelog.
+// Add the new release at the top when it's uploaded (same version as the app).
+
+export interface Release {
+  version: string
+  /** ISO date the release went out. */
+  date: string
+  title: string
+  summary?: string
+  sections: { heading: 'New' | 'Improved' | 'Fixed'; items: string[] }[]
+}
+
+export const RELEASES: Release[] = [
+  {
+    version: '0.1.1',
+    date: '2026-12-09',
+    title: 'Forge updates itself',
+    summary:
+      'From this version on, Forge downloads new versions in the background and installs them when you restart. If you have 0.1.0, download 0.1.1 once and you’re set.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          'Automatic updates on Mac, Windows and Linux (AppImage). A “Restart to update” button appears in the status bar when a new version is ready, and “Forge: Check for Updates” in the command palette checks right away.',
+          'Your own domain (Pro): put a published site on an address like www.bakery.com. Add one DNS record and Forge sets up https for you.',
+          'A clear Usage page: what your sites used this month, what it costs, an estimate for the month, and which site used what.',
+          'Spending limit (Pro): choose the most you’ll pay on top of your plan each month. Sites pause instead of costing more.',
+          'The AI can use your live preview like a visitor: it looks, clicks, types and opens pages to check its own work, and you watch it happen.',
+          'Hosting & billing tab: compare plans, see what your sites used this month, and find every invoice.',
+          'Queue messages while Forge is working. They send one at a time when the current reply finishes.'
+        ]
+      },
+      {
+        heading: 'Improved',
+        items: [
+          'One Select tool: click as many parts of the page as you like, then press Enter to attach them all.',
+          'Forge suggests its built-in connectors (database, sign-in, uploads, shop) instead of outside services.',
+          'A paused site shows visitors a friendly “taking a short break” page, and comes back exactly as it was.',
+          'The upload and publish buttons and their menus now read as one button.',
+          'Projects inside a bigger code folder keep their versions to their own folder.'
+        ]
+      },
+      {
+        heading: 'Fixed',
+        items: [
+          'The preview no longer fails to start after Forge was force-quit.',
+          'Typing into the preview with the AI no longer closes Forge.'
+        ]
+      }
+    ]
+  },
+  {
+    version: '0.1.0',
+    date: '2026-12-09',
+    title: 'First release',
+    summary: 'Build websites and apps by describing them, with the Claude or ChatGPT plan you already have.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          'Chat with Claude Code or Codex and watch the live preview update as each part lands.',
+          'Every change is saved as a version you can view and restore.',
+          'Bring a Figma file, a screenshot or a link to a site you like.',
+          'Save to GitHub, publish to a free Forge address, and see your visitors on a world map.',
+          'Connectors for a database (Neon), sign-in, photo uploads (UploadThing) and selling with Cashiar.'
+        ]
+      }
+    ]
+  }
+]

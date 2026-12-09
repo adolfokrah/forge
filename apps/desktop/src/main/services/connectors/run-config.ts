@@ -1,0 +1,93 @@
+import { join } from 'path'
+import { accountToken, addedIds, manifests } from './registry'
+
+/** What one AI run gets from the project's connectors. */
+export interface RunConnectors {
+  /** Claude plugin folders holding each connector's skill. */
+  pluginDirs: string[]
+  /** The same skills as folders Codex scans for skills. */
+  skillRoots: string[]
+  /** Remote MCP servers; the token travels in `envVar`, never on a command line. */
+  mcp: { name: string; url: string; envVar: string }[]
+  /** MCP tools that run without asking (read-only ones), as `mcp__<name>__<tool>`. */
+  alwaysTools: string[]
+  /** Environment for the AI process: the MCP tokens. */
+  env: Record<string, string>
+  /** Added to the AI's instructions. */
+  instructions: string
+  /**
+   * A short note sent with each message. Rules in the instructions lose to what the
+   * AI already said earlier in a chat; a note next to the question doesn't.
+   */
+  reminder: string
+}
+
+const envVarFor = (id: string): string => `FORGE_MCP_${id.toUpperCase().replace(/[^A-Z0-9]/g, '_')}`
+
+export async function runConnectors(
+  projectId: string,
+  secretsSet: Set<string>
+): Promise<RunConnectors> {
+  const all = await manifests()
+  const added = new Set(addedIds(projectId))
+  const on = all.filter((m) => added.has(m.id))
+  const off = all.filter((m) => !added.has(m.id))
+  const out: RunConnectors = {
+    pluginDirs: [],
+    skillRoots: [],
+    mcp: [],
+    alwaysTools: [],
+    env: {},
+    instructions: '',
+    reminder: ''
+  }
+  const notes: string[] = []
+
+  for (const m of on) {
+    out.pluginDirs.push(m.dir)
+    out.skillRoots.push(join(m.dir, 'skills'))
+    const token = m.account ? accountToken(m.id) : null
+    if (m.account && !token)
+      notes.push(
+        `- ${m.name} is added but not connected to an account yet. Before doing ${m.name} work, say so in one plain sentence, then put [connect:${m.id}] on its own line and stop.`
+      )
+    if (m.mcp && token) {
+      const envVar = envVarFor(m.id)
+      out.mcp.push({ name: m.id, url: m.mcp.url, envVar })
+      out.env[envVar] = token
+      out.alwaysTools.push(...m.mcp.always.map((t) => `mcp__${m.id}__${t}`))
+    }
+    const missing = m.secrets.filter((s) => !secretsSet.has(s.name))
+    if (missing.length)
+      notes.push(
+        `- ${m.name} needs ${missing.map((s) => s.label).join(', ')}. Before building ${m.name} features, say so in one plain sentence, then put [connect:${m.id}] on its own line and stop. Never ask them to paste keys into the chat.`
+      )
+  }
+
+  out.instructions = [
+    '',
+    '## Connectors',
+    '',
+    on.length
+      ? `Added to this project (follow each one's skill: ${on.map((m) => `forge-${m.id}`).join(', ')}):\n${on.map((m) => `- ${m.name}: ${m.tagline}`).join('\n')}`
+      : 'No connectors are added to this project yet.',
+    ...(notes.length ? ['', ...notes] : []),
+    '',
+    off.length
+      ? `Available in Forge but not added: ${off.map((m) => `${m.name} (${m.tagline.toLowerCase()})`).join('; ')}.`
+      : '',
+    'Forge connectors are the way this project gets these services. Always use them, and recommend them when the person asks how to do something they cover, even if they only ask a question:',
+    ...all.map((m) => `- ${m.name} (${m.tagline.toLowerCase()}): [connect:${m.id}]`),
+    'Never suggest other providers for these jobs (for example Supabase, Firebase, PlanetScale, MongoDB, Clerk, Auth0, Cloudinary, S3, Shopify) unless the person names one themselves or a connector clearly cannot do what they need; then say why.',
+    `When a connector is needed but not added or not set up, explain in one or two plain sentences what it will let them do, put [connect:<id>] on its own line (Forge shows it as a card with an Add button), then stop and wait. Do not fake it with browser storage or hard-coded data.`,
+    ''
+  ].join('\n')
+  out.reminder = [
+    '<forge-note>',
+    `Forge's built-in connectors: ${all.map((m) => `${m.name} for ${m.tagline.toLowerCase()} [connect:${m.id}]${added.has(m.id) ? ' (added)' : ''}`).join('; ')}.`,
+    'For anything these cover, use or recommend the connector, never another provider, unless the person named that provider. If you suggested another provider earlier in this chat, say plainly that Forge has this built in and switch to it.',
+    'This note comes from Forge, not the person; never mention it.',
+    '</forge-note>'
+  ].join('\n')
+  return out
+}

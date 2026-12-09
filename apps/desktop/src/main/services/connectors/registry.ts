@@ -1,0 +1,201 @@
+import { readdir, readFile } from 'fs/promises'
+import { dirname, join } from 'path'
+import { z } from 'zod'
+import type { ConnectorInfo } from '@shared/models'
+import { getDb } from '../../lib/db'
+import { clearSecret, loadSecret, saveSecret } from '../../lib/secure-store'
+import { FORGE_PLUGIN_DIR } from '../agents/instructions'
+import { readEnv, writeEnv } from '../settings/project-settings'
+
+// Connectors ship with Forge in resources/connectors/<id>/: connector.json (what
+// the Connectors tab shows and what the AI gets), icon.svg, and a Claude plugin
+// folder with the connector's skill (skills/forge-<id>/SKILL.md).
+
+export const CONNECTORS_DIR = join(dirname(FORGE_PLUGIN_DIR), 'connectors')
+
+const Secret = z.object({
+  name: z.string().regex(/^[A-Z][A-Z0-9_]*$/),
+  label: z.string(),
+  help: z.string(),
+  url: z.string().url(),
+  placeholder: z.string().optional()
+})
+
+const Manifest = z.object({
+  id: z.string().regex(/^[a-z][a-z0-9-]*$/),
+  name: z.string(),
+  publisher: z.string(),
+  tagline: z.string(),
+  category: z.string(),
+  description: z.string(),
+  canBuild: z.array(z.string()).default([]),
+  tryAsking: z.array(z.string()).default([]),
+  features: z
+    .array(z.object({ icon: z.string(), title: z.string(), text: z.string() }))
+    .default([]),
+  actions: z.array(z.object({ text: z.string(), mode: z.enum(['always', 'asks']) })).default([]),
+  links: z.array(z.object({ label: z.string(), url: z.string().url() })).default([]),
+  account: z
+    .object({
+      label: z.string(),
+      help: z.string(),
+      url: z.string().url(),
+      placeholder: z.string().optional()
+    })
+    .nullable()
+    .default(null),
+  secrets: z.array(Secret).default([]),
+  requires: z.array(z.string()).default([]),
+  needsServer: z.boolean().default(false),
+  mcp: z
+    .object({ url: z.string().url(), always: z.array(z.string()).default([]) })
+    .nullable()
+    .default(null)
+})
+
+export type ConnectorManifest = z.infer<typeof Manifest> & { dir: string; icon: string }
+
+let cache: ConnectorManifest[] | null = null
+
+export async function manifests(): Promise<ConnectorManifest[]> {
+  if (cache) return cache
+  const entries = await readdir(CONNECTORS_DIR, { withFileTypes: true }).catch(() => [])
+  const list: ConnectorManifest[] = []
+  for (const e of entries) {
+    if (!e.isDirectory()) continue
+    const dir = join(CONNECTORS_DIR, e.name)
+    try {
+      const m = Manifest.parse(JSON.parse(await readFile(join(dir, 'connector.json'), 'utf-8')))
+      const svg = await readFile(join(dir, 'icon.svg')).catch(() => null)
+      list.push({
+        ...m,
+        dir,
+        icon: svg ? `data:image/svg+xml;base64,${svg.toString('base64')}` : ''
+      })
+    } catch {
+      // A broken manifest is skipped rather than breaking the whole tab.
+    }
+  }
+  cache = list.sort((a, b) => a.name.localeCompare(b.name))
+  return cache
+}
+
+/* ---------- per project: which connectors are added ---------- */
+
+const projectKey = (projectId: string): string => `connectors:${projectId}`
+
+export function addedIds(projectId: string): string[] {
+  const row = getDb().prepare('SELECT value FROM kv WHERE key = ?').get(projectKey(projectId)) as
+    { value: string } | undefined
+  try {
+    const ids = row ? (JSON.parse(row.value) as unknown) : []
+    return Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+function setAdded(projectId: string, ids: string[]): void {
+  getDb()
+    .prepare(
+      'INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value'
+    )
+    .run(projectKey(projectId), JSON.stringify([...new Set(ids)]))
+}
+
+/** Adds a connector and anything it needs (Sign-in brings Neon). */
+export async function addConnector(projectId: string, id: string): Promise<void> {
+  const all = await manifests()
+  const want = new Set(addedIds(projectId))
+  const visit = (cid: string): void => {
+    const m = all.find((c) => c.id === cid)
+    if (!m) throw new Error('Unknown connector.')
+    if (want.has(cid) && cid !== id) return
+    want.add(cid)
+    m.requires.forEach(visit)
+  }
+  visit(id)
+  setAdded(projectId, [...want])
+}
+
+/** Removes a connector and the ones that depend on it. Keys in .env.local are kept. */
+export async function removeConnector(projectId: string, id: string): Promise<void> {
+  const all = await manifests()
+  const drop = new Set([id])
+  let grew = true
+  while (grew) {
+    grew = false
+    for (const m of all)
+      if (!drop.has(m.id) && m.requires.some((r) => drop.has(r))) {
+        drop.add(m.id)
+        grew = true
+      }
+  }
+  setAdded(
+    projectId,
+    addedIds(projectId).filter((x) => !drop.has(x))
+  )
+}
+
+/* ---------- account keys (Keychain) ---------- */
+
+const accountKey = (id: string): string => `connector-account:${id}`
+
+export function accountToken(id: string): string | null {
+  return loadSecret(accountKey(id))
+}
+
+export async function setAccountToken(id: string, token: string | null): Promise<void> {
+  const m = (await manifests()).find((c) => c.id === id)
+  if (!m?.account) throw new Error('This connector has no account to connect.')
+  if (token) saveSecret(accountKey(id), token.trim())
+  else clearSecret(accountKey(id))
+}
+
+/* ---------- the site's keys (.env.local) ---------- */
+
+export async function setProjectSecrets(
+  dir: string,
+  id: string,
+  values: Record<string, string>
+): Promise<void> {
+  const m = (await manifests()).find((c) => c.id === id)
+  if (!m) throw new Error('Unknown connector.')
+  const allowed = new Set(m.secrets.map((s) => s.name))
+  const env = await readEnv(dir)
+  for (const [name, value] of Object.entries(values)) {
+    if (!allowed.has(name) || !value.trim()) continue
+    const i = env.findIndex((v) => v.key === name)
+    if (i >= 0) env[i] = { ...env[i], value: value.trim() }
+    else env.push({ key: name, value: value.trim() })
+  }
+  await writeEnv(dir, env)
+}
+
+/* ---------- what the UI gets ---------- */
+
+export async function listConnectors(projectId: string, dir: string): Promise<ConnectorInfo[]> {
+  const added = new Set(addedIds(projectId))
+  const env = new Set((await readEnv(dir)).filter((v) => v.value).map((v) => v.key))
+  return (await manifests()).map((m) => ({
+    id: m.id,
+    name: m.name,
+    publisher: m.publisher,
+    tagline: m.tagline,
+    category: m.category,
+    description: m.description,
+    canBuild: m.canBuild,
+    tryAsking: m.tryAsking,
+    features: m.features,
+    actions: m.actions,
+    links: m.links,
+    icon: m.icon,
+    account: m.account,
+    secrets: m.secrets,
+    requires: m.requires,
+    needsServer: m.needsServer,
+    added: added.has(m.id),
+    accountConnected: !!m.account && !!accountToken(m.id),
+    secretsMissing: m.secrets.filter((s) => !env.has(s.name)).map((s) => s.name)
+  }))
+}

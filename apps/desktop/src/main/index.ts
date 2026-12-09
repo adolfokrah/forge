@@ -1,0 +1,139 @@
+import { app, shell, BrowserWindow, session } from 'electron'
+import { join } from 'path'
+import { electronApp, optimizer, is } from '@electron-toolkit/utils'
+import icon from '../../resources/icon.png?asset'
+import { registerAppHandlers } from './ipc/app-handlers'
+import { registerAgentHandlers } from './ipc/agent-handlers'
+import { registerProjectHandlers } from './ipc/project-handlers'
+import { registerChatHandlers } from './ipc/chat-handlers'
+import { registerFileHandlers } from './ipc/file-handlers'
+import { registerHistoryHandlers } from './ipc/history-handlers'
+import { registerSettingsHandlers } from './ipc/settings-handlers'
+import { registerSetupHandlers } from './ipc/setup-handlers'
+import { registerGitHubHandlers } from './ipc/github-handlers'
+import { registerConnectorHandlers } from './ipc/connector-handlers'
+import { registerHostingHandlers } from './ipc/hosting-handlers'
+import { openDb, closeDb } from './lib/db'
+import { dbFile } from './services/projects/paths'
+import { unwatchAll } from './services/files/files'
+import { cleanupVersionPreviews } from './services/preview/version-preview'
+import { stopAllPreviews } from './services/preview/dev-server'
+import { stopLeftovers } from './services/preview/leftovers'
+import { startUpdates } from './services/updates/updater'
+import { cancelAll } from './services/agents/runner'
+
+// Same policy as the <meta> tag in index.html. Sent as a header in production,
+// where it also covers subframes. In dev the Vite server needs the looser meta tag.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  // The live preview is the user's site, served by a local dev server.
+  'frame-src http://127.0.0.1:*',
+  // Monaco runs its language services in web workers.
+  "worker-src 'self' blob:",
+  "font-src 'self' data:",
+  "object-src 'none'",
+  "base-uri 'self'"
+].join('; ')
+
+function createWindow(): void {
+  const win = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    minWidth: 960,
+    minHeight: 600,
+    show: false,
+    title: 'Forge',
+    // macOS: the real traffic lights sit in Forge's own title bar. Windows and
+    // Linux: Forge's bar with the system's minimise/maximise/close drawn over it.
+    ...(process.platform === 'darwin'
+      ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 14, y: 12 } }
+      : {
+          titleBarStyle: 'hidden' as const,
+          titleBarOverlay: { color: '#181818', symbolColor: '#cccccc', height: 35 }
+        }),
+    backgroundColor: '#1F1F1F',
+    ...(process.platform === 'linux' ? { icon } : {}),
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true, // SECURITY: never disable
+      sandbox: true, // SECURITY: never disable
+      nodeIntegration: false, // SECURITY: never enable
+      webviewTag: false
+    }
+  })
+
+  win.on('ready-to-show', () => win.show())
+
+  // Only https links leave the app, and they open in the user's browser.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https:')) shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  win.webContents.on('will-navigate', (event, url) => {
+    if (url !== win.webContents.getURL()) event.preventDefault()
+  })
+
+  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
+    win.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  } else {
+    win.loadFile(join(__dirname, '../renderer/index.html'))
+  }
+}
+
+function registerHandlers(): void {
+  registerAppHandlers()
+  registerAgentHandlers()
+  registerProjectHandlers()
+  registerChatHandlers()
+  registerFileHandlers()
+  registerHistoryHandlers()
+  registerSettingsHandlers()
+  registerSetupHandlers()
+  registerGitHubHandlers()
+  registerConnectorHandlers()
+  registerHostingHandlers()
+}
+
+app.whenReady().then(() => {
+  electronApp.setAppUserModelId('com.forge.app')
+  // Previews left running by a Forge that was force-quit would block new ones.
+  stopLeftovers()
+  // Packaged builds take the icon from the bundle; this covers `pnpm dev` too.
+  if (process.platform === 'darwin') app.dock?.setIcon(icon)
+
+  if (!is.dev) {
+    session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+      callback({
+        responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': [CSP] }
+      })
+    })
+  }
+
+  // F12 opens DevTools in dev; Cmd+R reload is blocked in production.
+  app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
+
+  openDb(dbFile())
+  void cleanupVersionPreviews()
+  registerHandlers()
+  createWindow()
+  startUpdates()
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+  })
+})
+
+// Never leave preview servers or agents running after Forge quits.
+app.on('before-quit', () => {
+  cancelAll()
+  stopAllPreviews()
+  unwatchAll()
+  closeDb()
+})
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit()
+})

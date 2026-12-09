@@ -1,0 +1,26 @@
+{
+  // Forge Cloud runs in the dedicated "forge-sites" Cloudflare account, never the Cashiar one.
+  "name": "forge-cloud",
+  "account_id": "e4813c4e11263c512bf57000e4b72634",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "kv_namespaces": [{ "binding": "SITES", "id": "bac3981386fd4c5c93a2729193ff5d34" }],
+  "vars": {
+    "ACCOUNT_ID": "e4813c4e11263c512bf57000e4b72634",
+    "SUBDOMAIN": "forge-live",
+    // Customer domains: our zone's id and the CNAME target (sites.<our domain>). Empty until
+    // the hosting domain is bought and set up; Forge then says domains are coming soon.
+    "SAAS_ZONE_ID": "0bd4eeb34a31c37acb9858b43b682dbf",
+    "SAAS_TARGET": "sites.forge-app.site"
+  },
+  // Usage emails (src/alerts.ts), from forge-app.site once it's onboarded in
+  // Compute > Email Service > Email Sending.
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["alerts@forge-app.site"] }],
+  // Daily usage job (src/usage.ts): pauses free sites over the allowance, bills Pro's extra on the 1st.
+  "triggers": { "crons": ["30 0 * * *"] }
+  // Secret, set with `npx wrangler secret put CF_API_TOKEN`: Cloudflare API token with
+  // Account > Workers Scripts > Edit and Account Analytics > Read for the forge-sites account
+  // only; for customer domains also Zone > SSL and Certificates > Edit and Zone > Workers
+  // Routes > Edit on the hosting domain's zone.
+}

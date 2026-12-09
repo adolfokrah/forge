@@ -1,0 +1,199 @@
+/* Live example websites in the showcase marquee (see components/showcase/MiniSites.tsx).
+   Each is drawn at 1280 x 800 and scaled to the card width (340px, or 520px from sm). */
+
+.ms-card {
+  --ms-scale: 0.265625;
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 1px solid var(--color-line);
+  background: #111;
+}
+@media (min-width: 640px) {
+  .ms-card { --ms-scale: 0.40625; }
+}
+.ms-frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  height: 800px;
+  overflow: hidden;
+  transform: scale(var(--ms-scale));
+  transform-origin: 0 0;
+  font-family: "Geist", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- shared building blocks ---------- */
+
+/* Slides: n = 2 loops every 10s (5s each), n = 3 every 12s (4s each). */
+.ms-slides { position: absolute; inset: 0; overflow: hidden; }
+.ms-slide { position: absolute; inset: 0; opacity: 0; }
+.ms-slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ms-n1 .ms-slide { opacity: 1; }
+.ms-n1 .ms-slide img { animation: ms-kb1 18s ease-in-out infinite alternate; }
+.ms-n2 .ms-slide,
+.ms-n2 .ms-swap__item { animation: ms-x2 10s linear infinite; animation-delay: calc(var(--i) * 5s); }
+.ms-n3 .ms-slide,
+.ms-n3 .ms-swap__item { animation: ms-x3 12s linear infinite; animation-delay: calc(var(--i) * 4s); }
+.ms-n2 .ms-slide img { animation: ms-kb 10s linear infinite; animation-delay: calc(var(--i) * 5s); }
+.ms-n3 .ms-slide img { animation: ms-kb 12s linear infinite; animation-delay: calc(var(--i) * 4s); }
+@keyframes ms-x2 { 0% { opacity: 0; } 6% { opacity: 1; } 50% { opacity: 1; } 56%, 100% { opacity: 0; } }
+@keyframes ms-x3 { 0% { opacity: 0; } 5% { opacity: 1; } 33.3% { opacity: 1; } 38.3%, 100% { opacity: 0; } }
+@keyframes ms-kb { 0% { transform: scale(1.12); } 60%, 100% { transform: scale(1); } }
+@keyframes ms-kb1 { from { transform: scale(1); } to { transform: scale(1.08); } }
+
+/* Swap: lines of text stacked in one spot, shown in step with the slides. */
+.ms-swap { display: grid; }
+.ms-swap__item { grid-area: 1 / 1; opacity: 0; }
+
+/* Progress dashes under a slideshow. */
+.ms-dashes { position: absolute; z-index: 4; display: flex; gap: 12px; }
+.ms-dashes span { position: relative; width: 72px; height: 4px; border-radius: 2px; background: rgb(255 255 255 / 0.28); overflow: hidden; }
+.ms-dashes span::after { content: ""; position: absolute; inset: 0; background: currentColor; transform: scaleX(0); transform-origin: left; }
+.ms-dashes.ms-n2 span::after { animation: ms-dash2 10s linear infinite; animation-delay: calc(var(--i) * 5s); }
+.ms-dashes.ms-n3 span::after { animation: ms-dash3 12s linear infinite; animation-delay: calc(var(--i) * 4s); }
+@keyframes ms-dash2 { 0% { transform: scaleX(0); } 50% { transform: scaleX(1); } 50.01%, 100% { transform: scaleX(0); } }
+@keyframes ms-dash3 { 0% { transform: scaleX(0); } 33.3% { transform: scaleX(1); } 33.31%, 100% { transform: scaleX(0); } }
+
+.ms-shade-bottom { position: absolute; inset: 0; z-index: 1; background: linear-gradient(to top, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.1) 50%, rgb(0 0 0 / 0.35)); }
+.ms-shade-left { position: absolute; inset: 0; z-index: 1; background: linear-gradient(to right, rgb(0 0 0 / 0.7), rgb(0 0 0 / 0.15) 60%, rgb(0 0 0 / 0.05)); }
+
+.ms-nav { position: absolute; inset: 0 0 auto; z-index: 5; display: flex; align-items: center; gap: 40px; padding: 34px 56px; font-size: 19px; }
+.ms-brand { font-weight: 700; font-size: 26px; letter-spacing: -0.02em; }
+.ms-links { display: flex; gap: 34px; margin-left: auto; opacity: 0.82; }
+.ms-glass { padding: 12px 22px; border-radius: 999px; background: rgb(255 255 255 / 0.14); border: 1px solid rgb(255 255 255 / 0.22); }
+.ms-plus { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #fff; color: #111; font-size: 30px; line-height: 1; flex: none; }
+
+/* ---------- 1. Levain bakery ---------- */
+.ms-levain { color: #fbf4ea; background: #1a120c; }
+.ms-levain .ms-brand { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 36px; }
+.ms-levain__kicker { position: absolute; z-index: 3; left: 56px; bottom: 268px; font-size: 22px; opacity: 0.85; }
+.ms-levain__name { position: absolute; z-index: 3; left: 44px; bottom: 40px; font-family: "Instrument Serif", serif; font-weight: 400; font-size: 260px; line-height: 0.85; letter-spacing: -0.03em; }
+.ms-levain__card { position: absolute; z-index: 3; right: 56px; bottom: 64px; display: flex; align-items: center; gap: 20px; width: 430px; padding: 16px; border-radius: 22px; background: rgb(30 20 12 / 0.55); }
+.ms-levain__thumb { width: 84px; height: 84px; border-radius: 14px; background: url(/showcase/bakery-1.jpg) center / cover; flex: none; }
+.ms-levain__swap { flex: 1; }
+.ms-levain__swap .ms-swap__item { display: grid; gap: 4px; font-size: 20px; }
+.ms-levain__swap strong { font-size: 24px; font-weight: 600; }
+.ms-levain__swap span { opacity: 0.75; }
+.ms-levain__dashes { right: 56px; top: 120px; color: #fff; }
+
+/* ---------- 2. Kiln ceramics ---------- */
+.ms-kiln { background: #efe8de; color: #2a2119; }
+.ms-kiln .ms-brand { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 40px; }
+.ms-kiln .ms-links { margin-left: 64px; margin-right: auto; }
+.ms-kiln__bag { padding: 12px 22px; border-radius: 999px; background: #2a2119; color: #efe8de; position: relative; z-index: 6; }
+.ms-kiln__panel { position: absolute; left: 56px; top: 170px; bottom: 56px; width: 440px; display: flex; flex-direction: column; }
+.ms-kiln__kicker { font-size: 20px; text-transform: uppercase; letter-spacing: 0.14em; opacity: 0.6; }
+.ms-kiln__title { margin-top: 22px; font-family: "Instrument Serif", serif; font-weight: 400; font-size: 92px; line-height: 0.98; letter-spacing: -0.02em; }
+.ms-kiln__product { margin-top: auto; padding-top: 24px; border-top: 1.5px solid rgb(42 33 25 / 0.2); font-size: 26px; }
+.ms-kiln__product .ms-swap__item { display: flex; justify-content: space-between; }
+.ms-kiln__btn { margin-top: 22px; padding: 22px; text-align: center; border-radius: 999px; background: #2a2119; color: #efe8de; font-size: 22px; font-weight: 600; }
+.ms-kiln__dashes { position: static; margin-top: 26px; color: #2a2119; }
+.ms-kiln__dashes span { background: rgb(42 33 25 / 0.18); }
+.ms-kiln__photos { left: 560px; top: 24px; right: 24px; bottom: 24px; inset: 24px 24px 24px 560px; border-radius: 18px; }
+
+/* ---------- 3. Halo salon ---------- */
+.ms-halo { color: #fff; background: #2a1d1a; }
+.ms-halo .ms-brand { letter-spacing: 0.3em; font-weight: 600; font-size: 24px; }
+.ms-halo__cta { padding: 13px 24px; border-radius: 999px; background: #fff; color: #201513; font-weight: 600; }
+.ms-halo__title { position: absolute; z-index: 3; left: 56px; top: 200px; font-family: "Instrument Serif", serif; font-weight: 400; font-size: 112px; line-height: 0.95; letter-spacing: -0.02em; }
+.ms-halo__sub { position: absolute; z-index: 3; left: 60px; top: 440px; max-width: 420px; font-size: 24px; line-height: 1.4; opacity: 0.85; }
+.ms-halo__card { position: absolute; z-index: 3; right: 56px; bottom: 56px; width: 440px; padding: 30px; border-radius: 24px; background: #fffaf7; color: #201513; box-shadow: 0 40px 80px -30px rgb(0 0 0 / 0.6); }
+.ms-halo__head { display: flex; justify-content: space-between; font-size: 21px; font-weight: 600; }
+.ms-halo__who { font-weight: 400; opacity: 0.6; }
+.ms-halo__slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 22px; }
+.ms-halo__slots span { padding: 16px 0; text-align: center; border-radius: 12px; border: 1.5px solid #ead9d2; font-size: 20px; }
+.ms-halo__slots .is-pick { animation: ms-pick 10s infinite; }
+@keyframes ms-pick { 0%, 18% { background: transparent; color: inherit; border-color: #ead9d2; } 24%, 100% { background: #201513; color: #fff; border-color: #201513; } }
+.ms-halo__confirm { display: block; margin-top: 20px; padding: 19px; text-align: center; border-radius: 14px; background: #b9573f; color: #fff; font-size: 21px; font-weight: 600; animation: ms-press 10s infinite; }
+@keyframes ms-press { 0%, 36% { transform: scale(1); } 40% { transform: scale(0.96); } 44%, 100% { transform: scale(1); } }
+.ms-toast { position: absolute; z-index: 6; left: 56px; bottom: 56px; padding: 20px 30px; border-radius: 999px; background: #fff; color: #201513; font-size: 22px; font-weight: 500; transform: translateY(170px); animation: ms-toast 10s cubic-bezier(0.2, 0.8, 0.2, 1) infinite; }
+@keyframes ms-toast { 0%, 44% { transform: translateY(170px); } 52%, 88% { transform: translateY(0); } 96%, 100% { transform: translateY(170px); } }
+
+/* ---------- 4. Osteria ---------- */
+.ms-osteria { color: #fff7ec; background: #241710; }
+.ms-osteria .ms-brand { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 32px; font-style: italic; }
+.ms-osteria__cta { padding: 13px 24px; border-radius: 999px; background: #fff7ec; color: #241710; font-weight: 600; }
+.ms-osteria__giant { position: absolute; z-index: 2; left: 0; right: 0; top: 88px; text-align: center; font-family: "Archivo Black", sans-serif; font-size: 200px; line-height: 1; letter-spacing: -0.01em; color: rgb(255 247 236 / 0.9); }
+.ms-osteria__dish { position: absolute; z-index: 3; left: 56px; bottom: 96px; }
+.ms-osteria__dish .ms-swap__item { display: grid; gap: 8px; }
+.ms-osteria__dish em { font-style: normal; font-size: 18px; text-transform: uppercase; letter-spacing: 0.16em; opacity: 0.7; }
+.ms-osteria__dish strong { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 78px; line-height: 1; }
+.ms-osteria__dish span { font-size: 22px; opacity: 0.85; }
+.ms-osteria__dashes { left: 56px; bottom: 56px; color: #fff; }
+
+/* ---------- 5. North Light ---------- */
+.ms-north { color: #f3f1ec; background: #0a0a0a; }
+.ms-north .ms-brand { letter-spacing: 0.32em; font-weight: 500; font-size: 20px; }
+.ms-north__caption { position: absolute; z-index: 3; left: 56px; bottom: 92px; }
+.ms-north__caption .ms-swap__item { display: grid; gap: 10px; }
+.ms-north__caption strong { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 96px; line-height: 1; }
+.ms-north__caption span { font-size: 22px; opacity: 0.75; }
+.ms-north__count { position: absolute; z-index: 3; right: 56px; bottom: 56px; font-size: 22px; letter-spacing: 0.1em; font-variant-numeric: tabular-nums; }
+.ms-north__dashes { left: 56px; bottom: 56px; color: #fff; }
+
+/* ---------- 6. Studio Arc ---------- */
+.ms-arc { background: #f4f2ee; color: #151515; }
+.ms-arc .ms-brand { font-weight: 600; letter-spacing: -0.01em; }
+.ms-arc__photo { inset: 110px 500px 40px 56px; }
+.ms-arc__side { position: absolute; left: 820px; right: 56px; top: 130px; bottom: 56px; display: flex; flex-direction: column; }
+.ms-arc__kicker { font-size: 18px; text-transform: uppercase; letter-spacing: 0.14em; opacity: 0.55; }
+.ms-arc__list { margin-top: 26px; border-top: 1.5px solid #151515; font-size: 23px; }
+.ms-arc__list li { display: flex; justify-content: space-between; padding: 20px 0; border-bottom: 1px solid rgb(21 21 21 / 0.15); color: rgb(21 21 21 / 0.4); }
+.ms-arc__list li span:last-child { font-size: 18px; }
+.ms-arc__item { animation: ms-hl 10s linear infinite; animation-delay: calc(var(--i) * 5s); }
+@keyframes ms-hl { 0%, 50% { color: #151515; } 50.01%, 100% { color: rgb(21 21 21 / 0.4); } }
+.ms-arc__note { margin-top: auto; font-family: "Instrument Serif", serif; font-size: 40px; line-height: 1.1; }
+
+/* ---------- 7. Pace run club ---------- */
+.ms-pace { color: #fff; background: #0f1a24; }
+.ms-pace .ms-brand { font-family: "Archivo Black", sans-serif; font-size: 30px; letter-spacing: 0.06em; }
+.ms-pace__cta { padding: 13px 24px; border-radius: 999px; background: #e4ff3a; color: #0f1a24; font-weight: 700; }
+.ms-pace__big { position: absolute; z-index: 3; left: 50px; top: 150px; font-family: "Archivo Black", sans-serif; font-size: 190px; line-height: 0.88; letter-spacing: -0.03em; font-style: italic; }
+.ms-pace__card { position: absolute; z-index: 3; right: 56px; bottom: 56px; width: 380px; padding: 28px; border-radius: 22px; background: #e4ff3a; color: #0f1a24; }
+.ms-pace__label { font-size: 17px; text-transform: uppercase; letter-spacing: 0.14em; font-weight: 600; opacity: 0.7; }
+.ms-pace__when { margin-top: 8px; font-family: "Archivo Black", sans-serif; font-size: 44px; line-height: 1.05; }
+.ms-pace__what { margin-top: 6px; font-size: 21px; }
+.ms-pace__going { display: flex; align-items: center; gap: 12px; margin-top: 22px; font-size: 20px; font-weight: 600; }
+.ms-pace__dots { display: flex; }
+.ms-pace__dots i { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #e4ff3a; margin-left: -10px; background: #0f1a24; }
+.ms-pace__dots i:nth-child(1) { margin-left: 0; background: #ff7a45; }
+.ms-pace__dots i:nth-child(2) { background: #3aa0ff; }
+.ms-pace__dots i:nth-child(3) { background: #9b6bff; }
+.ms-pace__count { display: grid; height: 26px; overflow: hidden; }
+.ms-pace__count span { grid-area: 1 / 1; animation: ms-count 10s infinite; }
+.ms-pace__count span:last-child { transform: translateY(100%); animation-name: ms-count-in; }
+@keyframes ms-count { 0%, 55% { transform: translateY(0); } 60%, 100% { transform: translateY(-100%); } }
+@keyframes ms-count-in { 0%, 55% { transform: translateY(100%); } 60%, 100% { transform: translateY(0); } }
+.ms-pace__dashes { left: 56px; bottom: 56px; color: #e4ff3a; }
+
+/* ---------- 8. Daybreak coffee ---------- */
+.ms-day { background: #1e1410; color: #f6ebdd; }
+.ms-day .ms-brand { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 36px; }
+.ms-day .ms-links { margin-left: 64px; margin-right: auto; }
+.ms-day__bag { position: relative; z-index: 6; padding: 12px 22px; border-radius: 999px; background: #f6ebdd; color: #1e1410; }
+.ms-day__photo { inset: 0 0 0 640px; }
+.ms-day__panel { position: absolute; left: 56px; top: 160px; width: 520px; }
+.ms-day__kicker { font-size: 19px; opacity: 0.65; }
+.ms-day__title { margin-top: 18px; font-family: "Instrument Serif", serif; font-weight: 400; font-size: 84px; line-height: 0.98; }
+.ms-day__toggle { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin-top: 40px; padding: 6px; border-radius: 999px; background: rgb(246 235 221 / 0.1); font-size: 20px; text-align: center; }
+.ms-day__toggle span:not(.ms-day__knob) { position: relative; padding: 14px 0; }
+.ms-day__knob { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc(50% - 6px); border-radius: 999px; background: #f6ebdd; animation: ms-knob 8s cubic-bezier(0.7, 0, 0.2, 1) infinite; }
+.ms-day__toggle span:nth-child(2) { animation: ms-knob-a 8s infinite; }
+.ms-day__toggle span:nth-child(3) { animation: ms-knob-b 8s infinite; }
+@keyframes ms-knob { 0%, 45% { transform: translateX(0); } 50%, 95% { transform: translateX(100%); } 100% { transform: translateX(0); } }
+@keyframes ms-knob-a { 0%, 45%, 100% { color: #1e1410; } 50%, 95% { color: #f6ebdd; } }
+@keyframes ms-knob-b { 0%, 45%, 100% { color: #f6ebdd; } 50%, 95% { color: #1e1410; } }
+.ms-day__sizes { display: flex; gap: 12px; margin-top: 18px; font-size: 20px; }
+.ms-day__sizes span { flex: 1; padding: 14px 0; text-align: center; border-radius: 14px; border: 1.5px solid rgb(246 235 221 / 0.25); }
+.ms-day__sizes .is-on { border-color: #f6ebdd; }
+.ms-day__buy { display: flex; align-items: center; justify-content: space-between; margin-top: 36px; font-size: 22px; }
+.ms-day__btn { padding: 18px 28px; border-radius: 999px; background: #d9773c; color: #1e1410; font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-frame *, .ms-frame *::after { animation: none !important; }
+  .ms-slide:first-child, .ms-swap__item:first-child { opacity: 1; }
+}

@@ -1,0 +1,203 @@
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
+import type { EnvVar, Installable, PromptAnswer, Skill } from '@shared/models'
+import type {
+  IpcChannel,
+  IpcChannelMap,
+  IpcEvent,
+  IpcEventMap,
+  FrameRect,
+  SendMessageArgs
+} from '@shared/ipc-types'
+
+// Thin, typed wrappers only. The renderer never sees ipcRenderer itself.
+function invoke<C extends IpcChannel>(
+  channel: C,
+  ...args: IpcChannelMap[C]['args']
+): Promise<IpcChannelMap[C]['return']> {
+  return ipcRenderer.invoke(channel, ...args)
+}
+
+/** Subscribes to a push event. Returns the unsubscribe function: call it on unmount. */
+function on<E extends IpcEvent>(event: E, callback: (payload: IpcEventMap[E]) => void): () => void {
+  const handler = (_e: IpcRendererEvent, payload: IpcEventMap[E]): void => callback(payload)
+  ipcRenderer.on(event, handler)
+  return () => ipcRenderer.removeListener(event, handler)
+}
+
+const forge = {
+  app: {
+    getInfo: () => invoke('app:get-info'),
+    /** "darwin", "win32" or "linux": the title bar is laid out for each. */
+    platform: process.platform,
+    titlebarTheme: (theme: 'dark' | 'light') => invoke('app:titlebar-theme', theme)
+  },
+  updates: {
+    status: () => invoke('update:status'),
+    check: () => invoke('update:check'),
+    install: () => invoke('update:install'),
+    onStatus: (cb: (s: IpcEventMap['update:status']) => void) => on('update:status', cb)
+  },
+  hosting: {
+    status: (projectId: string) => invoke('hosting:status', projectId),
+    check: (name: string) => invoke('hosting:check', name),
+    publish: (projectId: string, name: string) => invoke('hosting:publish', projectId, name),
+    unpublish: (projectId: string) => invoke('hosting:unpublish', projectId),
+    open: (projectId: string) => invoke('hosting:open', projectId),
+    analytics: (projectId: string, days: number) => invoke('hosting:analytics', projectId, days),
+    plan: (fresh = false) => invoke('hosting:plan', fresh),
+    billing: (kind: 'upgrade' | 'manage') => invoke('hosting:billing', kind),
+    usage: () => invoke('hosting:usage'),
+    setCap: (cents: number | null) => invoke('hosting:cap', cents),
+    invoice: (url: string) => invoke('hosting:invoice', url),
+    domains: (projectId: string) => invoke('hosting:domains', projectId),
+    addDomain: (projectId: string, hostname: string) =>
+      invoke('hosting:domain-add', projectId, hostname),
+    removeDomain: (projectId: string, hostname: string) =>
+      invoke('hosting:domain-remove', projectId, hostname),
+    onProgress: (cb: (p: IpcEventMap['hosting:progress']) => void) => on('hosting:progress', cb)
+  },
+  db: {
+    status: (projectId: string) => invoke('db:status', projectId),
+    tables: (projectId: string) => invoke('db:tables', projectId),
+    rows: (
+      projectId: string,
+      schema: string,
+      table: string,
+      opts: { page: number; search: string }
+    ) => invoke('db:rows', projectId, schema, table, opts)
+  },
+  connectors: {
+    list: (projectId: string) => invoke('connectors:list', projectId),
+    add: (projectId: string, id: string) => invoke('connectors:add', projectId, id),
+    remove: (projectId: string, id: string) => invoke('connectors:remove', projectId, id),
+    setAccount: (id: string, token: string | null) => invoke('connectors:set-account', id, token),
+    setSecrets: (projectId: string, id: string, values: Record<string, string>) =>
+      invoke('connectors:set-secrets', projectId, id, values),
+    openLink: (id: string, url: string) => invoke('connectors:open-link', id, url)
+  },
+  figma: {
+    choose: () => invoke('figma:choose'),
+    screens: (path: string) => invoke('figma:screens', path),
+    thumbnail: (path: string, id: string) => invoke('figma:thumbnail', path, id),
+    /** Where a dropped file lives on disk (only Figma files use this). */
+    pathFor: (file: File) => webUtils.getPathForFile(file)
+  },
+  agents: {
+    detect: () => invoke('agents:detect'),
+    send: (args: SendMessageArgs) => invoke('agent:send', args),
+    cancel: (projectId: string) => invoke('agent:cancel', projectId),
+    respond: (projectId: string, promptId: string, answer: PromptAnswer) =>
+      invoke('agent:respond', projectId, promptId, answer),
+    commands: (projectId: string, modelId: string) => invoke('agent:commands', projectId, modelId),
+    onEvent: (cb: (p: IpcEventMap['agent:event']) => void) => on('agent:event', cb)
+  },
+  models: {
+    list: () => invoke('models:list')
+  },
+  setup: {
+    tools: () => invoke('setup:tools'),
+    install: (target: Installable) => invoke('setup:install', target),
+    signIn: (agent: 'claude' | 'codex') => invoke('setup:sign-in', agent),
+    onProgress: (cb: (p: IpcEventMap['setup:progress']) => void) => on('setup:progress', cb)
+  },
+  usage: {
+    get: () => invoke('usage:get'),
+    onChanged: (cb: (p: IpcEventMap['usage:changed']) => void) => on('usage:changed', cb)
+  },
+  projects: {
+    list: () => invoke('projects:list'),
+    create: (prompt: string) => invoke('projects:create', prompt),
+    openFolder: () => invoke('projects:open-folder'),
+    rename: (id: string, name: string) => invoke('projects:rename', id, name),
+    reveal: (id: string) => invoke('projects:reveal', id),
+    canTrash: (id: string) => invoke('projects:can-trash', id),
+    remove: (id: string) => invoke('projects:remove', id),
+    trash: (id: string) => invoke('projects:trash', id),
+    onChanged: (cb: () => void) => on('projects:changed', cb),
+    onSetup: (cb: (p: IpcEventMap['project:setup']) => void) => on('project:setup', cb)
+  },
+  chats: {
+    list: (projectId: string) => invoke('chats:list', projectId),
+    create: (projectId: string) => invoke('chats:create', projectId),
+    get: (projectId: string, chatId: string) => invoke('chats:get', projectId, chatId),
+    saveMessages: (projectId: string, chatId: string, messages: unknown[]) =>
+      invoke('chats:save-messages', projectId, chatId, messages),
+    delete: (projectId: string, chatId: string) => invoke('chats:delete', projectId, chatId)
+  },
+  settings: {
+    get: (projectId: string) => invoke('settings:get', projectId),
+    setEnv: (projectId: string, vars: EnvVar[]) => invoke('settings:set-env', projectId, vars),
+    saveSkill: (projectId: string, skill: Skill) => invoke('settings:save-skill', projectId, skill),
+    deleteSkill: (projectId: string, slug: string) =>
+      invoke('settings:delete-skill', projectId, slug),
+    setNotes: (projectId: string, notes: string) => invoke('settings:set-notes', projectId, notes),
+    setPermissions: (projectId: string, level: 'ask' | 'auto' | 'skip') =>
+      invoke('settings:set-permissions', projectId, level)
+  },
+  github: {
+    account: () => invoke('github:account'),
+    signIn: () => invoke('github:sign-in'),
+    cancelSignIn: () => invoke('github:sign-in-cancel'),
+    signOut: () => invoke('github:sign-out'),
+    openInstall: () => invoke('github:open-install'),
+    repos: () => invoke('github:repos'),
+    owners: () => invoke('github:owners'),
+    status: (projectId: string) => invoke('github:status', projectId),
+    publish: (projectId: string, opts: { owner: string; name: string; private: boolean }) =>
+      invoke('github:publish', projectId, opts),
+    sync: (projectId: string, upload = true) => invoke('github:sync', projectId, upload),
+    setMode: (projectId: string, mode: 'direct' | 'review') =>
+      invoke('github:set-mode', projectId, mode),
+    keepMine: (projectId: string) => invoke('github:keep-mine', projectId),
+    aiMerge: (projectId: string) => invoke('github:ai-merge', projectId),
+    finishMerge: (projectId: string) => invoke('github:finish-merge', projectId),
+    abortMerge: (projectId: string) => invoke('github:abort-merge', projectId),
+    setAuto: (projectId: string, on: boolean) => invoke('github:set-auto', projectId, on),
+    clone: (fullName: string) => invoke('github:clone', fullName),
+    review: (projectId: string, opts: { title: string; note: string }) =>
+      invoke('github:review', projectId, opts),
+    reviews: (projectId: string) => invoke('github:reviews', projectId),
+    openUrl: (url: string) => invoke('github:open-url', url),
+    onChanged: (cb: (p: IpcEventMap['github:changed']) => void) => on('github:changed', cb),
+    onSignInFailed: (cb: (p: IpcEventMap['github:sign-in-failed']) => void) =>
+      on('github:sign-in-failed', cb),
+    onProjectChanged: (cb: (p: IpcEventMap['github:project-changed']) => void) =>
+      on('github:project-changed', cb)
+  },
+  history: {
+    list: (projectId: string) => invoke('history:list', projectId),
+    files: (projectId: string, hash: string) => invoke('history:files', projectId, hash),
+    diff: (projectId: string, hash: string, path: string) =>
+      invoke('history:diff', projectId, hash, path),
+    restore: (projectId: string, hash: string) => invoke('history:restore', projectId, hash),
+    previewStart: (projectId: string, hash: string) =>
+      invoke('history:preview-start', projectId, hash),
+    previewStop: (projectId: string, hash: string) =>
+      invoke('history:preview-stop', projectId, hash),
+    onChanged: (cb: (p: IpcEventMap['history:changed']) => void) => on('history:changed', cb)
+  },
+  files: {
+    tree: (projectId: string) => invoke('files:tree', projectId),
+    read: (projectId: string, path: string) => invoke('files:read', projectId, path),
+    onChanged: (cb: (p: IpcEventMap['files:changed']) => void) => on('files:changed', cb)
+  },
+  preview: {
+    status: (projectId: string) => invoke('preview:status', projectId),
+    openInBrowser: (projectId: string) => invoke('preview:open-in-browser', projectId),
+    pick: (projectId: string, frame: FrameRect, multi = false) =>
+      invoke('preview:pick', projectId, frame, multi),
+    cancelPick: (projectId: string) => invoke('preview:pick-cancel', projectId),
+    finishPick: (projectId: string) => invoke('preview:pick-finish', projectId),
+    pickCount: (projectId: string) => invoke('preview:pick-count', projectId),
+    capture: (projectId: string, frame: FrameRect) => invoke('preview:capture', projectId, frame),
+    page: (projectId: string) => invoke('preview:page', projectId),
+    go: (projectId: string, path: string) => invoke('preview:go', projectId, path),
+    onStatus: (cb: (p: IpcEventMap['preview:status']) => void) => on('preview:status', cb),
+    onControl: (cb: (p: IpcEventMap['preview:control']) => void) => on('preview:control', cb),
+    onLog: (cb: (p: IpcEventMap['preview:log']) => void) => on('preview:log', cb)
+  }
+}
+
+export type ForgeAPI = typeof forge
+
+contextBridge.exposeInMainWorld('forge', forge)

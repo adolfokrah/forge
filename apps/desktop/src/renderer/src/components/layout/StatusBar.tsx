@@ -1,0 +1,107 @@
+import logo from '@renderer/assets/logo.png'
+import { Icon } from '@renderer/components/ui/Icon'
+import { useUi } from '@renderer/stores/ui'
+import { useResolvedTheme } from '@renderer/lib/theme'
+import { OS_NAME } from '../../lib/osWords'
+import { useEffect, useState } from 'react'
+import type { UpdateStatus } from '@shared/models'
+
+/** Forge's own update, when there is one: downloading, ready to restart, or (Linux .deb) to download. */
+function UpdateItem(): React.JSX.Element | null {
+  const [s, setS] = useState<UpdateStatus>({ state: 'idle' })
+  // Set while answering "Check for Updates" from the palette, then cleared.
+  const [asked, setAsked] = useState<string | null>(null)
+  useEffect(() => {
+    void window.forge.updates.status().then((r) => r.success && setS(r.data))
+    return window.forge.updates.onStatus(setS)
+  }, [])
+  useEffect(() => {
+    const onAsk = (): void => {
+      void window.forge.updates.check().then((r) => {
+        setAsked(r.success && r.data ? 'checking' : 'Updates work in the installed Forge app.')
+      })
+    }
+    window.addEventListener('forge:check-updates', onAsk)
+    return () => window.removeEventListener('forge:check-updates', onAsk)
+  }, [])
+  useEffect(() => {
+    if (!asked) return
+    // An answer stays for a few seconds; a check that never answers (offline) gives up.
+    const waiting = asked === 'checking' && (s.state === 'checking' || s.state === 'idle')
+    const t = setTimeout(() => setAsked(null), waiting ? 20_000 : 6000)
+    return () => clearTimeout(t)
+  }, [asked, s.state])
+  if (asked && s.state !== 'downloading' && s.state !== 'ready' && s.state !== 'manual')
+    return (
+      <span className="sb-item">
+        {asked !== 'checking' ? (
+          asked
+        ) : s.state === 'current' ? (
+          <>
+            <Icon name="check" /> Forge {s.version} is up to date
+          </>
+        ) : (
+          <>
+            <Icon name="sync" spin /> Checking for updates…
+          </>
+        )}
+      </span>
+    )
+  if (s.state === 'downloading')
+    return (
+      <span className="sb-item" title={`Downloading Forge ${s.version}`}>
+        <Icon name="sync" spin /> Updating… {s.percent}%
+      </span>
+    )
+  if (s.state === 'ready')
+    return (
+      <button
+        type="button"
+        className="sb-item sb-btn sb-update"
+        title={`Forge ${s.version} is ready. Restart to use it; it also installs when you quit.`}
+        onClick={() => void window.forge.updates.install()}
+      >
+        <Icon name="arrow-circle-up" /> Restart to update
+      </button>
+    )
+  if (s.state === 'manual')
+    return (
+      <a
+        className="sb-item sb-btn sb-update"
+        href={s.url}
+        target="_blank"
+        rel="noreferrer"
+        title={`Download Forge ${s.version}`}
+      >
+        <Icon name="arrow-circle-up" /> Forge {s.version} is out
+      </a>
+    )
+  return null
+}
+
+export function StatusBar(): React.JSX.Element {
+  const { theme, setTheme } = useUi()
+  const resolved = useResolvedTheme()
+  return (
+    <footer className="statusbar">
+      <div className="group">
+        <span className="sb-item sb-remote">
+          <img src={logo} width={14} height={14} alt="" />
+          Forge
+        </span>
+      </div>
+      <div className="group">
+        <UpdateItem />
+        {/* Like the prototype: one click flips Dark Modern / Light Modern. */}
+        <button
+          type="button"
+          className="sb-item sb-btn"
+          title={`Theme: ${theme === 'system' ? `match ${OS_NAME}` : resolved === 'dark' ? 'Dark Modern' : 'Light Modern'} (click to switch)`}
+          onClick={() => setTheme(resolved === 'dark' ? 'light' : 'dark')}
+        >
+          <Icon name="color-mode" />
+        </button>
+      </div>
+    </footer>
+  )
+}

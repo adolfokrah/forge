@@ -1,0 +1,57 @@
+import { readFile } from 'fs/promises'
+import { dirname, join, sep } from 'path'
+import base from '../../../../resources/agent-instructions.md?asset'
+import pluginManifest from '../../../../resources/forge-plugin/.claude-plugin/plugin.json?asset'
+
+// What every AI run is told, for Claude and Codex alike: Forge's working rules
+// plus its built-in design skills (resources/forge-plugin).
+
+/**
+ * Forge's built-in skills, as a Claude Code plugin folder. In the packaged app
+ * it's the unpacked copy next to the archive: Claude and Codex read it from disk.
+ */
+export const FORGE_PLUGIN_DIR = dirname(dirname(pluginManifest)).replace(
+  `app.asar${sep}`,
+  `app.asar.unpacked${sep}`
+)
+
+export const FORGE_SKILLS = [
+  {
+    name: 'forge-design',
+    when: 'before creating or restyling any page, site, screen or component'
+  },
+  { name: 'forge-copy', when: 'whenever you write words that appear on a page' },
+  {
+    name: 'forge-app-ui',
+    when: 'when building app screens (dashboards, admin, forms, tables, settings, sign-in)'
+  },
+  {
+    name: 'forge-review',
+    when: 'at the end of every request that changed how a page looks or reads, before your summary'
+  }
+] as const
+
+export const skillFile = (name: string): string =>
+  join(FORGE_PLUGIN_DIR, 'skills', name, 'SKILL.md')
+
+/** The rules block naming the built-in skills and where they live. */
+export function skillsBlock(): string {
+  return [
+    '',
+    '## Forge design skills (always use them)',
+    '',
+    "Forge's job is to make sites and apps that look professionally designed, never generic AI output. Read and follow these skills; they apply on top of everything above:",
+    '',
+    ...FORGE_SKILLS.map((s) => `- **${s.name}**: ${s.when}. File: \`${skillFile(s.name)}\``),
+    '',
+    'Read a skill file in full the first time it applies in a conversation. Project skills in `.claude/skills/` and notes in AGENTS.md win where they disagree.',
+    ''
+  ].join('\n')
+}
+
+let cached: string | null = null
+
+export async function agentInstructions(): Promise<string> {
+  cached ??= (await readFile(base, 'utf-8')) + skillsBlock()
+  return cached
+}
