@@ -14,7 +14,7 @@ export interface DownloadEnv {
 }
 
 /** The current release. Update when new installers are uploaded. */
-export const VERSION = '0.1.0'
+export const VERSION = '0.1.1'
 
 export const FILES: Record<string, { file: string; label: string }> = {
   'mac-arm64': { file: `Forge-${VERSION}-arm64.dmg`, label: 'macOS (Apple Silicon)' },
