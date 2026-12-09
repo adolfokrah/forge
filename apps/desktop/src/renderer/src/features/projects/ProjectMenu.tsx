@@ -4,8 +4,8 @@ import type { Project } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button, IconButton } from '@renderer/components/ui/Button'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { queryClient, unwrap } from '@renderer/lib/query'
-import { projectsKey } from '@renderer/queries/projects'
+import { unwrap } from '@renderer/lib/query'
+import { useRenameProject } from '@renderer/queries/projects'
 import { COMPUTER, FILE_MANAGER, TRASH } from '../../lib/osWords'
 
 type Confirm = null | 'remove' | 'trash'
@@ -178,11 +178,10 @@ export function RenameInput({
 }): React.JSX.Element {
   const [name, setName] = useState(project.name)
   const cancelled = useRef(false)
+  const rename = useRenameProject()
   const save = async (): Promise<void> => {
-    if (!cancelled.current && name.trim() && name.trim() !== project.name) {
-      const res = await window.forge.projects.rename(project.id, name)
-      if (res.success) await queryClient.invalidateQueries({ queryKey: projectsKey })
-    }
+    if (!cancelled.current && name.trim() && name.trim() !== project.name)
+      await rename.mutateAsync({ id: project.id, name }).catch(() => undefined)
     onDone()
   }
   return (

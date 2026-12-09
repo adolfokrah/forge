@@ -1,4 +1,7 @@
-import { ipcMain } from 'electron'
+import { ipcMain, shell } from 'electron'
+import { mkdir } from 'fs/promises'
+import { AppSettingsPatch, getAppSettings, setAppSettings } from '../services/settings/app-settings'
+import { projectsDir } from '../services/projects/paths'
 import { getPermissionLevel, setPermissionLevel } from '../services/settings/permissions'
 import { approveWaiting } from '../services/agents/prompts'
 import { z } from 'zod'
@@ -29,6 +32,29 @@ const SkillInput = z.object({
 })
 
 export function registerSettingsHandlers(): void {
+  ipcMain.handle('app-settings:get', () =>
+    toResult('APP_SETTINGS_FAILED', async () => getAppSettings())
+  )
+
+  ipcMain.handle('app-settings:set', async (_e, patch: unknown) => {
+    const p = AppSettingsPatch.safeParse(patch)
+    if (!p.success) return err('Unknown setting.', 'INVALID_SETTING')
+    return toResult('APP_SETTINGS_FAILED', async () => setAppSettings(p.data))
+  })
+
+  ipcMain.handle('app:projects-folder', () =>
+    toResult('APP_SETTINGS_FAILED', async () => projectsDir())
+  )
+
+  ipcMain.handle('app:reveal-projects-folder', () =>
+    toResult('APP_SETTINGS_FAILED', async () => {
+      await mkdir(projectsDir(), { recursive: true })
+      const failed = await shell.openPath(projectsDir())
+      if (failed) throw new Error(failed)
+      return null
+    })
+  )
+
   ipcMain.handle('settings:get', async (_e, projectId: unknown) => {
     const p = Id.safeParse(projectId)
     if (!p.success) return err('Unknown project.', 'INVALID_ID')

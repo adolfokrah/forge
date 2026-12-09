@@ -1,5 +1,5 @@
 import { useMutation, useQuery, type UseMutationResult } from '@tanstack/react-query'
-import type { GitHubAccount, GitHubSync } from '@shared/models'
+import type { GitHubAccount, GitHubSync, ReviewRequest } from '@shared/models'
 import { queryClient, unwrap } from '@renderer/lib/query'
 
 // The GitHub account and each project's sync state. The sign-in code dialog is client state
@@ -53,6 +53,31 @@ export function useGitHubSignOut(): UseMutationResult<unknown, Error, void> {
     onSuccess: () => {
       queryClient.setQueryData(githubAccountKey, null)
       queryClient.removeQueries({ queryKey: ['github', 'status'] })
+    }
+  })
+}
+
+/** Saves a project to a new GitHub repository. */
+export function usePublishToGitHub(
+  projectId: string
+): UseMutationResult<GitHubSync, Error, { owner: string; name: string; private: boolean }> {
+  return useMutation({
+    mutationFn: (opts: { owner: string; name: string; private: boolean }) =>
+      unwrap(window.forge.github.publish(projectId, opts)),
+    onSuccess: () => refreshGitHubStatus(projectId)
+  })
+}
+
+/** Sends the project's changes for review (opens or adds to a pull request). */
+export function useSendForReview(
+  projectId: string
+): UseMutationResult<ReviewRequest, Error, { title: string; note: string }> {
+  return useMutation({
+    mutationFn: (opts: { title: string; note: string }) =>
+      unwrap(window.forge.github.review(projectId, opts)),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['github', 'reviews', projectId] })
+      return refreshGitHubStatus(projectId)
     }
   })
 }

@@ -69,6 +69,32 @@ export async function saveVersionFiles(
   }
 }
 
+/** Files changed since the last saved version, without saving one ("Save versions" off). */
+export async function unsavedFiles(dir: string): Promise<string[] | null> {
+  try {
+    const tracked = await git(dir, [
+      'diff',
+      'HEAD',
+      '--relative',
+      '--name-only',
+      '--no-renames',
+      '--',
+      '.'
+    ])
+    const fresh = await git(dir, ['ls-files', '--others', '--exclude-standard', '--', '.'])
+    return [
+      ...new Set(
+        `${tracked}\n${fresh}`
+          .split('\n')
+          .map((f) => f.trim())
+          .filter(Boolean)
+      )
+    ]
+  } catch {
+    return null
+  }
+}
+
 export function parseLog(out: string): Version[] {
   const records = out
     .split(RECORD)

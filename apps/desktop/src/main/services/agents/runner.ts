@@ -5,7 +5,8 @@ import { getProject } from '../projects/store'
 import { getChat, setChatSession } from '../chats/store'
 import { recordAttachments } from '../chats/attachments'
 import { isBlocked, whenText } from '../usage/usage'
-import { saveVersionFiles } from '../history/git'
+import { saveVersionFiles, unsavedFiles } from '../history/git'
+import { getAppSettings } from '../settings/app-settings'
 import { autoBackup } from '../github/projects'
 import { previewStatus } from '../preview/dev-server'
 import { afterReply, prepareProject } from '../projects/setup'
@@ -234,8 +235,11 @@ export async function sendMessage({
   void handle.done.then(async () => {
     active.delete(projectId)
     browser.revoke()
-    const changed = await saveVersionFiles(project.path, projectId, text, lastText)
-    if (changed?.length) void autoBackup(projectId, project.path)
+    // With "Save versions automatically" off, the person saves from History instead.
+    const changed = getAppSettings().saveVersions
+      ? await saveVersionFiles(project.path, projectId, text, lastText)
+      : await unsavedFiles(project.path)
+    if (changed?.length && getAppSettings().saveVersions) void autoBackup(projectId, project.path)
     const latest = await getProject(projectId).catch(() => null)
     if (!latest) return
     // The AI may have just set the project up, changed how it starts, or fixed what

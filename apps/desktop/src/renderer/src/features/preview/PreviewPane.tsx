@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { queryClient, unwrap } from '@renderer/lib/query'
 import type { FrameRect } from '@shared/ipc-types'
 import { Icon } from '@renderer/components/ui/Icon'
-import { IconButton } from '@renderer/components/ui/Button'
+import { Button, IconButton } from '@renderer/components/ui/Button'
+import { useAppSettings } from '@renderer/queries/settings'
 import { useProjects } from '@renderer/stores/projects'
 import { useChat } from '@renderer/stores/chat'
 import { addElement, addImage } from '@renderer/features/attachments/useAttachments'
@@ -26,6 +27,11 @@ export function PreviewPane({
   hidden?: boolean
 }): React.JSX.Element {
   const status = useProjects((s) => s.preview[projectId])
+  // "Start the preview automatically" off (Settings): it waits for the Start button.
+  const { autoStartPreview } = useAppSettings()
+  const start = useMutation({
+    mutationFn: () => unwrap(window.forge.preview.start(projectId))
+  })
   const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop')
   const [reloadKey, setReloadKey] = useState(0)
   // Select: each click adds a part of the page; Done, Enter or the Select icon attaches them.
@@ -252,6 +258,20 @@ export function PreviewPane({
               <>
                 <Icon name="warning" className="warn" size={24} />
                 {status.message}
+              </>
+            ) : (status === undefined || status.state === 'stopped') &&
+              !autoStartPreview &&
+              !aiWorking ? (
+              <>
+                <Icon name="browser" size={24} />
+                The preview starts when you’re ready.
+                <Button
+                  disabled={start.isPending}
+                  onClick={() => start.mutate()}
+                  title="Start this project's preview (Settings > Projects)"
+                >
+                  <Icon name="play" size={14} /> Start preview
+                </Button>
               </>
             ) : (
               <>

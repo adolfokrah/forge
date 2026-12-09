@@ -607,3 +607,19 @@ export interface VisitRow {
   visits: number
   visitors?: number
 }
+
+/** Forge-wide settings (the Settings screen). The first four are defaults for new projects. */
+export interface AppSettings {
+  /** How much Forge does before asking, for new projects. */
+  defaultPermissions: PermissionLevel
+  /** "Upload automatically" to GitHub, for new projects. */
+  autoBackup: boolean
+  /** New GitHub copies start private. */
+  newReposPrivate: boolean
+  /** Text size in the Code tab. */
+  codeFontSize: number
+  /** Save a version after every AI reply. Off: the person saves from History. */
+  saveVersions: boolean
+  /** Start a project's preview as soon as it opens. Off: it waits for a Start button. */
+  autoStartPreview: boolean
+}

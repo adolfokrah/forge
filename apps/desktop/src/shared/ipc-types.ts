@@ -1,5 +1,6 @@
 // Single source of truth for IPC channels. Types only: no runtime code.
 import type {
+  AppSettings,
   AgentEvent,
   AgentStatus,
   AgentUsage,
@@ -120,6 +121,7 @@ export type IpcChannelMap = {
   'preview:go': { args: [projectId: string, path: string]; return: IpcResult<null> }
   'preview:open-in-browser': { args: [projectId: string]; return: IpcResult<null> }
   'preview:take-over': { args: [projectId: string]; return: IpcResult<null> }
+  'preview:start': { args: [projectId: string]; return: IpcResult<null> }
   'agent:send': { args: [SendMessageArgs]; return: IpcResult<null> }
   'agent:cancel': { args: [projectId: string]; return: IpcResult<null> }
   'hosting:status': { args: [projectId: string]; return: IpcResult<HostingStatus> }
@@ -222,6 +224,7 @@ export type IpcChannelMap = {
   }
   'history:preview-stop': { args: [projectId: string, hash: string]; return: IpcResult<null> }
   'history:restore': { args: [projectId: string, hash: string]; return: IpcResult<Version> }
+  'history:save': { args: [projectId: string, title: string]; return: IpcResult<boolean> }
   'settings:get': { args: [projectId: string]; return: IpcResult<ProjectSettings> }
   'settings:set-env': { args: [projectId: string, vars: EnvVar[]]; return: IpcResult<EnvVar[]> }
   'settings:save-skill': { args: [projectId: string, skill: Skill]; return: IpcResult<Skill[]> }
@@ -231,6 +234,10 @@ export type IpcChannelMap = {
     args: [projectId: string, level: PermissionLevel]
     return: IpcResult<null>
   }
+  'app-settings:get': { args: []; return: IpcResult<AppSettings> }
+  'app-settings:set': { args: [patch: Partial<AppSettings>]; return: IpcResult<AppSettings> }
+  'app:projects-folder': { args: []; return: IpcResult<string> }
+  'app:reveal-projects-folder': { args: []; return: IpcResult<null> }
   'github:account': { args: []; return: IpcResult<GitHubAccount | null> }
   'github:sign-in': {
     args: []

@@ -4,7 +4,13 @@ import { toResult, err } from '../lib/result'
 import { getProject } from '../services/projects/store'
 import { isBusy } from '../services/agents/runner'
 import { runBlocked } from '../services/projects/setup'
-import { listVersions, restoreVersion, versionDiff, versionFiles } from '../services/history/git'
+import {
+  listVersions,
+  restoreVersion,
+  saveVersion,
+  versionDiff,
+  versionFiles
+} from '../services/history/git'
 import { baseFile, projectChanges } from '../services/history/changes'
 import {
   startVersionPreview,
@@ -97,6 +103,16 @@ export function registerHistoryHandlers(): void {
     if (isBusy(a.data[0])) return err('Wait for Forge to finish before restoring.', 'BUSY')
     return toResult('HISTORY_RESTORE_FAILED', async () =>
       restoreVersion((await getProject(a.data[0])).path, a.data[0], a.data[1])
+    )
+  })
+
+  // "Save versions automatically" is off: the person saves a version from History.
+  ipcMain.handle('history:save', async (_e, projectId: unknown, title: unknown) => {
+    const a = z.tuple([Id, z.string().trim().max(100)]).safeParse([projectId, title])
+    if (!a.success) return err('Unknown project.', 'INVALID_ID')
+    if (isBusy(a.data[0])) return err('Wait for Forge to finish before saving.', 'BUSY')
+    return toResult('HISTORY_SAVE_FAILED', async () =>
+      saveVersion((await getProject(a.data[0])).path, a.data[0], a.data[1] || 'Saved changes')
     )
   })
 }

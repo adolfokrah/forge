@@ -8,6 +8,7 @@ import { useGitHubAccount, useGitHubSignOut } from '@renderer/queries/github'
 import { UsageBars } from '@renderer/components/UsageBars'
 import { useGitHub } from '@renderer/stores/github'
 import { COMPUTER } from '../../lib/osWords'
+import { useUi } from '@renderer/stores/ui'
 
 /** Which AI accounts Forge is using on this Mac. */
 export function AccountMenu(): React.JSX.Element {
@@ -16,6 +17,7 @@ export function AccountMenu(): React.JSX.Element {
   const { account } = useGitHubAccount()
   const signOut = useGitHubSignOut()
   const startSignIn = useGitHub((s) => s.startSignIn)
+  const openAppSettings = useUi((s) => s.openAppSettings)
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -124,6 +126,21 @@ export function AccountMenu(): React.JSX.Element {
           <button type="button" className="menu-row" disabled={checking} onClick={detect}>
             <Icon name="refresh" spin={checking} size={14} />
             <span className="menu-text">Check again</span>
+          </button>
+          <div className="menu-sep" />
+          <button
+            type="button"
+            className="menu-row"
+            onClick={() => {
+              setOpen(false)
+              openAppSettings()
+            }}
+          >
+            <Icon name="settings-gear" size={14} />
+            <span className="menu-text">Settings</span>
+            <span className="muted" style={{ fontSize: 11 }}>
+              ⌘,
+            </span>
           </button>
         </div>
       )}

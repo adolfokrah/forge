@@ -10,6 +10,7 @@ import { languageFor } from '@renderer/lib/monaco'
 import { cn } from '@renderer/lib/cn'
 import { changeMarkers } from '@renderer/lib/line-diff'
 import { unwrap } from '@renderer/lib/query'
+import { useAppSettings } from '@renderer/queries/settings'
 
 type CodeEditor = Parameters<OnMount>[0]
 
@@ -121,6 +122,7 @@ function Tree({
 }
 
 export function CodeView({ projectId }: { projectId: string }): React.JSX.Element {
+  const { codeFontSize } = useAppSettings()
   const client = useQueryClient()
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(['src', 'src/components']))
   // Open tabs; the main page opens first so the editor is never empty. Their contents are
@@ -330,7 +332,7 @@ export function CodeView({ projectId }: { projectId: string }): React.JSX.Elemen
                   originalEditable: false,
                   renderSideBySide: true,
                   useInlineViewWhenSpaceIsLimited: true,
-                  fontSize: 13,
+                  fontSize: codeFontSize,
                   fontFamily: 'SF Mono, Menlo, Monaco, Consolas, monospace',
                   minimap: { enabled: false },
                   scrollBeyondLastLine: false,
@@ -353,7 +355,7 @@ export function CodeView({ projectId }: { projectId: string }): React.JSX.Elemen
                   readOnly: true,
                   domReadOnly: true,
                   readOnlyMessage: { value: 'Read only. Ask in chat to change the code.' },
-                  fontSize: 13,
+                  fontSize: codeFontSize,
                   fontFamily: 'SF Mono, Menlo, Monaco, Consolas, monospace',
                   minimap: { enabled: false },
                   scrollBeyondLastLine: false,

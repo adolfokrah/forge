@@ -26,6 +26,7 @@ export function TitleBar({
       ? projectAction.kind
       : null
   const { chatHidden, logsOpen, toggleChat, toggleLogs, openSettings, openConnectors } = useUi()
+  const { page, openAppSettings } = useUi()
   return (
     <header className="titlebar">
       <div className="title-brand">
@@ -87,6 +88,11 @@ export function TitleBar({
               <Icon name="settings-gear" />
             </IconButton>
           </>
+        )}
+        {page === 'home' && (
+          <IconButton title="Settings (⌘,)" onClick={openAppSettings}>
+            <Icon name="settings-gear" />
+          </IconButton>
         )}
         <AccountMenu />
       </div>

@@ -1,7 +1,13 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { queryClient, unwrap } from '@renderer/lib/query'
-import { connectorsKey, refreshConnectors } from '@renderer/queries/connectors'
+import {
+  connectorsKey,
+  refreshConnectors,
+  useConnectorAccount,
+  useConnectorSecrets,
+  useConnectorToggle
+} from '@renderer/queries/connectors'
 import type { ConnectorInfo } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
@@ -108,28 +114,36 @@ function Setup({
   const [replacing, setReplacing] = useState<Record<string, boolean>>({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const account = useConnectorAccount(projectId)
+  const secrets = useConnectorSecrets(projectId)
   if (!c.added || (!c.account && !c.secrets.length)) return null
 
   const saveAccount = async (value: string | null): Promise<void> => {
     setBusy(true)
     setError(null)
-    const res = await window.forge.connectors.setAccount(c.id, value)
-    setBusy(false)
-    if (!res.success) return setError(res.error.message)
-    setToken('')
-    onChange()
+    try {
+      await account.mutateAsync({ id: c.id, token: value })
+      setToken('')
+      onChange()
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
   }
   const saveSecret = async (name: string): Promise<void> => {
     setBusy(true)
     setError(null)
-    const res = await window.forge.connectors.setSecrets(projectId, c.id, {
-      [name]: values[name] ?? ''
-    })
-    setBusy(false)
-    if (!res.success) return setError(res.error.message)
-    setValues((v) => ({ ...v, [name]: '' }))
-    setReplacing((r) => ({ ...r, [name]: false }))
-    onChange(res.data)
+    try {
+      const next = await secrets.mutateAsync({ id: c.id, values: { [name]: values[name] ?? '' } })
+      setValues((v) => ({ ...v, [name]: '' }))
+      setReplacing((r) => ({ ...r, [name]: false }))
+      onChange(next)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -256,14 +270,9 @@ function Detail({
         ? `Uses ${requires.join(', ')}`
         : 'Nothing to set up'
 
-  const act = async (
-    fn: () => Promise<{ success: boolean; data?: ConnectorInfo[] }>
-  ): Promise<void> => {
-    const res = await fn()
-    if (res.success) {
-      onChange(res.data)
-    }
-  }
+  const toggle = useConnectorToggle(projectId)
+  const act = (add: boolean): void =>
+    toggle.mutate({ id: c.id, add }, { onSuccess: (next) => onChange(next) })
 
   return (
     <>
@@ -282,16 +291,11 @@ function Detail({
           <p>{c.tagline}</p>
           <div className="ext-actions">
             {c.added ? (
-              <Button
-                variant="secondary"
-                onClick={() => void act(() => window.forge.connectors.remove(projectId, c.id))}
-              >
+              <Button variant="secondary" onClick={() => act(false)}>
                 Remove from project
               </Button>
             ) : (
-              <Button onClick={() => void act(() => window.forge.connectors.add(projectId, c.id))}>
-                Add to project
-              </Button>
+              <Button onClick={() => act(true)}>Add to project</Button>
             )}
             {!c.added && requires.length > 0 && (
               <span className="muted" style={{ fontSize: 12 }}>
@@ -459,10 +463,10 @@ export function ConnectorsView({
   const current =
     (list ?? []).find((c) => c.id === picked) ?? shown.find((c) => c.added) ?? shown[0]
 
-  const add = async (id: string): Promise<void> => {
+  const toggle = useConnectorToggle(projectId)
+  const add = (id: string): void => {
     setPicked(id)
-    const res = await window.forge.connectors.add(projectId, id)
-    if (res.success) load(res.data)
+    toggle.mutate({ id, add: true }, { onSuccess: (next) => load(next) })
   }
   const row = (c: ConnectorInfo): React.JSX.Element => (
     <Row
@@ -470,7 +474,7 @@ export function ConnectorsView({
       c={c}
       selected={current?.id === c.id}
       onOpen={() => setPicked(c.id)}
-      onAdd={() => void add(c.id)}
+      onAdd={() => add(c.id)}
     />
   )
 
