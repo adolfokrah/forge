@@ -25,7 +25,7 @@ export function TitleBar({
     project && (projectAction?.kind === 'remove' || projectAction?.kind === 'trash')
       ? projectAction.kind
       : null
-  const { chatHidden, logsOpen, toggleChat, toggleLogs, openSettings, openConnectors } = useUi()
+  const { chatHidden, logsOpen, toggleChat, toggleLogs, openConnectors } = useUi()
   const { page, openAppSettings } = useUi()
   return (
     <header className="titlebar">
@@ -79,19 +79,18 @@ export function TitleBar({
               <Icon name={logsOpen ? 'layout-panel' : 'layout-panel-off'} />
             </IconButton>
             <IconButton
-              title="Connectors: Neon, sign-in and your shop"
+              title="Connectors: Neon, payments and your shop"
               onClick={() => openConnectors()}
             >
               <Icon name="plug" />
             </IconButton>
-            {/* This project's own settings; the gear next to it is Forge's settings. */}
-            <IconButton title="Project settings: secrets, skills and notes" onClick={openSettings}>
-              <Icon name="settings" />
-            </IconButton>
           </>
         )}
         {page !== 'settings' && page !== 'onboarding' && (
-          <IconButton title="Settings (⌘,)" onClick={openAppSettings}>
+          <IconButton
+            title={inProject ? 'Settings: this project and Forge (⌘,)' : 'Settings (⌘,)'}
+            onClick={() => openAppSettings()}
+          >
             <Icon name="settings-gear" />
           </IconButton>
         )}

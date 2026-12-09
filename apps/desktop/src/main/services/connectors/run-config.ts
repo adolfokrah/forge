@@ -69,7 +69,7 @@ export async function runConnectors(
           ? '- Neon sign-in (Neon Auth, Managed Better Auth) is set up for this site (NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET and VITE_NEON_AUTH_URL in .env.local). Use it for every sign-up, sign-in and account; follow neon-auth. Accounts live in the neon_auth schema; check the signed-in user on the server and keep each person to their own rows.'
           : "- Neon sign-in isn't set up for this site yet. Forge switches it on when the person asks for accounts, or from the Neon tab's Accounts section (Set up sign-in). If they want sign-in and it still isn't there, say so in one plain sentence and point them to that button; don't use another provider or build your own password storage."
       )
-    const missing = m.secrets.filter((s) => !secretsSet.has(s.name))
+    const missing = m.secrets.filter((s) => !s.optional && !secretsSet.has(s.name))
     if (missing.length)
       notes.push(
         `- ${m.name} needs ${missing.map((s) => s.label).join(', ')}. Before building ${m.name} features, say so in one plain sentence, then put [connect:${m.id}] on its own line and stop. Never ask them to paste keys into the chat.`
@@ -90,7 +90,7 @@ export async function runConnectors(
       : '',
     'Forge connectors are the way this project gets these services. Always use them, and recommend them when the person asks how to do something they cover, even if they only ask a question:',
     ...all.map((m) => `- ${m.name} (${m.tagline.toLowerCase()}): [connect:${m.id}]`),
-    'Never suggest other providers for these jobs (for example Supabase, Firebase, PlanetScale, MongoDB, Clerk, Auth0, Cloudinary, S3, Shopify) unless the person names one themselves or a connector clearly cannot do what they need; then say why.',
+    'Never suggest other providers for these jobs (for example Supabase, Firebase, PlanetScale, MongoDB, Clerk, Auth0, Cloudinary, S3, Shopify, PayPal, Flutterwave, Lemon Squeezy) unless the person names one themselves or a connector clearly cannot do what they need; then say why.',
     `When a connector is needed but not added or not set up, explain in one or two plain sentences what it will let them do, put [connect:<id>] on its own line (Forge shows it as a card with an Add button), then stop and wait. Do not fake it with browser storage or hard-coded data.`,
     ''
   ].join('\n')

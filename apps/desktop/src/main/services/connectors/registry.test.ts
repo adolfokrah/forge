@@ -33,9 +33,9 @@ const P = '11111111-1111-4111-8111-111111111111'
 describe('connectors', () => {
   beforeEach(() => kv.clear())
 
-  it('ships Neon and Cashiar with valid manifests and skills', async () => {
+  it('ships every connector with a valid manifest and skill', async () => {
     const all = await reg.manifests()
-    expect(all.map((m) => m.id).sort()).toEqual(['cashiar', 'neon'])
+    expect(all.map((m) => m.id).sort()).toEqual(['cashiar', 'neon', 'paystack', 'stripe'])
     for (const m of all) {
       expect(m.icon).toMatch(/^data:image\/svg\+xml;base64,/)
       const skill = await readFile(join(m.dir, 'skills', `forge-${m.id}`, 'SKILL.md'), 'utf-8')
@@ -75,7 +75,7 @@ describe('connectors', () => {
     expect(run.mcp).toEqual([])
     expect(run.instructions).toMatch(/Neon is added but not connected/)
     expect(run.instructions).toMatch(/Cashiar needs Cashiar store key/)
-    expect(run.instructions).not.toMatch(/Available in Forge but not added/)
+    expect(run.instructions).toMatch(/Available in Forge but not added: Paystack .*Stripe/)
 
     await reg.setAccountToken('neon', 'napi_secret')
     run = await runConnectors(P, new Set(['VITE_CASHIAR_KEY']))
@@ -100,4 +100,29 @@ describe('connectors', () => {
       expect(run.instructions).not.toMatch(new RegExp(`connect:${gone}`))
     }
   )
+
+  it('payments: secret keys stay server-only and pasted keys are checked', async () => {
+    const all = await reg.manifests()
+    for (const id of ['paystack', 'stripe']) {
+      const m = all.find((c) => c.id === id)!
+      expect(m.needsServer).toBe(true)
+      // The browser only ever gets the public key (VITE_); everything else is a Worker secret.
+      expect(m.secrets.filter((s) => s.name.startsWith('VITE_')).map((s) => s.label)).toEqual([
+        expect.stringMatching(/public|publishable/i)
+      ])
+    }
+    const dir = await mkdtemp(join(tmpdir(), 'forge-pay-'))
+    await reg.addConnector(P, 'stripe')
+    await expect(
+      reg.setProjectSecrets(dir, 'stripe', { STRIPE_SECRET_KEY: 'pk_test_abcdefghijklmnop' })
+    ).rejects.toThrow(/sk_test_/)
+    await reg.setProjectSecrets(dir, 'stripe', {
+      STRIPE_SECRET_KEY: 'sk_' + 'test_abcdefghijklmnop1234',
+      VITE_STRIPE_PUBLISHABLE_KEY: 'pk_' + 'test_abcdefghijklmnop1234'
+    })
+    const stripe = (await reg.listConnectors(P, dir)).find((c) => c.id === 'stripe')!
+    // The webhook secret comes after publishing, so it doesn't block building.
+    expect(stripe.secretsMissing).toEqual([])
+    expect(stripe.secretsUnset).toEqual(['STRIPE_WEBHOOK_SECRET'])
+  })
 })

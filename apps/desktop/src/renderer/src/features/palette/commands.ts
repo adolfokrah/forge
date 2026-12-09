@@ -116,7 +116,7 @@ export function useCommands(): Command[] {
           id: 'settings',
           icon: 'settings-gear',
           label: 'Project: Settings (Secrets, Skills, Notes, Permissions)',
-          run: ui.openSettings
+          run: () => ui.openSettings()
         },
         {
           id: 'toggle-chat',
@@ -159,7 +159,7 @@ export function useCommands(): Command[] {
         icon: 'settings-gear',
         label: 'Preferences: Open Settings',
         keys: ['⌘', ','],
-        run: ui.openAppSettings
+        run: () => ui.openAppSettings()
       },
       {
         id: 'theme-toggle',

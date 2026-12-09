@@ -12,8 +12,8 @@ interface UiState {
   /** Layout toggles from the title bar, remembered across launches. */
   chatHidden: boolean
   logsOpen: boolean
-  /** Asks the project page to open its Settings tab. */
-  settingsRequest: number
+  /** A Settings section to jump to when it opens (e.g. "skills" from the chat). */
+  settingsSection: { n: number; id: string } | null
   /** Asks the project page to open its Connectors tab (optionally at one connector). */
   connectorsRequest: { n: number; id: string | null }
   /** Text for the chat box, e.g. a "Try asking" example picked in Connectors. */
@@ -31,7 +31,8 @@ interface UiState {
   go: (page: Page) => void
   toggleChat: () => void
   toggleLogs: () => void
-  openSettings: () => void
+  /** Settings for the open project (secrets, skills, notes, permissions), optionally at one section. */
+  openSettings: (section?: string) => void
   openConnectors: (id?: string) => void
   setDraft: (text: string) => void
   setPalette: (open: boolean) => void
@@ -40,8 +41,11 @@ interface UiState {
   closeBilling: () => void
   startProjectAction: (kind: 'rename' | 'remove' | 'trash' | null) => void
   showTab: (tab: 'preview' | 'code' | 'history') => void
-  /** The Forge-wide Settings screen (gear, ⌘,). */
-  openAppSettings: () => void
+  /**
+   * The Settings screen (gear, ⌘,). Inside a project it also shows that project's
+   * settings, first; `section` jumps to one of them.
+   */
+  openAppSettings: (section?: string) => void
   closeAppSettings: () => void
   seeHistory: (projectId: string, newest: number) => void
 }
@@ -50,13 +54,13 @@ export type BillingTab = 'plan' | 'usage' | 'invoices'
 
 export const useUi = create<UiState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       page: 'onboarding',
       beforeSettings: 'home',
       historySeen: {},
       chatHidden: false,
       logsOpen: false,
-      settingsRequest: 0,
+      settingsSection: null,
       connectorsRequest: { n: 0, id: null },
       draft: { n: 0, text: '' },
       palette: false,
@@ -67,7 +71,7 @@ export const useUi = create<UiState>()(
       go: (page) => set({ page }),
       toggleChat: () => set((s) => ({ chatHidden: !s.chatHidden })),
       toggleLogs: () => set((s) => ({ logsOpen: !s.logsOpen })),
-      openSettings: () => set((s) => ({ settingsRequest: s.settingsRequest + 1 })),
+      openSettings: (section) => get().openAppSettings(section),
       openConnectors: (id) =>
         set((s) => ({ connectorsRequest: { n: s.connectorsRequest.n + 1, id: id ?? null } })),
       setDraft: (text) => set((s) => ({ draft: { n: s.draft.n + 1, text } })),
@@ -79,12 +83,17 @@ export const useUi = create<UiState>()(
       startProjectAction: (kind) =>
         set((s) => ({ projectAction: kind ? { kind, n: (s.projectAction?.n ?? 0) + 1 } : null })),
       showTab: (tab) => set((s) => ({ tabRequest: { n: s.tabRequest.n + 1, tab } })),
-      openAppSettings: () =>
-        set((s) =>
-          s.page === 'settings' || s.page === 'onboarding'
-            ? {}
-            : { page: 'settings', beforeSettings: s.page }
-        ),
+      openAppSettings: (section) =>
+        set((s): Partial<UiState> => {
+          if (s.page === 'onboarding') return {}
+          return {
+            page: 'settings',
+            beforeSettings: s.page === 'settings' ? s.beforeSettings : s.page,
+            settingsSection: section
+              ? { n: (s.settingsSection?.n ?? 0) + 1, id: section }
+              : s.settingsSection
+          }
+        }),
       closeAppSettings: () => set((s) => ({ page: s.beforeSettings })),
       seeHistory: (projectId, newest) =>
         set((s) =>

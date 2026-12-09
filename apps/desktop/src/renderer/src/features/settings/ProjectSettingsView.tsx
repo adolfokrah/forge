@@ -377,7 +377,15 @@ function Permissions({
   )
 }
 
-export function ProjectSettingsView({ projectId }: { projectId: string }): React.JSX.Element {
+/** This project's settings, shown in the Settings screen's "this project" tab. */
+export function ProjectSettingsView({
+  projectId,
+  shown
+}: {
+  projectId: string
+  /** Section ids to show (the search box's matches). */
+  shown: string[]
+}): React.JSX.Element {
   // The editors below start from these values, so they're read fresh each time the view
   // opens rather than from an older copy (no cache kept after it closes).
   const q = useQuery({
@@ -389,9 +397,10 @@ export function ProjectSettingsView({ projectId }: { projectId: string }): React
   })
   const settings: ProjectSettings | null = q.data ?? null
   const error = q.error?.message ?? null
+  const on = (id: string): boolean => shown.includes(id)
 
   return (
-    <div className="settings-main project-settings">
+    <div className="project-settings">
       {error && <div className="msg-error">{error}</div>}
       {!settings && !error && (
         <div className="thinking">
@@ -400,10 +409,26 @@ export function ProjectSettingsView({ projectId }: { projectId: string }): React
       )}
       {settings && (
         <>
-          <Secrets projectId={projectId} initial={settings.env} />
-          <Skills projectId={projectId} initial={settings.skills} />
-          <Notes projectId={projectId} initial={settings.notes} />
-          <Permissions projectId={projectId} initial={settings.permissions} />
+          {on('secrets') && (
+            <div data-section="secrets">
+              <Secrets projectId={projectId} initial={settings.env} />
+            </div>
+          )}
+          {on('skills') && (
+            <div data-section="skills">
+              <Skills projectId={projectId} initial={settings.skills} />
+            </div>
+          )}
+          {on('notes') && (
+            <div data-section="notes">
+              <Notes projectId={projectId} initial={settings.notes} />
+            </div>
+          )}
+          {on('permissions') && (
+            <div data-section="permissions">
+              <Permissions projectId={projectId} initial={settings.permissions} />
+            </div>
+          )}
         </>
       )}
     </div>

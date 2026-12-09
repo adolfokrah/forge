@@ -1,0 +1,67 @@
+{
+  "id": "paystack",
+  "name": "Paystack",
+  "publisher": "Paystack",
+  "tagline": "Take card and mobile money payments in Africa",
+  "category": "Sell",
+  "description": "Let people pay on your site with cards, mobile money, bank transfer and USSD in Ghana, Nigeria, Kenya, South Africa and more. Money goes to your Paystack account, and your site only marks an order paid after checking with Paystack.",
+  "canBuild": [
+    "A Pay button for one product, a donation or a booking deposit",
+    "Cart checkout that charges the total and saves the order",
+    "Receipts and an order history page for customers",
+    "Payments in GHS, NGN, KES, ZAR or USD"
+  ],
+  "tryAsking": [
+    "Add a Pay now button that charges GHS 150 for a consultation",
+    "Let people pay for their cart with Paystack and save each order",
+    "Show customers a receipt page after they pay"
+  ],
+  "features": [
+    {
+      "icon": "credit-card",
+      "title": "Cards and mobile money",
+      "text": "Customers pay in a Paystack popup with the methods your account accepts."
+    },
+    {
+      "icon": "shield",
+      "title": "Checked on the server",
+      "text": "Your site confirms every payment with Paystack before an order counts as paid."
+    },
+    {
+      "icon": "beaker",
+      "title": "Test first",
+      "text": "Start with your test keys and test cards. Switch to live keys when you're ready for real money."
+    }
+  ],
+  "actions": [
+    { "text": "Start payments and check them with Paystack from your site's server", "mode": "always" },
+    { "text": "Refund a payment or switch your site to live keys", "mode": "asks" }
+  ],
+  "secrets": [
+    {
+      "name": "PAYSTACK_SECRET_KEY",
+      "label": "Paystack secret key",
+      "help": "In Paystack, open Settings, then API Keys & Webhooks, and copy the secret key. Use the test key (sk_test_) until the site is ready for real payments. It stays on your site's server and is never shown to visitors.",
+      "url": "https://dashboard.paystack.com/#/settings/developers",
+      "placeholder": "sk_test_...",
+      "pattern": "^sk_(test|live)_[0-9A-Za-z]{16,}$",
+      "patternHint": "A Paystack secret key starts with sk_test_ or sk_live_."
+    },
+    {
+      "name": "VITE_PAYSTACK_PUBLIC_KEY",
+      "label": "Paystack public key",
+      "help": "On the same page, copy the public key (pk_test_ or pk_live_, matching your secret key). It opens the payment popup and is safe in the browser.",
+      "url": "https://dashboard.paystack.com/#/settings/developers",
+      "placeholder": "pk_test_...",
+      "pattern": "^pk_(test|live)_[0-9A-Za-z]{16,}$",
+      "patternHint": "A Paystack public key starts with pk_test_ or pk_live_."
+    }
+  ],
+  "requires": [],
+  "needsServer": true,
+  "links": [
+    { "label": "Paystack dashboard", "url": "https://dashboard.paystack.com" },
+    { "label": "API keys", "url": "https://dashboard.paystack.com/#/settings/developers" },
+    { "label": "Developer docs", "url": "https://paystack.com/docs" }
+  ]
+}
