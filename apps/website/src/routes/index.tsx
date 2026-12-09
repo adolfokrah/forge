@@ -50,7 +50,7 @@ const POINT_ICONS: [RegExp, string][] = [
   [/photo|screenshot|pdf/i, 'M3.5 4.5h13v11h-13z M3.5 12.5l3.5-3.5 3 3 2-2 4.5 4.5 M12.5 7.5h.01'],
   [/link/i, 'M8.5 11.5l3-3 M7 9.5l-1.5 1.5a2.5 2.5 0 003.5 3.5l1.5-1.5 M13 10.5l1.5-1.5a2.5 2.5 0 00-3.5-3.5L9.5 7'],
   [/model|claude|chatgpt/i, 'M4 7h10l-2.5-2.5 M16 13H6l2.5 2.5'],
-  [/address/i, 'M10 3.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13z M3.5 10h13 M10 3.5c1.8 1.8 2.6 4 2.6 6.5s-.8 4.7-2.6 6.5c-1.8-1.8-2.6-4-2.6-6.5s.8-4.7 2.6-6.5z'],
+  [/address|domain/i, 'M10 3.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13z M3.5 10h13 M10 3.5c1.8 1.8 2.6 4 2.6 6.5s-.8 4.7-2.6 6.5c-1.8-1.8-2.6-4-2.6-6.5s.8-4.7 2.6-6.5z'],
   [/again|change/i, 'M15.5 8.5A5.5 5.5 0 005 7 M4.5 11.5A5.5 5.5 0 0015 13 M5 3.5V7h3.5 M15 16.5V13h-3.5'],
   [/right now|live visitors/i, 'M3 10h3l2-4.5 4 9 2-4.5h3'],
   [/map|countries/i, 'M10 16.5s5-4.3 5-8.5a5 5 0 00-10 0c0 4.2 5 8.5 5 8.5z M10 9.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z'],
@@ -336,6 +336,7 @@ const showcase: { id: string; title: string; body: string; image: string; points
     image: 'Publish button open, showing the live address of the site',
     points: [
       'A free Forge address to start with',
+      'Your own domain with Hosting Pro',
       'Publish again whenever you change something',
       'See who’s visiting once the site is live'
     ]
@@ -502,13 +503,26 @@ const hostingPlans = [
     name: 'Hosting',
     price: '$0',
     note: 'per month',
-    items: ['Publish to a free Forge address', 'Visitor analytics', 'Server code up to 3 MB per site']
+    items: [
+      'Publish to a free Forge address',
+      'Visitor analytics',
+      'Server code up to 3 MB per site',
+      '100,000 server requests a month',
+      'Never charged: over the limit, server code pauses until next month'
+    ]
   },
   {
     name: 'Hosting Pro',
     price: '$9',
     note: 'per month',
-    items: ['Everything in Hosting', 'Server code up to 10 MB, for bigger apps', 'Your own domain (coming soon)', 'Cancel any time']
+    items: [
+      'Everything in Hosting',
+      'Your own domain, like www.bakery.com, with https set up for you',
+      'Server code up to 10 MB, for bigger apps',
+      '2 million server requests a month, 20 times more',
+      'Extra use at $1 per million requests, with a spending limit you choose',
+      'Cancel any time'
+    ]
   }
 ]
 
@@ -558,7 +572,8 @@ function Pricing() {
             <h3 className="mt-3 text-2xl font-normal tracking-tight text-balance">Put your site online with Forge</h3>
             <p className="mt-4 max-w-[44ch] leading-relaxed text-muted text-pretty">
               Skip this if you already have a host: your site is ordinary code and runs anywhere. If you’d rather not
-              set anything up, Forge can publish it for you. Prices are in USD.
+              set anything up, Forge can publish it for you. Plain pages and files are always free; only server code
+              counts toward the monthly requests, and Forge emails you before you reach them. Prices are in USD.
             </p>
           </div>
           <div className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:col-span-7">
