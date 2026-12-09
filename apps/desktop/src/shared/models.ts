@@ -43,6 +43,11 @@ export interface Project {
   sessions: Partial<Record<AgentId, string>>
   /** Opened from GitHub and not set up yet: the AI works out how to start it. */
   needsSetup?: boolean
+  /**
+   * SHA-256 of the .forge/start.json Forge last approved ('' when it had none). A start
+   * file that came with a clone or a pull doesn't match, so Forge won't run it unchecked.
+   */
+  approvedStart?: string
 }
 
 export type SetupStep = 'files' | 'install' | 'preview'
@@ -213,7 +218,7 @@ export interface ProjectSettings {
 }
 
 /**
- * How much the AI asks before acting: ask for anything outside its safe list,
+ * How much the AI asks before acting: ask before running code or going online,
  * let a safety check approve routine actions, or never ask (dangerous).
  */
 export type PermissionLevel = 'ask' | 'auto' | 'skip'

@@ -5,6 +5,7 @@
 // site sees its real address and nothing runs in between.
 
 import { cfZone, HttpError, type CfEnv } from './cf'
+import { getSite, putSite } from './sites'
 
 export interface DomainEnv extends CfEnv {
   SITES: KVNamespace
@@ -14,6 +15,13 @@ export interface DomainEnv extends CfEnv {
 
 /** How many domains one site can have. */
 export const MAX_DOMAINS_PER_SITE = 3
+
+/**
+ * Anyone on Pro can add any domain, before proving they own it. So a claim whose domain
+ * never pointed here (Cloudflare never confirmed it) lapses after this long, and the
+ * next person to add the domain gets it.
+ */
+export const UNCONFIRMED_CLAIM_MS = 72 * 3_600_000
 
 export interface DomainRecord {
   hostname: string
@@ -107,9 +115,10 @@ export async function addDomain(
   script: string
 ): Promise<DomainStatus> {
   const taken = await env.SITES.get<DomainRecord>(domainKey(host), 'json')
-  if (taken && (taken.owner !== owner || taken.site !== site))
-    throw new HttpError(409, `${host} is already connected to another site on Forge.`)
-  if (taken) return domainStatus(env, host)
+  if (taken && (taken.owner !== owner || taken.site !== site)) {
+    if (!(await releaseUnconfirmed(env, taken)))
+      throw new HttpError(409, `${host} is already connected to another site on Forge.`)
+  } else if (taken) return domainStatus(env, host)
 
   const ch = await cfZone<CustomHostname>(env, '/custom_hostnames', {
     method: 'POST',
@@ -140,15 +149,34 @@ export async function addDomain(
   return describe(host, ch, env)
 }
 
-/** Disconnects a domain; the customer's DNS record then simply stops working. */
-export async function removeDomain(env: DomainEnv, host: string, owner: number): Promise<void> {
+const gone = (e: unknown): void => {
+  if (!/not found|does not exist|1436|7003|10007/i.test(String(e))) throw e
+}
+
+async function disconnect(env: DomainEnv, rec: DomainRecord): Promise<void> {
+  await cfZone(env, `/workers/routes/${rec.routeId}`, { method: 'DELETE' }).catch(gone)
+  await cfZone(env, `/custom_hostnames/${rec.customHostnameId}`, { method: 'DELETE' }).catch(gone)
+  await env.SITES.delete(domainKey(rec.hostname))
+}
+
+/** Frees someone else's claim on a domain if it lapsed (see UNCONFIRMED_CLAIM_MS). */
+async function releaseUnconfirmed(env: DomainEnv, rec: DomainRecord, now = Date.now()): Promise<boolean> {
+  if (now - Date.parse(rec.createdAt) < UNCONFIRMED_CLAIM_MS) return false
+  const ch = await cfZone<CustomHostname>(env, `/custom_hostnames/${rec.customHostnameId}`).catch(() => null)
+  if (ch?.status === 'active') return false
+  await disconnect(env, rec)
+  const site = await getSite(env, rec.site)
+  if (site?.domains?.includes(rec.hostname))
+    await putSite(env, { ...site, domains: site.domains.filter((h) => h !== rec.hostname) })
+  return true
+}
+
+/** Disconnects a domain; the customer's DNS record then simply stops working. With `site`, only from that site. */
+export async function removeDomain(env: DomainEnv, host: string, owner: number, site?: string): Promise<void> {
   const rec = await env.SITES.get<DomainRecord>(domainKey(host), 'json')
   if (!rec) return
   if (rec.owner !== owner) throw new HttpError(403, 'That domain belongs to someone else.')
-  const gone = (e: unknown): void => {
-    if (!/not found|does not exist|1436|7003|10007/i.test(String(e))) throw e
-  }
-  await cfZone(env, `/workers/routes/${rec.routeId}`, { method: 'DELETE' }).catch(gone)
-  await cfZone(env, `/custom_hostnames/${rec.customHostnameId}`, { method: 'DELETE' }).catch(gone)
-  await env.SITES.delete(domainKey(host))
+  // Connected to another of their sites: leave it there.
+  if (site !== undefined && rec.site !== site) return
+  await disconnect(env, rec)
 }

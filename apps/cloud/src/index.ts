@@ -23,9 +23,18 @@ import {
   MAX_DOMAINS_PER_SITE,
   removeDomain
 } from './domains'
-import { dailyUsageJob, monthOf, monthRange, resumeSites, setSpendingCap, usageReport } from './usage'
+import {
+  dailyUsageJob,
+  monthOf,
+  monthRange,
+  pausedOwner,
+  recordScriptUse,
+  resumeSites,
+  setSpendingCap,
+  usageReport
+} from './usage'
 import { rememberEmail, sendTestAlert, type AlertEnv } from './alerts'
-import { staticModule, visitsQueries, VISITS_BINDING, VISITS_DATASET, wrapperModule } from './visits'
+import { staticModule, visitsQueries, visitTag, VISITS_BINDING, VISITS_DATASET, wrapperModule } from './visits'
 
 // Forge Cloud: hosting for sites built in Forge. Holds the Cloudflare API token;
 // the desktop app never sees it. Files go straight from the app to Cloudflare
@@ -41,7 +50,16 @@ export interface Env extends AlertEnv {
   /** Customer domains (Cloudflare for SaaS): our zone, and what customers point a CNAME at. */
   SAAS_ZONE_ID?: string
   SAAS_TARGET?: string
+  /**
+   * Optional: a client secret of the Forge Desktop GitHub App. When set, a sign-in counts
+   * only if GitHub confirms the token was issued to that app (not to another app the
+   * person uses). Without it, only the token's kind is checked.
+   */
+  GITHUB_CLIENT_SECRET?: string
 }
+
+/** The Forge Desktop GitHub App, which signs people in (apps/desktop/src/main/services/github/auth.ts). */
+const GITHUB_CLIENT_ID = 'Iv23lifZhnNgATyt20Pj'
 
 interface User {
   id: number
@@ -111,13 +129,36 @@ async function sha256(text: string): Promise<string> {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+/** True when GitHub confirms the token belongs to the Forge Desktop app. */
+async function issuedToForge(env: Env, token: string): Promise<boolean> {
+  const res = await fetch(`https://api.github.com/applications/${GITHUB_CLIENT_ID}/token`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Basic ${btoa(`${GITHUB_CLIENT_ID}:${env.GITHUB_CLIENT_SECRET}`)}`,
+      'User-Agent': 'forge-cloud',
+      Accept: 'application/vnd.github+json',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ access_token: token })
+  })
+  if (res.status === 404 || res.status === 422) return false
+  if (!res.ok) throw new HttpError(502, 'GitHub is unavailable right now. Try again in a minute.')
+  const body = (await res.json()) as { app?: { client_id?: string } }
+  return body.app?.client_id === GITHUB_CLIENT_ID
+}
+
 app.use('/v1/*', async (c, next) => {
   const token = c.req.header('Authorization')?.match(/^Bearer\s+(\S+)$/)?.[1]
   if (!token) throw new HttpError(401, 'Connect GitHub in Forge to publish.')
-  // Remember who a token belongs to for 10 minutes, keyed by its hash (never the token itself).
+  // Forge signs in through its GitHub App, whose tokens for a person start with ghu_.
+  // Personal access tokens and other kinds of app tokens are refused.
+  if (!token.startsWith('ghu_')) throw new HttpError(401, 'Connect GitHub in Forge to publish.')
+  // Remember who a token belongs to for 5 minutes, keyed by its hash (never the token itself).
   const key = `gh:${await sha256(token)}`
   let user = (await c.env.SITES.get<User>(key, 'json')) ?? null
   if (!user) {
+    if (c.env.GITHUB_CLIENT_SECRET && !(await issuedToForge(c.env, token)))
+      throw new HttpError(401, 'Your GitHub sign-in expired. Connect GitHub again in Forge.')
     const res = await fetch('https://api.github.com/user', {
       headers: {
         Authorization: `Bearer ${token}`,
@@ -131,7 +172,7 @@ app.use('/v1/*', async (c, next) => {
     user = { id: u.id, login: u.login }
     // For usage emails, if they show one on GitHub (Pro customers' Stripe address comes first).
     c.executionCtx.waitUntil(rememberEmail(c.env, u.id, u.email ?? null).catch(() => undefined))
-    await c.env.SITES.put(key, JSON.stringify(user), { expirationTtl: 600 })
+    await c.env.SITES.put(key, JSON.stringify(user), { expirationTtl: 300 })
   }
   c.set('user', user)
   await next()
@@ -235,7 +276,10 @@ app.get('/v1/sites', async (c) => {
   const list = await c.env.SITES.list({ prefix: `owner:${user.id}:` })
   const sites = await Promise.all(list.keys.map((k) => getSite(c.env, k.name.split(':')[2])))
   return c.json({
-    sites: sites.filter(Boolean).map((s) => ({ ...s!, url: siteUrl(s!.name, c.env.SUBDOMAIN) }))
+    sites: sites
+      // An index key left behind by a name that changed hands isn't theirs any more.
+      .filter((s): s is SiteRecord => s?.owner === user.id)
+      .map((s) => ({ ...s, url: siteUrl(s.name, c.env.SUBDOMAIN) }))
   })
 })
 
@@ -368,6 +412,29 @@ app.post('/v1/sites/:name/deploy/finish', async (c) => {
       )
   }
 
+  // A paused site stays paused when published again, until the pause is lifted. Once an
+  // owner is over the free allowance or their spending limit, no site of theirs gets
+  // server code back this month, whatever its name (deleting and publishing again included).
+  const month = monthOf(new Date())
+  const sitePaused = existing?.paused === month ? existing.pausedFor : undefined
+  const ownerPaused = worker ? await pausedOwner(c.env, user.id, month) : null
+  const pausedFor = sitePaused ?? ownerPaused ?? undefined
+  if (pausedFor) {
+    const until = monthRange(month).end.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+    if (pausedFor === 'cap')
+      throw new HttpError(
+        402,
+        `${name} is paused because your sites reached your monthly spending limit. Raise or remove the limit in Hosting & billing → Usage to bring it back, or wait until ${until}.`,
+        'cap'
+      )
+    if ((await planFor(c.env, user, true)).plan === 'free')
+      throw new HttpError(
+        402,
+        `Your sites used this month's free server allowance, so ${name} is paused until ${until}. Upgrade to Forge Pro to bring it back now.`,
+        'upgrade'
+      )
+  }
+
   const MIME = {
     esm: 'application/javascript+module',
     wasm: 'application/wasm',
@@ -413,28 +480,15 @@ app.post('/v1/sites/:name/deploy/finish', async (c) => {
         m.type === 'wasm' ? Uint8Array.from(atob(m.content), (ch) => ch.charCodeAt(0)) : m.content
       form.append(m.name, new File([bytes], m.name, { type: MIME[m.type] }))
     }
+  const tag = await visitTag(c.env.VISIT_SALT, name)
   form.append(
     'forge-entry.js',
-    new File([worker ? wrapperModule(worker.mainModule, name) : staticModule(name)], 'forge-entry.js', {
+    new File([worker ? wrapperModule(worker.mainModule, name, tag) : staticModule(name, tag)], 'forge-entry.js', {
       type: 'application/javascript+module'
     })
   )
-  // A paused site stays paused when published again, until the pause is lifted.
-  if (existing?.paused === monthOf(new Date()) && worker) {
-    const until = monthRange(monthOf(new Date())).end.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
-    if (existing.pausedFor === 'cap')
-      throw new HttpError(
-        402,
-        `${name} is paused because your sites reached your monthly spending limit. Raise or remove the limit in Hosting & billing → Usage to bring it back, or wait until ${until}.`,
-        'cap'
-      )
-    if ((await planFor(c.env, user, true)).plan === 'free')
-      throw new HttpError(
-        402,
-        `Your sites used this month's free server allowance, so ${name} is paused until ${until}. Upgrade to Forge Pro to bring it back now.`,
-        'upgrade'
-      )
-  }
+  // Before uploading, so usage is counted even if the owner deletes the site later.
+  if (worker) await recordScriptUse(c.env, user.id, script)
   await cf(c.env, `/workers/scripts/${script}`, { method: 'PUT', body: form })
   await cf(c.env, `/workers/scripts/${script}/subdomain`, {
     method: 'POST',
@@ -450,6 +504,7 @@ app.post('/v1/sites/:name/deploy/finish', async (c) => {
     projectId: body.data.projectId ?? existing?.projectId ?? null,
     serverBytes,
     domains: existing?.domains ?? [],
+    visitTagSince: existing?.visitTagSince ?? now,
     createdAt: existing?.createdAt ?? now,
     updatedAt: now
   }
@@ -498,7 +553,7 @@ app.get('/v1/sites/:name/analytics', async (c) => {
     return { date, ...(byDate.get(date) ?? { requests: 0, errors: 0, cpuMs: 0 }) }
   })
   // Page views by country, page, referrer and device, from the visit counter.
-  const visits = await readVisits(c.env, name, days)
+  const visits = await readVisits(c.env, site, days)
   return c.json({ days, series, visits })
 })
 
@@ -506,10 +561,14 @@ type Row = { key: string; visits: number; visitors: number; country?: string; la
 
 async function readVisits(
   env: Env,
-  name: string,
+  site: SiteRecord,
   days: number
 ): Promise<Record<string, Row[]> | null> {
-  const queries = visitsQueries(name, days)
+  const queries = visitsQueries(
+    site.name,
+    days,
+    site.visitTagSince ? { tag: await visitTag(env.VISIT_SALT, site.name), since: site.visitTagSince } : undefined
+  )
   try {
     const entries = await Promise.all(
       Object.entries(queries).map(async ([k, sql]) => {
@@ -591,7 +650,7 @@ app.post('/v1/sites/:name/domains', async (c) => {
 app.delete('/v1/sites/:name/domains/:host', async (c) => {
   const site = await ownedSite(c, c.req.param('name'))
   const host = c.req.param('host').toLowerCase()
-  await removeDomain(c.env, host, c.get('user').id)
+  await removeDomain(c.env, host, c.get('user').id, site.name)
   await putSite(c.env, { ...site, domains: (site.domains ?? []).filter((h) => h !== host) })
   return c.json({ ok: true })
 })

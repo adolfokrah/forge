@@ -60,7 +60,7 @@ export async function addProject(
     createdAt: now,
     updatedAt: now,
     sessions: {},
-    ...(opts.needsSetup ? { needsSetup: true } : {})
+    ...(opts.needsSetup ? { needsSetup: true } : { approvedStart: '' })
   }
   data.projects.push(project)
   await save(data)
@@ -69,7 +69,7 @@ export async function addProject(
 
 export async function updateProject(
   id: string,
-  patch: Partial<Pick<Project, 'name' | 'sessions' | 'needsSetup'>>
+  patch: Partial<Pick<Project, 'name' | 'sessions' | 'needsSetup' | 'approvedStart'>>
 ): Promise<Project> {
   const data = await load()
   const project = data.projects.find((p) => p.id === id)

@@ -297,9 +297,9 @@ export function runCodex(opts: {
         approvalPolicy: opts.permissions === 'skip' ? 'never' : 'on-request',
         approvalsReviewer: opts.permissions === 'auto' ? 'auto_review' : 'user',
         sandbox: opts.permissions === 'skip' ? 'danger-full-access' : 'workspace-write',
-        // Installing packages needs the network.
+        // Installing packages needs the network. "Always ask" asks before going online.
         config: {
-          sandbox_workspace_write: { network_access: true },
+          sandbox_workspace_write: { network_access: opts.permissions !== 'ask' },
           // Connector tools; the account key is read from the app-server's environment.
           mcp_servers: Object.fromEntries(
             opts.connectors.mcp.map((m) => [

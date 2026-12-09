@@ -15,3 +15,10 @@ describe('site names', () => {
     expect(checkName('forge-cloud')).toMatch(/reserved/)
   })
 })
+
+describe('reserved names', () => {
+  it("keeps Forge's own Workers out of reach (a site would replace them)", () => {
+    expect(checkName('forge-site')).toMatch(/reserved/)
+    expect(checkName('forge-cloud')).toMatch(/reserved/)
+  })
+})

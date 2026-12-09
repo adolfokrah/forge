@@ -1,10 +1,13 @@
 // Site names become the first part of the address: <name>.<subdomain>.workers.dev.
 // Each site runs as a Worker with exactly that name.
 
-/** Names Forge keeps for itself or that would confuse visitors. */
+/** Names Forge keeps for itself or that would confuse visitors. Includes every Worker of
+ *  Forge's own in the same Cloudflare account (forge-cloud, the website's forge-site): a
+ *  site is published as a Worker of the same name, so it would replace them. */
 const RESERVED = new Set([
   'forge',
   'forge-cloud',
+  'forge-site',
   'api',
   'www',
   'app',

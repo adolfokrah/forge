@@ -128,7 +128,8 @@ export function registerHostingHandlers(): void {
     if (!p.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('HOSTING_OPEN_FAILED', async () => {
       const site = publishedSite(p.data)
-      if (site) await shell.openExternal(site.url)
+      // The address comes from Forge Cloud; only ever open it as a web page.
+      if (site && /^https:\/\//.test(site.url)) await shell.openExternal(site.url)
       return null
     })
   })

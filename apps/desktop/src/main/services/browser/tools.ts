@@ -148,6 +148,35 @@ function cdp(contents: WebContents, method: string, params: object): Promise<unk
   return contents.debugger.sendCommand(method, params)
 }
 
+/**
+ * The page reports where its elements are, and page code can lie. Input goes to the
+ * whole Forge window, so a point outside the preview would land on Forge's own buttons.
+ */
+export function insidePreview(rect: Rect, x: number, y: number): boolean {
+  return (
+    Number.isFinite(x) &&
+    Number.isFinite(y) &&
+    x > rect.x &&
+    y > rect.y &&
+    x < rect.x + rect.width &&
+    y < rect.y + rect.height
+  )
+}
+
+/**
+ * Keys and text go to whatever has focus in the Forge window, so it must be the preview.
+ * Forge moves focus there itself (from its own page, not the site's), then checks.
+ */
+async function assertPreviewFocused(contents: WebContents): Promise<void> {
+  const focused = await contents
+    .executeJavaScript(
+      `(() => { const f = document.querySelector('.preview-stage iframe.site-frame'); if (!f) return false; if (document.activeElement !== f) f.focus(); return document.activeElement === f })()`
+    )
+    .catch(() => false)
+  if (focused !== true)
+    throw new ToolError('The preview does not have focus, so Forge did not type there.')
+}
+
 /** Mouse click via the DevTools protocol; falls back to Electron's input events. */
 async function mouseClick(contents: WebContents, x: number, y: number): Promise<void> {
   try {
@@ -249,11 +278,15 @@ export async function click(projectId: string, ref?: number, text?: string): Pro
   const n = await target(projectId, ref, text)
   const { contents, rect, at } = await pointAt(projectId, n)
   if (at.disabled) throw new ToolError(`[${n}] is disabled, so clicking it does nothing.`)
+  const x = rect.x + at.x
+  const y = rect.y + at.y
+  if (!insidePreview(rect, x, y))
+    throw new ToolError(`[${n}] is not inside the visible preview, so Forge did not click it.`)
   const before = (await settle(projectId)).path
   await run(frameOf(projectId, contents), page.ARM_CLICK)
   // A real mouse click through Chromium's input pipeline (like a person's), so hover
   // styles, menus and focus behave normally.
-  await mouseClick(contents, rect.x + at.x, rect.y + at.y)
+  await mouseClick(contents, x, y)
   await sleep(150)
   // If the page never saw it (e.g. the window is in the background), click directly.
   const how = await frameOf(projectId, contents)
@@ -279,7 +312,9 @@ export async function type(
   const { contents, frame, at } = await pointAt(projectId, n)
   if (!at.editable) throw new ToolError(`[${n}] is not a text field.`)
   if (at.card) throw new ToolError('Forge does not type into card number fields.')
+  await assertPreviewFocused(contents)
   await run(frame, page.focusField(n, opts.clear ?? true))
+  await assertPreviewFocused(contents)
   // Typed through the DevTools protocol, as Playwright does. (Electron's own
   // insertText can bring the whole app down when the field is inside the preview.)
   await cdp(contents, 'Input.insertText', { text }).catch(() => undefined)
@@ -309,6 +344,7 @@ export async function press(projectId: string, key: string): Promise<ToolResult>
   const k = KEYS[key]
   if (!k) throw new ToolError(`Unknown key. Use one of: ${Object.keys(KEYS).join(', ')}.`)
   const { contents } = await frameFor(projectId)
+  await assertPreviewFocused(contents)
   const before = (await settle(projectId)).path
   const base = { key: k.key, code: k.code, windowsVirtualKeyCode: k.vk, nativeVirtualKeyCode: k.vk }
   await cdp(contents, 'Input.dispatchKeyEvent', {

@@ -8,9 +8,20 @@ import { withdraw } from '../prompts'
 import type { RunConnectors } from '../../connectors/run-config'
 import { recordClaudeRateLimit } from '../../usage/usage'
 
-// Shell commands the agent may run without asking. Everything else is refused
-// until Forge has Allow/Deny cards in chat.
-const ALLOWED_TOOLS = [
+// Commands the agent may run without a card in every mode: none of them can run
+// other code or send anything off the machine.
+const SAFE_TOOLS = [
+  'Bash(git status:*)',
+  'Bash(git diff:*)',
+  'Bash(git log:*)',
+  'Bash(ls:*)',
+  'Bash(mkdir:*)',
+  'Skill'
+]
+
+// Package managers, Node and web pages can run any code or reach any site, so "Always
+// ask" shows a card for them. The other modes already let the agent act on its own.
+const RUNNER_TOOLS = [
   'Bash(pnpm:*)',
   'Bash(npm:*)',
   'Bash(npx:*)',
@@ -19,14 +30,13 @@ const ALLOWED_TOOLS = [
   'Bash(corepack:*)',
   'Bash(figlens:*)',
   'Bash(node:*)',
-  'Bash(git status:*)',
-  'Bash(git diff:*)',
-  'Bash(git log:*)',
-  'Bash(ls:*)',
-  'Bash(mkdir:*)',
-  'WebFetch',
-  'Skill'
-].join(',')
+  'WebFetch'
+]
+
+/** What runs without a card at this permission level. */
+export function allowedTools(level: PermissionLevel, always: string[]): string {
+  return [...SAFE_TOOLS, ...(level === 'ask' ? [] : RUNNER_TOOLS), ...always].join(',')
+}
 
 export interface ClaudeRun {
   done: Promise<void>
@@ -97,7 +107,7 @@ export function runClaude(opts: {
     ...(opts.permissions === 'skip' ? ['--allow-dangerously-skip-permissions'] : []),
     ...(opts.effort ? ['--effort', EFFORT[opts.effort]] : []),
     '--allowedTools',
-    [ALLOWED_TOOLS, ...opts.connectors.alwaysTools].join(','),
+    allowedTools(opts.permissions, opts.connectors.alwaysTools),
     // Connector skills, and their tools with the account key read from the environment.
     ...opts.connectors.pluginDirs.flatMap((d) => ['--plugin-dir', d, '--add-dir', d]),
     ...(opts.connectors.mcp.length

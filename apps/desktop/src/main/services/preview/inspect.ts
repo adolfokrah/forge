@@ -123,7 +123,14 @@ const CLEAN = `(() => { window.__forgePicked = undefined; return true })()`
 /** The iframe showing the preview, found by its URL. */
 export function previewFrame(contents: WebContents, previewUrl: string): WebFrameMain | null {
   const origin = new URL(previewUrl).origin
-  return contents.mainFrame.framesInSubtree.find((f) => f.url.startsWith(origin)) ?? null
+  const sameOrigin = (url: string): boolean => {
+    try {
+      return new URL(url).origin === origin
+    } catch {
+      return false
+    }
+  }
+  return contents.mainFrame.framesInSubtree.find((f) => sameOrigin(f.url)) ?? null
 }
 
 const clamp = (r: Rect, bound: Rect): Rect => {

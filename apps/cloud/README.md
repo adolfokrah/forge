@@ -24,6 +24,7 @@ pnpm install
 cd apps/cloud
 npx wrangler kv namespace create SITES    # once; the id is already in wrangler.jsonc
 npx wrangler secret put CF_API_TOKEN       # Cloudflare token: Account > Workers Scripts > Edit (forge-sites only)
+npx wrangler secret put GITHUB_CLIENT_SECRET  # optional: a client secret of the Forge Desktop GitHub App, so only its sign-ins count
 cd ../..
 pnpm cloud:deploy
 ```
