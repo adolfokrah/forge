@@ -84,12 +84,13 @@ export function TitleBar({
             >
               <Icon name="plug" />
             </IconButton>
+            {/* This project's own settings; the gear next to it is Forge's settings. */}
             <IconButton title="Project settings: secrets, skills and notes" onClick={openSettings}>
-              <Icon name="settings-gear" />
+              <Icon name="settings" />
             </IconButton>
           </>
         )}
-        {page === 'home' && (
+        {page !== 'settings' && page !== 'onboarding' && (
           <IconButton title="Settings (⌘,)" onClick={openAppSettings}>
             <Icon name="settings-gear" />
           </IconButton>
