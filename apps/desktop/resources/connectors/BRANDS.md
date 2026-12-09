@@ -6,7 +6,7 @@ Connector icons show the official marks of the services they connect, only to id
 - **Stripe**: "S" mark from Simple Icons (CC0 1.0, https://simpleicons.org), on Stripe's purple. Stripe is a trademark of Stripe, Inc.
 - **Linear**: mark from Simple Icons (CC0 1.0, https://simpleicons.org) on Linear's indigo (#5E6AD2). Linear is a trademark of Linear Orbit, Inc.
 - **Atlassian** (Jira and Confluence): Atlassian mark from Simple Icons (CC0 1.0) on Atlassian blue (#0052CC). Atlassian, Jira and Confluence are trademarks of Atlassian.
-- **Anedai**: a neutral placeholder letter mark until Anedai's official mark is supplied.
+- **Anedai**: Anedai's own app icon (app.anedai.com/apple-touch-icon.png), embedded in the SVG. Anedai is a trademark of its owner.
 - **Neon** and **Cashiar**: as supplied by those services.
 
 Use of these marks follows each company's brand guidelines and doesn't imply endorsement.
