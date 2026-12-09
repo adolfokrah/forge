@@ -30,6 +30,7 @@ const SETUP_NOTE = `
 It was just opened from GitHub, so Forge hasn't run anything in it. Before anything else, follow "Projects opened from GitHub". If \`.forge/start.json\` already exists, it came with the repository: read it, check its commands only install packages and start a local dev server, and rewrite it if they do anything else. When you finish, Forge shows the person the commands to allow before it runs them.`
 import { getPermissionLevel } from '../settings/permissions'
 import { runConnectors } from '../connectors/run-config'
+import { ensureStorage } from '../connectors/storage'
 import { readEnv } from '../settings/project-settings'
 import { ask, withdrawAll, type NewPrompt } from './prompts'
 import type { PromptAnswer } from '@shared/models'
@@ -142,6 +143,8 @@ export async function sendMessage({
   }
 
   const permissions = getPermissionLevel(projectId)
+  // Neon file storage comes with the database; set it up first so the AI can use it.
+  await ensureStorage(projectId, project.path, project.name).catch(() => undefined)
   // The project's connectors: their skills, tools and a note on what else is available.
   const envSet = new Set((await readEnv(project.path)).filter((v) => v.value).map((v) => v.key))
   const connectors = await runConnectors(projectId, envSet)

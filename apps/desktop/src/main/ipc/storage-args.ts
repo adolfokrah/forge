@@ -1,0 +1,18 @@
+import { z } from 'zod'
+
+// What the Neon tab's Files section may send to the main process.
+
+export const Bucket = z.string().regex(/^[a-z0-9][a-z0-9.-]{1,253}[a-z0-9]$/)
+
+/** An object key: any name up to 1 KB, no control characters. */
+export const Key = z
+  .string()
+  .min(1)
+  .max(1024)
+  .refine((k) => ![...k].some((c) => c.charCodeAt(0) < 32), 'Bad file name.')
+/** Files uploaded from the Neon tab, up to 100 MB. */
+export const Upload = z.object({
+  name: Key,
+  type: z.string().max(200),
+  data: z.instanceof(Uint8Array).refine((d) => d.byteLength <= 100 * 1024 * 1024, 'Too big.')
+})

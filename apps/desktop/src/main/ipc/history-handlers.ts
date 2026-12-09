@@ -5,6 +5,7 @@ import { getProject } from '../services/projects/store'
 import { isBusy } from '../services/agents/runner'
 import { runBlocked } from '../services/projects/setup'
 import { listVersions, restoreVersion, versionDiff, versionFiles } from '../services/history/git'
+import { baseFile, projectChanges } from '../services/history/changes'
 import {
   startVersionPreview,
   stopVersionPreview,
@@ -16,6 +17,27 @@ const Hash = z.string().regex(/^[0-9a-f]{7,40}$/)
 const RelPath = z.string().min(1).max(1000)
 
 export function registerHistoryHandlers(): void {
+  // The Code tab's change markers: what changed since a version, and a file as it was then.
+  ipcMain.handle('changes:list', async (_e, projectId: unknown, base: unknown) => {
+    const a = z.tuple([Id, z.enum(['reply', 'saved'])]).safeParse([projectId, base])
+    if (!a.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('CHANGES_LIST_FAILED', async () =>
+      projectChanges((await getProject(a.data[0])).path, a.data[1])
+    )
+  })
+  ipcMain.handle(
+    'changes:base-file',
+    async (_e, projectId: unknown, base: unknown, path: unknown) => {
+      const a = z
+        .tuple([Id, z.string().regex(/^[0-9a-f]{40}$/), RelPath])
+        .safeParse([projectId, base, path])
+      if (!a.success) return err('Unknown file.', 'INVALID_FILE')
+      return toResult('CHANGES_FILE_FAILED', async () =>
+        baseFile((await getProject(a.data[0])).path, a.data[1], a.data[2])
+      )
+    }
+  )
+
   ipcMain.handle('history:list', async (_e, projectId: unknown) => {
     const p = Id.safeParse(projectId)
     if (!p.success) return err('Unknown project.', 'INVALID_ID')

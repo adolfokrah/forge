@@ -2,41 +2,61 @@
   "id": "neon",
   "name": "Neon",
   "publisher": "Neon",
-  "tagline": "A database to save and load your site's data",
+  "tagline": "A database and file storage for your site's data, photos and files",
   "category": "Data & sign-in",
-  "description": "Give your site a place to keep its data: sign-ups, bookings, orders, posts, anything people add. Forge sets up the database for you and keeps it private by default.",
+  "description": "Give your site a place to keep its data and files: sign-ups, bookings, orders, posts, and the photos and documents people upload. Forge sets up the database and storage for you and keeps them private by default.",
   "canBuild": [
     "Forms that save every entry, like contact forms, bookings and waitlists",
     "Pages that list data, like a menu, a blog or a product catalogue",
     "Admin pages to add, edit and remove things",
+    "Photo and file uploads, like product images, avatars and documents",
     "Anything where people see only their own data (with Sign-in)"
   ],
   "tryAsking": [
     "Save every contact form message so I can read them later",
     "Add a menu page that loads dishes from the database",
+    "Let me upload product photos from an admin page",
     "Let people book a table and keep the bookings"
   ],
   "features": [
     {
       "icon": "database",
       "title": "Set up for you",
-      "text": "Forge creates the database in your Neon account the first time a feature needs it."
+      "text": "Forge creates the database and file storage in your Neon account the first time a feature needs them."
     },
     {
       "icon": "shield",
       "title": "Private by default",
-      "text": "Every table gets rules about who can read and change it."
+      "text": "Every table gets rules about who can read and change it, and uploaded files are private unless they're meant for everyone."
+    },
+    {
+      "icon": "file-media",
+      "title": "Photos and files",
+      "text": "Uploads are stored next to your data, in your Neon project."
     },
     {
       "icon": "table",
-      "title": "See your data",
-      "text": "Your tables appear in Forge's Database tab."
+      "title": "See your data and files",
+      "text": "Your tables and files appear in Forge's Neon tab."
     }
   ],
   "actions": [
-    { "text": "Look at your databases, tables and columns", "mode": "always" },
-    { "text": "Create a database for this site", "mode": "asks" },
-    { "text": "Create or change tables and add data", "mode": "asks" }
+    {
+      "text": "Look at your databases, tables and columns",
+      "mode": "always"
+    },
+    {
+      "text": "Create a database for this site",
+      "mode": "asks"
+    },
+    {
+      "text": "Create or change tables and add data",
+      "mode": "asks"
+    },
+    {
+      "text": "Set up file storage for this site",
+      "mode": "always"
+    }
   ],
   "account": {
     "label": "Neon API key",
@@ -58,8 +78,17 @@
     ]
   },
   "links": [
-    { "label": "Neon", "url": "https://neon.com" },
-    { "label": "Pricing", "url": "https://neon.com/pricing" },
-    { "label": "Docs", "url": "https://neon.com/docs" }
+    {
+      "label": "Neon",
+      "url": "https://neon.com"
+    },
+    {
+      "label": "Pricing",
+      "url": "https://neon.com/pricing"
+    },
+    {
+      "label": "Docs",
+      "url": "https://neon.com/docs"
+    }
   ]
 }

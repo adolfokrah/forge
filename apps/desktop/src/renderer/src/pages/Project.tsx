@@ -17,7 +17,7 @@ import { GitHubBar } from '@renderer/features/github/GitHubBar'
 import { PublishButton } from '@renderer/features/hosting/PublishButton'
 import { ConnectorsView } from '@renderer/features/connectors/ConnectorsView'
 import { BillingView } from '@renderer/features/hosting/BillingView'
-import { DatabaseView } from '@renderer/features/database/DatabaseView'
+import { NeonView } from '@renderer/features/neon/NeonView'
 import { AnalyticsView } from '@renderer/features/hosting/AnalyticsView'
 
 // Monaco is large; load it the first time someone opens the Code tab.
@@ -26,10 +26,10 @@ const CodeView = lazy(() =>
 )
 
 type Tab =
-  'preview' | 'code' | 'history' | 'database' | 'analytics' | 'settings' | 'connectors' | 'billing'
+  'preview' | 'code' | 'history' | 'neon' | 'analytics' | 'settings' | 'connectors' | 'billing'
 
 const TABS: {
-  id: Exclude<Tab, 'settings' | 'connectors' | 'database' | 'analytics' | 'billing'>
+  id: Exclude<Tab, 'settings' | 'connectors' | 'neon' | 'analytics' | 'billing'>
   icon: string
   label: string
 }[] = [
@@ -61,7 +61,7 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
       alive = false
     }
   }, [projectId, hostingVersion])
-  // The Database tab exists only in projects with Neon added.
+  // The Neon tab (database and files) exists only in projects with Neon added.
   const [hasNeon, setHasNeon] = useState(false)
   useEffect(() => {
     let alive = true
@@ -172,12 +172,12 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
             {hasNeon && (
               <div
                 role="tab"
-                aria-selected={tab === 'database'}
-                className={cn('tab', tab === 'database' && 'active')}
-                onClick={() => show('database')}
+                aria-selected={tab === 'neon'}
+                className={cn('tab', tab === 'neon' && 'active')}
+                onClick={() => show('neon')}
               >
                 <Icon name="database" />
-                Database
+                Neon
               </div>
             )}
             {isLive && (
@@ -293,9 +293,9 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
               <ProjectSettingsView projectId={projectId} />
             </div>
           )}
-          {tab === 'database' && hasNeon && (
+          {tab === 'neon' && hasNeon && (
             <div className="tab-view active">
-              <DatabaseView projectId={projectId} />
+              <NeonView projectId={projectId} />
             </div>
           )}
           {tab === 'analytics' && isLive && (

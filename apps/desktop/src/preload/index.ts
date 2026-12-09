@@ -66,6 +66,23 @@ const forge = {
       opts: { page: number; search: string }
     ) => invoke('db:rows', projectId, schema, table, opts)
   },
+  storage: {
+    status: (projectId: string) => invoke('storage:status', projectId),
+    setUp: (projectId: string) => invoke('storage:setup', projectId),
+    list: (projectId: string, bucket: string, opts: { cursor: string | null; search: string }) =>
+      invoke('storage:list', projectId, bucket, opts),
+    thumbnail: (projectId: string, bucket: string, key: string) =>
+      invoke('storage:thumbnail', projectId, bucket, key),
+    upload: (
+      projectId: string,
+      bucket: string,
+      file: { name: string; type: string; data: Uint8Array }
+    ) => invoke('storage:upload', projectId, bucket, file),
+    download: (projectId: string, bucket: string, key: string) =>
+      invoke('storage:download', projectId, bucket, key),
+    remove: (projectId: string, bucket: string, key: string) =>
+      invoke('storage:delete', projectId, bucket, key)
+  },
   connectors: {
     list: (projectId: string) => invoke('connectors:list', projectId),
     add: (projectId: string, id: string) => invoke('connectors:add', projectId, id),
@@ -166,6 +183,11 @@ const forge = {
       on('github:sign-in-failed', cb),
     onProjectChanged: (cb: (p: IpcEventMap['github:project-changed']) => void) =>
       on('github:project-changed', cb)
+  },
+  changes: {
+    list: (projectId: string, base: 'reply' | 'saved') => invoke('changes:list', projectId, base),
+    baseFile: (projectId: string, base: string, path: string) =>
+      invoke('changes:base-file', projectId, base, path)
   },
   history: {
     list: (projectId: string) => invoke('history:list', projectId),

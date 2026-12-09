@@ -14,6 +14,10 @@ The person is not a developer. They asked for a feature; the database is your jo
   - `VITE_NEON_DATABASE_URL`: the project's HTTPS database URL **without credentials**, safe for the browser. The SDK derives the Data API and Auth URLs from it.
   - `DATABASE_URL`: the full Postgres connection string **with password**. Server code only (`server/`), never in `src/`, never with a `VITE_` prefix.
 
+Photos and files: Forge also sets up Neon file storage once the database exists. Follow forge-neon-storage for every upload or file feature.
+
+Neon's own guides (skills `neon`, `neon-postgres`, `neon-auth`, `neon-object-storage`) ship with this connector for anything this guide doesn't cover. Where they differ, this guide wins.
+
 ## First time a project needs a database
 
 1. If `VITE_NEON_DATABASE_URL` is missing from `.env.local`, create a Neon project named after this site (Postgres 18 or earlier; the Data API does not support 19), using the Neon tools.
@@ -75,6 +79,6 @@ When the person asks for a page backed by data that doesn't exist yet, insert a 
 
 ## In your summary
 
-Say what is stored and who can see it, in plain words ("Bookings are saved, and each customer only sees their own"). Never mention SQL, RLS, JWT or table names. Forge's Database tab shows the person their tables.
+Say what is stored and who can see it, in plain words ("Bookings are saved, and each customer only sees their own"). Never mention SQL, RLS, JWT or table names. Forge's Neon tab shows the person their tables and files.
 
 Neon docs index for anything not covered: https://neon.com/docs/llms.txt

@@ -618,7 +618,7 @@ const faqs = [
   ],
   [
     'Can my site take payments or have accounts?',
-    'Yes. Add a connector: Cashiar for selling products and bookings, Neon for saving data, Sign-in for visitor accounts, and UploadThing for photos and files.'
+    'Yes. Add a connector: Cashiar for selling products and bookings, Neon for saving data, photos and files, and Sign-in for visitor accounts.'
   ],
   [
     'Can I open a project I already have?',
