@@ -1,0 +1,92 @@
+{
+  "id": "linear",
+  "name": "Linear",
+  "publisher": "Linear",
+  "tagline": "Work from your Linear issues",
+  "category": "Work & planning",
+  "description": "Let the AI read your Linear issues and build from them: it looks up an issue, builds what it describes, and can comment or move it along when you ask.",
+  "canBuild": [
+    "Build a feature straight from an issue",
+    "Fix the bug an issue describes",
+    "Turn a project's open issues into a plan",
+    "Leave a summary on the issue when the work is done"
+  ],
+  "tryAsking": [
+    "What's ENG-123 about, and why?",
+    "Build ENG-123",
+    "Comment on ENG-123 that the fix is in review",
+    "Move ENG-123 to In Review",
+    "What's assigned to me this cycle?"
+  ],
+  "features": [
+    {
+      "icon": "link-external",
+      "title": "Connect with Linear",
+      "text": "Sign in once in your browser; Forge keeps the sign-in on this computer."
+    },
+    {
+      "icon": "eye",
+      "title": "Reads freely, asks before changing",
+      "text": "Looking at issues never needs a card. Comments, status changes and new issues ask first in Always ask."
+    },
+    {
+      "icon": "git-commit",
+      "title": "Linked work",
+      "text": "The AI mentions the issue key in its work so Linear can link it."
+    }
+  ],
+  "actions": [
+    {
+      "text": "Read your Linear work: issues, projects, comments and who's assigned",
+      "mode": "always"
+    },
+    {
+      "text": "Comment on an issue, change its status or assignee",
+      "mode": "asks"
+    },
+    {
+      "text": "Create issues",
+      "mode": "asks"
+    }
+  ],
+  "account": {
+    "label": "Or a Linear API key",
+    "help": "In Linear, open Settings, then Security & access, and create a personal API key. Forge keeps it in your Keychain.",
+    "url": "https://linear.app/settings/account/security",
+    "placeholder": "lin_api_..."
+  },
+  "mcp": {
+    "url": "https://mcp.linear.app/mcp",
+    "always": [
+      "list_issues",
+      "get_issue",
+      "list_my_issues",
+      "list_comments",
+      "list_projects",
+      "get_project",
+      "list_teams",
+      "get_team",
+      "list_users",
+      "get_user",
+      "list_issue_statuses",
+      "get_issue_status",
+      "list_issue_labels",
+      "list_project_labels",
+      "list_cycles",
+      "list_documents",
+      "get_document",
+      "search_documentation"
+    ]
+  },
+  "oauth": true,
+  "links": [
+    {
+      "label": "Linear",
+      "url": "https://linear.app"
+    },
+    {
+      "label": "Linear MCP docs",
+      "url": "https://linear.app/docs/mcp"
+    }
+  ]
+}

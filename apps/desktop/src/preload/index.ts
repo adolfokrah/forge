@@ -96,6 +96,8 @@ const forge = {
     add: (projectId: string, id: string) => invoke('connectors:add', projectId, id),
     remove: (projectId: string, id: string) => invoke('connectors:remove', projectId, id),
     setAccount: (id: string, token: string | null) => invoke('connectors:set-account', id, token),
+    oauthConnect: (id: string) => invoke('connectors:oauth-connect', id),
+    oauthDisconnect: (id: string) => invoke('connectors:oauth-disconnect', id),
     setSecrets: (projectId: string, id: string, values: Record<string, string>) =>
       invoke('connectors:set-secrets', projectId, id, values),
     openLink: (id: string, url: string) => invoke('connectors:open-link', id, url)

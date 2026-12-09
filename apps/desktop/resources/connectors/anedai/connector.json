@@ -1,0 +1,72 @@
+{
+  "id": "anedai",
+  "name": "Anedai",
+  "publisher": "Anedai",
+  "tagline": "Work from your Anedai issues",
+  "category": "Work & planning",
+  "description": "Let the AI read your Anedai work and build from it: it looks up an issue, builds it, and can comment or move it along when you ask.",
+  "canBuild": [
+    "Build a feature straight from an issue",
+    "Fix the bug an issue describes",
+    "See what's assigned to you and plan it",
+    "Leave a summary on the issue when the work is done"
+  ],
+  "tryAsking": [
+    "What's PAY-012 about, and why?",
+    "Comment on PAY-012 that the fix is in review",
+    "Move PAY-012 to QA",
+    "What's assigned to me this sprint?"
+  ],
+  "features": [
+    {
+      "icon": "link-external",
+      "title": "Connect with Anedai",
+      "text": "Sign in in your browser and approve Forge for one workspace. Nothing to copy or keep secret."
+    },
+    {
+      "icon": "eye",
+      "title": "Asks before changing",
+      "text": "Comments and status changes ask first in Always ask."
+    },
+    {
+      "icon": "key",
+      "title": "Or a personal token",
+      "text": "For setups that can't sign in, paste a token from Anedai's Settings, API tokens."
+    }
+  ],
+  "actions": [
+    {
+      "text": "Read your Anedai work: issues, projects, comments and who's assigned",
+      "mode": "always"
+    },
+    {
+      "text": "Comment on an issue, change its status or assignee",
+      "mode": "asks"
+    },
+    {
+      "text": "Create issues",
+      "mode": "asks"
+    }
+  ],
+  "account": {
+    "label": "Or an Anedai personal token",
+    "help": "In Anedai, open Settings, then API tokens, and create a token (it's shown once). Forge keeps it in your Keychain. A read-only token can look but never change.",
+    "url": "https://app.anedai.com/settings/integrations/mcp",
+    "placeholder": "Personal token"
+  },
+  "mcp": {
+    "url": "https://app.anedai.com/api/mcp",
+    "always": []
+  },
+  "oauth": true,
+  "links": [
+    {
+      "label": "Anedai",
+      "url": "https://app.anedai.com"
+    },
+    {
+      "label": "Anedai MCP settings",
+      "url": "https://app.anedai.com/settings/integrations/mcp"
+    }
+  ]
+}

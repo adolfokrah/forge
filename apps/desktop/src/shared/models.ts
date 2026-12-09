@@ -390,6 +390,10 @@ export interface ConnectorInfo {
   secrets: ConnectorSecret[]
   requires: string[]
   needsServer: boolean
+  /** Signs in with "Connect with <name>" (the service's own OAuth) instead of, or as well as, a key. */
+  oauth: boolean
+  /** Who connected through that sign-in, when the service says. */
+  oauthAccount: string | null
   /** State for the open project. */
   added: boolean
   accountConnected: boolean

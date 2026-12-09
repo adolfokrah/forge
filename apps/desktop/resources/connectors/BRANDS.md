@@ -4,6 +4,9 @@ Connector icons show the official marks of the services they connect, only to id
 
 - **Paystack**: mark from Paystack's own repository, PaystackHQ/nigerialogos (MIT License), `public/logos/paystack/paystack.svg`, on Paystack navy. Paystack is a trademark of Paystack Payments Limited.
 - **Stripe**: "S" mark from Simple Icons (CC0 1.0, https://simpleicons.org), on Stripe's purple. Stripe is a trademark of Stripe, Inc.
+- **Linear**: mark from Simple Icons (CC0 1.0, https://simpleicons.org) on Linear's indigo (#5E6AD2). Linear is a trademark of Linear Orbit, Inc.
+- **Atlassian** (Jira and Confluence): Atlassian mark from Simple Icons (CC0 1.0) on Atlassian blue (#0052CC). Atlassian, Jira and Confluence are trademarks of Atlassian.
+- **Anedai**: a neutral placeholder letter mark until Anedai's official mark is supplied.
 - **Neon** and **Cashiar**: as supplied by those services.
 
 Use of these marks follows each company's brand guidelines and doesn't imply endorsement.
