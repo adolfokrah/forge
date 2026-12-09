@@ -3212,7 +3212,7 @@ button.tool-row {
   text-decoration: underline;
 }
 
-/* The Neon tab: Database and Files sections. */
+/* The Neon tab: Database and Storage sections. */
 .neon-view {
   height: 100%;
   display: flex;
@@ -3351,4 +3351,27 @@ button.tool-row {
 .breadcrumbs .ch-toggle:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+/* Forge's tooltips (components/ui/Tooltips.tsx), VS Code's hover look. */
+.tooltip {
+  position: fixed;
+  z-index: 1000;
+  max-width: 280px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--widget-bg);
+  box-shadow: var(--widget-shadow);
+  color: var(--fg);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  white-space: normal;
+  pointer-events: none;
+  animation: tooltip-in 0.08s ease-out;
+}
+@keyframes tooltip-in {
+  from {
+    opacity: 0;
+  }
 }

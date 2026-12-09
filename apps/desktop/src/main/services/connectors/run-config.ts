@@ -61,7 +61,7 @@ export async function runConnectors(
       notes.push(
         secretsSet.has('NEON_STORAGE_URL')
           ? '- Neon file storage is set up for this site (NEON_STORAGE_* in .env.local). Use it for every upload, photo and file; follow forge-neon-storage.'
-          : "- Neon file storage isn't available for this site (its Neon region doesn't offer it yet, or setting it up failed). If the person asks for uploads or files, say so in one plain sentence and point them to the Neon tab's Files section; don't use another provider."
+          : "- Neon file storage isn't available for this site (its Neon region doesn't offer it yet, or setting it up failed). If the person asks for uploads or files, say so in one plain sentence and point them to the Neon tab's Storage section; don't use another provider."
       )
     const missing = m.secrets.filter((s) => !secretsSet.has(s.name))
     if (missing.length)

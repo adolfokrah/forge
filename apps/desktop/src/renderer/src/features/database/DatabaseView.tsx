@@ -21,6 +21,15 @@ export function DatabaseView({ projectId }: { projectId: string }): React.JSX.El
   const [page, setPage] = useState(0)
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
+  // Search as the person types, once they pause (Enter still searches right away).
+  useEffect(() => {
+    if (search === query) return
+    const t = setTimeout(() => {
+      setPage(0)
+      setQuery(search)
+    }, 250)
+    return () => clearTimeout(t)
+  }, [search, query])
   const [error, setError] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
   const setDraft = useUi((s) => s.setDraft)

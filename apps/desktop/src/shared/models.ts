@@ -367,7 +367,7 @@ export interface FigmaScreen {
   hint: string | null
 }
 
-/** A service the AI can build with (database, sign-in, uploads, a store), per project. */
+/** A service the AI can build with (database, files, sign-in, a store), per project. */
 export interface ConnectorInfo {
   id: string
   name: string

@@ -7,7 +7,7 @@ import { accountToken, addedIds } from './registry'
 
 // Neon file storage: S3-compatible buckets on the project's Neon branch. Forge sets them up
 // with the person's Neon API key (Keychain) and gives the site only a key that can read and
-// write this branch's files. The Neon tab's Files section uses the API key here, in the
+// write this branch's files. The Neon tab's Storage section uses the API key here, in the
 // main process; nothing in the renderer or the site ever sees it.
 
 /** What the site gets in .env.local. The secret is server-only; the public URL is safe. */

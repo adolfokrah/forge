@@ -5,7 +5,7 @@ import { FilesView } from './FilesView'
 
 const SECTIONS = [
   { id: 'database', label: 'Database' },
-  { id: 'files', label: 'Files' }
+  { id: 'files', label: 'Storage' }
 ] as const
 
 type Section = (typeof SECTIONS)[number]['id']

@@ -15,6 +15,7 @@ import { ConnectDialog } from '@renderer/features/github/ConnectDialog'
 import { CommandPalette } from '@renderer/features/palette/CommandPalette'
 import { defaultAgent } from '@renderer/stores/agents'
 import { useUi } from '@renderer/stores/ui'
+import { Tooltips } from '@renderer/components/ui/Tooltips'
 
 export default function App(): React.JSX.Element {
   useApplyTheme()
@@ -53,6 +54,7 @@ export default function App(): React.JSX.Element {
 
   return (
     <div className="window">
+      <Tooltips />
       {showProject ? (
         <TitleBar
           crumb="Projects"

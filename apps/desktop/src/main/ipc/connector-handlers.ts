@@ -60,7 +60,7 @@ export function registerConnectorHandlers(): void {
     }
   )
 
-  // Neon file storage (the Neon tab's Files section). The Neon API key stays in here.
+  // Neon file storage (the Neon tab's Storage section). The Neon API key stays in here.
   ipcMain.handle('storage:status', (_e, projectId: unknown) => {
     const p = Id.safeParse(projectId)
     if (!p.success) return err('Unknown project.', 'INVALID_ID')

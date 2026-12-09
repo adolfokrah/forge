@@ -18,7 +18,7 @@ const when = (iso: string): string => {
     : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
-/** The site's files in Neon storage: browse, search, upload, download and delete. */
+/** The site's Neon storage: browse, search, upload, download and delete files. */
 export function FilesView({ projectId }: { projectId: string }): React.JSX.Element {
   const [status, setStatus] = useState<StorageStatus | null>(null)
   const [bucket, setBucket] = useState<string | null>(null)
@@ -26,6 +26,12 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
   const [cursor, setCursor] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
+  // Search as the person types, once they pause (Enter still searches right away).
+  useEffect(() => {
+    if (search === query) return
+    const t = setTimeout(() => setQuery(search), 250)
+    return () => clearTimeout(t)
+  }, [search, query])
   const [thumbs, setThumbs] = useState<Record<string, string | null>>({})
   const [confirm, setConfirm] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -252,7 +258,7 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
               <Icon name="search" />
               <input
                 placeholder="Search by name"
-                aria-label="Search files"
+                aria-label="Search storage"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -372,7 +378,7 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
   )
 }
 
-/** A folder for the Files empty states, a shade lighter than the background. */
+/** A folder for the Storage empty states, a shade lighter than the background. */
 function FolderArt(): React.JSX.Element {
   return (
     <svg className="files-art" viewBox="0 0 64 52" width="64" height="52" aria-hidden="true">
