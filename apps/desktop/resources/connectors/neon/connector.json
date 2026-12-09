@@ -52,7 +52,6 @@
       "describe_branch",
       "get_database_tables",
       "describe_table_schema",
-      "get_connection_string",
       "list_organizations",
       "search",
       "fetch"

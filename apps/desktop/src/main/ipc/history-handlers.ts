@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { toResult, err } from '../lib/result'
 import { getProject } from '../services/projects/store'
 import { isBusy } from '../services/agents/runner'
+import { runBlocked } from '../services/projects/setup'
 import { listVersions, restoreVersion, versionDiff, versionFiles } from '../services/history/git'
 import {
   startVersionPreview,
@@ -44,6 +45,9 @@ export function registerHistoryHandlers(): void {
     if (!a.success) return err('Unknown version.', 'INVALID_VERSION')
     return toResult('HISTORY_PREVIEW_FAILED', async () => {
       const project = await getProject(a.data[0])
+      // An older version runs the project's own code, so it waits like the live preview.
+      const blocked = await runBlocked(project)
+      if (blocked) throw new Error(blocked)
       const status = await startVersionPreview(project.id, project.path, a.data[1])
       return { key: versionKey(project.id, a.data[1]), status }
     })

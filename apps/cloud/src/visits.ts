@@ -1,14 +1,27 @@
 // Visitor counting for sites on Forge hosting. Each site gets a tiny entry module in
 // front of its own code that records page views (country, page, referrer, device)
 // in Cloudflare Analytics Engine. No cookies, no personal data; bots are skipped.
+//
+// Every site writes to the same dataset, and a site's own server code can reach the
+// binding, so the site name in a row (index1) proves nothing. Forge's counter also
+// writes a tag only Forge Cloud can work out (an HMAC of the site name with its
+// secret), and a site's analytics count only rows carrying that site's tag.
 
 export const VISITS_DATASET = 'forge_visits'
 export const VISITS_BINDING = 'FORGE_VISITS'
 
-/** The module that records a page view. `site` is a validated site name. */
-function recorder(site: string): string {
+/** The tag that marks a site's own visits: other sites can't compute it. */
+export async function visitTag(secret: string, site: string): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`visits:${site}`)))
+  return Array.from(mac.slice(0, 16), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** The module that records a page view. `site` is a validated site name, `tag` its visitTag. */
+function recorder(site: string, tag: string): string {
   return `
 const SITE = ${JSON.stringify(site)}
+const TAG = ${JSON.stringify(tag)}
 async function visitorId(request, env) {
   // Anonymous and rotating daily: the same person counts once per day, and the
   // hash can't be turned back into who they are. Nothing is stored on their device.
@@ -38,7 +51,8 @@ async function recordVisit(request, env) {
         from.slice(0, 200),
         device,
         ((request.cf && request.cf.city) || '').slice(0, 100),
-        await visitorId(request, env)
+        await visitorId(request, env),
+        TAG
       ],
       // Approximate location of the city (from Cloudflare), for the map's dots.
       doubles: [1, Number((request.cf && request.cf.latitude) || 0), Number((request.cf && request.cf.longitude) || 0)]
@@ -47,30 +61,50 @@ async function recordVisit(request, env) {
 }`
 }
 
-/** For a site with its own server code: record, then hand over to that code unchanged. */
-export function wrapperModule(main: string, site: string): string {
+/** For a site with its own server code: record, then hand over to that code, without the counter's own bindings. */
+export function wrapperModule(main: string, site: string, tag: string): string {
   const from = './' + main.replace(/^\.?\//, '')
   return `import * as site from ${JSON.stringify(from)}
 export * from ${JSON.stringify(from)}
-${recorder(site)}
+${recorder(site, tag)}
 const app = site.default
 const wrapped = typeof app === 'object' && app && typeof app.fetch === 'function'
-  ? { ...app, fetch(request, env, ctx) { ctx.waitUntil(recordVisit(request, env)); return app.fetch(request, env, ctx) } }
+  ? { ...app, fetch(request, env, ctx) {
+      ctx.waitUntil(recordVisit(request, env))
+      const { ${VISITS_BINDING}, FORGE_VISIT_SALT, ...siteEnv } = env
+      return app.fetch(request, siteEnv, ctx)
+    } }
   : app
 export default wrapped
 `
 }
 
 /** For a static site: record, then serve the uploaded file. */
-export function staticModule(site: string): string {
-  return `${recorder(site)}
+export function staticModule(site: string, tag: string): string {
+  return `${recorder(site, tag)}
 export default { fetch(request, env, ctx) { ctx.waitUntil(recordVisit(request, env)); return env.ASSETS.fetch(request) } }
 `
 }
 
-/** Analytics Engine SQL for one site over the last `days` days. Names are validated [a-z0-9-]. */
-export function visitsQueries(site: string, days: number): Record<string, string> {
-  const where = `WHERE index1 = '${site}' AND timestamp > NOW() - INTERVAL '${days}' DAY`
+/**
+ * Analytics Engine SQL for one site over the last `days` days. Names are validated [a-z0-9-].
+ * With `tagged` (its visitTag, and when tagging started) only rows from the site's own
+ * counter count, plus untagged rows from before then. Sites last published before tags
+ * existed have no tag yet and fall back to the name alone.
+ */
+export function visitsQueries(
+  site: string,
+  days: number,
+  tagged?: { tag: string; since: string }
+): Record<string, string> {
+  let mine = `index1 = '${site}'`
+  if (tagged) {
+    const since = new Date(tagged.since)
+    if (!/^[0-9a-f]{32}$/.test(tagged.tag) || Number.isNaN(since.getTime())) throw new Error('Bad visit tag.')
+    const at = since.toISOString().slice(0, 19).replace('T', ' ')
+    mine += ` AND (blob7 = '${tagged.tag}' OR (blob7 = '' AND timestamp < toDateTime('${at}')))`
+  }
+  const where = `WHERE ${mine} AND timestamp > NOW() - INTERVAL '${days}' DAY`
   // Visitors: distinct visitor ids (blob6). Ids change every day, so a range counts each
   // person once per day they visited.
   const visitors = `count(DISTINCT blob6)`
@@ -78,7 +112,7 @@ export function visitsQueries(site: string, days: number): Record<string, string
     `SELECT ${blob} AS key, ${visitors} AS visitors, SUM(_sample_interval) AS visits FROM ${VISITS_DATASET} ${where} AND blob6 != '' GROUP BY key ORDER BY visitors DESC LIMIT ${limit}`
   return {
     // Visitors seen in the last 5 minutes.
-    live: `SELECT 'now' AS key, ${visitors} AS visitors, SUM(_sample_interval) AS visits FROM ${VISITS_DATASET} WHERE index1 = '${site}' AND timestamp > NOW() - INTERVAL '5' MINUTE AND blob6 != ''`,
+    live: `SELECT 'now' AS key, ${visitors} AS visitors, SUM(_sample_interval) AS visits FROM ${VISITS_DATASET} WHERE ${mine} AND timestamp > NOW() - INTERVAL '5' MINUTE AND blob6 != ''`,
     daily: `SELECT toStartOfDay(timestamp) AS key, ${visitors} AS visitors, SUM(_sample_interval) AS visits FROM ${VISITS_DATASET} ${where} AND blob6 != '' GROUP BY key ORDER BY key`,
     countries: top('blob1', 250),
     pages: top('blob2', 10),

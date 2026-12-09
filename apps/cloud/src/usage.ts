@@ -6,7 +6,7 @@
 
 import { graphql, HttpError, type CfEnv } from './cf'
 import { customerFor, planFor, stripe, type BillingEnv, type Plan } from './billing'
-import { allOwners, isBillable, sitesOf, type SiteRecord } from './sites'
+import { allOwners, getSite, isBillable, sitesOf, type SiteRecord } from './sites'
 import { workerName } from './names'
 import { pauseSite, resumeSite, type PauseReason } from './pause'
 import { sendAlert, type AlertEnv } from './alerts'
@@ -118,6 +118,60 @@ const total = (bySite: Map<string, Used>, sites: SiteRecord[]): { requests: numb
   return { requests, cpuMs }
 }
 
+/* ---------- what each owner ran ---------- */
+
+// Usage counts every server script an owner ran in the month, including sites deleted or
+// renamed since: `used:<owner>:<month>:<script>`, written at each publish with server code.
+// Deleting a site leaves it, so deleting before the bill (or renaming to start a fresh
+// total) changes nothing.
+
+const usedKey = (owner: number, month: string, script: string): string => `used:${owner}:${month}:${script}`
+
+async function keysWith(env: { SITES: KVNamespace }, prefix: string): Promise<string[]> {
+  const names: string[] = []
+  let cursor: string | undefined
+  do {
+    const page = await env.SITES.list({ prefix, cursor })
+    names.push(...page.keys.map((k) => k.name))
+    cursor = page.list_complete ? undefined : page.cursor
+  } while (cursor)
+  return names
+}
+
+/** Remembers that the owner ran server code under this script name this month. */
+export async function recordScriptUse(env: { SITES: KVNamespace }, owner: number, script: string, now = new Date()): Promise<void> {
+  const month = monthOf(now)
+  // Kept past the month so the bill on the 1st still sees it.
+  const expiration = Math.floor(monthRange(month).end.getTime() / 1000) + 70 * 86_400
+  await env.SITES.put(usedKey(owner, month, script), '1', { expiration })
+}
+
+/** Owners who ran server code in a month, whether or not they still have sites. */
+async function ownersWhoRan(env: { SITES: KVNamespace }, month: string): Promise<number[]> {
+  const owners = new Set<number>()
+  for (const k of await keysWith(env, 'used:')) {
+    const [, owner, m] = k.split(':')
+    if (m === month) owners.add(Number(owner))
+  }
+  return [...owners].filter((n) => Number.isFinite(n))
+}
+
+/**
+ * What to measure for an owner's month: their sites, plus scripts they ran server code
+ * under that month and have since deleted. A name someone else has taken since is theirs.
+ */
+export async function measuredSites(env: { SITES: KVNamespace }, owner: number, live: SiteRecord[], month: string): Promise<SiteRecord[]> {
+  const ran = new Set((await keysWith(env, `used:${owner}:${month}:`)).map((k) => k.split(':').slice(3).join(':')))
+  const sites = live.map((s) => (ran.has(s.name) && !isBillable(s) ? { ...s, serverBytes: 1 } : s))
+  for (const script of ran) {
+    if (live.some((s) => s.name === script)) continue
+    const now = await getSite(env, script)
+    if (now && now.owner !== owner) continue
+    sites.push({ name: script, owner, ownerLogin: '', projectId: null, serverBytes: 1, createdAt: '', updatedAt: '' })
+  }
+  return sites
+}
+
 /* ---------- spending limit (Pro) ---------- */
 
 const capKey = (owner: number): string => `cap:${owner}`
@@ -132,16 +186,30 @@ export async function setSpendingCap(env: UsageEnv, owner: number, cents: number
   if (cents === null) await env.SITES.delete(capKey(owner))
   else await env.SITES.put(capKey(owner), String(cents))
   // Raised or removed: sites paused by the old limit come back if they're now under it.
+  const month = monthOf(now)
   const sites = await sitesOf(env, owner)
-  if (!sites.some((s) => s.pausedFor === 'cap' && s.paused === monthOf(now))) return
-  const r = monthRange(monthOf(now))
-  const { bySite } = await measure(env, sites, r.start, now)
-  const extra = costOf('pro', total(bySite, sites)).cents
-  if (cents === null || extra < cents)
+  const flagged = (await pausedOwner(env, owner, month)) === 'cap'
+  if (!flagged && !sites.some((s) => s.pausedFor === 'cap' && s.paused === month)) return
+  const measured = await measuredSites(env, owner, sites, month)
+  const r = monthRange(month)
+  const { bySite } = await measure(env, measured, r.start, now)
+  const extra = costOf('pro', total(bySite, measured)).cents
+  if (cents === null || extra < cents) {
     for (const s of sites.filter((x) => x.pausedFor === 'cap')) await resumeSite(env, s)
+    if (flagged) await env.SITES.delete(overKey(owner, month))
+  }
 }
 
 /* ---------- pausing and resuming ---------- */
+
+// Besides pausing each site, the owner is marked as over for the month, so no other way
+// of publishing (a new name, or deleting and publishing again) brings server code back.
+const overKey = (owner: number, month: string): string => `over:${owner}:${month}`
+
+/** Why the owner's server code is paused this month, if it is. */
+export async function pausedOwner(env: { SITES: KVNamespace }, owner: number, month: string): Promise<PauseReason | null> {
+  return (await env.SITES.get(overKey(owner, month))) as PauseReason | null
+}
 
 /** Brings back sites whose pause no longer applies: a new month, or Pro for free-plan pauses. */
 export async function resumeSites(env: UsageEnv, owner: number, plan: Plan, now = new Date()): Promise<void> {
@@ -152,10 +220,15 @@ export async function resumeSites(env: UsageEnv, owner: number, plan: Plan, now 
     const stillApplies = s.paused === monthOf(now) && (s.pausedFor === 'cap' || plan === 'free')
     if (!stillApplies) await resumeSite(env, s)
   }
+  if (plan === 'pro' && (await pausedOwner(env, owner, monthOf(now))) === 'free')
+    await env.SITES.delete(overKey(owner, monthOf(now)))
 }
 
-async function pauseServerSites(env: UsageEnv, sites: SiteRecord[], reason: PauseReason, now: Date): Promise<string[]> {
+async function pauseServerSites(env: UsageEnv, owner: number, sites: SiteRecord[], reason: PauseReason, now: Date): Promise<string[]> {
   const month = monthOf(now)
+  // Until the end of the month (a day's margin for the clock).
+  const expiration = Math.floor(monthRange(month).end.getTime() / 1000) + 86_400
+  await env.SITES.put(overKey(owner, month), reason, { expiration })
   const paused: string[] = []
   for (const s of sites.filter((x) => isBillable(x) && x.paused !== month)) {
     await pauseSite(env, s, reason, month)
@@ -223,7 +296,7 @@ async function checkMonth(
   const lines = `Server requests: ${Math.round(used.requests).toLocaleString('en-US')} of ${a.requests.toLocaleString('en-US')} included (${pct(used.requests, a.requests)}%)\nServer time: ${Math.round(used.cpuMs).toLocaleString('en-US')} ms of ${a.cpuMs.toLocaleString('en-US')} ms included (${pct(used.cpuMs, a.cpuMs)}%)`
 
   if (plan === 'free' && share > 1) {
-    const paused = await pauseServerSites(env, sites, 'free', now)
+    const paused = await pauseServerSites(env, owner, sites, 'free', now)
     if (paused.length)
       await sendAlert(env, owner, month, 'paused', 'Your Forge sites are paused until next month',
         `Your sites used this month's free server allowance, so these sites are paused until ${resets}: ${paused.join(', ')}.\nVisitors see a "taking a short break" page. You haven't been charged anything.\n\n${lines}\n\nUpgrade to Forge Pro to bring them back right away; Pro includes 20 times more.`)
@@ -233,7 +306,7 @@ async function checkMonth(
     const bill = costOf('pro', used)
     const cap = await spendingCap(env, owner)
     if (cap !== null && bill.cents >= cap) {
-      const paused = await pauseServerSites(env, sites, 'cap', now)
+      const paused = await pauseServerSites(env, owner, sites, 'cap', now)
       if (paused.length)
         await sendAlert(env, owner, month, 'cap', 'Your Forge spending limit was reached',
           `Extra usage this month reached your limit of ${money(cap)}, so these sites are paused until ${resets}: ${paused.join(', ')}.\nYou won't be charged more than ${money(cap)} on top of your plan.\n\n${lines}\n\nTo bring them back now, raise or remove the limit in Forge.`)
@@ -253,22 +326,31 @@ async function checkMonth(
 /** The daily job (cron): bill Pro's extra on the 1st, resume what no longer needs pausing, then check this month. */
 export async function dailyUsageJob(env: UsageEnv, now = new Date()): Promise<void> {
   const firstOfMonth = now.getUTCDate() === 1
+  const month = monthOf(now)
   const lastMonth = monthOf(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)))
-  for (const owner of await allOwners(env)) {
+  // Owners with sites, and owners who ran server code and have deleted every site since.
+  const owners = new Set([
+    ...(await allOwners(env)),
+    ...(await ownersWhoRan(env, month)),
+    ...(firstOfMonth ? await ownersWhoRan(env, lastMonth) : [])
+  ])
+  for (const owner of owners) {
     try {
       let sites = await sitesOf(env, owner)
-      if (!sites.some(isBillable)) continue
+      const last = firstOfMonth ? await measuredSites(env, owner, sites, lastMonth) : []
+      if (!(await measuredSites(env, owner, sites, month)).some(isBillable) && !last.some(isBillable)) continue
       const { plan } = await planFor(env, { id: owner, login: '' }, true)
-      if (firstOfMonth && plan === 'pro') {
+      if (firstOfMonth && plan === 'pro' && last.some(isBillable)) {
         const r = monthRange(lastMonth)
-        const { bySite } = await measure(env, sites, r.start, r.end)
-        await billMonth(env, owner, lastMonth, total(bySite, sites))
+        const { bySite } = await measure(env, last, r.start, r.end)
+        await billMonth(env, owner, lastMonth, total(bySite, last))
       }
       await resumeSites(env, owner, plan, now)
       sites = await sitesOf(env, owner)
-      const r = monthRange(monthOf(now))
-      const { bySite } = await measure(env, sites, r.start, now)
-      await checkMonth(env, owner, plan, sites, total(bySite, sites), now)
+      const measured = await measuredSites(env, owner, sites, month)
+      const r = monthRange(month)
+      const { bySite } = await measure(env, measured, r.start, now)
+      await checkMonth(env, owner, plan, sites, total(bySite, measured), now)
     } catch (e) {
       console.log(`usage job failed for ${owner}:`, (e as Error).message)
     }
@@ -281,8 +363,9 @@ export async function usageReport(env: UsageEnv, owner: { id: number; login: str
   const month = monthOf(now)
   const { start, end } = monthRange(month)
   const { plan } = await planFor(env, owner)
-  const { bySite, daily } = await measure(env, sites, start, now)
-  const used = total(bySite, sites)
+  const measured = await measuredSites(env, owner.id, sites, month)
+  const { bySite, daily } = await measure(env, measured, start, now)
+  const used = total(bySite, measured)
   const elapsed = Math.max(1 / 24, (now.getTime() - start.getTime()) / 86_400_000)
   const days = (end.getTime() - start.getTime()) / 86_400_000
   const estimate = { requests: (used.requests / elapsed) * days, cpuMs: (used.cpuMs / elapsed) * days }

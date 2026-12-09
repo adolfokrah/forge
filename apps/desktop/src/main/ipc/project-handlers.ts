@@ -13,7 +13,7 @@ import {
   renameProject
 } from '../services/projects/manage'
 import { scaffoldProject } from '../services/projects/scaffold'
-import { prepareProject } from '../services/projects/setup'
+import { approveStart, prepareProject } from '../services/projects/setup'
 import { previewStatus } from '../services/preview/dev-server'
 import {
   capture,
@@ -99,6 +99,8 @@ export function registerProjectHandlers(): void {
         throw new Error('That folder is not a website project (no package.json found).')
       })
       const project = await addProject(basename(dir), dir)
+      // The person picked this folder, so how it starts is theirs to run.
+      await approveStart(project)
       void prepareProject(project)
       return project
     })

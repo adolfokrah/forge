@@ -2,7 +2,9 @@
 # and uploads them to a DRAFT GitHub Release, to check before publishing. Publishing the draft
 # makes it the latest release: the website's download links and installed copies' update checks
 # (both through Forge Cloud, apps/cloud/src/downloads.ts) then point to it.
-# The tag must match the version in apps/desktop/package.json.
+# The tag must match the version in apps/desktop/package.json, and something in apps/desktop
+# must have changed since the previous release: website or Forge Cloud changes ship on their
+# own and never need a new app version.
 #
 # Linux: AppImage + .deb (x64, arm64). Windows: NSIS installer (x64, arm64), unsigned
 # for now, so SmartScreen warns until a Windows code-signing certificate is added.
@@ -39,6 +41,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+          fetch-depth: 0 # every tag, to compare with the previous release
       - name: Check the tag matches the app version
         run: |
           version=$(node -p "require('./apps/desktop/package.json').version")
@@ -46,10 +49,24 @@ jobs:
             echo "::error::Tag $GITHUB_REF_NAME doesn't match apps/desktop/package.json version $version"
             exit 1
           fi
+      - name: Check the desktop app changed since the last release
+        run: |
+          prev=$(git describe --tags --abbrev=0 --match 'v*' "$GITHUB_REF_NAME^" 2>/dev/null || true)
+          if [ -n "$prev" ] && git diff --quiet "$prev" "$GITHUB_REF_NAME" -- apps/desktop; then
+            echo "::error::Nothing in apps/desktop changed since $prev, so there is no new app to release."
+            exit 1
+          fi
       - name: Create the draft release
         run: |
-          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+          # Never upload over a release people can already download.
+          if draft=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft -q .isDraft 2>/dev/null); then
+            if [ "$draft" != "true" ]; then
+              echo "::error::$GITHUB_REF_NAME is already published. Release a new version instead."
+              exit 1
+            fi
+          else
             gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "Forge ${GITHUB_REF_NAME#v}" --generate-notes
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
 

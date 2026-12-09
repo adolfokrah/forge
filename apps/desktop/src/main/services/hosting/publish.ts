@@ -1,7 +1,7 @@
 import { spawnTool as spawn } from '../../lib/spawn'
 import { createHash } from 'crypto'
-import { access, readdir, readFile, rm, stat } from 'fs/promises'
-import { extname, join, relative, sep } from 'path'
+import { access, readdir, readFile, realpath, rm, stat } from 'fs/promises'
+import { extname, isAbsolute, join, relative, resolve, sep } from 'path'
 import { shell } from 'electron'
 import type {
   BillingUsage,
@@ -202,6 +202,19 @@ interface Built {
  * A Cloudflare build (via @cloudflare/vite-plugin) leaves dist/<worker>/wrangler.json
  * describing the server code and where its public files are. Exported for tests.
  */
+/**
+ * The assets folder a wrangler config names (relative to the config in `from`). It must
+ * stay inside the project, or Forge would publish files from elsewhere on the computer.
+ */
+export async function assetsDir(project: string, from: string, directory: string): Promise<string> {
+  const dir = resolve(from, directory)
+  const root = await realpath(project).catch(() => project)
+  const real = await realpath(dir).catch(() => dir)
+  if (isAbsolute(directory) || (real !== root && !real.startsWith(root + sep)))
+    throw new Error('This site’s files folder is outside the project, so Forge won’t publish it.')
+  return dir
+}
+
 export async function findWorkerBuild(dir: string): Promise<Built | null> {
   const dist = join(dir, 'dist')
   const entries = await readdir(dist, { withFileTypes: true }).catch(() => [])
@@ -241,7 +254,7 @@ export async function findWorkerBuild(dir: string): Promise<Built | null> {
     const { directory, binding: _binding, ...assetsConfig } = cfg.assets ?? {}
     void _binding
     return {
-      assets: directory ? join(workerDir, directory) : join(dist, 'client'),
+      assets: directory ? await assetsDir(dir, workerDir, directory) : join(dist, 'client'),
       worker: {
         mainModule: cfg.main,
         modules,
@@ -363,7 +376,7 @@ async function wranglerBundle(
     )
   ) as Record<string, string>
   return {
-    assets: directory ? join(dir, directory) : join(dir, 'public'),
+    assets: directory ? await assetsDir(dir, dir, directory) : join(dir, 'public'),
     worker: {
       mainModule: modules.some((m) => m.name === main)
         ? main

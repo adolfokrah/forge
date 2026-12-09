@@ -1,13 +1,14 @@
 import { spawnTool as spawn } from '../../lib/spawn'
 import { shellCommand } from '../../lib/platform'
 import { createInterface } from 'readline'
-import { access } from 'fs/promises'
+import { access, readFile } from 'fs/promises'
+import { createHash } from 'crypto'
 import { join } from 'path'
 import type { Project } from '@shared/models'
 import { emit } from '../../lib/events'
 import { getUserEnv } from '../agents/shell-env'
 import { startPreview } from '../preview/dev-server'
-import { findPackageManager, readStartConfig } from './package-manager'
+import { findPackageManager, readStartConfig, START_FILE } from './package-manager'
 import { getProject, updateProject } from './store'
 
 const installing = new Map<string, Promise<void>>()
@@ -44,6 +45,52 @@ async function hasDependencies(dir: string): Promise<boolean> {
   return (await has('node_modules')) || !(await has('package.json'))
 }
 
+/** SHA-256 of the project's .forge/start.json, or '' when it has none. */
+async function startFileHash(dir: string): Promise<string> {
+  try {
+    return createHash('sha256')
+      .update(await readFile(join(dir, START_FILE)))
+      .digest('hex')
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * Why Forge won't run this project's commands yet, or null when it may. A project
+ * opened from GitHub waits until the AI has set it up, and a start file Forge hasn't
+ * approved (one that came with the clone, or changed in a pull) never runs unchecked.
+ */
+export async function runBlocked(project: Project): Promise<string | null> {
+  const fresh = await getProject(project.id).catch(() => project)
+  if (fresh.needsSetup)
+    return 'This project isn’t set up yet. Ask Forge to “get this project running”.'
+  const hash = await startFileHash(project.path)
+  // Projects from before approvals existed: trust what they already ran.
+  if (fresh.approvedStart === undefined) {
+    await updateProject(project.id, { approvedStart: hash })
+    return null
+  }
+  if (fresh.approvedStart !== hash)
+    return 'How this project starts has changed. Ask Forge to “check how this project starts” before it runs.'
+  return null
+}
+
+/**
+ * Approves the project's current start file. Called after an AI reply the person asked
+ * for (the AI set the project up or changed how it starts), and when they open a folder.
+ */
+export async function approveStart(project: Project): Promise<void> {
+  const fresh = await getProject(project.id).catch(() => project)
+  const config = await readStartConfig(project.path)
+  // Still nothing saved on how to start it: the project stays not set up.
+  if (fresh.needsSetup && !config) return
+  await updateProject(project.id, {
+    needsSetup: false,
+    approvedStart: await startFileHash(project.path)
+  })
+}
+
 /**
  * Installs packages if needed, then starts the preview. Progress goes out as
  * `project:setup` events. Safe to call again: a running setup is reused.
@@ -60,18 +107,15 @@ export function prepareProject(project: Project): Promise<void> {
       message?: string
     ): void => emit('project:setup', { projectId: project.id, step: s, state, message })
 
-    // A project opened from GitHub waits until the AI has saved how to start it.
-    const config = await readStartConfig(project.path)
-    const fresh = await getProject(project.id).catch(() => project)
-    if (fresh.needsSetup && !config) {
-      const status = {
-        state: 'failed' as const,
-        message: 'This project isn’t set up yet. Ask Forge to “get this project running”.'
-      }
-      emit('preview:status', { projectId: project.id, status })
+    const blocked = await runBlocked(project)
+    if (blocked) {
+      emit('preview:status', {
+        projectId: project.id,
+        status: { state: 'failed' as const, message: blocked }
+      })
       return
     }
-    if (fresh.needsSetup) await updateProject(project.id, { needsSetup: false })
+    const config = await readStartConfig(project.path)
 
     if (!(await hasDependencies(project.path))) {
       step('install', 'running')

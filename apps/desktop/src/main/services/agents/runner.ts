@@ -8,7 +8,7 @@ import { isBlocked, whenText } from '../usage/usage'
 import { saveVersion } from '../history/git'
 import { autoBackup } from '../github/projects'
 import { previewStatus } from '../preview/dev-server'
-import { prepareProject } from '../projects/setup'
+import { approveStart, prepareProject } from '../projects/setup'
 import { agentInstructions } from './instructions'
 import { browserServerUrl, CLAUDE_TOOL_NAMES, grant, SERVER_NAME } from '../browser/mcp-server'
 
@@ -22,6 +22,12 @@ You have forge-browser tools that drive the live preview the person sees in Forg
 - The person watches you use the preview, so act like a careful visitor. Only use test data you make up; never real people's details.
 - If the preview isn't running, say so in one sentence instead of retrying.
 `
+
+const SETUP_NOTE = `
+
+## This project isn't set up yet
+
+It was just opened from GitHub, so Forge hasn't run anything in it. Before anything else, follow "Projects opened from GitHub". If \`.forge/start.json\` already exists, it came with the repository: read it, check its commands only install packages and start a local dev server, and rewrite it if they do anything else. Forge runs it when you finish.`
 import { getPermissionLevel } from '../settings/permissions'
 import { runConnectors } from '../connectors/run-config'
 import { readEnv } from '../settings/project-settings'
@@ -145,7 +151,11 @@ export async function sendMessage({
   })
   connectors.env.FORGE_BROWSER_TOKEN = browser.token
   connectors.alwaysTools.push(...CLAUDE_TOOL_NAMES)
-  const instructions = (await agentInstructions()) + connectors.instructions + BROWSER_NOTE
+  const instructions =
+    (await agentInstructions()) +
+    connectors.instructions +
+    BROWSER_NOTE +
+    (project.needsSetup ? SETUP_NOTE : '')
   // Slash commands must stay first and alone on their line, so they get no note.
   const sent = /^\//.test(prompt) ? prompt : `${prompt}\n\n${connectors.reminder}`
 
@@ -220,9 +230,12 @@ export async function sendMessage({
     browser.revoke()
     if (await saveVersion(project.path, projectId, text, lastText))
       void autoBackup(projectId, project.path)
-    // The AI may have just set the project up, or fixed what stopped the preview.
-    if (previewStatus(projectId).state !== 'running')
-      void getProject(projectId).then(prepareProject, () => null)
+    // The AI may have just set the project up, changed how it starts, or fixed what
+    // stopped the preview. The person asked for this reply, so its start file is approved.
+    const latest = await getProject(projectId).catch(() => null)
+    if (!latest) return
+    await approveStart(latest).catch(() => null)
+    if (previewStatus(projectId).state !== 'running') void prepareProject(latest)
   })
 }
 

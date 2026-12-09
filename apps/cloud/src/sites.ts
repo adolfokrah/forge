@@ -15,6 +15,8 @@ export interface SiteRecord {
   pausedFor?: 'free' | 'cap'
   /** The versions that were live before the paused page, restored on resume. */
   pausedFrom?: { version_id: string; percentage: number }[]
+  /** When its visit counter started tagging visits (see visits.ts); unset for sites last published before that. */
+  visitTagSince?: string
   createdAt: string
   updatedAt: string
 }
