@@ -3226,6 +3226,39 @@ button.tool-row {
   flex: 1;
   min-height: 0;
 }
+/* Empty states fill the section so their content sits in the middle. */
+.neon-body > .preview-empty {
+  height: 100%;
+}
+.files-art {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 6px;
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--accent) 14%, transparent);
+  border: 1px solid color-mix(in oklab, var(--accent) 28%, transparent);
+}
+.files-art .back {
+  fill: color-mix(in oklab, var(--accent) 22%, var(--editor-bg, #1e1e1e));
+  stroke: color-mix(in oklab, var(--accent) 55%, transparent);
+  stroke-width: 1.5;
+}
+.files-art .front {
+  fill: var(--editor-bg, #1e1e1e);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.files-art .sun {
+  fill: var(--accent);
+}
+.files-art .hill {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .files-main.dragging {
   outline: 2px dashed var(--focus-border, #0078d4);
   outline-offset: -6px;
