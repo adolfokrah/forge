@@ -1,4 +1,5 @@
-import { BrowserWindow, type WebContents, type WebFrameMain } from 'electron'
+import type { WebContents, WebFrameMain } from 'electron'
+import { getMainWindow } from '../../lib/main-window'
 import { emit } from '../../lib/events'
 import { previewStatus } from '../preview/dev-server'
 import { previewFrame, type Rect } from '../preview/inspect'
@@ -36,7 +37,7 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
 /* ---------- finding the preview ---------- */
 
 function appContents(): WebContents {
-  const win = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed())
+  const win = getMainWindow()
   if (!win) throw new ToolError('Forge has no open window.')
   return win.webContents
 }
@@ -117,7 +118,7 @@ function watchConsole(contents: WebContents): void {
   watching.add(contents)
   contents.on('console-message', (e) => {
     const origin = e.frame?.url ? new URL(e.frame.url).origin : null
-    if (!origin || !/^http:\/\/(127\.0\.0\.1|localhost)/.test(origin)) return
+    if (!origin || !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin)) return
     if (e.level !== 'error' && e.level !== 'warning') return
     // Some dev servers echo browser errors back as "[Server] …" lines, forever; skip echoes.
     if (e.message.includes('[Server]')) return
@@ -283,6 +284,15 @@ export async function click(projectId: string, ref?: number, text?: string): Pro
   if (!insidePreview(rect, x, y))
     throw new ToolError(`[${n}] is not inside the visible preview, so Forge did not click it.`)
   const before = (await settle(projectId)).path
+  // The click goes to whatever is on screen there: make sure that's the preview, not a
+  // menu or dialog of Forge's own drawn over it.
+  const onPreview = await contents
+    .executeJavaScript(
+      `(() => { const el = document.elementFromPoint(${x}, ${y}); return !!el && el.matches('.preview-stage iframe.site-frame') })()`
+    )
+    .catch(() => false)
+  if (onPreview !== true)
+    throw new ToolError(`Something in Forge is covering [${n}], so Forge did not click it.`)
   await run(frameOf(projectId, contents), page.ARM_CLICK)
   // A real mouse click through Chromium's input pipeline (like a person's), so hover
   // styles, menus and focus behave normally.
@@ -413,6 +423,6 @@ export async function logs(projectId: string): Promise<ToolResult> {
 
 /** Start watching early so errors from the first page load are kept. */
 export function prepare(): void {
-  const win = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed())
+  const win = getMainWindow()
   if (win) watchConsole(win.webContents)
 }

@@ -1,5 +1,7 @@
 // Published sites, stored in KV: `site:<name>` → record, `owner:<github id>:<name>` → '1'.
 
+import { nameOp } from './name-lock'
+
 export interface SiteRecord {
   name: string
   owner: number
@@ -32,7 +34,10 @@ export async function putSite(env: { SITES: KVNamespace }, site: SiteRecord): Pr
   await env.SITES.put(siteKey(site.name), JSON.stringify(site))
 }
 
-/** One person's sites. */
+/**
+ * One person's sites. An index key can outlive its site (a name that changed hands, or two
+ * first publishes racing), so only records that still belong to them count.
+ */
 export async function sitesOf(env: { SITES: KVNamespace }, owner: number): Promise<SiteRecord[]> {
   const names: string[] = []
   let cursor: string | undefined
@@ -41,7 +46,9 @@ export async function sitesOf(env: { SITES: KVNamespace }, owner: number): Promi
     names.push(...page.keys.map((k) => k.name.split(':')[2]))
     cursor = page.list_complete ? undefined : page.cursor
   } while (cursor)
-  return (await Promise.all(names.map((n) => getSite(env, n)))).filter((s): s is SiteRecord => !!s)
+  return (await Promise.all(names.map((n) => getSite(env, n)))).filter(
+    (s): s is SiteRecord => !!s && s.owner === owner
+  )
 }
 
 /** Everyone who has a published site. */
@@ -58,3 +65,38 @@ export async function allOwners(env: { SITES: KVNamespace }): Promise<number[]> 
 
 /** Only server code costs anything; plain pages and files are free. */
 export const isBillable = (s: SiteRecord): boolean => (s.serverBytes ?? 0) > 0
+
+/* ---------- holding a name ---------- */
+
+// The Durable Object in name-lock.ts decides who holds a name; KV only stores the records.
+
+export interface NamesEnv {
+  SITES: KVNamespace
+  NAMES: DurableObjectNamespace
+}
+
+/** True when this owner may take the new name now; false when someone else holds it. */
+export async function reserveName(env: NamesEnv, name: string, owner: number): Promise<boolean> {
+  if (!(await nameOp(env.NAMES, name, 'reserve', owner))) return false
+  // A site from before the lock existed is only in KV.
+  const site = await getSite(env, name)
+  if (site && site.owner !== owner) {
+    await nameOp(env.NAMES, name, 'release', owner)
+    return false
+  }
+  return true
+}
+
+/** The site is live: the name is this owner's until they delete it. */
+export const commitName = (env: NamesEnv, name: string, owner: number): Promise<boolean> =>
+  nameOp(env.NAMES, name, 'commit', owner)
+
+/** A publish that didn't finish: let others have the name again. */
+export const releaseName = async (env: NamesEnv, name: string, owner: number): Promise<void> => {
+  await nameOp(env.NAMES, name, 'release', owner)
+}
+
+/** The site was deleted. */
+export const freeName = async (env: NamesEnv, name: string, owner: number): Promise<void> => {
+  await nameOp(env.NAMES, name, 'free', owner)
+}

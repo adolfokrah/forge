@@ -30,6 +30,18 @@ describe('publishing', () => {
 describe('publishing sites with a server', async () => {
   const { findLeaks, findWorkerBuild } = await import('./publish')
 
+  it('searches every non-media file for secrets, whatever its extension', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-leak2-'))
+    const secret = 'super-secret-value-123'
+    const files = { 'chunk.cjs': `x="${secret}"`, LICENSE: secret, 'logo.png': secret }
+    for (const [f, t] of Object.entries(files)) await writeFile(join(dir, f), t)
+    const leaks = await findLeaks(
+      Object.keys(files).map((f) => ({ path: `/${f}`, file: join(dir, f) })),
+      { API_SECRET: secret }
+    )
+    expect(leaks).toEqual(['/chunk.cjs (API_SECRET)', '/LICENSE (API_SECRET)'])
+  })
+
   it('finds a Cloudflare build: server modules, settings and public files', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'forge-wk-'))
     await mkdir(join(dir, 'dist', 'server', 'assets'), { recursive: true })
@@ -114,5 +126,47 @@ describe('Cloudflare project settings', async () => {
       '{\n  // OpenNext\n  "main": ".open-next/worker.js",\n  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "nx" }],\n}'
     )
     expect(await readWranglerConfig(dir)).toMatchObject({ main: '.open-next/worker.js' })
+  })
+})
+
+describe('publishing only what is inside the project', async () => {
+  const { assetsDir, findLeaks, findWorkerBuild } = await import('./publish')
+  const { symlink } = await import('fs/promises')
+
+  it('refuses a dist folder that links out of the project', async () => {
+    const outside = await mkdtemp(join(tmpdir(), 'forge-outside-'))
+    await mkdir(join(outside, 'server'), { recursive: true })
+    await writeFile(join(outside, 'server', 'wrangler.json'), JSON.stringify({ main: 'index.js' }))
+    await writeFile(join(outside, 'server', 'index.js'), 'export default {}')
+    const dir = await mkdtemp(join(tmpdir(), 'forge-linked-'))
+    await symlink(outside, join(dir, 'dist'))
+    await expect(findWorkerBuild(dir)).rejects.toThrow(/outside the project/)
+  })
+
+  it('refuses a default files folder that links out of the project', async () => {
+    const outside = await mkdtemp(join(tmpdir(), 'forge-outside-'))
+    const dir = await mkdtemp(join(tmpdir(), 'forge-linked-'))
+    await symlink(outside, join(dir, 'public'))
+    await expect(assetsDir(dir, dir, 'public')).rejects.toThrow(/outside the project/)
+    await mkdir(join(dir, 'dist'))
+    expect(await assetsDir(dir, dir, 'dist')).toBe(join(dir, 'dist'))
+  })
+
+  it('refuses cloud keys and files it cannot read', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-leak3-'))
+    // Assembled at runtime so the repository never holds a key-shaped string.
+    await writeFile(join(dir, 'creds'), `[default]\naws_secret_access_key = ${'x'.repeat(40)}`)
+    await writeFile(join(dir, 'id.js'), `const id = "${'AKIA'}${'ABCDEFGHIJKLMNOP'}"`)
+    const leaks = await findLeaks(
+      [
+        { path: '/creds', file: join(dir, 'creds') },
+        { path: '/id.js', file: join(dir, 'id.js') }
+      ],
+      {}
+    )
+    expect(leaks).toEqual(['/creds (a private key)', '/id.js (a private key)'])
+    expect(await findLeaks([{ path: '/gone.js', file: join(dir, 'gone.js') }], {})).toEqual([
+      '/gone.js (Forge couldn’t read it to check it)'
+    ])
   })
 })

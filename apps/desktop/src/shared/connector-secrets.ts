@@ -17,12 +17,15 @@ export interface ConnectorSecret {
 
 /** Why a value can't be saved for this key, or null when it looks right. */
 export function secretProblem(
-  s: Pick<ConnectorSecret, 'label' | 'pattern' | 'patternHint'>,
+  s: Pick<ConnectorSecret, 'label' | 'pattern' | 'patternHint'> & { name?: string },
   value: string
 ): string | null {
   const v = value.trim()
   if (!v) return null
   if (/\s/.test(v)) return `${s.label} can't contain spaces.`
+  // VITE_ keys are built into the site, where every visitor can read them.
+  if (s.name?.startsWith('VITE_') && /^(sk|rk)_|^whsec_/.test(v))
+    return `That's a secret key. ${s.label} is shown to every visitor, so it needs the public key instead.`
   if (s.pattern && !new RegExp(s.pattern).test(v))
     return s.patternHint ?? `That doesn't look like a ${s.label}.`
   return null

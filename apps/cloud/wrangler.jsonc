@@ -6,6 +6,9 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "kv_namespaces": [{ "binding": "SITES", "id": "bac3981386fd4c5c93a2729193ff5d34" }],
+  // Who holds each site name (src/name-lock.ts): one Durable Object per name.
+  "durable_objects": { "bindings": [{ "name": "NAMES", "class_name": "NameLock" }] },
+  "migrations": [{ "tag": "v1-name-lock", "new_sqlite_classes": ["NameLock"] }],
   "vars": {
     "ACCOUNT_ID": "e4813c4e11263c512bf57000e4b72634",
     "SUBDOMAIN": "forge-live",

@@ -74,11 +74,14 @@ export async function customerFor(
 ): Promise<string | null> {
   const saved = await env.SITES.get(customerKey(user.id))
   if (saved || !create) return saved
-  const c = await stripe<{ id: string }>(env, 'POST', '/customers', {
-    description: `GitHub ${user.login}`,
-    'metadata[github_id]': user.id,
-    'metadata[github_login]': user.login
-  })
+  // Two checkouts at once (KV can't tell they raced) get the same customer, not two.
+  const c = await stripe<{ id: string }>(
+    env,
+    'POST',
+    '/customers',
+    { description: `GitHub ${user.login}`, 'metadata[github_id]': user.id, 'metadata[github_login]': user.login },
+    `forge-customer-${user.id}`
+  )
   await env.SITES.put(customerKey(user.id), c.id)
   return c.id
 }

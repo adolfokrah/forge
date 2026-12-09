@@ -4,7 +4,9 @@ import { err, toResult } from '../lib/result'
 import { getProject } from '../services/projects/store'
 import { loadToken } from '../services/github/auth'
 import { isBusy } from '../services/agents/runner'
+import { runBlocked } from '../services/projects/setup'
 import {
+  checkDomain,
   checkName,
   connectDomain,
   disconnectDomain,
@@ -64,9 +66,13 @@ export function registerHostingHandlers(): void {
     if (isBusy(a.data[0])) return err('Wait for Forge to finish its current change.', 'BUSY')
     if (publishing.has(a.data[0])) return err('Already publishing.', 'BUSY')
     publishing.add(a.data[0])
-    return toResult('HOSTING_PUBLISH_FAILED', async () =>
-      publish(a.data[0], (await getProject(a.data[0])).path, a.data[1])
-    ).finally(() => publishing.delete(a.data[0]))
+    return toResult('HOSTING_PUBLISH_FAILED', async () => {
+      const project = await getProject(a.data[0])
+      // Publishing runs the project's build script, so it needs the same approval as the preview.
+      const blocked = await runBlocked(project)
+      if (blocked) throw new Error(blocked)
+      return publish(a.data[0], project.path, a.data[1])
+    }).finally(() => publishing.delete(a.data[0]))
   })
 
   ipcMain.handle('hosting:unpublish', (_e, projectId: unknown) => {
@@ -115,6 +121,12 @@ export function registerHostingHandlers(): void {
     const a = z.tuple([Id, z.string().min(1).max(300)]).safeParse([projectId, hostname])
     if (!a.success) return err('Type your domain, like www.bakery.com.', 'INVALID_ARG')
     return toResult('HOSTING_DOMAIN_FAILED', () => connectDomain(...a.data))
+  })
+
+  ipcMain.handle('hosting:domain-check', (_e, projectId: unknown, hostname: unknown) => {
+    const a = z.tuple([Id, z.string().min(1).max(300)]).safeParse([projectId, hostname])
+    if (!a.success) return err('Unknown domain.', 'INVALID_ARG')
+    return toResult('HOSTING_DOMAIN_FAILED', () => checkDomain(...a.data))
   })
 
   ipcMain.handle('hosting:domain-remove', (_e, projectId: unknown, hostname: unknown) => {

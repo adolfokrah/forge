@@ -145,6 +145,10 @@ export type IpcChannelMap = {
     args: [projectId: string, hostname: string]
     return: IpcResult<SiteDomain>
   }
+  'hosting:domain-check': {
+    args: [projectId: string, hostname: string]
+    return: IpcResult<SiteDomain>
+  }
   'hosting:domain-remove': { args: [projectId: string, hostname: string]; return: IpcResult<null> }
   'db:status': { args: [projectId: string]; return: IpcResult<DbStatus> }
   'db:tables': { args: [projectId: string]; return: IpcResult<DbTable[]> }
@@ -154,6 +158,7 @@ export type IpcChannelMap = {
   }
   'storage:status': { args: [projectId: string]; return: IpcResult<StorageStatus> }
   'storage:setup': { args: [projectId: string]; return: IpcResult<StorageStatus> }
+  'storage:use-current-project': { args: [projectId: string]; return: IpcResult<StorageStatus> }
   'storage:list': {
     args: [projectId: string, bucket: string, opts: { cursor: string | null; search: string }]
     return: IpcResult<StorageList>
@@ -186,6 +191,8 @@ export type IpcChannelMap = {
   'connectors:add': { args: [projectId: string, id: string]; return: IpcResult<ConnectorInfo[]> }
   'connectors:remove': { args: [projectId: string, id: string]; return: IpcResult<ConnectorInfo[]> }
   'connectors:set-account': { args: [id: string, token: string | null]; return: IpcResult<null> }
+  'connectors:oauth-connect': { args: [id: string]; return: IpcResult<{ account: string | null }> }
+  'connectors:oauth-disconnect': { args: [id: string]; return: IpcResult<null> }
   'connectors:set-secrets': {
     args: [projectId: string, id: string, values: Record<string, string>]
     return: IpcResult<ConnectorInfo[]>

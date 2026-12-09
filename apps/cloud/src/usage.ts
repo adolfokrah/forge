@@ -6,7 +6,7 @@
 
 import { graphql, HttpError, type CfEnv } from './cf'
 import { customerFor, planFor, stripe, type BillingEnv, type Plan } from './billing'
-import { allOwners, getSite, isBillable, sitesOf, type SiteRecord } from './sites'
+import { allOwners, isBillable, sitesOf, type SiteRecord } from './sites'
 import { workerName } from './names'
 import { pauseSite, resumeSite, type PauseReason } from './pause'
 import { sendAlert, type AlertEnv } from './alerts'
@@ -35,39 +35,53 @@ export function monthRange(month: string): { start: Date; end: Date } {
   return { start: new Date(Date.UTC(y, m - 1, 1)), end: new Date(Date.UTC(y, m, 1)) }
 }
 
-/** Requests and server time per site and per day, from Cloudflare's analytics. */
+/** When an owner ran a site's script: [from, to); an open `to` runs until now. */
+export interface UseWindow {
+  from: Date
+  to: Date | null
+}
+
+/** A site to measure, limited to the times this owner ran it (whole period when unset). */
+export type MeasuredSite = SiteRecord & { windows?: UseWindow[] }
+
+type InvocationRows = {
+  viewer?: {
+    accounts?: {
+      workersInvocationsAdaptive?: {
+        dimensions: { scriptName: string; date: string }
+        sum: { requests: number; errors: number; cpuTimeUs: number }
+      }[]
+    }[]
+  }
+}
+
+/**
+ * Requests and server time per site and per day, from Cloudflare's analytics. Analytics only
+ * know the script name, so each site is counted only within its own windows: a name that
+ * changed hands in the month is split between its owners by time.
+ */
 export async function measure(
   env: CfEnv,
-  sites: SiteRecord[],
+  sites: MeasuredSite[],
   since: Date,
   until: Date
 ): Promise<{ bySite: Map<string, Used>; daily: Map<string, Used> }> {
   const bySite = new Map<string, Used>()
   const daily = new Map<string, Used>()
   if (!sites.length) return { bySite, daily }
-  const byScript = new Map(sites.map((s) => [workerName(s.name), s.name]))
-  const data = await graphql<{
-    viewer?: {
-      accounts?: {
-        workersInvocationsAdaptive?: {
-          dimensions: { scriptName: string; date: string }
-          sum: { requests: number; errors: number; cpuTimeUs: number }
-        }[]
-      }[]
+  // One query per distinct time range, covering every script measured over it.
+  const groups = new Map<string, { from: Date; to: Date; scripts: Map<string, string> }>()
+  for (const s of sites) {
+    for (const w of s.windows ?? [{ from: since, to: until }]) {
+      const from = new Date(Math.max(since.getTime(), w.from.getTime()))
+      const to = new Date(Math.min(until.getTime(), (w.to ?? until).getTime()))
+      if (from >= to) continue
+      const key = `${from.toISOString()}|${to.toISOString()}`
+      const g = groups.get(key) ?? { from, to, scripts: new Map<string, string>() }
+      g.scripts.set(workerName(s.name), s.name)
+      groups.set(key, g)
     }
-  }>(
-    env,
-    `query ($account: String!, $scripts: [String!], $since: Time!, $until: Time!) {
-      viewer { accounts(filter: { accountTag: $account }) {
-        workersInvocationsAdaptive(limit: 10000,
-          filter: { scriptName_in: $scripts, datetime_geq: $since, datetime_lt: $until }) {
-          dimensions { scriptName date }
-          sum { requests errors cpuTimeUs }
-        }
-      } }
-    }`,
-    { account: env.ACCOUNT_ID, scripts: [...byScript.keys()], since: since.toISOString(), until: until.toISOString() }
-  )
+  }
   const add = (map: Map<string, Used>, key: string, r: Used): void => {
     const u = map.get(key) ?? { requests: 0, cpuMs: 0, errors: 0 }
     u.requests += r.requests
@@ -76,12 +90,27 @@ export async function measure(
     map.set(key, u)
   }
   const billable = new Set(sites.filter(isBillable).map((s) => s.name))
-  for (const row of data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive ?? []) {
-    const site = byScript.get(row.dimensions.scriptName)
-    if (!site) continue
-    const r = { requests: row.sum.requests, cpuMs: row.sum.cpuTimeUs / 1000, errors: row.sum.errors }
-    add(bySite, site, r)
-    if (billable.has(site)) add(daily, row.dimensions.date, r)
+  for (const g of groups.values()) {
+    const data = await graphql<InvocationRows>(
+      env,
+      `query ($account: String!, $scripts: [String!], $since: Time!, $until: Time!) {
+        viewer { accounts(filter: { accountTag: $account }) {
+          workersInvocationsAdaptive(limit: 10000,
+            filter: { scriptName_in: $scripts, datetime_geq: $since, datetime_lt: $until }) {
+            dimensions { scriptName date }
+            sum { requests errors cpuTimeUs }
+          }
+        } }
+      }`,
+      { account: env.ACCOUNT_ID, scripts: [...g.scripts.keys()], since: g.from.toISOString(), until: g.to.toISOString() }
+    )
+    for (const row of data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive ?? []) {
+      const site = g.scripts.get(row.dimensions.scriptName)
+      if (!site) continue
+      const r = { requests: row.sum.requests, cpuMs: row.sum.cpuTimeUs / 1000, errors: row.sum.errors }
+      add(bySite, site, r)
+      if (billable.has(site)) add(daily, row.dimensions.date, r)
+    }
   }
   return { bySite, daily }
 }
@@ -120,12 +149,38 @@ const total = (bySite: Map<string, Used>, sites: SiteRecord[]): { requests: numb
 
 /* ---------- what each owner ran ---------- */
 
-// Usage counts every server script an owner ran in the month, including sites deleted or
-// renamed since: `used:<owner>:<month>:<script>`, written at each publish with server code.
-// Deleting a site leaves it, so deleting before the bill (or renaming to start a fresh
-// total) changes nothing.
+// Usage counts every server script an owner ran in the month, for the times they ran it:
+// `used:<owner>:<month>:<script>` holds [{from, to?}], opened at each publish with server
+// code and closed when the site is deleted. Deleting before the bill (or renaming to start a
+// fresh total) changes nothing, and a name taken by someone else later in the month is split
+// between the two owners by time, never billed to the wrong one.
 
 const usedKey = (owner: number, month: string, script: string): string => `used:${owner}:${month}:${script}`
+
+interface StoredWindow {
+  from: string
+  to?: string
+}
+
+/** Stored windows; records written before windows existed ('1') cover the whole month. */
+function parseWindows(value: string | null, month: string): StoredWindow[] {
+  if (!value) return []
+  const whole = [{ from: monthRange(month).start.toISOString() }]
+  if (value === '1') return whole
+  try {
+    const list = JSON.parse(value) as unknown
+    if (Array.isArray(list)) {
+      const ok = list.filter(
+        (w): w is StoredWindow =>
+          !!w && typeof w.from === 'string' && (w.to === undefined || typeof w.to === 'string')
+      )
+      if (ok.length) return ok
+    }
+  } catch {
+    // unreadable: fall through
+  }
+  return whole
+}
 
 async function keysWith(env: { SITES: KVNamespace }, prefix: string): Promise<string[]> {
   const names: string[] = []
@@ -138,12 +193,90 @@ async function keysWith(env: { SITES: KVNamespace }, prefix: string): Promise<st
   return names
 }
 
-/** Remembers that the owner ran server code under this script name this month. */
-export async function recordScriptUse(env: { SITES: KVNamespace }, owner: number, script: string, now = new Date()): Promise<void> {
+// Kept past the month so the bill on the 1st still sees it.
+const usedExpiration = (month: string): number => Math.floor(monthRange(month).end.getTime() / 1000) + 70 * 86_400
+
+/**
+ * When a script with no record yet this month started running for the owner: since the site
+ * went live if that was this month, else the 1st. A site published last month and still up
+ * has been running all along, so republishing or deleting it mid-month counts from the 1st.
+ */
+function firstFrom(month: string, now: Date, runningSince?: string | Date): Date {
+  if (runningSince === undefined) return now
+  const since = new Date(runningSince).getTime()
+  const start = monthRange(month).start.getTime()
+  return new Date(Number.isFinite(since) ? Math.min(now.getTime(), Math.max(start, since)) : start)
+}
+
+/**
+ * Remembers that the owner started running server code under this script name. Pass when the
+ * site went live (`runningSince`) for a site that was already up; leave it out for new code.
+ */
+export async function recordScriptUse(
+  env: { SITES: KVNamespace },
+  owner: number,
+  script: string,
+  now = new Date(),
+  runningSince?: string | Date
+): Promise<void> {
   const month = monthOf(now)
-  // Kept past the month so the bill on the 1st still sees it.
-  const expiration = Math.floor(monthRange(month).end.getTime() / 1000) + 70 * 86_400
-  await env.SITES.put(usedKey(owner, month, script), '1', { expiration })
+  const key = usedKey(owner, month, script)
+  const windows = parseWindows(await env.SITES.get(key), month)
+  const last = windows[windows.length - 1]
+  if (last && !last.to) return // already running
+  windows.push({ from: (windows.length ? now : firstFrom(month, now, runningSince)).toISOString() })
+  await env.SITES.put(key, JSON.stringify(windows), { expiration: usedExpiration(month) })
+}
+
+/**
+ * The owner stopped running this script (the site was deleted): closes the open window. A
+ * site still running with no record this month (`runningSince` given) gets one from the 1st.
+ */
+export async function endScriptUse(
+  env: { SITES: KVNamespace },
+  owner: number,
+  script: string,
+  now = new Date(),
+  runningSince?: string | Date
+): Promise<void> {
+  const month = monthOf(now)
+  const key = usedKey(owner, month, script)
+  const windows = parseWindows(await env.SITES.get(key), month)
+  if (!windows.length) {
+    if (runningSince === undefined) return
+    windows.push({ from: firstFrom(month, now, runningSince).toISOString() })
+  }
+  const last = windows[windows.length - 1]
+  if (last.to) return
+  last.to = now.toISOString()
+  await env.SITES.put(key, JSON.stringify(windows), { expiration: usedExpiration(month) })
+}
+
+/** Undoes a window opened for an upload that then failed or was refused. */
+export async function dropScriptUse(
+  env: { SITES: KVNamespace },
+  owner: number,
+  script: string,
+  opened: string,
+  now = new Date()
+): Promise<void> {
+  const month = monthOf(now)
+  const key = usedKey(owner, month, script)
+  const value = await env.SITES.get(key)
+  if (!value) return
+  const windows = parseWindows(value, month)
+  const last = windows[windows.length - 1]
+  if (!last || last.to || last.from !== opened) return
+  windows.pop()
+  if (windows.length) await env.SITES.put(key, JSON.stringify(windows), { expiration: usedExpiration(month) })
+  else await env.SITES.delete(key)
+}
+
+/** The open window's start, if the script is running this month. */
+export async function openScriptUse(env: { SITES: KVNamespace }, owner: number, script: string, now = new Date()): Promise<string | null> {
+  const month = monthOf(now)
+  const last = parseWindows(await env.SITES.get(usedKey(owner, month, script)), month).at(-1)
+  return last && !last.to ? last.from : null
 }
 
 /** Owners who ran server code in a month, whether or not they still have sites. */
@@ -156,18 +289,33 @@ async function ownersWhoRan(env: { SITES: KVNamespace }, month: string): Promise
   return [...owners].filter((n) => Number.isFinite(n))
 }
 
+const toWindow = (w: StoredWindow): UseWindow => ({ from: new Date(w.from), to: w.to ? new Date(w.to) : null })
+
 /**
- * What to measure for an owner's month: their sites, plus scripts they ran server code
- * under that month and have since deleted. A name someone else has taken since is theirs.
+ * What to measure for an owner's month: their sites, plus scripts they ran server code under
+ * that month and have since deleted, each limited to the times this owner ran it. Sites with
+ * no record count from when they were created (or the 1st).
  */
-export async function measuredSites(env: { SITES: KVNamespace }, owner: number, live: SiteRecord[], month: string): Promise<SiteRecord[]> {
-  const ran = new Set((await keysWith(env, `used:${owner}:${month}:`)).map((k) => k.split(':').slice(3).join(':')))
-  const sites = live.map((s) => (ran.has(s.name) && !isBillable(s) ? { ...s, serverBytes: 1 } : s))
-  for (const script of ran) {
+export async function measuredSites(
+  env: { SITES: KVNamespace },
+  owner: number,
+  live: SiteRecord[],
+  month: string
+): Promise<MeasuredSite[]> {
+  const start = monthRange(month).start
+  const ran = new Map<string, UseWindow[]>()
+  for (const k of await keysWith(env, `used:${owner}:${month}:`))
+    ran.set(k.split(':').slice(3).join(':'), parseWindows(await env.SITES.get(k), month).map(toWindow))
+  const sites: MeasuredSite[] = live.map((s) => {
+    const windows = ran.get(s.name)
+    if (windows) return { ...s, serverBytes: isBillable(s) ? s.serverBytes : 1, windows }
+    const created = Date.parse(s.createdAt)
+    const from = Number.isFinite(created) && created > start.getTime() ? new Date(created) : start
+    return { ...s, windows: [{ from, to: null }] }
+  })
+  for (const [script, windows] of ran) {
     if (live.some((s) => s.name === script)) continue
-    const now = await getSite(env, script)
-    if (now && now.owner !== owner) continue
-    sites.push({ name: script, owner, ownerLogin: '', projectId: null, serverBytes: 1, createdAt: '', updatedAt: '' })
+    sites.push({ name: script, owner, ownerLogin: '', projectId: null, serverBytes: 1, createdAt: '', updatedAt: '', windows })
   }
   return sites
 }

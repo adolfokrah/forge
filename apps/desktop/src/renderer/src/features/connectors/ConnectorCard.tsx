@@ -24,7 +24,7 @@ export function ConnectorCard({
   if (!c) return null
 
   const needsSetup =
-    c.added && ((!!c.account && !c.accountConnected) || c.secretsMissing.length > 0)
+    c.added && (((!!c.account || c.oauth) && !c.accountConnected) || c.secretsMissing.length > 0)
   const ready = c.added && !needsSetup
 
   const add = async (): Promise<void> => {
@@ -34,7 +34,7 @@ export function ConnectorCard({
     if (!next) return
     const now = next.find((x) => x.id === c.id)
     // Keys still needed: take the person to the place to enter them.
-    if (now && ((now.account && !now.accountConnected) || now.secretsMissing.length))
+    if (now && (((now.account || now.oauth) && !now.accountConnected) || now.secretsMissing.length))
       openConnectors(c.id)
   }
 

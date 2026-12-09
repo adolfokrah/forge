@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { staticModule, visitsQueries, visitTag, wrapperModule } from './visits'
+import { mkdtemp, writeFile } from 'fs/promises'
+import { tmpdir } from 'os'
+import { join } from 'path'
+import { pathToFileURL } from 'url'
+import { staticModule, visitsQueries, visitTag, visitTagFrom, VISIT_TAGS_REQUIRED, wrapperModule } from './visits'
 
 describe('visit tags', () => {
   it('differ per site and per secret, so one site cannot write as another', async () => {
@@ -14,7 +18,6 @@ describe('visit tags', () => {
     const wrapped = wrapperModule('main.js', 'bakery', tag)
     expect(wrapped).toContain(`const TAG = "${tag}"`)
     expect(wrapped).toContain('const { FORGE_VISITS, FORGE_VISIT_SALT, ...siteEnv } = env')
-    expect(wrapped).toContain('app.fetch(request, siteEnv, ctx)')
     expect(staticModule('bakery', tag)).toContain(`const TAG = "${tag}"`)
   })
 })
@@ -27,10 +30,66 @@ describe('visitsQueries', () => {
       expect(sql).toContain(`index1 = 'bakery' AND (blob7 = '${tag}' OR (blob7 = '' AND timestamp < toDateTime('2026-12-09 10:00:00')))`)
     }
   })
-  it("keeps the name alone for sites not published since tags", () => {
-    expect(visitsQueries('bakery', 7).daily).not.toContain('blob7')
+  it('counts untagged rows for sites not published since tags only until the cutoff', () => {
+    const tag = 'b'.repeat(32)
+    expect(visitTagFrom({})).toBe(VISIT_TAGS_REQUIRED)
+    expect(visitTagFrom({ visitTagSince: '2026-12-09T10:00:00.000Z' })).toBe('2026-12-09T10:00:00.000Z')
+    const daily = visitsQueries('bakery', 7, { tag, since: visitTagFrom({}) }).daily
+    expect(daily).toContain(`blob7 = '${tag}' OR (blob7 = '' AND timestamp < toDateTime('2027-01-15 00:00:00'))`)
+  })
+  it('counts no row from before the site record was created (a name someone else had)', () => {
+    const tag = 'b'.repeat(32)
+    const q = visitsQueries('bakery', 30, { tag, since: '2026-12-09T10:00:00.000Z', from: '2026-12-05T08:30:00.000Z' })
+    for (const sql of Object.values(q)) expect(sql).toContain(`AND timestamp >= toDateTime('2026-12-05 08:30:00')`)
+    expect(() => visitsQueries('bakery', 7, { tag, since: '2026-12-09T10:00:00Z', from: "x') OR 1=1 --" })).toThrow()
   })
   it('refuses a malformed tag', () => {
     expect(() => visitsQueries('bakery', 7, { tag: "x' OR 1=1 --", since: '2026-12-09T10:00:00Z' })).toThrow()
+  })
+})
+
+describe('the counter wrapper at run time', () => {
+  // Loads the generated entry module next to a site's own main module and runs it.
+  async function load(main: string): Promise<{ default: unknown }> {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-visits-'))
+    await writeFile(join(dir, 'main.mjs'), main)
+    await writeFile(join(dir, 'entry.mjs'), wrapperModule('main.mjs', 'bakery', 'c'.repeat(32)))
+    return import(pathToFileURL(join(dir, 'entry.mjs')).href)
+  }
+  const env = () => {
+    const rows: unknown[] = []
+    return { rows, env: { FORGE_VISITS: { writeDataPoint: (r: unknown) => rows.push(r) }, FORGE_VISIT_SALT: 's', ASSETS: {} } }
+  }
+  const page = () => new Request('https://bakery.example/', { headers: { accept: 'text/html', 'user-agent': 'Mozilla/5.0' } })
+
+  it('hides the bindings from an object export, in fetch and in its other handlers', async () => {
+    const mod = await load(`export default {
+      fetch(req, env) { return new Response(Object.keys(env).sort().join(',')) },
+      scheduled(ev, env) { globalThis.__seen = Object.keys(env).sort().join(',') }
+    }`)
+    const { rows, env: e } = env()
+    const waits: Promise<unknown>[] = []
+    const app = mod.default as { fetch: Function; scheduled: Function }
+    const res = await app.fetch(page(), e, { waitUntil: (p: Promise<unknown>) => waits.push(p) })
+    await Promise.all(waits)
+    expect(await res.text()).toBe('ASSETS')
+    expect(rows).toHaveLength(1)
+    await app.scheduled({}, e, { waitUntil() {} })
+    expect((globalThis as { __seen?: string }).__seen).toBe('ASSETS')
+  })
+
+  it('hides the bindings from a class export (WorkerEntrypoint style) and still counts the visit', async () => {
+    const mod = await load(`class Base { constructor(ctx, env) { this.ctx = ctx; this.env = env } }
+      export default class Site extends Base {
+        fetch(req) { return new Response(Object.keys(this.env).sort().join(',')) }
+      }`)
+    const { rows, env: e } = env()
+    const waits: Promise<unknown>[] = []
+    const Site = mod.default as new (ctx: unknown, env: unknown) => { fetch(r: Request): Promise<Response> }
+    const site = new Site({ waitUntil: (p: Promise<unknown>) => waits.push(p) }, e)
+    const res = await site.fetch(page())
+    await Promise.all(waits)
+    expect(await res.text()).toBe('ASSETS')
+    expect(rows).toHaveLength(1)
   })
 })

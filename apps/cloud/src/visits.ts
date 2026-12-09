@@ -6,9 +6,25 @@
 // binding, so the site name in a row (index1) proves nothing. Forge's counter also
 // writes a tag only Forge Cloud can work out (an HMAC of the site name with its
 // secret), and a site's analytics count only rows carrying that site's tag.
+//
+// The counter hands the site's code an env without its own bindings. The site's code could
+// also reach them through `import { env } from 'cloudflare:workers'`, which the counter
+// can't take away, so sites are uploaded with `disallow_importable_env` (index.ts). Even
+// then the tag is the real control: FORGE_VISIT_SALT is per site (siteSalt), so nothing a
+// site's code can read lets it work out another site's tag.
+//
+// Sites last published before tags existed still run a counter that writes no tag. Their
+// untagged rows count until VISIT_TAGS_REQUIRED; after that only tagged rows do, so
+// publishing again (which adds the tag) keeps their visits counting.
 
 export const VISITS_DATASET = 'forge_visits'
 export const VISITS_BINDING = 'FORGE_VISITS'
+
+/** From then on, rows without a site's tag count for nobody. */
+export const VISIT_TAGS_REQUIRED = '2027-01-15T00:00:00.000Z'
+
+/** Since when a site's visits must carry its tag: its first tagged publish, or the cutoff. */
+export const visitTagFrom = (site: { visitTagSince?: string }): string => site.visitTagSince ?? VISIT_TAGS_REQUIRED
 
 /** The tag that marks a site's own visits: other sites can't compute it. */
 export async function visitTag(secret: string, site: string): Promise<string> {
@@ -61,20 +77,51 @@ async function recordVisit(request, env) {
 }`
 }
 
-/** For a site with its own server code: record, then hand over to that code, without the counter's own bindings. */
+/**
+ * For a site with its own server code: record, then hand over to that code, without the
+ * counter's own bindings. Every way a Worker can export its handlers gets the trimmed env: an
+ * object (each handler: fetch, scheduled, queue, …) or a class (WorkerEntrypoint style).
+ * The full env stays in a private WeakMap the site's code can't reach.
+ */
 export function wrapperModule(main: string, site: string, tag: string): string {
   const from = './' + main.replace(/^\.?\//, '')
   return `import * as site from ${JSON.stringify(from)}
 export * from ${JSON.stringify(from)}
 ${recorder(site, tag)}
 const app = site.default
-const wrapped = typeof app === 'object' && app && typeof app.fetch === 'function'
-  ? { ...app, fetch(request, env, ctx) {
-      ctx.waitUntil(recordVisit(request, env))
-      const { ${VISITS_BINDING}, FORGE_VISIT_SALT, ...siteEnv } = env
-      return app.fetch(request, siteEnv, ctx)
-    } }
-  : app
+function trim(env) {
+  if (!env || typeof env !== 'object') return env
+  const { ${VISITS_BINDING}, FORGE_VISIT_SALT, ...siteEnv } = env
+  return siteEnv
+}
+let wrapped = app
+if (typeof app === 'function' && app.prototype) {
+  const full = new WeakMap()
+  wrapped = class extends app {
+    constructor(ctx, env) {
+      super(ctx, trim(env))
+      full.set(this, { ctx, env })
+    }
+  }
+  if (typeof app.prototype.fetch === 'function')
+    wrapped.prototype.fetch = function (request) {
+      const own = full.get(this)
+      if (own && own.ctx && own.ctx.waitUntil) own.ctx.waitUntil(recordVisit(request, own.env))
+      return app.prototype.fetch.call(this, request)
+    }
+} else if (typeof app === 'object' && app) {
+  wrapped = {}
+  for (const key of Object.keys(app)) {
+    const handler = app[key]
+    wrapped[key] = typeof handler !== 'function' ? handler
+      : key === 'fetch'
+        ? function (request, env, ctx) {
+            ctx.waitUntil(recordVisit(request, env))
+            return handler.call(app, request, trim(env), ctx)
+          }
+        : function (event, env, ctx) { return handler.call(app, event, trim(env), ctx) }
+  }
+}
 export default wrapped
 `
 }
@@ -88,22 +135,25 @@ export default { fetch(request, env, ctx) { ctx.waitUntil(recordVisit(request, e
 
 /**
  * Analytics Engine SQL for one site over the last `days` days. Names are validated [a-z0-9-].
- * With `tagged` (its visitTag, and when tagging started) only rows from the site's own
- * counter count, plus untagged rows from before then. Sites last published before tags
- * existed have no tag yet and fall back to the name alone.
+ * Only rows carrying the site's visitTag count, plus untagged rows from before `since`
+ * (visitTagFrom: when tagging started for the site, or the cutoff for sites not yet tagged).
+ * The tag comes from the name alone, so a name someone deleted and someone else took later
+ * has the same tag: `from` (the site record's createdAt) keeps out every row from before
+ * the current owner had it.
  */
 export function visitsQueries(
   site: string,
   days: number,
-  tagged?: { tag: string; since: string }
+  tagged: { tag: string; since: string; from?: string }
 ): Record<string, string> {
-  let mine = `index1 = '${site}'`
-  if (tagged) {
-    const since = new Date(tagged.since)
-    if (!/^[0-9a-f]{32}$/.test(tagged.tag) || Number.isNaN(since.getTime())) throw new Error('Bad visit tag.')
-    const at = since.toISOString().slice(0, 19).replace('T', ' ')
-    mine += ` AND (blob7 = '${tagged.tag}' OR (blob7 = '' AND timestamp < toDateTime('${at}')))`
-  }
+  const since = new Date(tagged.since)
+  const from = tagged.from === undefined ? null : new Date(tagged.from)
+  if (!/^[0-9a-f]{32}$/.test(tagged.tag) || Number.isNaN(since.getTime()) || (from && Number.isNaN(from.getTime())))
+    throw new Error('Bad visit tag.')
+  const sql = (d: Date): string => d.toISOString().slice(0, 19).replace('T', ' ')
+  const at = sql(since)
+  let mine = `index1 = '${site}' AND (blob7 = '${tagged.tag}' OR (blob7 = '' AND timestamp < toDateTime('${at}')))`
+  if (from) mine += ` AND timestamp >= toDateTime('${sql(from)}')`
   const where = `WHERE ${mine} AND timestamp > NOW() - INTERVAL '${days}' DAY`
   // Visitors: distinct visitor ids (blob6). Ids change every day, so a range counts each
   // person once per day they visited.

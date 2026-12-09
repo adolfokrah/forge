@@ -1,15 +1,9 @@
-import { _electron as electron, expect, test } from '@playwright/test'
-
-test.skip(!!process.env.CI, 'needs a set-up machine: a signed-in AI helper and a recent project')
+import { expect, test } from '@playwright/test'
+import { launch, openSample } from './launch'
 
 test('command palette: title bar search and Cmd+K run real commands', async () => {
-  const app = await electron.launch({ args: ['.'] })
-  const win = await app.firstWindow()
-  await win.evaluate(() => localStorage.setItem('forge.onboarded', '1'))
-  await win.reload()
-  const recent = win.locator('.recent-row').first()
-  await expect(recent).toBeVisible({ timeout: 15_000 })
-  await recent.click()
+  const { app, win } = await launch()
+  await openSample(win)
 
   await win.locator('button.command-center').click()
   const palette = win.getByRole('dialog', { name: 'Command palette' })
@@ -21,7 +15,7 @@ test('command palette: title bar search and Cmd+K run real commands', async () =
   await expect(palette).toBeHidden()
   await expect(win.getByRole('tab', { name: /Connectors/ })).toBeVisible()
 
-  await win.keyboard.press('Meta+K')
+  await win.keyboard.press(process.platform === 'darwin' ? 'Meta+K' : 'Control+K')
   await expect(palette).toBeVisible()
   await palette.getByRole('textbox').fill('view code')
   await palette.getByRole('textbox').press('Enter')

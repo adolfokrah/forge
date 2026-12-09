@@ -14,9 +14,12 @@ export type AlertKind = 'near' | 'over' | 'paused' | 'cap'
 
 const emailKey = (owner: number): string => `email:${owner}`
 
-/** Remembers the address GitHub shows for someone (only when they made it public). */
+/** Remembers the address GitHub shows for someone (only when they made it public); forgets it once they hide it. */
 export async function rememberEmail(env: { SITES: KVNamespace }, owner: number, email: string | null): Promise<void> {
-  if (email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) await env.SITES.put(emailKey(owner), email)
+  const saved = await env.SITES.get(emailKey(owner))
+  if (email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    if (saved !== email) await env.SITES.put(emailKey(owner), email)
+  } else if (saved !== null) await env.SITES.delete(emailKey(owner))
 }
 
 /** The person's address: the one they paid with on Stripe, else their public GitHub one. */
@@ -38,8 +41,9 @@ export async function sendTestAlert(env: AlertEnv, owner: number, body: string):
   if (!env.EMAIL) throw new Error('Email isn’t set up on Forge hosting yet.')
   const to = await addressOf(env, owner)
   if (!to) throw new Error('No email address found: pay for Pro with one, or make your GitHub email public.')
-  await env.EMAIL.send({ from: FROM, to, subject: 'Test: how Forge usage emails look', text: body + SIGN_OFF })
+  // Counted before sending, so a failed or repeated send still waits the hour.
   await env.SITES.put(key, '1', { expirationTtl: 3600 })
+  await env.EMAIL.send({ from: FROM, to, subject: 'Test: how Forge usage emails look', text: body + SIGN_OFF })
   return to.replace(/^(.).*(@.*)$/, '$1•••$2')
 }
 

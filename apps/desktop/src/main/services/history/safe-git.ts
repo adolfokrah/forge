@@ -21,7 +21,13 @@ async function baseFlags(): Promise<string[]> {
     ...['-c', 'core.sshCommand=ssh'],
     // An empty value clears the whole helper list, including the repository's own.
     ...['-c', 'credential.helper='],
-    ...['-c', 'commit.gpgSign=false']
+    ...['-c', 'commit.gpgSign=false'],
+    // Showing signatures would run the repository's chosen gpg program.
+    ...['-c', 'log.showSignature=false'],
+    ...['-c', 'gpg.program='],
+    ...['-c', 'gpg.openpgp.program='],
+    ...['-c', 'gpg.x509.program='],
+    ...['-c', 'gpg.ssh.program=']
   ]
 }
 
@@ -50,16 +56,23 @@ const REFUSED = [
   /^remote\..+\.(uploadpack|receivepack)$/
 ]
 
+// With the person's GitHub token in play, settings that could send the request (and the
+// token in it) somewhere else, or let it be read on the way: proxies, TLS checks and
+// certificates, extra headers, and URL rewriting.
+const TOKEN_REFUSED = [/^http\./, /^remote\..+\.proxy$/, /^url\..+\.(insteadof|pushinsteadof)$/]
+
 /**
  * Overrides for the repository's own filters (a filter left empty does nothing).
- * Throws when the repository sets something else that would run a program.
- * Settings from the person's own git config (for example Git LFS) are kept.
+ * Throws when the repository sets something else that would run a program, or (with
+ * `withToken`) would route the token's requests. Settings from the person's own git
+ * config (for example Git LFS, or a company proxy) are kept.
  */
 export async function repoOverrides(
   bin: string,
   dir: string,
   env: NodeJS.ProcessEnv,
-  base: string[]
+  base: string[],
+  withToken = false
 ): Promise<string[]> {
   const res = await run(
     bin,
@@ -69,7 +82,7 @@ export async function repoOverrides(
       '--show-scope',
       '--name-only',
       '--get-regexp',
-      '^(include|includeif|filter|merge|diff|core|remote)\\.'
+      '^(include|includeif|filter|merge|diff|core|remote|http|url)\\.'
     ],
     { cwd: dir, env, timeoutMs: 10_000 }
   )
@@ -82,6 +95,10 @@ export async function repoOverrides(
       throw new Error(
         `This project's git settings (${name}) would run another program, so Forge won't use git here.`
       )
+    if (withToken && TOKEN_REFUSED.some((r) => r.test(key)))
+      throw new Error(
+        `This project's git settings (${name}) could send your GitHub sign-in somewhere else, so Forge won't sync it. Remove that setting from .git/config to sync.`
+      )
     const filter = name.match(FILTER)
     if (filter) out.push('-c', filter[2] === 'required' ? `${name}=false` : `${name}=`)
   }
@@ -93,13 +110,17 @@ export async function safeGit(
   bin: string,
   dir: string,
   args: string[],
-  opts: { env: NodeJS.ProcessEnv; timeoutMs?: number }
+  opts: { env: NodeJS.ProcessEnv; timeoutMs?: number; withToken?: boolean }
 ): Promise<RunResult> {
   const env = safeGitEnv(opts.env)
-  const base = await baseFlags()
+  const base = [
+    ...(await baseFlags()),
+    // Never send the token over a connection whose certificate wasn't checked.
+    ...(opts.withToken ? ['-c', 'http.sslVerify=true'] : [])
+  ]
   let overrides: string[]
   try {
-    overrides = await repoOverrides(bin, dir, env, base)
+    overrides = await repoOverrides(bin, dir, env, base, opts.withToken)
   } catch (e) {
     return { code: 1, stdout: '', stderr: (e as Error).message }
   }

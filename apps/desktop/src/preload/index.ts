@@ -54,6 +54,8 @@ const forge = {
       invoke('hosting:domain-add', projectId, hostname),
     removeDomain: (projectId: string, hostname: string) =>
       invoke('hosting:domain-remove', projectId, hostname),
+    checkDomain: (projectId: string, hostname: string) =>
+      invoke('hosting:domain-check', projectId, hostname),
     onProgress: (cb: (p: IpcEventMap['hosting:progress']) => void) => on('hosting:progress', cb)
   },
   db: {
@@ -69,6 +71,7 @@ const forge = {
   storage: {
     status: (projectId: string) => invoke('storage:status', projectId),
     setUp: (projectId: string) => invoke('storage:setup', projectId),
+    useCurrentProject: (projectId: string) => invoke('storage:use-current-project', projectId),
     list: (projectId: string, bucket: string, opts: { cursor: string | null; search: string }) =>
       invoke('storage:list', projectId, bucket, opts),
     thumbnail: (projectId: string, bucket: string, key: string) =>
@@ -94,6 +97,8 @@ const forge = {
     add: (projectId: string, id: string) => invoke('connectors:add', projectId, id),
     remove: (projectId: string, id: string) => invoke('connectors:remove', projectId, id),
     setAccount: (id: string, token: string | null) => invoke('connectors:set-account', id, token),
+    oauthConnect: (id: string) => invoke('connectors:oauth-connect', id),
+    oauthDisconnect: (id: string) => invoke('connectors:oauth-disconnect', id),
     setSecrets: (projectId: string, id: string, values: Record<string, string>) =>
       invoke('connectors:set-secrets', projectId, id, values),
     openLink: (id: string, url: string) => invoke('connectors:open-link', id, url)

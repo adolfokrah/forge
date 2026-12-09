@@ -24,4 +24,18 @@ describe('connector keys', () => {
     expect(keyMode('rk_live_abc')).toBe('live')
     expect(keyMode('whsec_abc')).toBeNull()
   })
+
+  it('keeps secret keys out of VITE_ keys, which every visitor can read', () => {
+    const pub = { name: 'VITE_CASHIAR_KEY', label: 'Cashiar store key' }
+    for (const v of [
+      'sk_' + 'live_0123456789abcdef',
+      'rk_' + 'live_0123456789',
+      'whsec_' + '0123456789'
+    ])
+      expect(secretProblem(pub, v)).toMatch(/secret key/)
+    expect(secretProblem(pub, 'pk_live_0123456789')).toBeNull()
+    expect(
+      secretProblem({ name: 'STRIPE_SECRET_KEY', label: 'k' }, 'sk_' + 'live_0123456789')
+    ).toBeNull()
+  })
 })

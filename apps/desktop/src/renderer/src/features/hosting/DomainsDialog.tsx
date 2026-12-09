@@ -1,13 +1,20 @@
 import { useState } from 'react'
-import { useDomainChange, useDomainsInfo, type HostingError } from '@renderer/queries/hosting'
-import type { SiteDomain, SiteDomains } from '@shared/models'
+import {
+  useDomainChange,
+  useDomainCheck,
+  useDomainsInfo,
+  type HostingError
+} from '@renderer/queries/hosting'
+import type { DnsRecord, SiteDomain, SiteDomains } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button, IconButton } from '@renderer/components/ui/Button'
 import { Popover } from '@renderer/components/ui/Popover'
 import { useUi } from '@renderer/stores/ui'
 import { cn } from '@renderer/lib/cn'
+import { providerName, recordsOf } from './dns-names'
 
 const STATE: Record<SiteDomain['state'], { label: string; icon: string }> = {
+  verify: { label: 'Waiting for your records', icon: 'watch' },
   dns: { label: 'Waiting for DNS', icon: 'watch' },
   certificate: { label: 'Getting https', icon: 'loading' },
   live: { label: 'Live', icon: 'pass-filled' },
@@ -31,30 +38,33 @@ function Copy({ text }: { text: string }): React.JSX.Element {
   )
 }
 
-/** The DNS record to add at the domain provider, ready to copy. */
-function Record({ d }: { d: SiteDomain }): React.JSX.Element {
-  const sub = d.apex ? '@' : d.hostname.split('.')[0]
+/** One DNS record to add at the domain provider, ready to copy. */
+function Record({ d, r }: { d: SiteDomain; r: DnsRecord }): React.JSX.Element {
+  const name = providerName(r.name, d)
   return (
     <div className="dns-record">
       <div>
         <span className="muted">Type</span>
-        <code>{d.record.type}</code>
+        <code>{r.type}</code>
       </div>
       <div>
         <span className="muted">Name</span>
-        <code title={`Some providers want the full name: ${d.record.name}`}>{sub}</code>
-        <Copy text={sub} />
+        <code title={`Some providers want the full name: ${r.name}`}>{name}</code>
+        <Copy text={name} />
       </div>
       <div>
-        <span className="muted">Value / Points to</span>
-        <code>{d.record.value}</code>
-        <Copy text={d.record.value} />
+        <span className="muted">{r.type === 'TXT' ? 'Value' : 'Value / Points to'}</span>
+        <code>{r.value}</code>
+        <Copy text={r.value} />
       </div>
     </div>
   )
 }
 
-/** Connect your own domain (Pro): type it, add one DNS record, Forge does the rest. */
+/**
+ * Connect your own domain (Pro): type it, add two DNS records (a TXT record that proves
+ * it's yours and a CNAME that points it here), and Forge does the rest.
+ */
 export function DomainsDialog({
   projectId,
   anchor,
@@ -75,6 +85,12 @@ export function DomainsDialog({
   const [removing, setRemoving] = useState<string | null>(null)
 
   const change = useDomainChange(projectId)
+  const check = useDomainCheck(projectId)
+
+  const checkNow = (hostname: string): void => {
+    setError(null)
+    check.mutate(hostname, { onError: (e) => setError(e.message) })
+  }
 
   const add = async (): Promise<void> => {
     setBusy(true)
@@ -166,9 +182,31 @@ export function DomainsDialog({
                 {d.state !== 'live' && (
                   <>
                     <p className="muted">
-                      At the company you bought the domain from (its DNS settings), add this record:
+                      {recordsOf(d).length > 1
+                        ? 'Add these two records where you bought the domain (its DNS settings). Forge checks them for you.'
+                        : 'At the company you bought the domain from (its DNS settings), add this record:'}
                     </p>
-                    <Record d={d} />
+                    {recordsOf(d).map((r) => (
+                      <Record key={`${r.type}:${r.name}`} d={d} r={r} />
+                    ))}
+                    {(d.state === 'verify' || d.state === 'dns') && (
+                      <Button
+                        variant="secondary"
+                        disabled={busy || check.isPending}
+                        onClick={() => checkNow(d.hostname)}
+                      >
+                        <Icon
+                          name={
+                            check.isPending && check.variables === d.hostname
+                              ? 'loading'
+                              : 'refresh'
+                          }
+                          spin={check.isPending && check.variables === d.hostname}
+                          size={14}
+                        />{' '}
+                        Check now
+                      </Button>
+                    )}
                     {d.apex && (
                       <div className="callout">
                         <Icon name="warning" />

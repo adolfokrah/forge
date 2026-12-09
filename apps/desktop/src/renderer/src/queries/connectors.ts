@@ -53,6 +53,19 @@ export function useConnectorAccount(
   })
 }
 
+/** "Connect with <service>" in the browser, or signs out of it (token: null). */
+export function useConnectorOAuth(
+  projectId: string
+): UseMutationResult<unknown, Error, { id: string; connect: boolean }> {
+  return useMutation({
+    mutationFn: ({ id, connect }: { id: string; connect: boolean }) =>
+      connect
+        ? unwrap(window.forge.connectors.oauthConnect(id))
+        : unwrap(window.forge.connectors.oauthDisconnect(id)),
+    onSuccess: () => changed(projectId, null)
+  })
+}
+
 /** Saves a connector's secrets into the project's .env.local. */
 export function useConnectorSecrets(
   projectId: string

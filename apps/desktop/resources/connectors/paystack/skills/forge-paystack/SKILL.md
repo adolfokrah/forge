@@ -9,7 +9,7 @@ The person's customers pay through Paystack. The site creates each payment on it
 
 ## What is already set up
 
-- `.env.local` has `PAYSTACK_SECRET_KEY` (`sk_test_…` or `sk_live_…`): a **server secret**. Read it only in server code with `serverEnv('PAYSTACK_SECRET_KEY')`. Never import it in components, never send it to the browser, never log it. Forge publishes it as a Worker secret and refuses to publish if it shows up in the site's files.
+- `.env.local` has `PAYSTACK_SECRET_KEY` (`sk_test_…` or `sk_live_…`): a **server secret**. Read it only in server code with `serverEnv('PAYSTACK_SECRET_KEY')`. Never import it in components, never send it to the browser, never log it. Forge publishes it as a Worker secret, and stops a publish if it finds the key written out in the site's files. That check is a last safety net, not a guarantee (an encoded or split key gets past it): keeping the key in server code is what protects it.
 - `.env.local` has `VITE_PAYSTACK_PUBLIC_KEY` (`pk_test_…`/`pk_live_…`): safe in the browser; only the popup uses it.
 - Test keys mean test mode: no real money moves. Build and try everything in test mode. Tell the person when it's ready to switch to live keys (Connectors tab → Paystack → Replace), and never switch for them.
 

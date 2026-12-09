@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, session } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, session } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
@@ -17,10 +17,18 @@ import { openDb, closeDb } from './lib/db'
 import { dbFile } from './services/projects/paths'
 import { unwatchAll } from './services/files/files'
 import { cleanupVersionPreviews } from './services/preview/version-preview'
+import { cleanupMcpConfigs } from './services/agents/mcp-config'
 import { stopAllPreviews } from './services/preview/dev-server'
 import { stopLeftovers } from './services/preview/leftovers'
 import { startUpdates } from './services/updates/updater'
 import { cancelAll } from './services/agents/runner'
+import { e2eHome } from './lib/e2e'
+import { setMainWindow } from './lib/main-window'
+import { seedForE2E } from './services/projects/e2e-seed'
+
+// End-to-end tests keep Electron's own data (local storage, caches) in their temp folder too.
+const testHome = e2eHome()
+if (testHome) app.setPath('userData', join(testHome, 'user-data'))
 
 // Same policy as the <meta> tag in index.html. Sent as a header in production,
 // where it also covers subframes. In dev the Vite server needs the looser meta tag.
@@ -37,6 +45,40 @@ const CSP = [
   "object-src 'none'",
   "base-uri 'self'"
 ].join('; ')
+
+/** A page served by a dev server on this computer (the live preview and versions). */
+function isLocalOrigin(url: string): boolean {
+  try {
+    const u = new URL(url)
+    return u.protocol === 'http:' && (u.hostname === '127.0.0.1' || u.hostname === 'localhost')
+  } catch {
+    return false
+  }
+}
+
+/** Forge's own page: the built files, or the Vite server in dev. */
+function isAppPage(url: string | undefined): boolean {
+  if (!url) return false
+  const dev = is.dev ? process.env['ELECTRON_RENDERER_URL'] : undefined
+  if (dev) return url.startsWith(new URL(dev).origin + '/')
+  return url.startsWith('file://')
+}
+
+// Forge's page may write to the clipboard (copy buttons) and read it (pasting in the
+// editor). Nothing else, and nothing for sites in the preview: no camera, microphone,
+// location, notifications or the like.
+const APP_PERMISSIONS = new Set(['clipboard-sanitized-write', 'clipboard-read', 'fullscreen'])
+
+function limitPermissions(): void {
+  const ses = session.defaultSession
+  ses.setPermissionRequestHandler((_wc, permission, cb, details) =>
+    cb(details.isMainFrame && isAppPage(details.requestingUrl) && APP_PERMISSIONS.has(permission))
+  )
+  ses.setPermissionCheckHandler(
+    (_wc, permission, _origin, details) =>
+      details.isMainFrame && isAppPage(details.requestingUrl) && APP_PERMISSIONS.has(permission)
+  )
+}
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -65,15 +107,23 @@ function createWindow(): void {
     }
   })
 
+  setMainWindow(win)
   win.on('ready-to-show', () => win.show())
 
-  // Only https links leave the app, and they open in the user's browser.
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https:')) shell.openExternal(url)
+  // Only https links leave the app, and they open in the user's browser. A site in the
+  // preview (it sends itself as the referrer) can't open them on its own.
+  win.webContents.setWindowOpenHandler(({ url, referrer }) => {
+    if (url.startsWith('https:') && !isLocalOrigin(referrer.url)) shell.openExternal(url)
     return { action: 'deny' }
   })
   win.webContents.on('will-navigate', (event, url) => {
     if (url !== win.webContents.getURL()) event.preventDefault()
+  })
+  // Forge's own frames (the preview, a version) only ever show a local dev server; the
+  // site inside may still embed whatever it likes in its own frames.
+  win.webContents.on('will-frame-navigate', (event) => {
+    if (event.isMainFrame || event.frame?.parent !== win.webContents.mainFrame) return
+    if (!isLocalOrigin(event.url) && event.url !== 'about:blank') event.preventDefault()
   })
 
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
@@ -83,7 +133,20 @@ function createWindow(): void {
   }
 }
 
+/** Only Forge's own page may call into the main process, never a frame inside it. */
+function onlyFromApp(): void {
+  const handle = ipcMain.handle.bind(ipcMain)
+  ipcMain.handle = (channel, listener) =>
+    handle(channel, (e, ...args) => {
+      const frame = e.senderFrame
+      if (!frame || frame !== e.sender.mainFrame || !isAppPage(frame.url))
+        throw new Error('Not allowed.')
+      return listener(e, ...args)
+    })
+}
+
 function registerHandlers(): void {
+  onlyFromApp()
   registerAppHandlers()
   registerAgentHandlers()
   registerProjectHandlers()
@@ -97,7 +160,7 @@ function registerHandlers(): void {
   registerHostingHandlers()
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   electronApp.setAppUserModelId('com.forge.app')
   // Previews left running by a Forge that was force-quit would block new ones.
   stopLeftovers()
@@ -115,9 +178,12 @@ app.whenReady().then(() => {
   // F12 opens DevTools in dev; Cmd+R reload is blocked in production.
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
 
+  limitPermissions()
   openDb(dbFile())
   void cleanupVersionPreviews()
+  void cleanupMcpConfigs()
   registerHandlers()
+  if (testHome) await seedForE2E()
   createWindow()
   startUpdates()
 

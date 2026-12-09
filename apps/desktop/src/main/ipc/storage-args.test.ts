@@ -16,6 +16,13 @@ describe('Storage section arguments', () => {
     expect(Key.safeParse('bad\nname.txt').success).toBe(false)
   })
 
+  it("refuses '.' and '..' as a file name, a folder in one, or an account id", () => {
+    for (const k of ['..', '.', 'a/../b', 'uploads/..'])
+      expect(Key.safeParse(k).success).toBe(false)
+    expect(Key.safeParse('my..file.txt').success).toBe(true)
+    for (const id of ['..', '.']) expect(AuthUserId.safeParse(id).success).toBe(false)
+  })
+
   it('limits uploads to 100 MB of bytes', () => {
     const ok = { name: 'a.png', type: 'image/png', data: new Uint8Array(10) }
     expect(Upload.safeParse(ok).success).toBe(true)

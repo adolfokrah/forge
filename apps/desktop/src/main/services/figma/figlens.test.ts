@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { access, mkdtemp } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { bundleScreen, listScreens, pickScreens } from './figlens'
+import { bundleScreen, listScreens, pickScreens, safeZipListing } from './figlens'
 
 describe('Figma screens', () => {
   it('keeps screen-sized frames and skips helpers and divider pages', () => {
@@ -81,4 +81,24 @@ describe('Figma screens', () => {
     },
     300_000
   )
+
+  it('unpacks only plain files and folders from a design bundle', () => {
+    const head = 'Archive:  t.zip\nZip file size: 433 bytes, number of entries: 2\n'
+    const ok = `${head}drwxr-xr-x  3.0 unx        0 bx stor 26-Dec-09 20:57 design/\n-rw-r--r--  3.0 unx        3 tx stor 26-Dec-09 20:57 design/my nodes.json\n2 files, 3 bytes uncompressed, 3 bytes compressed:  0.0%\n`
+    expect(safeZipListing(ok)).toBe(true)
+    expect(
+      safeZipListing(`${head}lrwxr-xr-x  3.0 unx        4 bx stor 26-Dec-09 20:57 assets\n`)
+    ).toBe(false)
+    expect(
+      safeZipListing(`${head}-rw-r--r--  3.0 unx        3 tx stor 26-Dec-09 20:57 ../x.js\n`)
+    ).toBe(false)
+    expect(safeZipListing(`${head}something unexpected\n`)).toBe(false)
+  })
+
+  it('refuses screen ids that could be read as options', async () => {
+    await expect(bundleScreen('/tmp/a.fig', '--output=/etc', '/tmp/out')).rejects.toThrow(
+      /screen id/
+    )
+    await expect(bundleScreen('-a.fig', '1:2', '/tmp/out')).rejects.toThrow()
+  })
 })

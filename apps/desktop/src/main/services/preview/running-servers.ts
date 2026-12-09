@@ -1,5 +1,5 @@
 import { realpath } from 'fs/promises'
-import { isAbsolute, relative, resolve } from 'path'
+import { isAbsolute, relative, resolve, win32 } from 'path'
 import { run } from '../../lib/process'
 import { IS_WIN } from '../../lib/platform'
 
@@ -75,18 +75,22 @@ export function insideFolder(dir: string, folder: string): boolean {
   return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
 }
 
-/** Windows: does a process's command line run something from inside `folder`? */
+/**
+ * Windows: does a process's command line run something from inside `folder`? Each
+ * argument that's an absolute path must sit in the folder (C:\\a\\shop old is not
+ * inside C:\\a\\shop). Quoted arguments may hold spaces.
+ */
 export function commandLineIn(commandLine: string, folder: string): boolean {
-  const line = commandLine.toLowerCase().replace(/\//g, '\\')
-  const dir = folder.toLowerCase().replace(/\//g, '\\').replace(/\\+$/, '')
-  let at = line.indexOf(dir)
-  while (at !== -1) {
-    const next = line[at + dir.length]
-    if (next === undefined || next === '\\' || next === '"' || next === "'" || next === ' ')
-      return true
-    at = line.indexOf(dir, at + 1)
-  }
-  return false
+  const dir = win32.resolve(folder.replace(/\//g, '\\')).toLowerCase()
+  const args = [...commandLine.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map(
+    (m) => m[1] ?? m[2] ?? m[3] ?? ''
+  )
+  return args.some((arg) => {
+    const p = arg.replace(/\//g, '\\')
+    if (!win32.isAbsolute(p)) return false
+    const rel = win32.relative(dir, win32.resolve(p).toLowerCase())
+    return rel === '' || (!rel.startsWith('..') && !win32.isAbsolute(rel))
+  })
 }
 
 /** Every listening TCP socket on this computer's own addresses, with its process. */
@@ -168,9 +172,11 @@ export async function findRunningServer(
         if (left <= 0) return fallback
         const url = `http://${host}:${l.port}/`
         const answer = await probe(url, Math.min(400, left))
-        if (answer === 'html') return { pid: l.pid, port: l.port, url }
+        // Shown as localhost either way (see startPreview); the browser finds whichever answers.
+        const shown = `http://localhost:${l.port}/`
+        if (answer === 'html') return { pid: l.pid, port: l.port, url: shown }
         if (answer) {
-          fallback ??= { pid: l.pid, port: l.port, url }
+          fallback ??= { pid: l.pid, port: l.port, url: shown }
           break
         }
       }

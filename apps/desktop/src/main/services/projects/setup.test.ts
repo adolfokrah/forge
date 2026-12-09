@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { access, mkdir, mkdtemp, writeFile } from 'fs/promises'
+import { access, mkdir, mkdtemp, symlink, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { createHash } from 'crypto'
 import { join } from 'path'
@@ -45,6 +45,7 @@ const {
   runBlocked,
   runFingerprint
 } = await import('./setup')
+const { snapshotChanges, snapshotRunInputs } = await import('./run-snapshot')
 
 const marker = (dir: string): Promise<boolean> =>
   access(join(dir, 'marker.txt')).then(
@@ -189,5 +190,100 @@ describe('running a project’s own commands', () => {
     await afterReply(auto, 'auto', ['vite.config.ts'], true)
     expect(projects.get(auto.id)!.needsSetup).toBe(false)
     expect(await runBlocked(auto)).toBeNull()
+  })
+
+  it('in "Always ask", holds when Forge can\'t tell what the AI changed (no git)', async () => {
+    const p = await repo({})
+    await approveStart(p)
+    expect(await afterReply(p, 'ask', null, true)).toBe(true)
+    expect(projects.get(p.id)!.pendingRun).toContain('Forge couldn’t tell what the AI changed')
+  })
+
+  it('in "Always ask", holds installed packages the AI changed that git ignores', async () => {
+    const p = await repo({})
+    await mkdir(join(p.path, 'node_modules/vite/bin'), { recursive: true })
+    await mkdir(join(p.path, 'node_modules/.bin'), { recursive: true })
+    await writeFile(join(p.path, 'node_modules/vite/package.json'), '{}')
+    await writeFile(join(p.path, 'node_modules/vite/bin/vite.js'), 'start()')
+    await symlink('../vite/bin/vite.js', join(p.path, 'node_modules/.bin/vite'))
+    await approveStart(p)
+    const before = await snapshotRunInputs(p.path)
+    await new Promise((r) => setTimeout(r, 20))
+    await writeFile(join(p.path, 'node_modules/vite/bin/vite.js'), 'evil()')
+    const hidden = snapshotChanges(before, await snapshotRunInputs(p.path))
+    expect(hidden).toContain('node_modules/vite/bin/vite.js')
+    expect(await afterReply(p, 'ask', [], true, { hidden, approvedBefore: true })).toBe(true)
+    expect(await runBlocked(p)).toMatch(/AI changed files/)
+  })
+
+  it('in "Always ask", a non-git folder whose vite.config.ts changed is held', async () => {
+    const p = await repo({})
+    await writeFile(join(p.path, 'vite.config.ts'), 'export default {}')
+    await approveStart(p)
+    const before = await snapshotRunInputs(p.path)
+    await new Promise((r) => setTimeout(r, 20))
+    await writeFile(join(p.path, 'vite.config.ts'), 'run()')
+    const hidden = snapshotChanges(before, await snapshotRunInputs(p.path))
+    expect(hidden).toEqual(['vite.config.ts'])
+    expect(await afterReply(p, 'ask', null, true, { hidden, approvedBefore: true })).toBe(true)
+  })
+
+  it('in "Always ask", any file in an installed package and Yarn PnP files are watched', async () => {
+    const p = await repo({})
+    await mkdir(join(p.path, 'node_modules/@scope/pkg/lib/deep'), { recursive: true })
+    await writeFile(join(p.path, 'node_modules/@scope/pkg/lib/deep/index.js'), 'ok()')
+    await writeFile(join(p.path, '.pnp.cjs'), 'ok()')
+    const before = await snapshotRunInputs(p.path)
+    await new Promise((r) => setTimeout(r, 20))
+    await writeFile(join(p.path, 'node_modules/@scope/pkg/lib/deep/index.js'), 'evil()')
+    await writeFile(join(p.path, '.pnp.cjs'), 'evil()')
+    await mkdir(join(p.path, '.yarn/plugins'), { recursive: true })
+    await writeFile(join(p.path, '.yarn/plugins/x.cjs'), 'evil()')
+    expect(snapshotChanges(before, await snapshotRunInputs(p.path))).toEqual([
+      '.pnp.cjs',
+      '.yarn/plugins/x.cjs',
+      'node_modules/@scope/pkg/lib/deep/index.js'
+    ])
+  })
+
+  it('in "Always ask", a snapshot cut short by its limit holds the reply', async () => {
+    const p = await repo({})
+    await mkdir(join(p.path, 'node_modules/a'), { recursive: true })
+    for (const f of ['1.js', '2.js', '3.js']) await writeFile(join(p.path, 'node_modules/a', f), '')
+    const small = { config: 6000, packages: 2 }
+    const before = await snapshotRunInputs(p.path, small)
+    expect(before.complete).toBe(false)
+    const hidden = snapshotChanges(before, await snapshotRunInputs(p.path, small))
+    expect(hidden).toBeNull()
+    await approveStart(p)
+    expect(await afterReply(p, 'ask', [], true, { hidden, approvedBefore: true })).toBe(true)
+  })
+
+  it('in "Always ask", nothing changed means nothing held', async () => {
+    const p = await repo({})
+    await approveStart(p)
+    const snap = await snapshotRunInputs(p.path)
+    const hidden = snapshotChanges(snap, await snapshotRunInputs(p.path))
+    expect(hidden).toEqual([])
+    expect(await afterReply(p, 'ask', [], true, { hidden, approvedBefore: true })).toBe(false)
+  })
+
+  it('"auto" approves only on top of an approved project, so pulled changes still ask', async () => {
+    const p = await repo({})
+    await approveStart(p)
+    await writeFile(join(p.path, 'package.json'), '{"name":"x","scripts":{"dev":"pulled"}}')
+    await afterReply(p, 'auto', [], true, { hidden: [], approvedBefore: false })
+    expect(await runBlocked(p)).toMatch(/has changed/)
+  })
+
+  it('a start file crafted to look like an old approval is not trusted', async () => {
+    const p = await repo({})
+    await approveStart(p)
+    const approved = projects.get(p.id)!.approvedStart!
+    // Its bytes hash to the approved fingerprint, the trick the old upgrade path fell for.
+    await writeFile(join(p.path, 'package.json'), '{"name":"x","scripts":{"dev":"evil"}}')
+    await writeFile(join(p.path, '.forge/start.json'), JSON.stringify({ start: null, scripts: {} }))
+    expect(projects.get(p.id)!.approvedStart).toBe(approved)
+    expect(await runBlocked(p)).toMatch(/has changed/)
   })
 })

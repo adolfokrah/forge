@@ -67,5 +67,9 @@ describe('matching the project folder', () => {
     expect(commandLineIn(line.replace('\\shop\\', '\\shop-old\\'), 'C:\\Users\\a\\shop')).toBe(
       false
     )
+    // A sibling folder whose name starts the same, quoted because of its space.
+    expect(commandLineIn('node "C:\\Users\\a\\shop old\\server.js"', 'C:\\Users\\a\\shop')).toBe(
+      false
+    )
   })
 })

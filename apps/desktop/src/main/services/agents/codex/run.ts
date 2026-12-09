@@ -169,7 +169,10 @@ export function runCodex(opts: {
 
   const done = (async () => {
     try {
-      server = await CodexAppServer.start(opts.binary, { ...opts.env, ...opts.connectors.env })
+      // Codex reads connector keys from its own environment (bearer_token_env_var); the
+      // shell policy below keeps them out of every command it runs.
+      const keys = Object.fromEntries(opts.connectors.mcp.map((m) => [m.envVar, m.token]))
+      server = await CodexAppServer.start(opts.binary, { ...opts.env, ...keys })
       {
         server.onNotification((method, params) => {
           const p = params as Record<string, unknown>
@@ -277,6 +280,9 @@ export function runCodex(opts: {
             decision: d === 'always' ? 'acceptForSession' : d === 'allow' ? 'accept' : 'decline'
           }
         }
+        if (method === 'mcpServer/elicitation/request') return answerElicitation(p, opts.ask)
+        // Extra sandbox permissions (network, folders) are never granted from here.
+        if (method === 'item/permissions/requestApproval') return { permissions: {}, scope: 'turn' }
         if (method === 'execCommandApproval' || method === 'applyPatchApproval')
           return { decision: 'denied' }
         return null
@@ -300,15 +306,26 @@ export function runCodex(opts: {
         // Installing packages needs the network. "Always ask" asks before going online.
         config: {
           sandbox_workspace_write: { network_access: opts.permissions !== 'ask' },
-          // Connector tools; the account key is read from the app-server's environment.
+          // The project's own .codex/ folder (config, hooks, rules) comes from the repo, so
+          // it's never loaded; the person's own ~/.codex settings still apply.
+          projects: { [opts.cwd]: { trust_level: 'untrusted' } },
+          // Commands never see connector keys (Codex also drops *_TOKEN names by default).
+          shell_environment_policy: {
+            inherit: 'all',
+            exclude: [
+              'FORGE_MCP_*',
+              'FORGE_BROWSER_TOKEN',
+              ...opts.connectors.mcp.map((m) => m.envVar)
+            ]
+          },
+          // Connector tools; the account key comes from the app-server's environment.
           mcp_servers: Object.fromEntries(
             opts.connectors.mcp.map((m) => [
               m.name,
               {
                 url: m.url,
                 bearer_token_env_var: m.envVar,
-                // Forge's own preview tools run without a card each click (local preview only).
-                ...(m.name === BROWSER_SERVER ? { default_tools_approval_mode: 'approve' } : {})
+                default_tools_approval_mode: mcpApproval(m.name, opts.permissions)
               }
             ])
           )
@@ -408,4 +425,51 @@ export function runCodex(opts: {
       else server?.close()
     }
   }
+}
+
+/**
+ * When Codex asks before using a connector's tool. Forge's own preview tools never ask
+ * (local preview only). "Always ask" shows a card for any tool that can change something
+ * (tools the service marks read-only run straight away); the other modes don't ask.
+ */
+export function mcpApproval(server: string, level: PermissionLevel): 'approve' | 'writes' {
+  return server === BROWSER_SERVER || level !== 'ask' ? 'approve' : 'writes'
+}
+
+type Elicitation = {
+  serverName?: unknown
+  message?: unknown
+  _meta?: Record<string, unknown> | null
+}
+
+/**
+ * A connector wants something from the person. Codex's own "may this tool run?" question
+ * becomes a permission card; anything else a server asks for (forms, links to open) is
+ * declined, since Forge has nowhere to show it.
+ */
+export async function answerElicitation(
+  params: Elicitation,
+  ask: AskUser
+): Promise<{ action: 'accept' | 'decline'; content: null; _meta: Record<string, string> | null }> {
+  const meta = params._meta ?? {}
+  if (meta['codex_approval_kind'] !== 'mcp_tool_call')
+    return { action: 'decline', content: null, _meta: null }
+  const server = typeof params.serverName === 'string' ? params.serverName : 'a connector'
+  const tool = typeof meta['tool_name'] === 'string' ? meta['tool_name'] : 'a tool'
+  const shown = meta['tool_params_display'] ?? meta['tool_params']
+  const a = await ask({
+    kind: 'permission',
+    title: `Use ${tool} (${server})`,
+    detail:
+      [
+        typeof params.message === 'string' ? params.message : null,
+        shown ? JSON.stringify(shown) : null
+      ]
+        .filter(Boolean)
+        .join('\n')
+        .slice(0, 2000) || null
+  }).answer
+  const d = a?.kind === 'permission' ? a.decision : 'deny'
+  if (d === 'deny') return { action: 'decline', content: null, _meta: null }
+  return { action: 'accept', content: null, _meta: d === 'always' ? { persist: 'session' } : null }
 }

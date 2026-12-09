@@ -9,7 +9,8 @@ import { saveVersionFiles, unsavedFiles } from '../history/git'
 import { getAppSettings } from '../settings/app-settings'
 import { autoBackup } from '../github/projects'
 import { previewStatus } from '../preview/dev-server'
-import { afterReply, prepareProject } from '../projects/setup'
+import { afterReply, prepareProject, runApprovedNow } from '../projects/setup'
+import { snapshotChanges, snapshotRunInputs } from '../projects/run-snapshot'
 import { agentInstructions } from './instructions'
 import { browserServerUrl, CLAUDE_TOOL_NAMES, grant, SERVER_NAME } from '../browser/mcp-server'
 
@@ -45,7 +46,8 @@ import { runCodex } from './codex/run'
 import { join } from 'path'
 import { saveAttachments, promptWithAttachments } from '../attachments/save'
 import { ensureIgnored } from '../projects/gitignore'
-import { listSkills } from '../settings/project-settings'
+import { listSkills, readNotes } from '../settings/project-settings'
+import { readProjectFile } from '../files/safe-write'
 
 /** Shows a prompt in chat; resolves with the answer, or null if the run stopped. */
 export type AskUser = (prompt: NewPrompt) => { id: string; answer: Promise<PromptAnswer | null> }
@@ -145,6 +147,11 @@ export async function sendMessage({
   }
 
   const permissions = getPermissionLevel(projectId)
+  // What runs on start before the reply, so changes git can't see (installed packages,
+  // configs in folders that aren't git repos) still wait for the person in "Always ask".
+  const approvedBefore = await runApprovedNow(project).catch(() => false)
+  const before =
+    permissions === 'ask' ? await snapshotRunInputs(project.path).catch(() => null) : null
   // Neon file storage comes with the database; set it up first so the AI can use it.
   await ensureStorage(projectId, project.path, project.name).catch(() => undefined)
   // Sign-in too, when this message asks for accounts.
@@ -157,15 +164,17 @@ export async function sendMessage({
   connectors.mcp.push({
     name: SERVER_NAME,
     url: await browserServerUrl(),
+    token: browser.token,
     envVar: 'FORGE_BROWSER_TOKEN'
   })
-  connectors.env.FORGE_BROWSER_TOKEN = browser.token
   connectors.alwaysTools.push(...CLAUDE_TOOL_NAMES)
   const instructions =
     (await agentInstructions()) +
     connectors.instructions +
     BROWSER_NOTE +
-    (project.needsSetup ? SETUP_NOTE : '')
+    (project.needsSetup ? SETUP_NOTE : '') +
+    // Claude runs without the project's own settings, so its notes come from here.
+    (agent === 'claude' ? await projectNotes(project.path) : '')
   // Slash commands must stay first and alone on their line, so they get no note.
   const sent = /^\//.test(prompt) ? prompt : `${prompt}\n\n${connectors.reminder}`
 
@@ -247,7 +256,13 @@ export async function sendMessage({
     if (!latest) return
     // The AI may have just set the project up, changed how it starts, or fixed what
     // stopped the preview. Whether that runs without asking follows the permission level.
-    if (await afterReply(latest, getPermissionLevel(projectId), changed, finished)) return
+    // Decided by the level the reply started with, not one switched to mid-reply.
+    let hidden: string[] | null = []
+    if (permissions === 'ask') {
+      const after = await snapshotRunInputs(project.path).catch(() => null)
+      hidden = before && after ? snapshotChanges(before, after) : null
+    }
+    if (await afterReply(latest, permissions, changed, finished, { hidden, approvedBefore })) return
     if (previewStatus(projectId).state !== 'running') void prepareProject(latest)
   })
 }
@@ -288,4 +303,16 @@ export function cancelMessage(projectId: string): void {
 
 export function cancelAll(): void {
   for (const run of active.values()) run.cancel()
+}
+
+const NOTES_LIMIT = 20_000
+
+/** The project's AI notes (AGENTS.md, and CLAUDE.md beyond its import line) for Claude. */
+export async function projectNotes(dir: string): Promise<string> {
+  const notes = await readNotes(dir).catch(() => '')
+  const claude = ((await readProjectFile(dir, 'CLAUDE.md').catch(() => null)) ?? '')
+    .replace(/^@AGENTS\.md\s*$/m, '')
+    .trim()
+  const text = [notes, claude].filter(Boolean).join('\n\n').slice(0, NOTES_LIMIT)
+  return text ? `\n\nProject notes (AGENTS.md / CLAUDE.md in the project):\n${text}` : ''
 }

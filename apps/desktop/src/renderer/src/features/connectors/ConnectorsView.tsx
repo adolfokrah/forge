@@ -5,6 +5,7 @@ import {
   connectorsKey,
   refreshConnectors,
   useConnectorAccount,
+  useConnectorOAuth,
   useConnectorSecrets,
   useConnectorToggle
 } from '@renderer/queries/connectors'
@@ -38,7 +39,7 @@ function Row({
   onAdd: () => void
 }): React.JSX.Element {
   const needsSetup =
-    c.added && ((!!c.account && !c.accountConnected) || c.secretsMissing.length > 0)
+    c.added && (((!!c.account || c.oauth) && !c.accountConnected) || c.secretsMissing.length > 0)
   return (
     <div className={cn('cx-row', selected && 'selected')} onClick={onOpen}>
       <Mark c={c} />
@@ -116,8 +117,9 @@ function Setup({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const account = useConnectorAccount(projectId)
+  const oauth = useConnectorOAuth(projectId)
   const secrets = useConnectorSecrets(projectId)
-  if (!c.added || (!c.account && !c.secrets.length)) return null
+  if (!c.added || (!c.account && !c.oauth && !c.secrets.length)) return null
 
   const saveAccount = async (value: string | null): Promise<void> => {
     setBusy(true)
@@ -125,6 +127,19 @@ function Setup({
     try {
       await account.mutateAsync({ id: c.id, token: value })
       setToken('')
+      onChange()
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const signIn = async (connect: boolean): Promise<void> => {
+    setBusy(true)
+    setError(null)
+    try {
+      await oauth.mutateAsync({ id: c.id, connect })
+      if (!connect && c.account) await account.mutateAsync({ id: c.id, token: null })
       onChange()
     } catch (e) {
       setError((e as Error).message)
@@ -149,7 +164,41 @@ function Setup({
 
   return (
     <div className="cx-setup">
+      {c.oauth && c.accountConnected && (
+        <div className="cx-setup-row done">
+          <Icon name="pass-filled" className="ok" />
+          <span>
+            {c.oauthAccount ? `Connected as ${c.oauthAccount}` : `${c.name} connected`}
+            <span className="muted"> · shared by all your projects</span>
+          </span>
+          <a
+            className="link"
+            title={`Signs out of ${c.name} on this ${COMPUTER}`}
+            onClick={() => void signIn(false)}
+          >
+            Disconnect
+          </a>
+        </div>
+      )}
+      {c.oauth && !c.accountConnected && (
+        <div className="cx-setup-row">
+          <Button onClick={() => void signIn(true)} disabled={busy}>
+            {busy ? (
+              <Icon name="loading" spin size={14} />
+            ) : (
+              <Icon name="link-external" size={14} />
+            )}
+            {busy ? 'Waiting for your browser…' : `Connect with ${c.name}`}
+          </Button>
+          <small className="muted">
+            Opens {c.name} in your browser. Approve Forge there and come back; Forge keeps the
+            sign-in in your {COMPUTER === 'Mac' ? 'Keychain' : 'secure storage'}.
+            {c.account ? ' Or paste a key below.' : ''}
+          </small>
+        </div>
+      )}
       {c.account &&
+        !(c.oauth && c.accountConnected) &&
         (c.accountConnected ? (
           <div className="cx-setup-row done">
             <Icon name="pass-filled" className="ok" />
@@ -278,13 +327,14 @@ function Detail({
   const [tab, setTab] = useState<'details' | 'features'>('details')
   const setDraft = useUi((s) => s.setDraft)
   const requires = c.requires.map((id) => all.find((x) => x.id === id)?.name ?? id)
-  const signIn = c.account
-    ? `Your ${c.name} account`
-    : c.secrets.length
-      ? c.secrets.map((s) => s.label).join(', ')
-      : requires.length
-        ? `Uses ${requires.join(', ')}`
-        : 'Nothing to set up'
+  const signIn =
+    c.account || c.oauth
+      ? `Your ${c.name} account`
+      : c.secrets.length
+        ? c.secrets.map((s) => s.label).join(', ')
+        : requires.length
+          ? `Uses ${requires.join(', ')}`
+          : 'Nothing to set up'
 
   const toggle = useConnectorToggle(projectId)
   const act = (add: boolean): void =>
@@ -382,7 +432,9 @@ function Detail({
               )}
               {c.actions.length > 0 && (
                 <>
-                  <h3>What Forge can do{c.account ? ` in your ${c.name} account` : ''}</h3>
+                  <h3>
+                    What Forge can do{c.account || c.oauth ? ` in your ${c.name} account` : ''}
+                  </h3>
                   <div className="access">
                     {c.actions.map((a) => (
                       <div key={a.text}>

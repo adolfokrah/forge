@@ -51,6 +51,8 @@ export interface Project {
    * start file alone ('' for none); those are upgraded on first run.
    */
   approvedStart?: string
+  /** 2 once approvedStart is a run fingerprint; older start-file hashes are upgraded once. */
+  approvalVersion?: number
   /**
    * Files the AI changed in "Always ask" mode that run when the preview starts (scripts,
    * config files, .forge/). The preview waits until the person allows them.
@@ -390,6 +392,10 @@ export interface ConnectorInfo {
   secrets: ConnectorSecret[]
   requires: string[]
   needsServer: boolean
+  /** Signs in with "Connect with <name>" (the service's own OAuth) instead of, or as well as, a key. */
+  oauth: boolean
+  /** Who connected through that sign-in, when the service says. */
+  oauthAccount: string | null
   /** State for the open project. */
   added: boolean
   accountConnected: boolean
@@ -423,8 +429,12 @@ export interface DbRows {
  * connected or has no database yet), unavailable (the project's Neon region has no
  * storage), not-set-up, or ready with its buckets.
  */
+/**
+ * File storage for a site. `moved`: the site's DATABASE_URL now points at a different Neon
+ * project or branch than the one Forge set up; nothing happens there until the person agrees.
+ */
 export type StorageStatus =
-  | { state: 'off' | 'no-account' | 'no-database' | 'unavailable' | 'not-set-up' }
+  | { state: 'off' | 'no-account' | 'no-database' | 'unavailable' | 'not-set-up' | 'moved' }
   | { state: 'ready'; buckets: StorageBucket[] }
 
 export interface StorageBucket {
@@ -438,7 +448,7 @@ export interface StorageBucket {
  * unavailable (the project's Neon region can't run it), not-set-up, or ready.
  */
 export type AuthStatus = {
-  state: 'off' | 'no-account' | 'no-database' | 'unavailable' | 'not-set-up' | 'ready'
+  state: 'off' | 'no-account' | 'no-database' | 'unavailable' | 'not-set-up' | 'moved' | 'ready'
 }
 
 /** Someone who signed up to the site. */
@@ -530,14 +540,26 @@ export type UpdateStatus =
   /** A Linux .deb install: it can't update itself, so the person downloads it. */
   | { state: 'manual'; version: string; url: string }
 
+/** A DNS record to add at the domain provider. */
+export interface DnsRecord {
+  type: 'TXT' | 'CNAME'
+  name: string
+  value: string
+}
+
 /** A customer domain (like www.bakery.com) connected to a published site. */
 export interface SiteDomain {
   hostname: string
-  /** dns: waiting for the CNAME; certificate: getting https; live; failed. */
-  state: 'dns' | 'certificate' | 'live' | 'failed'
+  /**
+   * verify: waiting for the TXT record that proves it's theirs (nothing is connected
+   * yet); dns: waiting for the CNAME; certificate: getting https; live; failed.
+   */
+  state: 'verify' | 'dns' | 'certificate' | 'live' | 'failed'
   message: string
-  /** The record to add at their domain provider. */
-  record: { type: 'CNAME'; name: string; value: string }
+  /** The CNAME to add at their domain provider. */
+  record: DnsRecord & { type: 'CNAME' }
+  /** Every record to add (the TXT proof while it's needed, then the CNAME). Older servers omit it. */
+  records?: DnsRecord[]
   /** A root domain (bakery.com), which needs a provider that allows a CNAME there. */
   apex: boolean
 }

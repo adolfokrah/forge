@@ -4,6 +4,7 @@ import { emit } from '../../lib/events'
 import { getUserEnv } from '../agents/shell-env'
 import { findAgentBinary } from '../agents/locations'
 import { withAppServer } from '../agents/codex/app-server'
+import { e2eHome } from '../../lib/e2e'
 
 // Plan usage for each AI, so people see their limits before a prompt fails.
 // Claude reports it on every run (rate_limit_event); Codex answers on request.
@@ -136,6 +137,7 @@ export async function refreshCodexUsage(): Promise<AgentUsage | null> {
 /* ---------- both ---------- */
 
 export async function getUsage(): Promise<AgentUsage[]> {
+  if (e2eHome()) return []
   const codex = await refreshCodexUsage()
   return [recalled('claude'), codex].filter((u): u is AgentUsage => u !== null)
 }

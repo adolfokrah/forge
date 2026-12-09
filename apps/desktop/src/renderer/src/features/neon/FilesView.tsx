@@ -97,6 +97,16 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
     onSuccess: () => setFailed(null)
   })
 
+  // The person agrees to use the Neon project the site's database now points at.
+  const rebindM = useMutation({
+    mutationFn: () => unwrap(window.forge.storage.useCurrentProject(projectId)),
+    onError: (e) => setFailed(e.message),
+    onSuccess: () => {
+      setFailed(null)
+      void client.invalidateQueries({ queryKey: ['neon'] })
+    }
+  })
+
   const removeM = useMutation({
     mutationFn: (key: string) => unwrap(window.forge.storage.remove(projectId, bucket!, key)),
     onMutate: () => setConfirm(null),
@@ -139,6 +149,10 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
         'File storage isn’t available here yet',
         'Neon offers file storage in US East, Frankfurt and Singapore. This site’s Neon project is in another region, so it can’t keep files in Neon yet.'
       ],
+      moved: [
+        'Your database moved to another Neon project',
+        'This site’s DATABASE_URL now points at a different Neon project or branch than the one Forge set up. Forge won’t touch that project until you say so.'
+      ],
       'not-set-up': [
         'Keep photos and files in Neon',
         'Forge creates two places for files in your Neon project: one only your site can read, and one for files everyone can see, like product photos.'
@@ -152,6 +166,12 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
           <h3>{title}</h3>
           <p className="muted">{text}</p>
           {error && <div className="msg-error">{error}</div>}
+          {status.state === 'moved' && (
+            <Button onClick={() => rebindM.mutate()} disabled={rebindM.isPending}>
+              {rebindM.isPending ? <Icon name="loading" spin size={14} /> : null}
+              Use the new Neon project
+            </Button>
+          )}
           {status.state === 'not-set-up' && (
             <Button onClick={() => setUpM.mutate()} disabled={!!busy}>
               {busy ? <Icon name="loading" spin size={14} /> : <Icon name="add" size={14} />}

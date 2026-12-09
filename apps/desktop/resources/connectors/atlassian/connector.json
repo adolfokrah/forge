@@ -1,0 +1,89 @@
+{
+  "id": "atlassian",
+  "name": "Jira & Confluence",
+  "publisher": "Atlassian",
+  "tagline": "Work from your Jira issues and Confluence pages",
+  "category": "Work & planning",
+  "description": "Let the AI read Jira issues and Confluence pages and build from them, then comment on or move the issue when you ask.",
+  "canBuild": [
+    "Build a feature from a Jira issue",
+    "Use a Confluence spec or design page as the brief",
+    "Fix the bug a Jira issue describes",
+    "Leave a summary on the issue when the work is done"
+  ],
+  "tryAsking": [
+    "What's PAY-012 about, and why?",
+    "Build PAY-012 using the spec on Confluence",
+    "Comment on PAY-012 that the fix is in review",
+    "Move PAY-012 to QA",
+    "What's assigned to me this sprint?"
+  ],
+  "features": [
+    {
+      "icon": "link-external",
+      "title": "Connect with Atlassian",
+      "text": "Sign in once in your browser and pick the site; Forge keeps the sign-in on this computer."
+    },
+    {
+      "icon": "eye",
+      "title": "Reads freely, asks before changing",
+      "text": "Searching and reading never needs a card. Comments, transitions, new issues and page edits ask first in Always ask."
+    },
+    {
+      "icon": "book",
+      "title": "Specs from Confluence",
+      "text": "The AI can read the pages an issue links to."
+    }
+  ],
+  "actions": [
+    {
+      "text": "Read your Jira and Confluence work: issues, projects, comments and who's assigned",
+      "mode": "always"
+    },
+    {
+      "text": "Comment on an issue, change its status or assignee",
+      "mode": "asks"
+    },
+    {
+      "text": "Create issues",
+      "mode": "asks"
+    },
+    {
+      "text": "Create or edit Confluence pages",
+      "mode": "asks"
+    }
+  ],
+  "mcp": {
+    "url": "https://mcp.atlassian.com/v2/mcp",
+    "always": [
+      "atlassianUserInfo",
+      "getAccessibleAtlassianResources",
+      "atlassianHome",
+      "search",
+      "getJiraIssue",
+      "searchJiraIssuesUsingJql",
+      "listJiraIssueComments",
+      "getVisibleJiraProjects",
+      "getConfluenceContent",
+      "searchConfluence",
+      "getCollaborators",
+      "getPeopleInfo",
+      "getWorkActivity",
+      "getWorkPortfolio",
+      "getGraphContext",
+      "getGraphObject",
+      "getLoomObjectsContent"
+    ]
+  },
+  "oauth": true,
+  "links": [
+    {
+      "label": "Atlassian",
+      "url": "https://www.atlassian.com"
+    },
+    {
+      "label": "Atlassian MCP docs",
+      "url": "https://support.atlassian.com/atlassian-rovo-mcp-server/docs/getting-started-with-the-atlassian-remote-mcp-server/"
+    }
+  ]
+}

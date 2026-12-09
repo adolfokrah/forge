@@ -43,7 +43,9 @@
       "label": "Cashiar store key",
       "help": "In Cashiar, open Settings, then Developers, and create a key (it starts with pk_live_). Your shop needs the Online store add-on.",
       "url": "https://cashiar.app",
-      "placeholder": "pk_live_..."
+      "placeholder": "pk_live_...",
+      "pattern": "^pk_live_[0-9A-Za-z]{8,}$",
+      "patternHint": "The Cashiar store key starts with pk_live_."
     }
   ],
   "links": [
