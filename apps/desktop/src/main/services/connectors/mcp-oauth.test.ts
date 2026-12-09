@@ -139,6 +139,8 @@ describe('MCP sign-in', () => {
     const body = JSON.parse(String(seen[0].init?.body))
     expect(body.redirect_uris).toEqual(['http://127.0.0.1:5555/callback'])
     expect(body.token_endpoint_auth_method).toBe('none')
+    // Without this some servers (Anedai) treat Forge as a web app and refuse the loopback address.
+    expect(body.application_type).toBe('native')
     await expect(o.register({ ...server, registrationEndpoint: undefined }, 'x')).rejects.toThrow(
       /register/
     )

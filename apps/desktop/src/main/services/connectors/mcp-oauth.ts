@@ -156,6 +156,8 @@ export async function register(
     headers: { ...ua, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       client_name: 'Forge',
+      // A desktop app (RFC 8252): servers then accept the http://127.0.0.1 loopback address.
+      application_type: 'native',
       redirect_uris: [redirectUri],
       grant_types: ['authorization_code', 'refresh_token'],
       response_types: ['code'],
