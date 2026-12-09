@@ -18,6 +18,7 @@ import { PublishButton } from '@renderer/features/hosting/PublishButton'
 import { ConnectorsView } from '@renderer/features/connectors/ConnectorsView'
 import { BillingView } from '@renderer/features/hosting/BillingView'
 import { NeonView } from '@renderer/features/neon/NeonView'
+import { useNeonRefresh } from '@renderer/lib/query'
 import { AnalyticsView } from '@renderer/features/hosting/AnalyticsView'
 
 // Monaco is large; load it the first time someone opens the Code tab.
@@ -39,6 +40,8 @@ const TABS: {
 ]
 
 export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Element {
+  // Keeps the Neon tab's cached data fresh even while another tab is showing.
+  useNeonRefresh(projectId)
   // Remembers the chat width across launches, like VS Code's sidebar.
   const layout = useDefaultLayout({ id: 'forge.workspace', storage: localStorage })
   const chatPanel = usePanelRef()

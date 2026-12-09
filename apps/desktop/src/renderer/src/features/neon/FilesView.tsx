@@ -1,8 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query'
 import type { StorageFile, StorageStatus } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button, IconButton } from '@renderer/components/ui/Button'
 import { cn } from '@renderer/lib/cn'
+import { unwrap } from '@renderer/lib/query'
 
 const size = (n: number): string =>
   n < 1024
@@ -20,10 +28,8 @@ const when = (iso: string): string => {
 
 /** The site's Neon storage: browse, search, upload, download and delete files. */
 export function FilesView({ projectId }: { projectId: string }): React.JSX.Element {
-  const [status, setStatus] = useState<StorageStatus | null>(null)
-  const [bucket, setBucket] = useState<string | null>(null)
-  const [files, setFiles] = useState<StorageFile[] | null>(null)
-  const [cursor, setCursor] = useState<string | null>(null)
+  const client = useQueryClient()
+  const [chosen, setChosen] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
   // Search as the person types, once they pause (Enter still searches right away).
@@ -32,116 +38,77 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
     const t = setTimeout(() => setQuery(search), 250)
     return () => clearTimeout(t)
   }, [search, query])
-  const [thumbs, setThumbs] = useState<Record<string, string | null>>({})
   const [confirm, setConfirm] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [tick, setTick] = useState(0)
+  const [failed, setFailed] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
-    let alive = true
-    void window.forge.storage.status(projectId).then((r) => {
-      if (!alive) return
-      if (!r.success) return setError(r.error.message)
-      setStatus(r.data)
-      if (r.data.state === 'ready') {
-        const names = r.data.buckets.map((b) => b.name)
-        setBucket((b) => (b && names.includes(b) ? b : (names[0] ?? null)))
+  // Cached per project and bucket, so coming back shows the last listing at once while it
+  // refreshes. The AI may add or remove files: it refreshes after each reply (useNeonRefresh).
+  const statusKey = ['neon', 'storage', projectId, 'status']
+  const statusQ = useQuery({
+    queryKey: statusKey,
+    queryFn: () => unwrap(window.forge.storage.status(projectId))
+  })
+  const status: StorageStatus | undefined = statusQ.data
+  const buckets = status?.state === 'ready' ? status.buckets : []
+  const bucket = (buckets.find((b) => b.name === chosen) ?? buckets[0])?.name ?? null
+  const filesKey = ['neon', 'storage', projectId, 'files', bucket]
+  const filesQ = useInfiniteQuery({
+    queryKey: [...filesKey, query],
+    queryFn: ({ pageParam }) =>
+      unwrap(window.forge.storage.list(projectId, bucket!, { cursor: pageParam, search: query })),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.cursor ?? undefined,
+    enabled: !!bucket,
+    placeholderData: keepPreviousData
+  })
+  const files: StorageFile[] | null = filesQ.data?.pages.flatMap((p) => p.files) ?? null
+  const error = failed ?? (statusQ.error ?? filesQ.error)?.message ?? null
+
+  const setUpM = useMutation({
+    mutationFn: () => unwrap(window.forge.storage.setUp(projectId)),
+    onMutate: () => setBusy('Setting up file storage…'),
+    onSettled: () => setBusy(null),
+    onError: (e) => setFailed(e.message),
+    onSuccess: (next) => {
+      setFailed(null)
+      client.setQueryData(statusKey, next)
+      void client.invalidateQueries({ queryKey: ['neon', 'storage', projectId] })
+    }
+  })
+
+  const uploadM = useMutation({
+    mutationFn: async (all: File[]) => {
+      for (const [i, f] of all.entries()) {
+        setBusy(all.length > 1 ? `Uploading ${i + 1} of ${all.length}…` : `Uploading ${f.name}…`)
+        const data = new Uint8Array(await f.arrayBuffer())
+        await unwrap(
+          window.forge.storage.upload(projectId, bucket!, { name: f.name, type: f.type, data })
+        )
       }
-    })
-    return () => {
-      alive = false
+    },
+    onSettled: () => {
+      setBusy(null)
+      void client.invalidateQueries({ queryKey: filesKey })
+    },
+    onError: (e) => setFailed(e.message),
+    onSuccess: () => setFailed(null)
+  })
+
+  const removeM = useMutation({
+    mutationFn: (key: string) => unwrap(window.forge.storage.remove(projectId, bucket!, key)),
+    onMutate: () => setConfirm(null),
+    onError: (e) => setFailed(e.message),
+    onSuccess: () => {
+      setFailed(null)
+      void client.invalidateQueries({ queryKey: filesKey })
     }
-  }, [projectId, tick])
+  })
 
-  // The AI may have uploaded or removed files; look again after each reply.
-  useEffect(
-    () =>
-      window.forge.agents.onEvent(({ projectId: id, event }) => {
-        if (id === projectId && event.type === 'done') setTick((t) => t + 1)
-      }),
-    [projectId]
-  )
-
-  useEffect(() => {
-    if (!bucket) return
-    let alive = true
-    void window.forge.storage.list(projectId, bucket, { cursor: null, search: query }).then((r) => {
-      if (!alive) return
-      if (!r.success) return setError(r.error.message)
-      setError(null)
-      setFiles(r.data.files)
-      setCursor(r.data.cursor)
-    })
-    return () => {
-      alive = false
-    }
-  }, [projectId, bucket, query, tick])
-
-  // Thumbnails load one by one, for images that are on screen.
-  useEffect(() => {
-    if (!bucket || !files) return
-    let alive = true
-    void (async () => {
-      for (const f of files) {
-        const id = `${bucket}/${f.key}`
-        if (!f.image || id in thumbs) continue
-        const r = await window.forge.storage.thumbnail(projectId, bucket, f.key)
-        if (!alive) return
-        setThumbs((t) => ({ ...t, [id]: r.success ? r.data : null }))
-      }
-    })()
-    return () => {
-      alive = false
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- thumbs only fills in
-  }, [projectId, bucket, files])
-
-  const more = async (): Promise<void> => {
-    if (!bucket || !cursor) return
-    const r = await window.forge.storage.list(projectId, bucket, { cursor, search: query })
-    if (!r.success) return setError(r.error.message)
-    setFiles((f) => [...(f ?? []), ...r.data.files])
-    setCursor(r.data.cursor)
-  }
-
-  const upload = async (list: FileList | File[]): Promise<void> => {
-    if (!bucket) return
-    const all = [...list]
-    for (const [i, f] of all.entries()) {
-      setBusy(all.length > 1 ? `Uploading ${i + 1} of ${all.length}…` : `Uploading ${f.name}…`)
-      const data = new Uint8Array(await f.arrayBuffer())
-      const r = await window.forge.storage.upload(projectId, bucket, {
-        name: f.name,
-        type: f.type,
-        data
-      })
-      if (!r.success) {
-        setError(r.error.message)
-        break
-      }
-    }
-    setBusy(null)
-    setTick((t) => t + 1)
-  }
-
-  const remove = async (key: string): Promise<void> => {
-    if (!bucket) return
-    setConfirm(null)
-    const r = await window.forge.storage.remove(projectId, bucket, key)
-    if (!r.success) return setError(r.error.message)
-    setFiles((f) => f?.filter((x) => x.key !== key) ?? null)
-  }
-
-  const setUp = async (): Promise<void> => {
-    setBusy('Setting up file storage…')
-    const r = await window.forge.storage.setUp(projectId)
-    setBusy(null)
-    if (!r.success) return setError(r.error.message)
-    setStatus(r.data)
-    setTick((t) => t + 1)
+  const upload = (list: FileList | File[]): void => {
+    if (bucket) uploadM.mutate([...list])
   }
 
   if (!status)
@@ -186,7 +153,7 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
           <p className="muted">{text}</p>
           {error && <div className="msg-error">{error}</div>}
           {status.state === 'not-set-up' && (
-            <Button onClick={() => void setUp()} disabled={!!busy}>
+            <Button onClick={() => setUpM.mutate()} disabled={!!busy}>
               {busy ? <Icon name="loading" spin size={14} /> : <Icon name="add" size={14} />}
               {busy ?? 'Set up file storage'}
             </Button>
@@ -203,7 +170,12 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
       <div className="cx-side db-side">
         <div className="pane-head">
           <span className="section-label title">Buckets</span>
-          <IconButton title="Refresh" onClick={() => setTick((t) => t + 1)}>
+          <IconButton
+            title="Refresh"
+            onClick={() =>
+              void client.invalidateQueries({ queryKey: ['neon', 'storage', projectId] })
+            }
+          >
             <Icon name="refresh" />
           </IconButton>
         </div>
@@ -213,7 +185,7 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
               key={b.name}
               className={cn('db-table', b.name === bucket && 'selected')}
               onClick={() => {
-                setBucket(b.name)
+                setChosen(b.name)
                 setSearch('')
                 setQuery('')
               }}
@@ -236,7 +208,7 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
         onDrop={(e) => {
           e.preventDefault()
           setDragging(false)
-          if (e.dataTransfer.files.length) void upload(e.dataTransfer.files)
+          if (e.dataTransfer.files.length) upload(e.dataTransfer.files)
         }}
       >
         {error && <div className="msg-error">{error}</div>}
@@ -281,7 +253,7 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
               multiple
               hidden
               onChange={(e) => {
-                if (e.target.files?.length) void upload(e.target.files)
+                if (e.target.files?.length) upload(e.target.files)
                 e.target.value = ''
               }}
             />
@@ -311,15 +283,10 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
               </thead>
               <tbody>
                 {files.map((f) => {
-                  const thumb = thumbs[`${bucket}/${f.key}`]
                   return (
                     <tr key={f.key}>
                       <td>
-                        {thumb ? (
-                          <img className="files-thumb" src={thumb} alt="" />
-                        ) : (
-                          <Icon name={f.image ? 'file-media' : 'file'} />
-                        )}
+                        <Thumb projectId={projectId} bucket={bucket!} file={f} />
                       </td>
                       <td title={f.key}>{f.key}</td>
                       <td>{size(f.size)}</td>
@@ -330,7 +297,7 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
                             <Button
                               variant="secondary"
                               style={{ height: 22 }}
-                              onClick={() => void remove(f.key)}
+                              onClick={() => removeM.mutate(f.key)}
                             >
                               Delete
                             </Button>
@@ -347,7 +314,7 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
                                 void window.forge.storage
                                   .download(projectId, bucket, f.key)
                                   .then((r) => {
-                                    if (!r.success) setError(r.error.message)
+                                    if (!r.success) setFailed(r.error.message)
                                   })
                               }
                             >
@@ -366,15 +333,44 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
             </table>
           )}
         </div>
-        {cursor && (
+        {filesQ.hasNextPage && (
           <div className="db-pager">
-            <Button variant="secondary" style={{ height: 24 }} onClick={() => void more()}>
+            <Button
+              variant="secondary"
+              style={{ height: 24 }}
+              disabled={filesQ.isFetchingNextPage}
+              onClick={() => void filesQ.fetchNextPage()}
+            >
               Show more
             </Button>
           </div>
         )}
       </div>
     </div>
+  )
+}
+
+/** An image's thumbnail, cached per file version; other files show an icon. */
+function Thumb({
+  projectId,
+  bucket,
+  file
+}: {
+  projectId: string
+  bucket: string
+  file: StorageFile
+}): React.JSX.Element {
+  const { data } = useQuery({
+    queryKey: ['neon', 'storage', projectId, 'thumb', bucket, file.key, file.modified],
+    queryFn: () => unwrap(window.forge.storage.thumbnail(projectId, bucket, file.key)),
+    enabled: file.image,
+    staleTime: Infinity,
+    retry: false
+  })
+  return data ? (
+    <img className="files-thumb" src={data} alt="" />
+  ) : (
+    <Icon name={file.image ? 'file-media' : 'file'} />
   )
 }
 

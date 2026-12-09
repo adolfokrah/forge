@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { DbRows, DbStatus, DbTable } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button, IconButton } from '@renderer/components/ui/Button'
 import { cn } from '@renderer/lib/cn'
 import { useUi } from '@renderer/stores/ui'
+import { unwrap } from '@renderer/lib/query'
 import { DataGrid } from './DataGrid'
 
 const EXAMPLES = [
@@ -14,10 +16,8 @@ const EXAMPLES = [
 
 /** Read-only view of the project's own Neon tables. Changes go through the chat. */
 export function DatabaseView({ projectId }: { projectId: string }): React.JSX.Element {
-  const [status, setStatus] = useState<DbStatus | null>(null)
-  const [tables, setTables] = useState<DbTable[] | null>(null)
-  const [picked, setPicked] = useState<DbTable | null>(null)
-  const [data, setData] = useState<DbRows | null>(null)
+  const client = useQueryClient()
+  const [chosen, setChosen] = useState<{ schema: string; name: string } | null>(null)
   const [page, setPage] = useState(0)
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
@@ -30,57 +30,37 @@ export function DatabaseView({ projectId }: { projectId: string }): React.JSX.El
     }, 250)
     return () => clearTimeout(t)
   }, [search, query])
-  const [error, setError] = useState<string | null>(null)
-  const [tick, setTick] = useState(0)
   const setDraft = useUi((s) => s.setDraft)
 
-  // Status and tables; refreshed by the button and after each AI reply.
-  useEffect(() => {
-    let alive = true
-    void (async () => {
-      const s = await window.forge.db.status(projectId)
-      if (!alive) return
-      if (!s.success) return setError(s.error.message)
-      setStatus(s.data)
-      if (s.data.state !== 'ready') return
-      const t = await window.forge.db.tables(projectId)
-      if (!alive) return
-      if (!t.success) return setError(t.error.message)
-      setError(null)
-      setTables(t.data)
-      setPicked(
-        (p) => t.data.find((x) => x.schema === p?.schema && x.name === p?.name) ?? t.data[0] ?? null
-      )
-    })()
-    return () => {
-      alive = false
-    }
-  }, [projectId, tick])
-
-  useEffect(
-    () =>
-      window.forge.agents.onEvent(({ projectId: id, event }) => {
-        if (id === projectId && event.type === 'done') setTick((t) => t + 1)
-      }),
-    [projectId]
-  )
-
-  useEffect(() => {
-    if (!picked) return
-    let alive = true
-    void window.forge.db
-      .rows(projectId, picked.schema, picked.name, { page, search: query })
-      .then((r) => {
-        if (!alive) return
-        if (r.success) {
-          setData(r.data)
-          setError(null)
-        } else setError(r.error.message)
-      })
-    return () => {
-      alive = false
-    }
-  }, [projectId, picked, page, query, tick])
+  // Cached per project, so coming back to the tab shows the last tables and rows at once
+  // while they refresh. They refresh after each AI reply too (useNeonRefresh).
+  const statusQ = useQuery({
+    queryKey: ['neon', 'db', projectId, 'status'],
+    queryFn: () => unwrap(window.forge.db.status(projectId))
+  })
+  const status: DbStatus | undefined = statusQ.data
+  const tablesQ = useQuery({
+    queryKey: ['neon', 'db', projectId, 'tables'],
+    queryFn: () => unwrap(window.forge.db.tables(projectId)),
+    enabled: status?.state === 'ready'
+  })
+  const tables: DbTable[] | undefined = tablesQ.data
+  const picked =
+    tables?.find((t) => t.schema === chosen?.schema && t.name === chosen?.name) ??
+    tables?.[0] ??
+    null
+  const rowsQ = useQuery({
+    queryKey: ['neon', 'db', projectId, 'rows', picked?.schema, picked?.name, page, query],
+    queryFn: () =>
+      unwrap(
+        window.forge.db.rows(projectId, picked!.schema, picked!.name, { page, search: query })
+      ),
+    enabled: !!picked,
+    // Paging and searching keep the last rows on screen until the new ones arrive.
+    placeholderData: keepPreviousData
+  })
+  const data: DbRows | undefined = rowsQ.data
+  const error = (statusQ.error ?? tablesQ.error ?? rowsQ.error)?.message ?? null
 
   if (status?.state === 'empty')
     return (
@@ -111,7 +91,10 @@ export function DatabaseView({ projectId }: { projectId: string }): React.JSX.El
       <div className="cx-side db-side">
         <div className="pane-head">
           <span className="section-label title">Tables</span>
-          <IconButton title="Refresh" onClick={() => setTick((t) => t + 1)}>
+          <IconButton
+            title="Refresh"
+            onClick={() => void client.invalidateQueries({ queryKey: ['neon', 'db', projectId] })}
+          >
             <Icon name="refresh" />
           </IconButton>
         </div>
@@ -134,7 +117,7 @@ export function DatabaseView({ projectId }: { projectId: string }): React.JSX.El
                 picked?.name === t.name && picked.schema === t.schema && 'selected'
               )}
               onClick={() => {
-                setPicked(t)
+                setChosen({ schema: t.schema, name: t.name })
                 setPage(0)
                 setSearch('')
                 setQuery('')
