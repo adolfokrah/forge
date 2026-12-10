@@ -1,21 +1,43 @@
-import { BrowserWindow } from 'electron'
+import { app, BrowserWindow } from 'electron'
+import { mkdir, readFile, writeFile } from 'fs/promises'
+import { join } from 'path'
 
-// A picture of one page of the running site, for the "See it in the Preview" card in
-// the chat. The page loads in a hidden window (no Forge access, can't leave the site
-// or open windows) at desktop size, and the top of it is captured.
+// A picture of one page of the running site, for the card the chat shows after a build.
+// It's taken once, when the card first shows, and saved: the card keeps showing the page
+// as it was built, not as the site is now. The page loads in a hidden window (no Forge
+// access, can't leave the site or open windows) at desktop size and its top is captured.
 
 const W = 1280
 const H = 800
 let queue: Promise<unknown> = Promise.resolve()
 
-/** The top of `path` on the running site, as a small JPEG data URL. One at a time. */
-export function pageShot(siteUrl: string, path: string): Promise<string> {
-  const run = queue.then(() => shoot(siteUrl, path))
+const shotFile = (key: string): string => join(app.getPath('userData'), 'page-shots', `${key}.jpg`)
+const asUrl = (jpeg: Buffer): string => `data:image/jpeg;base64,${jpeg.toString('base64')}`
+
+/** The saved picture for this card, if it has one. */
+export async function savedShot(key: string): Promise<string | null> {
+  const jpeg = await readFile(shotFile(key)).catch(() => null)
+  return jpeg ? asUrl(jpeg) : null
+}
+
+/**
+ * The card's picture: the saved one, or the top of `path` on the running site now
+ * (then saved under `key`). One at a time.
+ */
+export function pageShot(siteUrl: string, path: string, key: string): Promise<string> {
+  const run = queue.then(async () => {
+    const saved = await savedShot(key)
+    if (saved) return saved
+    const jpeg = await shoot(siteUrl, path)
+    await mkdir(join(app.getPath('userData'), 'page-shots'), { recursive: true })
+    await writeFile(shotFile(key), jpeg)
+    return asUrl(jpeg)
+  })
   queue = run.catch(() => undefined)
   return run
 }
 
-async function shoot(siteUrl: string, path: string): Promise<string> {
+async function shoot(siteUrl: string, path: string): Promise<Buffer> {
   const site = new URL(siteUrl)
   const url = new URL(path, site)
   if (url.origin !== site.origin) throw new Error('That page is not on this site.')
@@ -47,7 +69,7 @@ async function shoot(siteUrl: string, path: string): Promise<string> {
     // Fonts, images and first animations settle.
     await new Promise((r) => setTimeout(r, 1200))
     const img = await wc.capturePage({ x: 0, y: 0, width: W, height: H })
-    return `data:image/jpeg;base64,${img.resize({ width: 640 }).toJPEG(80).toString('base64')}`
+    return img.resize({ width: 960 }).toJPEG(82)
   } finally {
     win.destroy()
   }

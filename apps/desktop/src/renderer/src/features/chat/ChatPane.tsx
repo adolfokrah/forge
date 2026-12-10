@@ -152,13 +152,41 @@ function Steps({ steps, open }: { steps: AgentStep[]; open: boolean }): React.JS
 }
 
 /** "See it in the Preview": opens the page the AI just built on. */
-function PreviewCard({ projectId, path }: { projectId: string; path: string }): React.JSX.Element {
+/** A short name for a card's saved picture: the same reply and page give the same name. */
+function shotKey(...parts: string[]): string {
+  let a = 0x811c9dc5,
+    b = 0x9e3779b9
+  for (const ch of parts.join('\u0000')) {
+    const c = ch.codePointAt(0)!
+    a = Math.imul(a ^ c, 0x01000193) >>> 0
+    b = Math.imul(b ^ c, 0x5bd1e995) >>> 0
+  }
+  return a.toString(36).padStart(7, '0') + b.toString(36).padStart(7, '0')
+}
+
+function PreviewCard({
+  projectId,
+  path,
+  reply,
+  ready
+}: {
+  projectId: string
+  path: string
+  /** The reply's text: the card's picture is saved for this reply. */
+  reply: string
+  /** The reply is finished (the picture is taken then, once). */
+  ready: boolean
+}): React.JSX.Element {
   const showTab = useUi((s) => s.showTab)
-  // A picture of the built page, taken once when the card first shows.
+  // A screenshot of the page as it was built: taken once when the reply finishes, then
+  // saved, so the card keeps showing it (not the site as it is now).
+  const key = shotKey(projectId, path, reply)
   const shot = useQuery({
-    queryKey: ['preview-shot', projectId, path],
-    queryFn: () => unwrap(window.forge.preview.shot(projectId, path)),
+    queryKey: ['page-shot', key],
+    queryFn: () => unwrap(window.forge.preview.shot(projectId, path, key)),
+    enabled: ready,
     staleTime: Infinity,
+    gcTime: Infinity,
     retry: 1
   })
   return (
@@ -171,11 +199,11 @@ function PreviewCard({ projectId, path }: { projectId: string; path: string }): 
         void window.forge.preview.go(projectId, path)
       }}
     >
-      <span className={cn('page-card-shot', shot.isPending && 'loading')}>
+      <span className={cn('page-card-shot', (!ready || shot.isFetching) && 'loading')}>
         {shot.data ? (
           <img src={shot.data} alt="" />
         ) : (
-          !shot.isPending && <Icon name="browser" size={22} />
+          ready && !shot.isFetching && <Icon name="browser" size={22} />
         )}
       </span>
       <span className="page-card-foot">
@@ -210,7 +238,13 @@ const PartView = memo(function PartView({
             'connector' in seg ? (
               <ConnectorCard key={i} projectId={projectId} id={seg.connector} />
             ) : 'preview' in seg ? (
-              <PreviewCard key={i} projectId={projectId} path={seg.preview} />
+              <PreviewCard
+                key={i}
+                projectId={projectId}
+                path={seg.preview}
+                reply={part.text}
+                ready={!working}
+              />
             ) : (
               <Markdown key={i} text={seg.text} />
             )
