@@ -27,7 +27,12 @@ export function writeMcpConfig(servers: McpServer[]): McpConfigFile {
     mcpServers: Object.fromEntries(
       servers.map((s) => [
         s.name,
-        { type: 'http', url: s.url, headers: { Authorization: `Bearer ${s.token}` } }
+        {
+          type: 'http',
+          url: s.url,
+          // A server that needs no sign-in (Context7 without a key) gets no header.
+          ...(s.token ? { headers: { Authorization: `Bearer ${s.token}` } } : {})
+        }
       ])
     )
   }

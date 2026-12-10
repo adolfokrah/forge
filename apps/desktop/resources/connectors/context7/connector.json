@@ -1,0 +1,57 @@
+{
+  "id": "context7",
+  "name": "Context7",
+  "publisher": "Upstash",
+  "tagline": "Up-to-date docs for every library",
+  "category": "Code & docs",
+  "description": "Gives the AI the current documentation and code examples for the libraries your site uses (React, Vite, TanStack, Tailwind, Drizzle, Better Auth and thousands more), so it writes code for today's versions instead of what it remembers.",
+  "canBuild": [
+    "Code that matches the versions in your package.json",
+    "Fixes for errors caused by an API that changed",
+    "Upgrades to a new major version of a library",
+    "Features built with a library the AI hasn't seen much of"
+  ],
+  "tryAsking": [
+    "Upgrade the site to Tailwind 4 using the current docs",
+    "How do I add a server function in TanStack Start? Check the docs first",
+    "This Drizzle query errors, look up the right way to write it"
+  ],
+  "features": [
+    {
+      "icon": "book",
+      "title": "Current docs, not memory",
+      "text": "The AI looks up the library's own documentation for the version you use before writing code."
+    },
+    {
+      "icon": "eye",
+      "title": "Read-only",
+      "text": "Context7 only reads public documentation. It never sees your code or changes anything."
+    },
+    {
+      "icon": "key",
+      "title": "Works without a key",
+      "text": "Add a free Context7 key for higher limits when you look up docs a lot."
+    }
+  ],
+  "actions": [
+    {
+      "text": "Look up public documentation and code examples for libraries",
+      "mode": "always"
+    }
+  ],
+  "account": {
+    "label": "Context7 API key (optional)",
+    "help": "Context7 works without a key. For higher limits, sign in at context7.com, open the dashboard and create a free API key. Forge keeps it in your Keychain.",
+    "url": "https://context7.com/dashboard",
+    "placeholder": "ctx7sk-...",
+    "optional": true
+  },
+  "mcp": {
+    "url": "https://mcp.context7.com/mcp",
+    "always": ["resolve-library-id", "query-docs"]
+  },
+  "links": [
+    { "label": "Context7", "url": "https://context7.com" },
+    { "label": "Context7 on GitHub", "url": "https://github.com/upstash/context7" }
+  ]
+}

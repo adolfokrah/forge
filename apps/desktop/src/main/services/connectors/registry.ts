@@ -45,7 +45,9 @@ const Manifest = z.object({
       label: z.string(),
       help: z.string(),
       url: z.string().url(),
-      placeholder: z.string().optional()
+      placeholder: z.string().optional(),
+      /** The service works without a key too (a key only raises its limits). */
+      optional: z.boolean().optional()
     })
     .nullable()
     .default(null),

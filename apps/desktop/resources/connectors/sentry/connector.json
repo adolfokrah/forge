@@ -1,0 +1,119 @@
+{
+  "id": "sentry",
+  "name": "Sentry",
+  "publisher": "Sentry",
+  "tagline": "See and fix errors on your live site",
+  "category": "Monitor",
+  "description": "Catch the errors visitors hit on your published site. Forge adds Sentry to the site, and the AI can read each error (the stack trace, the page, the browser) and fix it.",
+  "canBuild": [
+    "Error tracking for the site's pages and its server code",
+    "A fix for the error your visitors hit most",
+    "A check of what broke after the last publish",
+    "Alerts when a new kind of error shows up"
+  ],
+  "tryAsking": [
+    "Add Sentry to this site",
+    "What errors did the site have this week?",
+    "Fix the most common error on the live site",
+    "Did anything break since I last published?"
+  ],
+  "features": [
+    {
+      "icon": "link-external",
+      "title": "Connect with Sentry",
+      "text": "Sign in once in your browser; Forge keeps the sign-in on this computer."
+    },
+    {
+      "icon": "bug",
+      "title": "From error to fix",
+      "text": "The AI reads the real error from your live site, finds the code and fixes it."
+    },
+    {
+      "icon": "eye",
+      "title": "Reads freely, asks before changing",
+      "text": "Looking at errors never needs a card. Resolving issues, creating projects or alerts asks first in Always ask."
+    }
+  ],
+  "actions": [
+    {
+      "text": "Read your Sentry errors, traces, releases and projects",
+      "mode": "always"
+    },
+    {
+      "text": "Resolve, assign or comment on an issue",
+      "mode": "asks"
+    },
+    {
+      "text": "Create a project, a DSN or an alert",
+      "mode": "asks"
+    }
+  ],
+  "secrets": [
+    {
+      "name": "VITE_SENTRY_DSN",
+      "label": "Sentry DSN",
+      "help": "In Sentry, open your project's Settings, then Client Keys (DSN), and copy the DSN. It's safe in the browser. The AI can also find it for you once Sentry is connected.",
+      "url": "https://sentry.io/settings/projects/",
+      "placeholder": "https://...@o0.ingest.sentry.io/0",
+      "pattern": "^https://[0-9a-f]+@[A-Za-z0-9.-]+/[0-9]+$",
+      "patternHint": "A Sentry DSN looks like https://<key>@o123.ingest.sentry.io/456.",
+      "optional": true
+    }
+  ],
+  "mcp": {
+    "url": "https://mcp.sentry.dev/mcp",
+    "always": [
+      "whoami",
+      "find_organizations",
+      "find_teams",
+      "find_projects",
+      "find_project_members",
+      "find_releases",
+      "get_release_details",
+      "find_dsns",
+      "find_related_issues",
+      "find_dropped_events",
+      "search_issues",
+      "search_issue_events",
+      "search_errors",
+      "search_events",
+      "search_logs",
+      "search_traces",
+      "search_replays",
+      "search_metrics",
+      "search_profiles",
+      "search_attributes",
+      "get_issue_details",
+      "get_issue_activity",
+      "get_issue_breadcrumbs",
+      "get_issue_tag_values",
+      "get_issue_user_reports",
+      "get_event_stacktrace",
+      "get_event_attachment",
+      "get_trace_details",
+      "get_span_details",
+      "get_replay_details",
+      "get_profile",
+      "get_profile_details",
+      "get_sentry_resource",
+      "find_alert_rules",
+      "get_alert_rule",
+      "find_monitors",
+      "get_monitor_details",
+      "find_uptime_monitors",
+      "get_uptime_monitor_details",
+      "find_dashboards",
+      "get_dashboard_details",
+      "render_issue_chart",
+      "render_sentry_chart",
+      "search_docs",
+      "get_doc"
+    ]
+  },
+  "oauth": true,
+  "links": [
+    { "label": "Sentry", "url": "https://sentry.io" },
+    { "label": "Sentry MCP", "url": "https://mcp.sentry.dev" },
+    { "label": "Platforms and SDKs", "url": "https://docs.sentry.io/platforms/" }
+  ]
+}

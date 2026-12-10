@@ -39,9 +39,12 @@ describe('connectors', () => {
       'anedai',
       'atlassian',
       'cashiar',
+      'context7',
       'linear',
       'neon',
       'paystack',
+      'resend',
+      'sentry',
       'stripe'
     ])
     for (const m of all) {
@@ -107,14 +110,46 @@ describe('connectors', () => {
     const all = await reg.manifests()
     // Anything that changes data must ask first in Always ask, so it can't be pre-allowed.
     const writes =
-      /^(create|update|delete|edit|add|transition|move|assign|set|remove|archive|show)|^execute(Write|Destructive)|comment(?!s$)/i
-    for (const id of ['linear', 'atlassian', 'anedai']) {
+      /^(create|update|delete|edit|add|transition|move|assign|set|remove|archive|show|send|cancel|resolve|publish|verify|replay|rotate|reply|forward|duplicate|link|unlink|approve|analyze|submit|batch|share|enable|connect|disconnect|onboarding)|^execute(Write|Destructive)|comment(?!s$)/i
+    for (const id of ['linear', 'atlassian', 'anedai', 'sentry', 'resend']) {
       const m = all.find((c) => c.id === id)!
       expect(m.oauth).toBe(true)
       expect(m.mcp?.url).toMatch(/^https:\/\//)
       for (const t of m.mcp!.always) expect(t, `${id}: ${t}`).not.toMatch(writes)
     }
     expect(all.find((c) => c.id === 'linear')!.mcp!.always).toContain('list_comments')
+  })
+
+  it('Context7 works without a key, and uses one when it is added', async () => {
+    const all = await reg.manifests()
+    const c7 = all.find((c) => c.id === 'context7')!
+    expect(c7.account?.optional).toBe(true)
+    expect(c7.mcp!.always.sort()).toEqual(['query-docs', 'resolve-library-id'])
+    await reg.addConnector(P, 'context7')
+    let run = await runConnectors(P, new Set())
+    expect(run.instructions).not.toMatch(/Context7 is added but not connected/)
+    expect(run.mcp).toEqual([
+      expect.objectContaining({ name: 'context7', url: 'https://mcp.context7.com/mcp', token: '' })
+    ])
+    expect(run.alwaysTools).toContain('mcp__context7__query-docs')
+    const key = 'ctx7sk-' + 'abcdefghijklmnop'
+    await reg.setAccountToken('context7', key)
+    run = await runConnectors(P, new Set())
+    expect(run.mcp[0].token).toBe(key)
+  })
+
+  it('Resend keeps its sending key on the server and refuses it in a VITE_ key', async () => {
+    const m = (await reg.manifests()).find((c) => c.id === 'resend')!
+    expect(m.needsServer).toBe(true)
+    const key = m.secrets.find((s) => s.name === 'RESEND_API_KEY')!
+    const value = 're_' + 'AbCdEf12_0123456789abcdefABCD'
+    expect(new RegExp(key.pattern!).test(value)).toBe(true)
+    const { secretProblem } = await import('@shared/connector-secrets')
+    expect(secretProblem({ name: 'VITE_RESEND_KEY', label: 'Key' }, value)).toMatch(/secret key/)
+    const dir = await mkdtemp(join(tmpdir(), 'forge-cx-'))
+    await expect(
+      reg.setProjectSecrets(dir, 'resend', { EMAIL_FROM: 'not-an-address' })
+    ).rejects.toThrow(/email address/)
   })
 
   it('an OAuth connector is "not connected" until signed in, then gets its token', async () => {

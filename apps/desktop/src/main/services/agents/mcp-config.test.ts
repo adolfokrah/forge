@@ -18,4 +18,12 @@ describe('connector keys for a Claude run', () => {
     f.remove()
     expect(existsSync(f.path)).toBe(false)
   })
+
+  it('send no sign-in header to a server that needs none', () => {
+    const f = writeMcpConfig([{ name: 'context7', url: 'https://mcp.context7.com/mcp', token: '' }])
+    expect(JSON.parse(readFileSync(f.path, 'utf-8'))).toEqual({
+      mcpServers: { context7: { type: 'http', url: 'https://mcp.context7.com/mcp' } }
+    })
+    f.remove()
+  })
 })

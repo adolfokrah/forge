@@ -39,7 +39,9 @@ function Row({
   onAdd: () => void
 }): React.JSX.Element {
   const needsSetup =
-    c.added && (((!!c.account || c.oauth) && !c.accountConnected) || c.secretsMissing.length > 0)
+    c.added &&
+    ((((!!c.account && !c.account.optional) || c.oauth) && !c.accountConnected) ||
+      c.secretsMissing.length > 0)
   return (
     <div className={cn('cx-row', selected && 'selected')} onClick={onOpen}>
       <Mark c={c} />
@@ -328,13 +330,15 @@ function Detail({
   const setDraft = useUi((s) => s.setDraft)
   const requires = c.requires.map((id) => all.find((x) => x.id === id)?.name ?? id)
   const signIn =
-    c.account || c.oauth
-      ? `Your ${c.name} account`
-      : c.secrets.length
-        ? c.secrets.map((s) => s.label).join(', ')
-        : requires.length
-          ? `Uses ${requires.join(', ')}`
-          : 'Nothing to set up'
+    c.account?.optional && !c.oauth
+      ? 'Nothing to set up (a free key raises the limits)'
+      : c.account || c.oauth
+        ? `Your ${c.name} account`
+        : c.secrets.length
+          ? c.secrets.map((s) => s.label).join(', ')
+          : requires.length
+            ? `Uses ${requires.join(', ')}`
+            : 'Nothing to set up'
 
   const toggle = useConnectorToggle(projectId)
   const act = (add: boolean): void =>

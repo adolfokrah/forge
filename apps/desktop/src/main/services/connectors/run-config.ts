@@ -8,7 +8,7 @@ export interface RunConnectors {
   /** The same skills as folders Codex scans for skills. */
   skillRoots: string[]
   /**
-   * Remote MCP servers and their keys. Keys never go on a command line or into the AI's
+   * Remote MCP servers and their keys (an empty token: the server needs no sign-in). Keys never go on a command line or into the AI's
    * environment as a whole: Claude reads them from a private file it gets once, and
    * Codex from `envVar`, which it keeps out of the commands it runs.
    */
@@ -49,14 +49,15 @@ export async function runConnectors(
   for (const m of on) {
     out.pluginDirs.push(m.dir)
     out.skillRoots.push(join(m.dir, 'skills'))
-    const signIn = !!m.account || m.oauth
-    const token = signIn ? await connectorToken(m.id) : null
+    // A connector whose key is optional (Context7) works signed out, just with lower limits.
+    const signIn = (!!m.account && !m.account.optional) || m.oauth
+    const token = m.account || m.oauth ? await connectorToken(m.id) : null
     if (signIn && !token)
       notes.push(
         `- ${m.name} is added but not connected to an account yet. Before doing ${m.name} work, say so in one plain sentence, then put [connect:${m.id}] on its own line and stop.`
       )
-    if (m.mcp && token) {
-      out.mcp.push({ name: m.id, url: m.mcp.url, token, envVar: envVarFor(m.id) })
+    if (m.mcp && (token || !signIn)) {
+      out.mcp.push({ name: m.id, url: m.mcp.url, token: token ?? '', envVar: envVarFor(m.id) })
       out.alwaysTools.push(...m.mcp.always.map((t) => `mcp__${m.id}__${t}`))
     }
     if (m.id === 'neon' && token && secretsSet.has('DATABASE_URL'))

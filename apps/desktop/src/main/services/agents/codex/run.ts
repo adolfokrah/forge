@@ -171,7 +171,9 @@ export function runCodex(opts: {
     try {
       // Codex reads connector keys from its own environment (bearer_token_env_var); the
       // shell policy below keeps them out of every command it runs.
-      const keys = Object.fromEntries(opts.connectors.mcp.map((m) => [m.envVar, m.token]))
+      const keys = Object.fromEntries(
+        opts.connectors.mcp.filter((m) => m.token).map((m) => [m.envVar, m.token])
+      )
       server = await CodexAppServer.start(opts.binary, { ...opts.env, ...keys })
       {
         server.onNotification((method, params) => {
@@ -324,7 +326,7 @@ export function runCodex(opts: {
               m.name,
               {
                 url: m.url,
-                bearer_token_env_var: m.envVar,
+                ...(m.token ? { bearer_token_env_var: m.envVar } : {}),
                 default_tools_approval_mode: mcpApproval(m.name, opts.permissions)
               }
             ])

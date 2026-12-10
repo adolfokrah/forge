@@ -1,0 +1,110 @@
+{
+  "id": "resend",
+  "name": "Resend",
+  "publisher": "Resend",
+  "tagline": "Send emails from your site",
+  "category": "Email",
+  "description": "Send emails from your site's server: contact form messages, sign-up confirmations, order receipts and newsletters, from your own domain. The AI can also check what was sent and why an email bounced.",
+  "canBuild": [
+    "A contact form that emails you each message",
+    "Welcome and confirmation emails for new accounts",
+    "Order receipts after a payment",
+    "A newsletter sign-up and broadcasts"
+  ],
+  "tryAsking": [
+    "Make the contact form email me each message",
+    "Send a receipt email after each Stripe payment",
+    "Why didn't my last email arrive?",
+    "Set up my domain so emails come from hello@mydomain.com"
+  ],
+  "features": [
+    {
+      "icon": "link-external",
+      "title": "Connect with Resend",
+      "text": "Sign in once in your browser so the AI can check domains and sent emails; Forge keeps the sign-in on this computer."
+    },
+    {
+      "icon": "mail",
+      "title": "Sent from the server",
+      "text": "Emails go out from your site's server code. The key is never shown to visitors."
+    },
+    {
+      "icon": "eye",
+      "title": "Reads freely, asks before sending",
+      "text": "Checking domains and sent emails never needs a card. Sending, broadcasts and domain changes ask first in Always ask."
+    }
+  ],
+  "actions": [
+    {
+      "text": "Send emails from your site's server code",
+      "mode": "always"
+    },
+    {
+      "text": "Read your Resend domains, sent emails, templates and logs",
+      "mode": "always"
+    },
+    {
+      "text": "Send an email or broadcast, or change domains, contacts and templates in your account",
+      "mode": "asks"
+    }
+  ],
+  "account": {
+    "label": "Or a Resend API key",
+    "help": "In Resend, open API Keys and create a key. Forge keeps it in your Keychain.",
+    "url": "https://resend.com/api-keys",
+    "placeholder": "re_..."
+  },
+  "secrets": [
+    {
+      "name": "RESEND_API_KEY",
+      "label": "Resend API key for the site",
+      "help": "In Resend, open API Keys and create a key with Sending access (ideally for just your domain). It stays on your site's server and is never shown to visitors.",
+      "url": "https://resend.com/api-keys",
+      "placeholder": "re_...",
+      "pattern": "^re_[0-9A-Za-z_]{16,}$",
+      "patternHint": "A Resend API key starts with re_."
+    },
+    {
+      "name": "EMAIL_FROM",
+      "label": "Send emails from",
+      "help": "The address emails come from, on a domain you've verified in Resend (for example hello@yourdomain.com). Until then, Resend's onboarding@resend.dev only sends to your own address.",
+      "url": "https://resend.com/domains",
+      "placeholder": "hello@yourdomain.com",
+      "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+      "patternHint": "An email address, like hello@yourdomain.com.",
+      "optional": true
+    }
+  ],
+  "needsServer": true,
+  "mcp": {
+    "url": "https://mcp.resend.com/mcp",
+    "always": [
+      "list-emails",
+      "get-email",
+      "list-domains",
+      "get-domain",
+      "list-templates",
+      "get-template",
+      "list-broadcasts",
+      "get-broadcast",
+      "list-segments",
+      "get-segment",
+      "list-topics",
+      "get-topic",
+      "list-contact-properties",
+      "get-contact-property",
+      "list-suppressions",
+      "get-suppression",
+      "list-webhooks",
+      "get-webhook",
+      "list-logs",
+      "get-usage"
+    ]
+  },
+  "oauth": true,
+  "links": [
+    { "label": "Resend", "url": "https://resend.com" },
+    { "label": "Domains", "url": "https://resend.com/domains" },
+    { "label": "Resend MCP docs", "url": "https://resend.com/docs/mcp-server" }
+  ]
+}
