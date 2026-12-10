@@ -18,6 +18,7 @@ import { dbFile } from './services/projects/paths'
 import { unwatchAll } from './services/files/files'
 import { cleanupVersionPreviews } from './services/preview/version-preview'
 import { cleanupMcpConfigs } from './services/agents/mcp-config'
+import { cleanupProjectSkills } from './services/agents/project-skills'
 import { stopAllPreviews } from './services/preview/dev-server'
 import { stopLeftovers } from './services/preview/leftovers'
 import { startUpdates } from './services/updates/updater'
@@ -182,6 +183,7 @@ app.whenReady().then(async () => {
   openDb(dbFile())
   void cleanupVersionPreviews()
   void cleanupMcpConfigs()
+  void cleanupProjectSkills()
   registerHandlers()
   if (testHome) await seedForE2E()
   createWindow()

@@ -32,6 +32,7 @@ const SETUP_NOTE = `
 It was just opened from GitHub, so Forge hasn't run anything in it. Before anything else, follow "Projects opened from GitHub". If \`.forge/start.json\` already exists, it came with the repository: read it, check its commands only install packages and start a local dev server, and rewrite it if they do anything else. When you finish, Forge shows the person the commands to allow before it runs them.`
 import { getPermissionLevel } from '../settings/permissions'
 import { runConnectors } from '../connectors/run-config'
+import { copyProjectSkills } from './project-skills'
 import { ensureStorage } from '../connectors/storage'
 import { ensureAuth } from '../connectors/auth'
 import { readEnv } from '../settings/project-settings'
@@ -159,6 +160,12 @@ export async function sendMessage({
   // The project's connectors: their skills, tools and a note on what else is available.
   const envSet = new Set((await readEnv(project.path)).filter((v) => v.value).map((v) => v.key))
   const connectors = await runConnectors(projectId, envSet)
+  // The person's own skills for this project, as a clean copy (see project-skills.ts).
+  const ownSkills = await copyProjectSkills(project.path).catch(() => null)
+  if (ownSkills) {
+    connectors.pluginDirs.push(ownSkills.dir)
+    connectors.skillRoots.push(ownSkills.skillsRoot)
+  }
   // The AI's hands in the live preview (forge-browser), reachable only by this run.
   const browser = grant(projectId)
   connectors.mcp.push({
@@ -247,6 +254,7 @@ export async function sendMessage({
   void handle.done.then(async () => {
     active.delete(projectId)
     browser.revoke()
+    ownSkills?.remove()
     // With "Save versions automatically" off, the person saves from History instead.
     const changed = getAppSettings().saveVersions
       ? await saveVersionFiles(project.path, projectId, text, lastText)

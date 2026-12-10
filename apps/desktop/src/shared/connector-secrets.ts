@@ -24,7 +24,10 @@ export function secretProblem(
   if (!v) return null
   if (/\s/.test(v)) return `${s.label} can't contain spaces.`
   // VITE_ keys are built into the site, where every visitor can read them.
-  if (s.name?.startsWith('VITE_') && /^(sk|rk|re)_|^whsec_|^sntry[su]_|^ntn_|^secret_/.test(v))
+  if (
+    s.name?.startsWith('VITE_') &&
+    /^(sk|rk|re)_|^whsec_|^sntry[su]_|^ntn_|^secret_|^phx_/.test(v)
+  )
     return `That's a secret key. ${s.label} is shown to every visitor, so it needs the public key instead.`
   if (s.pattern && !new RegExp(s.pattern).test(v))
     return s.patternHint ?? `That doesn't look like a ${s.label}.`

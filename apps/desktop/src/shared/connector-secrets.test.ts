@@ -34,10 +34,14 @@ describe('connector keys', () => {
       're_' + 'AbCdEf12_0123456789abcdef',
       'sntrys_' + '0123456789abcdef',
       'ntn_' + '0123456789abcdef',
-      'secret_' + '0123456789abcdef'
+      'secret_' + '0123456789abcdef',
+      'phx_' + '0123456789abcdef'
     ])
       expect(secretProblem(pub, v)).toMatch(/secret key/)
     expect(secretProblem(pub, 'pk_live_0123456789')).toBeNull()
+    expect(
+      secretProblem({ name: 'VITE_POSTHOG_KEY', label: 'k' }, 'phc_' + '0123456789abcdef')
+    ).toBeNull()
     expect(
       secretProblem({ name: 'STRIPE_SECRET_KEY', label: 'k' }, 'sk_' + 'live_0123456789')
     ).toBeNull()

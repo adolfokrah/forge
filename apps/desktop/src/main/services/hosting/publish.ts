@@ -537,6 +537,8 @@ const SECRET_PATTERNS = [
   /\bsntry[su]_[0-9A-Za-z+/=_-]{20,}/,
   // Notion integration tokens (new and older formats).
   /\bntn_[0-9A-Za-z]{30,}/,
+  // PostHog personal API keys (project keys, phc_, are public and fine).
+  /\bphx_[0-9A-Za-z]{30,}/,
   /\bsecret_[0-9A-Za-z]{43}\b/,
   /"type"\s*:\s*"service_account"/
 ]

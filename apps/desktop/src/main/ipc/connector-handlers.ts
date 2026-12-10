@@ -223,7 +223,13 @@ export function registerConnectorHandlers(): void {
       signingIn = m.id
       try {
         // Only the service's own https sign-in page is opened (mcp-oauth checks the address).
-        const s = await connectOAuth(m.id, m.mcp.url, (url) => shell.openExternal(url))
+        const s = await connectOAuth(
+          m.id,
+          m.mcp.url,
+          (url) => shell.openExternal(url),
+          undefined,
+          m.mcp.scopes
+        )
         return { account: s.account ?? null }
       } finally {
         signingIn = null

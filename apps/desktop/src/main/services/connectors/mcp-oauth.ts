@@ -163,10 +163,18 @@ export function pkce(): { verifier: string; challenge: string } {
   return { verifier, challenge: b64url(createHash('sha256').update(verifier).digest()) }
 }
 
-/** The scopes to ask for: what the resource lists, plus offline access and who you are. */
-export function scopesFor(resource: ResourceMeta, server: ServerMeta): string[] {
+/**
+ * The scopes to ask for: what the resource lists (or only the connector's own list, when it
+ * names one, limited to what the service offers), plus offline access and who you are.
+ */
+export function scopesFor(resource: ResourceMeta, server: ServerMeta, only?: string[]): string[] {
+  const offered = new Set([...resource.scopes, ...server.scopes])
   const want = new Set(
-    resource.scopes.length ? resource.scopes : server.scopes.filter((s) => s.startsWith('mcp'))
+    only?.length
+      ? only.filter((s) => !offered.size || offered.has(s))
+      : resource.scopes.length
+        ? resource.scopes
+        : server.scopes.filter((s) => s.startsWith('mcp'))
   )
   for (const s of ['offline_access', 'openid', 'email']) if (server.scopes.includes(s)) want.add(s)
   return [...want]
@@ -338,7 +346,9 @@ export async function connectOAuth(
   id: string,
   mcpUrl: string,
   openBrowser: (url: string) => Promise<void>,
-  f: Fetch = fetch
+  f: Fetch = fetch,
+  /** The connector's own scope list (manifest `mcp.scopes`), if it limits them. */
+  scopes?: string[]
 ): Promise<OAuthState> {
   const resource = await resourceMeta(mcpUrl, f)
   const server = await serverMeta(resource.authorizationServer, f)
@@ -356,7 +366,7 @@ export async function connectOAuth(
     q.set('code_challenge', challenge)
     q.set('code_challenge_method', 'S256')
     q.set('resource', resource.resource)
-    const scope = scopesFor(resource, server)
+    const scope = scopesFor(resource, server, scopes)
     if (scope.length) q.set('scope', scope.join(' '))
     await openBrowser(auth.href)
     const { code, iss } = await back.code

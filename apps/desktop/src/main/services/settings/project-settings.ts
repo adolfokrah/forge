@@ -10,7 +10,7 @@ import { ensureIgnored } from '../projects/gitignore'
 
 // Per-project settings, stored where the tools already look for them:
 //   secrets     .env.local                     (git-ignored, read by Vite and the agent)
-//   skills      .claude/skills/<slug>/SKILL.md (Claude Code loads these automatically)
+//   skills      .claude/skills/<slug>/SKILL.md (copied into each AI run: agents/project-skills.ts)
 //   AI notes    AGENTS.md, with CLAUDE.md importing it, so Claude and Codex share them
 
 export const ENV_KEY = /^[A-Za-z_][A-Za-z0-9_]*$/
