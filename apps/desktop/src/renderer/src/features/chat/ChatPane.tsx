@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { AgentStep, SetupStep, StepState } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { cn } from '@renderer/lib/cn'
@@ -165,7 +165,7 @@ function PreviewCard({ projectId, path }: { projectId: string; path: string }): 
   )
 }
 
-function PartView({
+const PartView = memo(function PartView({
   part,
   working,
   last,
@@ -201,7 +201,7 @@ function PartView({
     case 'steps':
       return <Steps steps={part.steps} open={working} />
   }
-}
+})
 
 const FOLD_CHARS = 1200
 
@@ -228,7 +228,13 @@ function UserText({ text }: { text: string }): React.JSX.Element {
   )
 }
 
-function MessageView({ msg, projectId }: { msg: Message; projectId: string }): React.JSX.Element {
+const MessageView = memo(function MessageView({
+  msg,
+  projectId
+}: {
+  msg: Message
+  projectId: string
+}): React.JSX.Element {
   if (msg.role === 'user') {
     return (
       <div className="msg">
@@ -300,16 +306,77 @@ function MessageView({ msg, projectId }: { msg: Message; projectId: string }): R
       </div>
     </div>
   )
-}
+})
 
+// The chat is split so each part redraws only for what it shows: the message list for
+// new words of a reply, the chat box for typing (typing used to redraw every message).
 export function ChatPane({ projectId }: { projectId: string }): React.JSX.Element {
-  const chatId = useChat((s) => s.currentChat[projectId] ?? '')
-  const messages = useChat((s) => s.messages[chatId] ?? NO_MESSAGES)
-  const { send, cancel, loadProject, newChat } = useChat()
-
+  const loadProject = useChat((s) => s.loadProject)
+  const newChat = useChat((s) => s.newChat)
+  const working = useChat((s) => {
+    const list = s.messages[s.currentChat[projectId] ?? '']
+    const last = list?.[list.length - 1]
+    return last?.role === 'assistant' && last.status === 'working'
+  })
   useEffect(() => {
     void loadProject(projectId)
   }, [projectId, loadProject])
+
+  return (
+    <aside className="chat">
+      <div className="pane-head">
+        <span className="section-label title">Chat</span>
+        <IconButton title="New chat" disabled={working} onClick={() => void newChat(projectId)}>
+          <Icon name="add" />
+        </IconButton>
+        <ChatHistory projectId={projectId} />
+      </div>
+      <MessageList projectId={projectId} />
+      <Composer projectId={projectId} />
+    </aside>
+  )
+}
+
+function MessageList({ projectId }: { projectId: string }): React.JSX.Element {
+  const chatId = useChat((s) => s.currentChat[projectId] ?? '')
+  const messages = useChat((s) => s.messages[chatId] ?? NO_MESSAGES)
+  const scroller = useRef<HTMLDivElement>(null)
+  // Follows the reply while the person is at the bottom; scrolling up to read stays put.
+  const atBottom = useRef(true)
+  useLayoutEffect(() => {
+    const el = scroller.current
+    if (el && atBottom.current) el.scrollTop = el.scrollHeight
+  }, [messages])
+  useEffect(() => {
+    atBottom.current = true
+  }, [chatId])
+  return (
+    <div
+      className="chat-scroll"
+      ref={scroller}
+      onScroll={(e) => {
+        const el = e.currentTarget
+        atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
+      }}
+    >
+      <SetupCard projectId={projectId} />
+      {messages.map((m, i) => (
+        <MessageView key={i} msg={m} projectId={projectId} />
+      ))}
+    </div>
+  )
+}
+
+function Composer({ projectId }: { projectId: string }): React.JSX.Element {
+  const send = useChat((s) => s.send)
+  const cancel = useChat((s) => s.cancel)
+  // Only what the box needs about the reply: whether it's still going.
+  const lastStatus = useChat((s) => {
+    const list = s.messages[s.currentChat[projectId] ?? '']
+    const last = list?.[list.length - 1]
+    return last?.role === 'assistant' ? last.status : null
+  })
+  const working = lastStatus === 'working'
   const model = useCurrentModel()
   const blocked = useBlocked(model)
   const [text, setText] = useState('')
@@ -335,14 +402,6 @@ export function ChatPane({ projectId }: { projectId: string }): React.JSX.Elemen
     const t = setTimeout(() => setText(draft.text), 0)
     return () => clearTimeout(t)
   }, [draft])
-  const scroller = useRef<HTMLDivElement>(null)
-  const last = messages[messages.length - 1]
-  const working = last?.role === 'assistant' && last.status === 'working'
-
-  useEffect(() => {
-    scroller.current?.scrollTo({ top: scroller.current.scrollHeight })
-  }, [messages])
-
   // Messages written while Forge works wait here and go one at a time, like Claude Code.
   const queued = useQueue((s) => s.items[projectId]) ?? []
   const queue = useQueue()
@@ -352,7 +411,6 @@ export function ChatPane({ projectId }: { projectId: string }): React.JSX.Elemen
   }
   // When a reply finishes, the next queued message goes. After Stop or an error
   // the queue waits for "Send now", so nothing runs that the person didn't expect.
-  const lastStatus = last?.role === 'assistant' ? last.status : null
   const prevStatus = useRef(lastStatus)
   useEffect(() => {
     const was = prevStatus.current
@@ -382,171 +440,156 @@ export function ChatPane({ projectId }: { projectId: string }): React.JSX.Elemen
   }
 
   return (
-    <aside className="chat">
-      <div className="pane-head">
-        <span className="section-label title">Chat</span>
-        <IconButton title="New chat" disabled={working} onClick={() => void newChat(projectId)}>
-          <Icon name="add" />
-        </IconButton>
-        <ChatHistory projectId={projectId} />
-      </div>
-      <div className="chat-scroll" ref={scroller}>
-        <SetupCard projectId={projectId} />
-        {messages.map((m, i) => (
-          <MessageView key={i} msg={m} projectId={projectId} />
-        ))}
-      </div>
-      <div className="composer">
-        <LimitNotice model={model} />
-        {queued.length > 0 && (
-          <div className="queue" aria-label="Queued messages">
-            <div className="queue-head">
-              <Icon name="list-ordered" size={13} />
-              <span>
-                {queued.length} queued · {working ? 'sends when Forge finishes' : 'paused'}
-              </span>
-              {!working && (
-                <button type="button" className="link" onClick={sendQueued}>
-                  Send now
-                </button>
-              )}
-            </div>
-            {queued.map((q, i) => (
-              <div key={q.id} className="queue-row">
-                <span className="queue-n">{i + 1}</span>
-                <span className="queue-text" title={q.text}>
-                  {q.text}
-                  {q.attachments.shown.length > 0 && (
-                    <span className="muted"> · {q.attachments.shown.length} attached</span>
-                  )}
-                </span>
-                <IconButton
-                  title="Edit: put it back in the chat box"
-                  onClick={() => {
-                    queue.remove(projectId, q.id)
-                    setText(q.text)
-                  }}
-                >
-                  <Icon name="edit" size={13} />
-                </IconButton>
-                <IconButton
-                  title="Remove from the queue"
-                  onClick={() => queue.remove(projectId, q.id)}
-                >
-                  <Icon name="close" size={13} />
-                </IconButton>
-              </div>
-            ))}
+    <div className="composer">
+      <LimitNotice model={model} />
+      {queued.length > 0 && (
+        <div className="queue" aria-label="Queued messages">
+          <div className="queue-head">
+            <Icon name="list-ordered" size={13} />
+            <span>
+              {queued.length} queued · {working ? 'sends when Forge finishes' : 'paused'}
+            </span>
+            {!working && (
+              <button type="button" className="link" onClick={sendQueued}>
+                Send now
+              </button>
+            )}
           </div>
-        )}
-        <div className="prompt-box" {...dropHandlers((f) => void att.addFiles(f))}>
-          {query !== null && (
-            <SkillMenu
-              items={skillItems}
-              active={Math.min(skillIndex, Math.max(0, skillItems.length - 1))}
-              onPick={(c) => pickSkill(c.name)}
-              onManage={() => {
-                setText('')
-                openSettings('skills')
-              }}
-            />
-          )}
-          <AttachmentTray drafts={att.drafts} error={att.error} onRemove={att.remove} />
-          <textarea
-            rows={2}
-            placeholder={
-              working
-                ? 'Queue another message… (sends when Forge finishes)'
-                : planFirst
-                  ? 'Describe the change. Forge plans it first… (/ for skills)'
-                  : 'Ask for a change… (/ for skills and commands)'
-            }
-            value={text}
-            onFocus={reloadSkills}
-            onChange={(e) => {
-              setText(e.target.value)
-              setSkillIndex(0)
-            }}
-            onKeyDown={(e) => {
-              // While the skills list is open, arrows move and Enter/Tab picks.
-              if (query !== null && skillItems.length) {
-                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                  e.preventDefault()
-                  const n = skillItems.length
-                  setSkillIndex((i) => (i + (e.key === 'ArrowDown' ? 1 : n - 1)) % n)
-                  return
-                }
-                if (e.key === 'Enter' || e.key === 'Tab') {
-                  e.preventDefault()
-                  pickSkill(skillItems[Math.min(skillIndex, skillItems.length - 1)].name)
-                  return
-                }
-              }
-              if (e.key === 'Escape' && query !== null) {
-                setText('')
-                return
-              }
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault()
-                submit()
-              }
+          {queued.map((q, i) => (
+            <div key={q.id} className="queue-row">
+              <span className="queue-n">{i + 1}</span>
+              <span className="queue-text" title={q.text}>
+                {q.text}
+                {q.attachments.shown.length > 0 && (
+                  <span className="muted"> · {q.attachments.shown.length} attached</span>
+                )}
+              </span>
+              <IconButton
+                title="Edit: put it back in the chat box"
+                onClick={() => {
+                  queue.remove(projectId, q.id)
+                  setText(q.text)
+                }}
+              >
+                <Icon name="edit" size={13} />
+              </IconButton>
+              <IconButton
+                title="Remove from the queue"
+                onClick={() => queue.remove(projectId, q.id)}
+              >
+                <Icon name="close" size={13} />
+              </IconButton>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="prompt-box" {...dropHandlers((f) => void att.addFiles(f))}>
+        {query !== null && (
+          <SkillMenu
+            items={skillItems}
+            active={Math.min(skillIndex, Math.max(0, skillItems.length - 1))}
+            onPick={(c) => pickSkill(c.name)}
+            onManage={() => {
+              setText('')
+              openSettings('skills')
             }}
           />
-          <div className="prompt-toolbar">
-            <AttachButton
-              scope={projectId}
-              onFiles={(f) => void att.addFiles(f)}
-              onLink={att.addLink}
-            />
-            <EffortPicker value={effort} onChange={setEffort} />
+        )}
+        <AttachmentTray drafts={att.drafts} error={att.error} onRemove={att.remove} />
+        <textarea
+          rows={2}
+          placeholder={
+            working
+              ? 'Queue another message… (sends when Forge finishes)'
+              : planFirst
+                ? 'Describe the change. Forge plans it first… (/ for skills)'
+                : 'Ask for a change… (/ for skills and commands)'
+          }
+          value={text}
+          onFocus={reloadSkills}
+          onChange={(e) => {
+            setText(e.target.value)
+            setSkillIndex(0)
+          }}
+          onKeyDown={(e) => {
+            // While the skills list is open, arrows move and Enter/Tab picks.
+            if (query !== null && skillItems.length) {
+              if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault()
+                const n = skillItems.length
+                setSkillIndex((i) => (i + (e.key === 'ArrowDown' ? 1 : n - 1)) % n)
+                return
+              }
+              if (e.key === 'Enter' || e.key === 'Tab') {
+                e.preventDefault()
+                pickSkill(skillItems[Math.min(skillIndex, skillItems.length - 1)].name)
+                return
+              }
+            }
+            if (e.key === 'Escape' && query !== null) {
+              setText('')
+              return
+            }
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault()
+              submit()
+            }
+          }}
+        />
+        <div className="prompt-toolbar">
+          <AttachButton
+            scope={projectId}
+            onFiles={(f) => void att.addFiles(f)}
+            onLink={att.addLink}
+          />
+          <EffortPicker value={effort} onChange={setEffort} />
+          <button
+            type="button"
+            className={cn('composer-opt', planFirst && 'on')}
+            aria-pressed={planFirst}
+            title="Plan first: Forge shows you a plan to approve before changing anything"
+            onClick={() => setPlanFirst(!planFirst)}
+          >
+            <Icon name="checklist" size={14} />
+            {planFirst && 'Plan first'}
+          </button>
+
+          <span className="spacer" />
+          <ModelPicker up />
+          {working && text.trim() && (
             <button
               type="button"
-              className={cn('composer-opt', planFirst && 'on')}
-              aria-pressed={planFirst}
-              title="Plan first: Forge shows you a plan to approve before changing anything"
-              onClick={() => setPlanFirst(!planFirst)}
+              className="send-btn"
+              title="Queue (Enter): sends when Forge finishes"
+              disabled={!model || blocked}
+              onClick={submit}
             >
-              <Icon name="checklist" size={14} />
-              {planFirst && 'Plan first'}
+              <Icon name="list-ordered" />
             </button>
-
-            <span className="spacer" />
-            <ModelPicker up />
-            {working && text.trim() && (
-              <button
-                type="button"
-                className="send-btn"
-                title="Queue (Enter): sends when Forge finishes"
-                disabled={!model || blocked}
-                onClick={submit}
-              >
-                <Icon name="list-ordered" />
-              </button>
-            )}
-            {working ? (
-              <button
-                type="button"
-                className="send-btn"
-                title="Stop"
-                style={{ background: 'var(--button2-bg)', color: 'var(--fg)' }}
-                onClick={() => cancel(projectId)}
-              >
-                <Icon name="debug-stop" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="send-btn"
-                title="Send (Enter)"
-                disabled={!text.trim() || !model || blocked}
-                onClick={submit}
-              >
-                <Icon name="arrow-up" />
-              </button>
-            )}
-          </div>
+          )}
+          {working ? (
+            <button
+              type="button"
+              className="send-btn"
+              title="Stop"
+              style={{ background: 'var(--button2-bg)', color: 'var(--fg)' }}
+              onClick={() => cancel(projectId)}
+            >
+              <Icon name="debug-stop" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="send-btn"
+              title="Send (Enter)"
+              disabled={!text.trim() || !model || blocked}
+              onClick={submit}
+            >
+              <Icon name="arrow-up" />
+            </button>
+          )}
         </div>
       </div>
-    </aside>
+    </div>
   )
 }
