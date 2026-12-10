@@ -532,6 +532,9 @@ const SECRET_PATTERNS = [
   /\bsk-ant-[0-9A-Za-z_-]{20,}/,
   /\bsk-(?:proj-)?[0-9A-Za-z_-]{32,}/,
   /\bxox[abprs]-[0-9A-Za-z-]{10,}/,
+  // Resend API keys and Sentry auth tokens.
+  /\bre_[0-9A-Za-z]{6,}_[0-9A-Za-z]{16,}/,
+  /\bsntry[su]_[0-9A-Za-z+/=_-]{20,}/,
   /"type"\s*:\s*"service_account"/
 ]
 

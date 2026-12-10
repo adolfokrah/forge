@@ -387,7 +387,14 @@ export interface ConnectorInfo {
   /** SVG as a data URL. */
   icon: string
   /** An account-level key (kept in the Keychain), e.g. a Neon API key. */
-  account: { label: string; help: string; url: string; placeholder?: string } | null
+  account: {
+    label: string
+    help: string
+    url: string
+    placeholder?: string
+    /** Works without a key; a key only raises the service's limits. */
+    optional?: boolean
+  } | null
   /** Keys the site itself needs, written to the project's .env.local. */
   secrets: ConnectorSecret[]
   requires: string[]

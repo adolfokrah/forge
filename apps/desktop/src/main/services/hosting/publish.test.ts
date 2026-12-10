@@ -157,14 +157,20 @@ describe('publishing only what is inside the project', async () => {
     // Assembled at runtime so the repository never holds a key-shaped string.
     await writeFile(join(dir, 'creds'), `[default]\naws_secret_access_key = ${'x'.repeat(40)}`)
     await writeFile(join(dir, 'id.js'), `const id = "${'AKIA'}${'ABCDEFGHIJKLMNOP'}"`)
+    await writeFile(join(dir, 'mail.js'), `const k = "${'re_'}AbCdEf12_0123456789abcdefABCD"`)
     const leaks = await findLeaks(
       [
         { path: '/creds', file: join(dir, 'creds') },
-        { path: '/id.js', file: join(dir, 'id.js') }
+        { path: '/id.js', file: join(dir, 'id.js') },
+        { path: '/mail.js', file: join(dir, 'mail.js') }
       ],
       {}
     )
-    expect(leaks).toEqual(['/creds (a private key)', '/id.js (a private key)'])
+    expect(leaks).toEqual([
+      '/creds (a private key)',
+      '/id.js (a private key)',
+      '/mail.js (a private key)'
+    ])
     expect(await findLeaks([{ path: '/gone.js', file: join(dir, 'gone.js') }], {})).toEqual([
       '/gone.js (Forge couldn’t read it to check it)'
     ])
