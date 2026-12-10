@@ -180,6 +180,8 @@ export type AttachmentInput =
       image: Uint8Array
       /** Picked in an Artifacts frame (its id) rather than on the live site. */
       frame?: string
+      /** "Build this": the brief the AI follows (.forge/artifacts/briefs/…). */
+      brief?: string
     }
 
 /** A chat in a project. Each chat is its own agent session. */
@@ -236,6 +238,8 @@ export interface PickedElement {
   image: Uint8Array
   /** Picked in an Artifacts frame (its id) rather than on the live site. */
   frame?: string
+  /** "Build this": the brief the AI follows (.forge/artifacts/briefs/…). */
+  brief?: string
 }
 
 /** A secret or setting in the project's .env.local. */

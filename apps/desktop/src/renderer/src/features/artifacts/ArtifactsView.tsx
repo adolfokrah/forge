@@ -115,7 +115,7 @@ export function ArtifactsView({
     left: number
     top: number
   } | null>(null)
-  const [building, setBuilding] = useState<string[] | null>(null)
+  const [building, setBuilding] = useState<{ ids: string[]; image: Uint8Array | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const setDraft = useUi((s) => s.setDraft)
   const setTarget = useChatTarget((s) => s.setTarget)
@@ -392,6 +392,12 @@ export function ArtifactsView({
     setTarget(projectId, 'artifacts')
     setHint('Frame added to your message. Ask about it in the chat.')
     setTimeout(() => setHint(null), 2500)
+  }
+
+  /** Build this: a picture of the frame first (the dialog covers the board), for the chip. */
+  const openBuild = async (ids: string[]): Promise<void> => {
+    const image = await pictureOf(ids[0], null)
+    setBuilding({ ids, image })
   }
 
   /* ---------- frame actions ---------- */
@@ -726,7 +732,7 @@ export function ArtifactsView({
             }}
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <Button onClick={() => setBuilding([selected.id])}>
+            <Button onClick={() => void openBuild([selected.id])}>
               <Icon name="rocket" size={14} /> Build this
             </Button>
             <span className="sep" />
@@ -857,7 +863,7 @@ export function ArtifactsView({
                 </div>
               )}
             </div>
-            <Button onClick={() => setBuilding([selected.id])}>
+            <Button onClick={() => void openBuild([selected.id])}>
               <Icon name="rocket" size={14} /> Build this into my site
             </Button>
             <div className="muted small">
@@ -889,7 +895,8 @@ export function ArtifactsView({
       {building && (
         <BuildDialog
           projectId={projectId}
-          ids={building}
+          ids={building.ids}
+          image={building.image}
           frames={frames}
           base={data?.base ?? ''}
           onClose={() => setBuilding(null)}
@@ -1108,6 +1115,7 @@ function NotePopover({
 function BuildDialog({
   projectId,
   ids,
+  image,
   frames,
   base,
   onClose,
@@ -1115,6 +1123,7 @@ function BuildDialog({
 }: {
   projectId: string
   ids: string[]
+  image: Uint8Array | null
   frames: ArtifactFrame[]
   base: string
   onClose: () => void
@@ -1153,13 +1162,30 @@ function BuildDialog({
       )
       void queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
       onStarted(ids)
+      // The message is the person's words with the frame as a chip; the brief rides in
+      // the chip's details for the AI.
+      const bytes = image ?? new Uint8Array()
+      const draft: Draft = {
+        id: crypto.randomUUID(),
+        kind: 'element',
+        preview: image
+          ? await thumbnail(new Blob([bytes as BlobPart], { type: 'image/png' }))
+          : null,
+        selector: 'body',
+        tag: 'frame',
+        text: chosen.map((f) => f.name).join(', '),
+        html: '',
+        image: bytes,
+        frame: first.id,
+        brief
+      }
       await useChat
         .getState()
         .send(
           projectId,
-          `Build from Artifacts: ${chosen.map((f) => `“${f.name}”`).join(', ')}. Follow the brief in \`${brief}\`.\n\n${ask.trim()}`,
+          ask.trim(),
           model.id,
-          undefined,
+          { inputs: toInputs([draft]), shown: toSent([draft]) },
           { target: 'site' }
         )
     } catch (e) {

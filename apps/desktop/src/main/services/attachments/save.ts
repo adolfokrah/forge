@@ -28,6 +28,7 @@ export type SavedAttachment =
       text: string
       html: string
       frame?: string
+      brief?: string
     }
   | { kind: 'link'; url: string; screenshot: string | null; figma: boolean }
   | {
@@ -81,7 +82,8 @@ export async function saveAttachments(
           tag: a.tag,
           text: a.text,
           html: a.html,
-          ...(a.frame ? { frame: a.frame } : {})
+          ...(a.frame ? { frame: a.frame } : {}),
+          ...(a.brief ? { brief: a.brief } : {})
         }
       }
       if (a.kind === 'figma') {
@@ -128,6 +130,11 @@ export function promptWithAttachments(text: string, saved: SavedAttachment[]): s
   if (!saved.length) return text
   const lines = saved.map((a) => {
     if (a.kind === 'file') return `- ${a.name}: ${a.path} (open it with the Read tool)`
+    if (a.kind === 'element' && a.frame && a.brief)
+      return [
+        `- Build the Artifacts frame \`.forge/artifacts/frames/${a.frame}.html\` into the real site. Follow the brief in \`${a.brief}\` (what to build, notes, what goes with it). Their message says how.`,
+        `  Screenshot of the frame: ${a.path} (open it with the Read tool)`
+      ].join('\n')
     if (a.kind === 'element' && a.frame)
       return [
         a.selector === 'body'

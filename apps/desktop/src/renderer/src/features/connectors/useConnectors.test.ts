@@ -17,3 +17,20 @@ describe('connector suggestions in chat', () => {
     ])
   })
 })
+
+describe('preview markers', () => {
+  it('turn a [preview:/path] line into a card, and leave other text alone', () => {
+    expect(splitConnectorMarkers('Done, the menu is new.\n[preview:/menu]')).toEqual([
+      { text: 'Done, the menu is new.' },
+      { preview: '/menu' }
+    ])
+    expect(splitConnectorMarkers('[preview:/]')).toEqual([{ preview: '/' }])
+    // Only a site path, alone on its line.
+    expect(splitConnectorMarkers('See [preview:/x] here')).toEqual([
+      { text: 'See [preview:/x] here' }
+    ])
+    expect(splitConnectorMarkers('[preview:javascript:alert(1)]')).toEqual([
+      { text: '[preview:javascript:alert(1)]' }
+    ])
+  })
+})

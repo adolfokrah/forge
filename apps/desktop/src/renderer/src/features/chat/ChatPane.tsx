@@ -130,6 +130,30 @@ function Steps({ steps, open }: { steps: AgentStep[]; open: boolean }): React.JS
   )
 }
 
+/** "See it in the Preview": opens the page the AI just built on. */
+function PreviewCard({ projectId, path }: { projectId: string; path: string }): React.JSX.Element {
+  const showTab = useUi((s) => s.showTab)
+  return (
+    <button
+      type="button"
+      className="cx-card preview-card"
+      onClick={() => {
+        showTab('preview')
+        void window.forge.preview.go(projectId, path)
+      }}
+    >
+      <span className="pmark cx-mark">
+        <Icon name="browser" />
+      </span>
+      <span className="cx-card-text">
+        <b>See it in the Preview</b>
+        <span className="muted">{path === '/' ? 'Home page' : path}</span>
+      </span>
+      <Icon name="arrow-right" />
+    </button>
+  )
+}
+
 function PartView({
   part,
   working,
@@ -143,12 +167,14 @@ function PartView({
 }): React.JSX.Element {
   switch (part.kind) {
     case 'text':
-      // [connect:<id>] lines become connector cards.
+      // [connect:<id>] lines become connector cards, [preview:/path] lines preview cards.
       return (
         <>
           {splitConnectorMarkers(part.text).map((seg, i) =>
             'connector' in seg ? (
               <ConnectorCard key={i} projectId={projectId} id={seg.connector} />
+            ) : 'preview' in seg ? (
+              <PreviewCard key={i} projectId={projectId} path={seg.preview} />
             ) : (
               <Markdown key={i} text={seg.text} />
             )

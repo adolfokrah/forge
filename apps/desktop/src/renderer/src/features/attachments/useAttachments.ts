@@ -210,7 +210,8 @@ export function toInputs(drafts: Draft[]): AttachmentInput[] {
       text: d.text,
       html: d.html,
       image: d.image,
-      ...(d.frame ? { frame: d.frame } : {})
+      ...(d.frame ? { frame: d.frame } : {}),
+      ...(d.brief ? { brief: d.brief } : {})
     }
   })
 }

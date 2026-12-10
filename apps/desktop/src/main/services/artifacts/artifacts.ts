@@ -300,7 +300,8 @@ export async function writeBrief(
     '- Read each frame file. It is a sketch: rebuild it properly in the real project (its framework, components, routes and data), matching the look closely. Do not copy the file into the site.',
     '- Do every note: animations, rules (validation, opening hours, conditions) and comments.',
     '- Keep the frame’s colors, fonts and spacing; add them to the project’s design notes (AGENTS.md) so later pages match.',
-    '- Only change what the person asked for. Do not edit anything in .forge/artifacts.'
+    '- Only change what the person asked for. Do not edit anything in .forge/artifacts.',
+    '- When it’s built, end your reply with the page it shows on, alone on the last line, like `[preview:/]`.'
   ].join('\n')
   const name = `${chosen[0].id}-${Date.now()}`
   await writeProjectFile(dir, `${BRIEFS_DIR}/${name}.md`, md + '\n')
