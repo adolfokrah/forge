@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { AgentStatus, PermissionLevel, Project } from '@shared/models'
+import type { AgentStatus, Project } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
 import { cn } from '@renderer/lib/cn'
@@ -17,10 +17,9 @@ import { useProjects } from '@renderer/stores/projects'
 import { defaultAgent, detectAgents, useAgentList } from '@renderer/queries/agents'
 import { useModelOptions, useCurrentModel } from '@renderer/queries/models'
 import { useGitHubAccount, useGitHubSignOut } from '@renderer/queries/github'
-import { useHostingPlan, useHostingStatus } from '@renderer/queries/hosting'
+import { useHostingPlan, useHostingStatus, watchPlanChange } from '@renderer/queries/hosting'
 import { useCurrentProject, useProjectList } from '@renderer/queries/projects'
 import { useAppSettings, useProjectsFolder, useSetAppSettings } from '@renderer/queries/settings'
-import { LEVELS } from '@renderer/features/settings/levels'
 import { ProjectSettingsView } from '@renderer/features/settings/ProjectSettingsView'
 import { PROJECT_SECTIONS } from '@renderer/features/settings/sections'
 import { useCommands } from '@renderer/features/palette/commands'
@@ -75,13 +74,6 @@ const SECTIONS: Section[] = [
     title: 'Projects',
     terms: 'folder saved versions automatically preview start',
     body: () => <Projects />
-  },
-  {
-    id: 'defaults',
-    icon: 'shield',
-    title: 'Defaults for new projects',
-    terms: 'permissions ask before allow routine skip new projects',
-    body: () => <Permissions />
   },
   {
     id: 'shortcuts',
@@ -352,6 +344,17 @@ function Hosting(): React.JSX.Element {
   const { projects } = useProjectList()
   const plan = useHostingPlan()
   const pro = plan?.plan === 'pro'
+  // Opening Stripe can fail (Forge Cloud or Stripe down): say so instead of doing nothing.
+  const [opening, setOpening] = useState(false)
+  const [billingError, setBillingError] = useState<string | null>(null)
+  const openBilling = async (): Promise<void> => {
+    setOpening(true)
+    setBillingError(null)
+    const res = await window.forge.hosting.billing(pro ? 'manage' : 'upgrade')
+    setOpening(false)
+    if (!res.success) setBillingError(res.error.message)
+    else watchPlanChange()
+  }
   return (
     <>
       {projects.map((p) => (
@@ -370,10 +373,20 @@ function Hosting(): React.JSX.Element {
         <div>
           <Button
             variant={pro ? 'secondary' : undefined}
-            onClick={() => void window.forge.hosting.billing(pro ? 'manage' : 'upgrade')}
+            disabled={opening}
+            onClick={() => void openBilling()}
           >
-            {pro ? 'Manage billing' : 'Upgrade to Pro'}
+            {opening ? 'Opening Stripe…' : pro ? 'Manage billing' : 'Upgrade to Pro'}
           </Button>
+          {billingError && (
+            <p
+              className="error-text"
+              role="alert"
+              style={{ color: 'var(--error-fg, #f85149)', fontSize: 12, marginTop: 6 }}
+            >
+              {billingError}
+            </p>
+          )}
         </div>
       </div>
     </>
@@ -504,35 +517,6 @@ function Projects(): React.JSX.Element {
         </label>
       </div>
     </>
-  )
-}
-
-/* ---------- Permissions ---------- */
-
-function Permissions(): React.JSX.Element {
-  const settings = useAppSettings()
-  const save = useSetAppSettings()
-  const level = LEVELS.find((l) => l.id === settings.defaultPermissions) ?? LEVELS[0]
-  return (
-    <div className="setting">
-      <div className="lbl">How much Forge does before asking</div>
-      <div className="desc">
-        New projects start with this. Each project can change it in its own settings.
-      </div>
-      <select
-        aria-label="How much Forge does before asking"
-        value={settings.defaultPermissions}
-        onChange={(e) => save({ defaultPermissions: e.target.value as PermissionLevel })}
-      >
-        {LEVELS.map((l) => (
-          <option key={l.id} value={l.id}>
-            {l.label}
-            {l.id === 'ask' ? ' (recommended)' : ''}
-          </option>
-        ))}
-      </select>
-      <div className={cn('desc', level.id === 'skip' && 'warn')}>{level.hint}</div>
-    </div>
   )
 }
 

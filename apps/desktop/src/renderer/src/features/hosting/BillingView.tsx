@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { unwrap } from '@renderer/lib/query'
-import { refreshHosting } from '@renderer/queries/hosting'
+import { refreshHosting, watchPlanChange } from '@renderer/queries/hosting'
 import type { BillingUsage, HostingPlan } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
@@ -71,8 +71,10 @@ export function BillingView({
     setError(null)
     const r = await window.forge.hosting.billing(kind)
     setOpening(false)
-    if (r.success) setSent(true)
-    else setError(r.error.message)
+    if (r.success) {
+      setSent(true)
+      watchPlanChange()
+    } else setError(r.error.message)
   }
   const current = plan?.plan ?? null
   const signedOut = !!error && /github/i.test(error)

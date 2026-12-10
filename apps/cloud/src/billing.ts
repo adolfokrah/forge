@@ -63,8 +63,16 @@ export async function stripe<T>(
   return json
 }
 
-const customerKey = (userId: number): string => `customer:${userId}`
-const planKey = (userId: number): string => `plan:${userId}`
+/**
+ * Test-mode and live-mode Stripe accounts have separate customers, so each mode keeps
+ * its own: switching to a live key never reuses a test customer (or a test plan).
+ */
+const stripeMode = (env: BillingEnv): 'live' | 'test' =>
+  /^(sk|rk)_live_/.test(env.STRIPE_SECRET_KEY) ? 'live' : 'test'
+const customerKey = (env: BillingEnv, userId: number): string =>
+  stripeMode(env) === 'live' ? `customer:live:${userId}` : `customer:${userId}`
+const planKey = (env: BillingEnv, userId: number): string =>
+  stripeMode(env) === 'live' ? `plan:live:${userId}` : `plan:${userId}`
 
 /** The caller's Stripe customer, made on first use. */
 export async function customerFor(
@@ -72,17 +80,21 @@ export async function customerFor(
   user: { id: number; login: string },
   create: boolean
 ): Promise<string | null> {
-  const saved = await env.SITES.get(customerKey(user.id))
+  const saved = await env.SITES.get(customerKey(env, user.id))
   if (saved || !create) return saved
   // Two checkouts at once (KV can't tell they raced) get the same customer, not two.
   const c = await stripe<{ id: string }>(
     env,
     'POST',
     '/customers',
-    { description: `GitHub ${user.login}`, 'metadata[github_id]': user.id, 'metadata[github_login]': user.login },
+    {
+      description: `GitHub ${user.login}`,
+      'metadata[github_id]': user.id,
+      'metadata[github_login]': user.login
+    },
     `forge-customer-${user.id}`
   )
-  await env.SITES.put(customerKey(user.id), c.id)
+  await env.SITES.put(customerKey(env, user.id), c.id)
   return c.id
 }
 
@@ -92,7 +104,7 @@ export async function planFor(
   fresh = false
 ): Promise<PlanInfo> {
   if (!fresh) {
-    const cached = await env.SITES.get<PlanInfo>(planKey(user.id), 'json')
+    const cached = await env.SITES.get<PlanInfo>(planKey(env, user.id), 'json')
     if (cached) return cached
   }
   const free: PlanInfo = { plan: 'free', status: null, renewsAt: null, cancelsAtPeriodEnd: false }
@@ -122,7 +134,7 @@ export async function planFor(
       }
     }
   }
-  await env.SITES.put(planKey(user.id), JSON.stringify(info), { expirationTtl: 60 })
+  await env.SITES.put(planKey(env, user.id), JSON.stringify(info), { expirationTtl: 60 })
   return info
 }
 
@@ -248,7 +260,7 @@ export async function checkoutUrl(
     success_url: `${origin}/billing/done?status=paid`,
     cancel_url: `${origin}/billing/done?status=cancelled`
   })
-  await env.SITES.delete(planKey(user.id))
+  await env.SITES.delete(planKey(env, user.id))
   return session.url
 }
 
@@ -263,7 +275,7 @@ export async function portalUrl(
     customer: customer!,
     return_url: `${origin}/billing/done?status=managed`
   })
-  await env.SITES.delete(planKey(user.id))
+  await env.SITES.delete(planKey(env, user.id))
   return session.url
 }
 
