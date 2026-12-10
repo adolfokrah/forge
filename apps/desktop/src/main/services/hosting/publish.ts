@@ -288,18 +288,48 @@ export async function findWorkerBuild(dir: string): Promise<Built | null> {
 }
 
 /** Runs a command in the project, streaming its output to Logs. */
-async function runIn(projectId: string, dir: string, bin: string, args: string[]): Promise<number> {
+/** Exit code and the last lines a command printed (for saying why it failed). */
+interface Ran {
+  code: number
+  tail: string[]
+}
+
+async function runIn(projectId: string, dir: string, bin: string, args: string[]): Promise<Ran> {
   const env = await getUserEnv()
-  return new Promise<number>((resolve) => {
+  const tail: string[] = []
+  const log = (line: string): void => {
+    emit('preview:log', { projectId, line })
+    tail.push(line)
+    if (tail.length > 40) tail.shift()
+  }
+  return new Promise<Ran>((resolve) => {
     const proc = spawn(bin, args, { cwd: dir, env, stdio: 'pipe' })
     for (const st of [proc.stdout, proc.stderr])
       st.on('data', (d: Buffer) => {
-        for (const line of d.toString().split('\n'))
-          if (line.trim()) emit('preview:log', { projectId, line })
+        for (const line of d.toString().split(/\r?\n/)) if (line.trim()) log(line)
       })
-    proc.on('error', () => resolve(1))
-    proc.on('exit', (c) => resolve(c ?? 1))
+    // Couldn't even start (not installed, or not found on this computer): say so in Logs too.
+    proc.on('error', (e) => {
+      log(`Couldn't run ${bin}: ${e.message}`)
+      resolve({ code: 1, tail })
+    })
+    proc.on('exit', (c) => resolve({ code: c ?? 1, tail }))
   })
+}
+
+/**
+ * A failed step's message with the reason the tool gave, so the person (and Forge's AI,
+ * when they paste it) sees why without opening Logs. Exported for tests.
+ */
+export function failure(message: string, tail: string[]): Error {
+  // eslint-disable-next-line no-control-regex
+  const clean = tail.map((l) => l.replace(/\x1b\[[0-9;]*m/g, '').trim()).filter(Boolean)
+  const reason =
+    [...clean]
+      .reverse()
+      .find((l) => /error|cannot|could not|couldn't|failed|not found|ENOENT|EPERM/i.test(l)) ??
+    clean[clean.length - 1]
+  return new Error(reason ? `${message}\n${reason.slice(0, 300)}` : message)
 }
 
 /** wrangler.jsonc / wrangler.json at the project root, parsed. Exported for tests. */
@@ -346,7 +376,7 @@ async function wranglerBundle(
   await removeFromProject(dir, '.forge/build')
   const out = join(dir, '.forge', 'build')
   progress(projectId, 'Bundling the server code…')
-  const code = await runIn(projectId, dir, 'npx', [
+  const ran = await runIn(projectId, dir, 'npx', [
     '--yes',
     'wrangler',
     'deploy',
@@ -354,8 +384,8 @@ async function wranglerBundle(
     '--outdir',
     out
   ])
-  if (code !== 0)
-    throw new Error('Forge couldn’t bundle the site’s server code. Open Logs to see why.')
+  if (ran.code !== 0)
+    throw failure('Forge couldn’t bundle the site’s server code. More in Logs.', ran.tail)
   const files = (await listFiles(out)).filter((f) => !/\.map$|README\.md$/.test(f))
   const modules = await Promise.all(
     files.map(async (f) => {
@@ -456,16 +486,15 @@ export async function build(projectId: string, dir: string): Promise<Built> {
         'This Next.js site isn’t set up for Forge hosting yet. Ask Forge: “Get this site ready to publish.”'
       )
     progress(projectId, 'Building your site…')
-    if (
-      (await runIn(projectId, dir, 'npx', [
-        '--yes',
-        '--package',
-        '@opennextjs/cloudflare',
-        'opennextjs-cloudflare',
-        'build'
-      ])) !== 0
-    )
-      throw new Error('The site didn’t build. Open Logs to see why, or ask Forge to fix the build.')
+    const ran = await runIn(projectId, dir, 'npx', [
+      '--yes',
+      '--package',
+      '@opennextjs/cloudflare',
+      'opennextjs-cloudflare',
+      'build'
+    ])
+    if (ran.code !== 0)
+      throw failure('The site didn’t build. Ask Forge to fix the build; more in Logs.', ran.tail)
     return wranglerBundle(projectId, dir, wrangler)
   }
 
@@ -478,8 +507,9 @@ export async function build(projectId: string, dir: string): Promise<Built> {
   progress(projectId, 'Building your site…')
   const env = await getUserEnv()
   const pm = await findPackageManager(env, dir)
-  if ((await runIn(projectId, dir, pm.bin, pm.run('build', []))) !== 0)
-    throw new Error('The site didn’t build. Open Logs to see why, or ask Forge to fix the build.')
+  const ran = await runIn(projectId, dir, pm.bin, pm.run('build', []))
+  if (ran.code !== 0)
+    throw failure('The site didn’t build. Ask Forge to fix the build; more in Logs.', ran.tail)
 
   // Vite + Cloudflare plugin (TanStack Start, Vite + Hono): already bundled in dist/.
   const workerBuild = await findWorkerBuild(dir)
