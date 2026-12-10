@@ -1,7 +1,9 @@
-// How many people download Forge. Each installer download from the website
-// (/download/<target>) and each update an installed copy fetches (/updates/<installer>)
-// adds one row to Analytics Engine. Rows hold no IP address and no user agent: only the
-// kind, the installer, the version, the country and the site that linked to it.
+// How many people download Forge. An installer download from the website
+// (/download/<target>) counts once per network, installer and day; an update an installed
+// copy fetches (/updates/<installer>) counts once per install and version (the updater asks
+// for the same file more than once). Each adds one row to Analytics Engine. Rows hold no
+// IP address and no user agent: only the kind, the installer, the version, the country and
+// the site that linked to it.
 
 import { REPO } from './downloads'
 
@@ -24,6 +26,55 @@ export function updatePayload(file: string): { target: string; version: string }
   const m = file.match(/^(?:Forge-Setup-|Forge-|forge_)(\d+\.\d+\.\d+)[-_.]?(.*)$/)
   if (!m || !/\.(dmg|zip|exe|AppImage|deb)$/i.test(file)) return null
   return { version: m[1], target: m[2] || file }
+}
+
+/** The anonymous install id Forge's updater sends (same as its heartbeat's). */
+export const INSTALL_HEADER = 'X-Forge-Install'
+const INSTALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+
+async function sha256(text: string): Promise<string> {
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))
+  return Array.from(hash, (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+export interface DownloadsEnv {
+  SITES: KVNamespace
+  VISIT_SALT: string
+  FORGE_DOWNLOADS?: DownloadsBinding
+}
+
+/**
+ * Counts a download once: an update once per install (or, from versions that don't send
+ * their install id, per network) and version; a website download once per network,
+ * installer and day. Only a salted hash is kept, to spot repeats; never the address.
+ * Never throws: counting must not stop a download.
+ */
+export async function countDownload(
+  env: DownloadsEnv,
+  request: Request,
+  row: { kind: DownloadKind; target: string; version: string | null },
+  now = new Date()
+): Promise<void> {
+  try {
+    if (!env.FORGE_DOWNLOADS) return
+    if (BOT.test(request.headers.get('user-agent') ?? '')) return
+    const id = request.headers.get(INSTALL_HEADER) ?? ''
+    const who = INSTALL_ID.test(id)
+      ? `install:${id}`
+      : `net:${request.headers.get('cf-connecting-ip') ?? ''}`
+    const day = now.toISOString().slice(0, 10)
+    const key =
+      row.kind === 'update'
+        ? `dl:update:${await sha256(`${env.VISIT_SALT}:${who}:${row.version}:${row.target}`)}`
+        : `dl:install:${day}:${await sha256(`${env.VISIT_SALT}:${day}:${who}:${row.target}`)}`
+    if (await env.SITES.get(key)) return
+    await env.SITES.put(key, '1', {
+      expirationTtl: row.kind === 'update' ? 90 * 86_400 : 2 * 86_400
+    })
+    recordDownload(env.FORGE_DOWNLOADS, request, row)
+  } catch {
+    // Counting is best effort.
+  }
 }
 
 /** Adds one download to the counts. Never throws: counting must not stop a download. */

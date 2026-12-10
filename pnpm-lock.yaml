@@ -49,6 +49,9 @@ importers:
       '@vscode/codicons':
         specifier: 0.0.46-24
         version: 0.0.46-24
+      builder-util-runtime:
+        specifier: 9.7.0
+        version: 9.7.0
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1

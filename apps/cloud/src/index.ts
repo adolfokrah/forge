@@ -13,7 +13,7 @@ import {
   portalUrl
 } from './billing'
 import { FILES, LATEST_PAGE, latestFile, latestVersion, releaseFile } from './downloads'
-import { downloadsQueries, githubCounts, recordDownload, updatePayload } from './download-stats'
+import { countDownload, downloadsQueries, githubCounts, updatePayload } from './download-stats'
 import {
   Heartbeat,
   isAdmin,
@@ -161,7 +161,7 @@ app.get('/download/:target', async (c) => {
   const item = FILES[c.req.param('target')]
   if (!item) return c.json({ error: 'Unknown download.' }, 404)
   const version = await latestVersion()
-  recordDownload(c.env.FORGE_DOWNLOADS, c.req.raw, {
+  await countDownload(c.env, c.req.raw, {
     kind: 'install',
     target: c.req.param('target'),
     version
@@ -172,13 +172,13 @@ app.get('/download/:target', async (c) => {
 
 // Updates for installed copies of Forge (electron-updater's "generic" feed): the
 // latest*.yml files and the installers of the latest GitHub release, by name.
-app.get('/updates/:file', (c) => {
+app.get('/updates/:file', async (c) => {
   const file = c.req.param('file')
   if (!/^[A-Za-z0-9._-]{1,120}$/.test(file) || file.startsWith('.'))
     return c.json({ error: 'Unknown file.' }, 404)
   // Only the installer itself counts as an update, not the small files the updater checks first.
   const payload = updatePayload(file)
-  if (payload) recordDownload(c.env.FORGE_DOWNLOADS, c.req.raw, { kind: 'update', ...payload })
+  if (payload) await countDownload(c.env, c.req.raw, { kind: 'update', ...payload })
   // The update feed itself: one check from an installed copy (any version), counted
   // per network and day without keeping the address.
   const platform = updateCheckPlatform(file)

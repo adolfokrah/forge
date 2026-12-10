@@ -1,7 +1,10 @@
 import { app } from 'electron'
 import electronUpdater from 'electron-updater'
+import { addSensitiveRedirectHeader } from 'builder-util-runtime/out/httpExecutor'
 import type { UpdateStatus } from '@shared/models'
 import { emit } from '../../lib/events'
+import { getAppSettings } from '../settings/app-settings'
+import { installId } from '../usage/heartbeat'
 
 // Keeps Forge up to date. New versions come from Forge Cloud's /updates route
 // (see electron-builder.yml `publish`), download in the background, and install
@@ -11,6 +14,10 @@ import { emit } from '../../lib/events'
 const { autoUpdater } = electronUpdater
 const CHECK_EVERY = 4 * 60 * 60 * 1000
 const DEB_DOWNLOAD = 'https://forge-cloud.forge-live.workers.dev/download/linux-deb'
+// The anonymous install id (the heartbeat's), so Forge Cloud counts an update once per
+// install and version instead of once per request. Only sent to Forge Cloud: it's
+// dropped when the download redirects to GitHub.
+const INSTALL_HEADER = 'X-Forge-Install'
 
 let status: UpdateStatus = { state: 'idle' }
 
@@ -58,14 +65,30 @@ export function startUpdates(): void {
     if (status.state !== 'ready') set({ state: 'idle' })
   })
 
-  const check = (): void => void autoUpdater.checkForUpdates().catch(() => undefined)
+  addSensitiveRedirectHeader(INSTALL_HEADER)
+  const check = (): void => {
+    setInstallHeader()
+    void autoUpdater.checkForUpdates().catch(() => undefined)
+  }
   setTimeout(check, 10_000)
   setInterval(check, CHECK_EVERY)
+}
+
+/** Sends the install id with update requests while "Send anonymous usage stats" is on. */
+function setInstallHeader(): void {
+  try {
+    autoUpdater.requestHeaders = getAppSettings().usageStats
+      ? { [INSTALL_HEADER]: installId() }
+      : null
+  } catch {
+    autoUpdater.requestHeaders = null
+  }
 }
 
 /** Checks now (asked from the command palette). False when this copy can't update (`pnpm dev`). */
 export function checkNow(): boolean {
   if (!app.isPackaged) return false
+  setInstallHeader()
   void autoUpdater.checkForUpdates().catch(() => set({ state: 'idle' }))
   return true
 }

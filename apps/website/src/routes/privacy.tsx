@@ -24,8 +24,9 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
         <p>
           Once a day, Forge sends one anonymous usage heartbeat: a random install ID made on your computer, the Forge
           version, your operating system and processor type, whether an AI is set up (and which one), and whether you’ve
-          published a site. It holds no name, email, project or code, and no IP address is stored. Turn it off in Settings
-          › Forge › Privacy.
+          published a site. It holds no name, email, project or code, and no IP address is stored. The same install ID
+          goes with update downloads, so each update counts once per computer. Turn both off in Settings › Forge ›
+          Privacy.
         </p>
       </>
     )
