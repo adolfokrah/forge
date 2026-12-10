@@ -47,6 +47,7 @@ import { hasSavedSession } from './claude/sessions'
 import { chatRecap } from './recap'
 import { runCodex } from './codex/run'
 import { otherFolders } from './sandbox-paths'
+import { artifactDraft } from '../artifacts/artifacts'
 import { join } from 'path'
 import { saveAttachments, promptWithAttachments } from '../attachments/save'
 import { ensureIgnored } from '../projects/gitignore'
@@ -265,6 +266,8 @@ export async function sendMessage({
           env,
           cwd: project.path,
           otherProjects: others,
+          // Frames the AI writes show on the Artifacts board as they're typed.
+          onFileDraft: (d) => artifactDraft(projectId, project.path, d),
           prompt:
             recap && !(chat.sessions.claude && hasSavedSession(chat.sessions.claude, env))
               ? recap + sent

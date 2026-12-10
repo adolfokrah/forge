@@ -158,6 +158,19 @@ export function ArtifactsView({
   const frameEls = useRef(new Map<string, HTMLIFrameElement>())
   const [edits, setEdits] = useState<TextEdit[]>([])
   const [reloads, setReloads] = useState<Record<string, number>>({})
+  // Frames the AI is writing: what has arrived so far, passed on to their live pages.
+  const liveHtml = useRef(new Map<string, string>())
+  useEffect(
+    () =>
+      window.forge.artifacts.onDraft(({ projectId: p, id, html }) => {
+        if (p !== projectId) return
+        liveHtml.current.set(id, html)
+        frameEls.current
+          .get(id)
+          ?.contentWindow?.postMessage({ forge: 'artifacts', type: 'html', html }, '*')
+      }),
+    [projectId]
+  )
   // Each frame's page height, as its page reports it: frames show the whole page.
   const [heights, setHeights] = useState<Record<string, number>>({})
   // Saved too (once it settles), so frames below move down and nothing overlaps.
@@ -603,6 +616,16 @@ export function ArtifactsView({
       const d = e.data as { forge?: string; type?: string; h?: number } & Partial<Picked & TextEdit>
       if (d?.forge !== 'artifacts') return
       // Page heights come from every frame (matched by which iframe sent it).
+      // A frame being written opened its live page: send what has arrived so far.
+      if (d.type === 'live-ready') {
+        for (const [id, el] of frameEls.current)
+          if (el.contentWindow === e.source && liveHtml.current.has(id))
+            el.contentWindow?.postMessage(
+              { forge: 'artifacts', type: 'html', html: liveHtml.current.get(id) },
+              '*'
+            )
+        return
+      }
       if (d.type === 'size' && typeof d.h === 'number') {
         for (const [id, el] of frameEls.current)
           if (el.contentWindow === e.source) {
@@ -757,19 +780,25 @@ export function ArtifactsView({
               >
                 <span className="name">{f.name}</span>
                 <span className="size">{SIZE_LABEL[f.size]}</span>
+                {f.drafting && <span className="pill sketching">Sketching…</span>}
+                {f.updating && <span className="pill sketching">Updating…</span>}
                 {f.build?.state === 'building' && <span className="pill building">Building…</span>}
                 {f.build?.state === 'built' && <span className="pill built">Built</span>}
               </div>
               <div className="art-frame-body" style={{ height: f.h }}>
                 {data && (
                   <iframe
-                    key={reloads[f.id] ?? 0}
+                    key={`${reloads[f.id] ?? 0}${f.drafting ? '-live' : ''}`}
                     ref={(el) => {
                       if (el) frameEls.current.set(f.id, el)
                       else frameEls.current.delete(f.id)
                     }}
                     title={f.name}
-                    src={`${data.base}/${f.id}.html?v=${f.version}`}
+                    src={
+                      f.drafting
+                        ? `${data.base}/__live/${f.id}`
+                        : `${data.base}/${f.id}.html?v=${f.version}`
+                    }
                     sandbox="allow-scripts"
                     scrolling="no"
                     tabIndex={-1}

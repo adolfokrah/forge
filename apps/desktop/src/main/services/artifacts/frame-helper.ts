@@ -143,3 +143,39 @@ export function withHelper(html: string): string {
   const i = html.toLowerCase().lastIndexOf('</body>')
   return i < 0 ? html + FRAME_HELPER : html.slice(0, i) + FRAME_HELPER + html.slice(i)
 }
+
+/**
+ * The page a frame shows while the AI is still writing it: the board sends everything
+ * that has arrived so far and this writes just the new part into an inner page, which
+ * the browser lays out as it goes (no reload, no flicker).
+ */
+export const LIVE_FRAME = String.raw`<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;height:100%;overflow:hidden;background:#fff}iframe{display:block;border:0;width:100%;min-height:100%}
+</style></head><body><iframe id="f"></iframe><script>(() => {
+  const f = document.getElementById('f')
+  let written = '', doc = null, lastH = 0
+  const size = () => {
+    if (!doc || !doc.documentElement) return
+    const h = Math.ceil(Math.max(doc.documentElement.scrollHeight, doc.body ? doc.body.scrollHeight : 0))
+    if (h && Math.abs(h - lastH) > 2) {
+      lastH = h
+      f.style.height = h + 'px'
+      parent.postMessage({ forge: 'artifacts', type: 'size', h }, '*')
+    }
+  }
+  addEventListener('message', (e) => {
+    if (e.source !== parent || !e.data || e.data.forge !== 'artifacts' || e.data.type !== 'html') return
+    const html = String(e.data.html)
+    if (!doc || !html.startsWith(written)) {
+      doc = f.contentDocument
+      doc.open()
+      doc.write('<style>html,body{scrollbar-width:none;overflow:hidden}</style>')
+      written = ''
+    }
+    doc.write(html.slice(written.length))
+    written = html
+    requestAnimationFrame(size)
+  })
+  setInterval(size, 400)
+  parent.postMessage({ forge: 'artifacts', type: 'live-ready' }, '*')
+})()</script></body></html>`

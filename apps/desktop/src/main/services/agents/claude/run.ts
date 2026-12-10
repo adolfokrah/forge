@@ -10,6 +10,7 @@ import { recordClaudeRateLimit } from '../../usage/usage'
 import { writeMcpConfig } from '../mcp-config'
 import { hasSavedSession } from './sessions'
 import { sandboxSettings } from './sandbox'
+import { createWriteTap, type FileDraft } from './write-tap'
 
 // Commands the agent may run without a card in every mode: none of them can run other
 // code, write a file's contents or send anything off the machine. No git: git log/diff
@@ -86,6 +87,8 @@ export function runClaude(opts: {
   /** The person's other projects, kept out of reach of Claude's commands. */
   otherProjects?: string[]
   connectors: RunConnectors
+  /** Files being written, while they're typed (Artifacts shows frames filling in live). */
+  onFileDraft?: (d: FileDraft) => void
   ask: AskUser
   onEvent: (e: AgentEvent) => void
 }): ClaudeRun {
@@ -256,7 +259,9 @@ export function runClaude(opts: {
   let finished = false
   const stderr: string[] = []
   const parse = createClaudeParser(opts.cwd)
+  const tap = opts.onFileDraft ? createWriteTap(opts.onFileDraft) : null
   createInterface({ input: proc.stdout }).on('line', (line) => {
+    tap?.(line)
     // Claude has read its settings by the time it says anything: remove the keys file.
     mcpFile?.remove()
     // Claude withdrew a question (e.g. it was answered another way).

@@ -801,6 +801,10 @@ export interface ArtifactFrame {
   build: { state: 'building' | 'built'; at: string } | null
   /** Changes whenever the file does, so the board reloads it. */
   version: number
+  /** The AI is writing it right now (shown live as it arrives). */
+  drafting?: boolean
+  /** The AI is changing it right now. */
+  updating?: boolean
 }
 
 export interface Artifacts {

@@ -2,7 +2,7 @@ import { createServer, type Server } from 'http'
 import { readFile } from 'fs/promises'
 import { extname } from 'path'
 import { projectPath } from '../files/safe-write'
-import { withHelper } from './frame-helper'
+import { LIVE_FRAME, withHelper } from './frame-helper'
 
 // Shows Artifacts frames to the board: a small local server (127.0.0.1 only) that
 // serves the files in a project's .forge/artifacts/frames folder and nothing else. The
@@ -41,7 +41,22 @@ function start(): Promise<{ s: Server; port: number }> {
   server ??= new Promise((resolve, reject) => {
     const s = createServer((req, res) => {
       void (async () => {
-        const [, projectId, file, ...rest] = (req.url ?? '/').split('?')[0].split('/')
+        const parts = (req.url ?? '/').split('?')[0].split('/')
+        // /<project>/__live/<frame>: the page a frame shows while it's being written.
+        if (
+          parts.length === 4 &&
+          parts[2] === '__live' &&
+          projects.has(parts[1] ?? '') &&
+          /^[a-z0-9][a-z0-9-]{0,80}$/.test(parts[3] ?? '')
+        ) {
+          res.writeHead(200, {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-store'
+          })
+          res.end(LIVE_FRAME)
+          return
+        }
+        const [, projectId, file, ...rest] = parts
         const dir = projects.get(projectId ?? '')
         const type = TYPES[extname(file ?? '').toLowerCase()]
         if (req.method !== 'GET' || !dir || !file || rest.length || !FILE.test(file) || !type) {

@@ -4088,3 +4088,7 @@ button.tool-row {
 .art-menu button.on {
   background: rgba(0, 120, 212, 0.18);
 }
+.art-frame-head .pill.sketching {
+  background: rgba(140, 90, 220, 0.2);
+  color: #d8b4fe;
+}

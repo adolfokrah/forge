@@ -235,7 +235,9 @@ const forge = {
       ipcRenderer.send('artifacts:looking', projectId, at),
     brief: (projectId: string, ids: string[], ask: string) =>
       invoke('artifacts:brief', projectId, ids, ask),
-    onChanged: (cb: (p: IpcEventMap['artifacts:changed']) => void) => on('artifacts:changed', cb)
+    onChanged: (cb: (p: IpcEventMap['artifacts:changed']) => void) => on('artifacts:changed', cb),
+    /** A frame the AI is writing: everything that has arrived so far. */
+    onDraft: (cb: (p: IpcEventMap['artifacts:draft']) => void) => on('artifacts:draft', cb)
   },
   history: {
     list: (projectId: string) => invoke('history:list', projectId),

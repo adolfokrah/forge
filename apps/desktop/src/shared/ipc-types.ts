@@ -342,6 +342,7 @@ export type IpcEventMap = {
   'files:changed': { projectId: string; paths: string[] }
   'history:changed': { projectId: string }
   'artifacts:changed': { projectId: string }
+  'artifacts:draft': { projectId: string; id: string; html: string }
   'usage:changed': { usage: AgentUsage }
   'setup:progress': SetupProgress
   'github:changed': { account: GitHubAccount | null }
