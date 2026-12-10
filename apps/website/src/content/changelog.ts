@@ -12,6 +12,32 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.1.8',
+    date: '2026-12-10',
+    title: 'Artifacts: sketch ideas before you build them',
+    summary:
+      'A board where Forge sketches designs as frames you can compare, draw on, edit and build into your site, plus a faster chat.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          'Artifacts: ask Forge to explore ideas and it sketches them as frames on a board, filling in live as it writes, without touching your site.',
+          'Pick a frame and click Build this: Forge builds it into your site, and the chat shows a picture of the built page that opens it in the Preview.',
+          'Draw on a frame with a pen and text labels, say what it should become, and Forge turns the sketch into a finished design.',
+          'Place new frames where you click (desktop, tablet, phone or a section), resize them by their edges, and select several to move, build or delete together.',
+          'Double-click anything in a frame to add it to your message; press E to retype text yourself.'
+        ]
+      },
+      {
+        heading: 'Improved',
+        items: [
+          'Typing in the chat no longer lags while a reply is coming in.',
+          'Cards after a build show a saved screenshot of each changed page, or of the section that changed.'
+        ]
+      }
+    ]
+  },
+  {
     version: '0.1.7',
     date: '2026-12-10',
     title: 'A preview that stays put, and safer Claude',
