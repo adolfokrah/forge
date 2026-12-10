@@ -46,30 +46,58 @@ beforeEach(() => {
     }
     if (url.startsWith('https://api.github.com/applications/')) {
       const { access_token } = JSON.parse(String(init?.body)) as { access_token: string }
-      return USERS[access_token] ? Response.json({ app: { client_id: 'Iv23lifZhnNgATyt20Pj' } }) : new Response('{}', { status: 404 })
+      return USERS[access_token]
+        ? Response.json({ app: { client_id: 'Iv23lifZhnNgATyt20Pj' } })
+        : new Response('{}', { status: 404 })
     }
-    if (dnsDown && url.startsWith('https://cloudflare-dns.com/')) return new Response('down', { status: 503 })
+    if (dnsDown && url.startsWith('https://cloudflare-dns.com/'))
+      return new Response('down', { status: 503 })
     if (cfDown && url.includes('custom_hostnames/') && (init?.method ?? 'GET') === 'GET')
-      return Response.json({ success: false, errors: [{ code: 1, message: 'down' }] }, { status: 503 })
+      return Response.json(
+        { success: false, errors: [{ code: 1, message: 'down' }] },
+        { status: 503 }
+      )
     if (url.startsWith('https://cloudflare-dns.com/dns-query')) {
       const name = new URL(url).searchParams.get('name') ?? ''
       return Response.json({ Answer: (dns[name] ?? []).map((v) => ({ type: 16, data: `"${v}"` })) })
     }
     if (init?.method === 'PUT' && /\/workers\/scripts\/[^/]+$/.test(url)) {
-      if (uploadFails) return Response.json({ success: false, errors: [{ code: 1, message: 'upload failed' }] }, { status: 500 })
+      if (uploadFails)
+        return Response.json(
+          { success: false, errors: [{ code: 1, message: 'upload failed' }] },
+          { status: 500 }
+        )
       uploaded = JSON.parse(String((init.body as FormData).get('metadata')))
     }
-    if (url.startsWith('https://api.cloudflare.com/') && typeof init?.body === 'string') sent.push(init.body)
+    if (url.startsWith('https://api.cloudflare.com/') && typeof init?.body === 'string')
+      sent.push(init.body)
     if (url.startsWith('https://api.cloudflare.com/'))
-      return Response.json({ success: true, result: url.includes('custom_hostnames/') ? { id: 'ch', status: chStatus } : { id: 'x' } })
+      return Response.json({
+        success: true,
+        result: url.includes('custom_hostnames/') ? { id: 'ch', status: chStatus } : { id: 'x' }
+      })
     throw new Error(`unexpected fetch ${url}`)
   })
 })
 afterEach(() => vi.unstubAllGlobals())
 
 const env = (seed: Record<string, unknown> = {}): Env =>
-  ({ SITES: fakeKV(seed), NAMES: fakeDO((state) => new NameLock(state)), VISIT_SALT: 'salt', ACCOUNT_ID: 'acc', SUBDOMAIN: 'forge-live', CF_API_TOKEN: 't', STRIPE_SECRET_KEY: 'sk', GITHUB_CLIENT_SECRET: 'gh-secret', SAAS_ZONE_ID: 'z', SAAS_TARGET: 'sites.forge-app.site' }) as unknown as Env
-const ctx = { waitUntil: () => undefined, passThroughOnException: () => undefined } as unknown as ExecutionContext
+  ({
+    SITES: fakeKV(seed),
+    NAMES: fakeDO((state) => new NameLock(state)),
+    VISIT_SALT: 'salt',
+    ACCOUNT_ID: 'acc',
+    SUBDOMAIN: 'forge-live',
+    CF_API_TOKEN: 't',
+    STRIPE_SECRET_KEY: 'sk',
+    GITHUB_CLIENT_SECRET: 'gh-secret',
+    SAAS_ZONE_ID: 'z',
+    SAAS_TARGET: 'sites.forge-app.site'
+  }) as unknown as Env
+const ctx = {
+  waitUntil: () => undefined,
+  passThroughOnException: () => undefined
+} as unknown as ExecutionContext
 const call = (e: Env, method: string, path: string, token = 'ghu_owner', body?: unknown) =>
   worker.fetch(
     new Request(`https://cloud.test${path}`, {
@@ -83,17 +111,31 @@ const call = (e: Env, method: string, path: string, token = 'ghu_owner', body?: 
 
 const month = monthOf(new Date())
 const site = (over: Partial<SiteRecord> = {}): SiteRecord => ({
-  name: 'shop', owner: 1, ownerLogin: 'owner', projectId: null, serverBytes: 500, createdAt: '', updatedAt: '', ...over
+  name: 'shop',
+  owner: 1,
+  ownerLogin: 'owner',
+  projectId: null,
+  serverBytes: 500,
+  createdAt: '',
+  updatedAt: '',
+  ...over
 })
 const serverCode = {
   jwt: 'jwtjwtjwtjwt',
   worker: {
     mainModule: 'main.js',
-    modules: [{ name: 'main.js', type: 'esm', content: 'export default { fetch() { return new Response("hi") } }' }],
+    modules: [
+      {
+        name: 'main.js',
+        type: 'esm',
+        content: 'export default { fetch() { return new Response("hi") } }'
+      }
+    ],
     compatibilityDate: '2026-11-01'
   }
 }
-const scriptUploads = () => calls.filter((c) => c.method === 'PUT' && /\/workers\/scripts\/[^/]+$/.test(c.url)).length
+const scriptUploads = () =>
+  calls.filter((c) => c.method === 'PUT' && /\/workers\/scripts\/[^/]+$/.test(c.url)).length
 
 describe('sign-in', () => {
   it('refuses tokens that are not Forge GitHub App tokens', async () => {
@@ -113,7 +155,10 @@ describe('sign-in', () => {
 describe('paused sites', () => {
   it('stay paused when published again without server code', async () => {
     const e = env({ 'site:shop': site({ paused: month, pausedFor: 'free' }), 'owner:1:shop': '1' })
-    const res = await call(e, 'POST', '/v1/sites/shop/deploy/finish', 'ghu_owner', { jwt: 'jwtjwtjwtjwt', worker: null })
+    const res = await call(e, 'POST', '/v1/sites/shop/deploy/finish', 'ghu_owner', {
+      jwt: 'jwtjwtjwtjwt',
+      worker: null
+    })
     expect(res.status).toBe(402)
     expect(scriptUploads()).toBe(0)
     expect((await e.SITES.get<SiteRecord>('site:shop', 'json'))?.paused).toBe(month)
@@ -121,16 +166,24 @@ describe('paused sites', () => {
   it('stay paused after deleting and publishing again under any name', async () => {
     const e = env({ 'site:shop': site(), 'owner:1:shop': '1', [`over:1:${month}`]: 'free' })
     expect((await call(e, 'DELETE', '/v1/sites/shop')).status).toBe(200)
-    expect((await call(e, 'POST', '/v1/sites/shop/deploy/finish', 'ghu_owner', serverCode)).status).toBe(402)
-    expect((await call(e, 'POST', '/v1/sites/shop-two/deploy/finish', 'ghu_owner', serverCode)).status).toBe(402)
+    expect(
+      (await call(e, 'POST', '/v1/sites/shop/deploy/finish', 'ghu_owner', serverCode)).status
+    ).toBe(402)
+    expect(
+      (await call(e, 'POST', '/v1/sites/shop-two/deploy/finish', 'ghu_owner', serverCode)).status
+    ).toBe(402)
     expect(scriptUploads()).toBe(0)
   })
   it('do not stop an owner who is not over', async () => {
     const e = env()
-    expect((await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_owner', serverCode)).status).toBe(200)
+    expect(
+      (await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_owner', serverCode)).status
+    ).toBe(200)
     expect(scriptUploads()).toBe(1)
     // Server code is remembered for usage even if the site is deleted later.
-    expect([...(e.SITES as unknown as { data: Map<string, string> }).data.keys()]).toContain(`used:1:${month}:fresh`)
+    expect([...(e.SITES as unknown as { data: Map<string, string> }).data.keys()]).toContain(
+      `used:1:${month}:fresh`
+    )
   })
 })
 
@@ -139,32 +192,74 @@ describe('publishing', () => {
   it('counts nothing and holds no name when the upload fails', async () => {
     const e = env()
     uploadFails = true
-    expect((await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_owner', serverCode)).status).toBeGreaterThanOrEqual(500)
+    expect(
+      (await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_owner', serverCode)).status
+    ).toBeGreaterThanOrEqual(500)
     expect(keys(e).filter((k) => k.startsWith('used:'))).toEqual([])
     uploadFails = false
-    expect((await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_other', serverCode)).status).toBe(200)
+    expect(
+      (await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_other', serverCode)).status
+    ).toBe(200)
   })
   it('keeps a published name even when someone else’s read of KV is stale', async () => {
     const e = env()
-    expect((await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_owner', serverCode)).status).toBe(200)
+    expect(
+      (await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_owner', serverCode)).status
+    ).toBe(200)
     await e.SITES.delete('site:fresh') // what a stale read sees
-    expect((await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_other', serverCode)).status).toBe(409)
+    expect(
+      (await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_other', serverCode)).status
+    ).toBe(409)
     expect(scriptUploads()).toBe(1)
   })
   it('frees the name when the site is deleted', async () => {
     const e = env()
-    expect((await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_owner', serverCode)).status).toBe(200)
+    expect(
+      (await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_owner', serverCode)).status
+    ).toBe(200)
     expect((await call(e, 'DELETE', '/v1/sites/fresh')).status).toBe(200)
-    expect((await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_other', serverCode)).status).toBe(200)
+    expect(
+      (await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_other', serverCode)).status
+    ).toBe(200)
   })
   it('keeps the counter’s bindings out of reach of an importable env', async () => {
     const e = env()
-    const withFlags = (flags: string[]) => ({ ...serverCode, worker: { ...serverCode.worker, compatibilityFlags: flags } })
-    expect((await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_owner', withFlags(['allow_importable_env']))).status).toBe(400)
+    const withFlags = (flags: string[]) => ({
+      ...serverCode,
+      worker: { ...serverCode.worker, compatibilityFlags: flags }
+    })
+    expect(
+      (
+        await call(
+          e,
+          'POST',
+          '/v1/sites/fresh/deploy/finish',
+          'ghu_owner',
+          withFlags(['allow_importable_env'])
+        )
+      ).status
+    ).toBe(400)
     expect(scriptUploads()).toBe(0)
-    expect((await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_owner', withFlags(['nodejs_compat']))).status).toBe(200)
+    expect(
+      (
+        await call(
+          e,
+          'POST',
+          '/v1/sites/fresh/deploy/finish',
+          'ghu_owner',
+          withFlags(['nodejs_compat'])
+        )
+      ).status
+    ).toBe(200)
     expect(uploaded?.compatibility_flags).toEqual(['nodejs_compat', 'disallow_importable_env'])
-    expect((await call(e, 'POST', '/v1/sites/plain/deploy/finish', 'ghu_owner', { jwt: 'jwtjwtjwtjwt', worker: null })).status).toBe(200)
+    expect(
+      (
+        await call(e, 'POST', '/v1/sites/plain/deploy/finish', 'ghu_other', {
+          jwt: 'jwtjwtjwtjwt',
+          worker: null
+        })
+      ).status
+    ).toBe(200)
     expect(uploaded?.compatibility_flags).toEqual(['disallow_importable_env'])
   })
 })
@@ -172,15 +267,34 @@ describe('publishing', () => {
 describe('names Forge uses itself', () => {
   const withModules = (names: string[]) => ({
     ...serverCode,
-    worker: { ...serverCode.worker, modules: [...serverCode.worker.modules, ...names.map((name) => ({ name, type: 'json', content: '{}' }))] }
+    worker: {
+      ...serverCode.worker,
+      modules: [
+        ...serverCode.worker.modules,
+        ...names.map((name) => ({ name, type: 'json', content: '{}' }))
+      ]
+    }
   })
   it('refuses server files named like the parts Forge adds to the upload', async () => {
     const e = env()
     for (const name of ['metadata', 'forge-entry.js', './Forge-Entry.js', 'METADATA']) {
-      expect((await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_owner', withModules([name]))).status).toBe(400)
+      expect(
+        (await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_owner', withModules([name])))
+          .status
+      ).toBe(400)
     }
     expect(scriptUploads()).toBe(0)
-    expect((await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_owner', withModules(['data/metadata.json']))).status).toBe(200)
+    expect(
+      (
+        await call(
+          e,
+          'POST',
+          '/v1/sites/fresh/deploy/finish',
+          'ghu_owner',
+          withModules(['data/metadata.json'])
+        )
+      ).status
+    ).toBe(200)
   })
   it('refuses bindings named like Forge’s own, or one name used twice', async () => {
     const e = env()
@@ -192,18 +306,40 @@ describe('names Forge uses itself', () => {
       { ...serverCode, bindings: { assets: 'FILES', vars: { FILES: 'x' } } },
       { ...serverCode, bindings: { vars: { KEY: 'x' } }, secrets: { KEY: 'y' } }
     ]
-    for (const body of bad) expect((await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_owner', body)).status).toBe(400)
+    for (const body of bad)
+      expect(
+        (await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_owner', body)).status
+      ).toBe(400)
     expect(scriptUploads()).toBe(0)
-    expect((await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_owner', { ...serverCode, bindings: { vars: { MODE: 'x' } }, secrets: { KEY: 'y' } })).status).toBe(200)
+    expect(
+      (
+        await call(e, 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_owner', {
+          ...serverCode,
+          bindings: { vars: { MODE: 'x' } },
+          secrets: { KEY: 'y' }
+        })
+      ).status
+    ).toBe(200)
   })
 })
 
 describe('analytics', () => {
   it('shows nothing from before the current owner published the name', async () => {
     const createdAt = new Date(Date.now() - 2 * 86_400_000).toISOString()
-    const e = env({ 'site:shop': site({ createdAt, visitTagSince: createdAt }), 'owner:1:shop': '1' })
+    const e = env({
+      'site:shop': site({ createdAt, visitTagSince: createdAt }),
+      'owner:1:shop': '1'
+    })
     expect((await call(e, 'GET', '/v1/sites/shop/analytics?days=30')).status).toBe(200)
-    const graphql = sent.map((b) => { try { return JSON.parse(b) as { variables?: { since?: string } } } catch { return null } }).find((b) => b?.variables?.since)
+    const graphql = sent
+      .map((b) => {
+        try {
+          return JSON.parse(b) as { variables?: { since?: string } }
+        } catch {
+          return null
+        }
+      })
+      .find((b) => b?.variables?.since)
     expect(graphql?.variables?.since).toBe(createdAt)
     const sql = sent.filter((b) => b.startsWith('SELECT'))
     expect(sql.length).toBeGreaterThan(0)
@@ -228,19 +364,38 @@ describe('domains', () => {
     const orig = globalThis.fetch
     vi.stubGlobal('fetch', async (i: RequestInfo | URL, init?: RequestInit) =>
       String(i).includes('api.stripe.com')
-        ? Response.json({ data: [{ status: 'active', cancel_at_period_end: false, items: { data: [{ price: { lookup_key: 'forge_pro_monthly' } }] } }] })
+        ? Response.json({
+            data: [
+              {
+                status: 'active',
+                cancel_at_period_end: false,
+                items: { data: [{ price: { lookup_key: 'forge_pro_monthly' } }] }
+              }
+            ]
+          })
         : orig(i, init)
     )
   }
   const twoSites = (seed: Record<string, unknown> = {}): Env =>
-    env({ 'site:shop': site(), 'site:squat': site({ name: 'squat', owner: 2 }), 'customer:1': 'cus_1', 'customer:2': 'cus_2', ...seed })
+    env({
+      'site:shop': site(),
+      'site:squat': site({ name: 'squat', owner: 2 }),
+      'customer:1': 'cus_1',
+      'customer:2': 'cus_2',
+      ...seed
+    })
   type Status = { state: string; records: { type: string; name: string; value: string }[] }
   const add = async (e: Env, token: string, siteName: string): Promise<Status> =>
-    (await (await call(e, 'POST', `/v1/sites/${siteName}/domains`, token, { hostname: HOST })).json()) as Status
+    (await (
+      await call(e, 'POST', `/v1/sites/${siteName}/domains`, token, { hostname: HOST })
+    ).json()) as Status
   const check = async (e: Env, token: string, siteName: string): Promise<Status> =>
-    (await (await call(e, 'POST', `/v1/sites/${siteName}/domains/${HOST}/check`, token)).json()) as Status
+    (await (
+      await call(e, 'POST', `/v1/sites/${siteName}/domains/${HOST}/check`, token)
+    ).json()) as Status
   const proof = (s: Status): string => s.records.find((r) => r.type === 'TXT')!.value
-  const lock = (e: Env) => e.SITES.get<{ owner: number; site: string; token?: string }>(`domain:${HOST}`, 'json')
+  const lock = (e: Env) =>
+    e.SITES.get<{ owner: number; site: string; token?: string }>(`domain:${HOST}`, 'json')
   const pendingFor = (e: Env, owner: number) => e.SITES.get(`domain-pending:${HOST}:${owner}`)
 
   it('gives each person their own TXT record, and pending claims block nobody', async () => {
@@ -250,10 +405,15 @@ describe('domains', () => {
     const owner = await add(e, 'ghu_owner', 'shop')
     expect(squatter.state).toBe('verify')
     expect(owner.state).toBe('verify')
-    expect(owner.records.map((r) => [r.type, r.name])).toEqual([['TXT', TXT], ['CNAME', HOST]])
+    expect(owner.records.map((r) => [r.type, r.name])).toEqual([
+      ['TXT', TXT],
+      ['CNAME', HOST]
+    ])
     expect(proof(owner)).not.toBe(proof(squatter))
     expect(await lock(e)).toBeNull()
-    expect(calls.some((c) => c.url.includes('/custom_hostnames') && c.method === 'POST')).toBe(false)
+    expect(calls.some((c) => c.url.includes('/custom_hostnames') && c.method === 'POST')).toBe(
+      false
+    )
   })
 
   it('a missing or wrong TXT record proves nothing', async () => {
@@ -274,7 +434,11 @@ describe('domains', () => {
     dns[TXT] = [proof(mine)]
     const done = await check(e, 'ghu_owner', 'shop')
     expect(done.state).toBe('dns')
-    expect(await lock(e)).toMatchObject({ owner: 1, site: 'shop', token: proof(mine).replace('forge-verify=', '') })
+    expect(await lock(e)).toMatchObject({
+      owner: 1,
+      site: 'shop',
+      token: proof(mine).replace('forge-verify=', '')
+    })
     expect(await pendingFor(e, 2)).toBeNull()
     expect(await pendingFor(e, 1)).toBeNull()
     expect(calls.some((c) => c.url.endsWith('/custom_hostnames') && c.method === 'POST')).toBe(true)
@@ -283,7 +447,15 @@ describe('domains', () => {
   it('a proven domain moves only once its holder’s TXT record is gone', async () => {
     const e = twoSites({
       'site:squat': site({ name: 'squat', owner: 2, domains: [HOST] }),
-      [`domain:${HOST}`]: { hostname: HOST, site: 'squat', owner: 2, customHostnameId: 'ch', routeId: 'rt', createdAt: '', token: 'theirs' }
+      [`domain:${HOST}`]: {
+        hostname: HOST,
+        site: 'squat',
+        owner: 2,
+        customHostnameId: 'ch',
+        routeId: 'rt',
+        createdAt: '',
+        token: 'theirs'
+      }
     })
     onPro()
     const mine = await add(e, 'ghu_owner', 'shop')
@@ -297,9 +469,20 @@ describe('domains', () => {
   })
 
   it('never takes a domain over when the lookups fail', async () => {
-    const proven = { hostname: HOST, site: 'squat', owner: 2, customHostnameId: 'ch', routeId: 'rt', createdAt: '', token: 'theirs' }
+    const proven = {
+      hostname: HOST,
+      site: 'squat',
+      owner: 2,
+      customHostnameId: 'ch',
+      routeId: 'rt',
+      createdAt: '',
+      token: 'theirs'
+    }
     // A failed DNS lookup proves nothing for anyone.
-    const e = twoSites({ 'site:squat': site({ name: 'squat', owner: 2, domains: [HOST] }), [`domain:${HOST}`]: proven })
+    const e = twoSites({
+      'site:squat': site({ name: 'squat', owner: 2, domains: [HOST] }),
+      [`domain:${HOST}`]: proven
+    })
     onPro()
     const mine = await add(e, 'ghu_owner', 'shop')
     dns[TXT] = [proof(mine)]
@@ -310,8 +493,18 @@ describe('domains', () => {
   })
 
   it('a domain connected before proofs was never proven, so a proven claim takes it', async () => {
-    const legacy = { hostname: HOST, site: 'squat', owner: 2, customHostnameId: 'ch', routeId: 'rt', createdAt: '' }
-    const e = twoSites({ 'site:squat': site({ name: 'squat', owner: 2, domains: [HOST] }), [`domain:${HOST}`]: legacy })
+    const legacy = {
+      hostname: HOST,
+      site: 'squat',
+      owner: 2,
+      customHostnameId: 'ch',
+      routeId: 'rt',
+      createdAt: ''
+    }
+    const e = twoSites({
+      'site:squat': site({ name: 'squat', owner: 2, domains: [HOST] }),
+      [`domain:${HOST}`]: legacy
+    })
     onPro()
     const mine = await add(e, 'ghu_owner', 'shop')
     dns[TXT] = [proof(mine)]
@@ -321,29 +514,53 @@ describe('domains', () => {
     expect((await lock(e))?.owner).toBe(1)
     // The old owner still sees it, as moved to another site, and can prove it back.
     expect((await e.SITES.get<SiteRecord>('site:squat', 'json'))?.domains).toEqual([HOST])
-    const theirs = (await (await call(e, 'GET', '/v1/sites/squat/domains', 'ghu_other')).json()) as { domains: { state: string; message: string }[] }
+    const theirs = (await (
+      await call(e, 'GET', '/v1/sites/squat/domains', 'ghu_other')
+    ).json()) as { domains: { state: string; message: string }[] }
     expect(theirs.domains.map((d) => d.state)).toEqual(['failed'])
     expect(theirs.domains[0].message).toContain('connected to another site')
   })
 
   it('keeps an owner’s own domain from before proofs, and checks pending ones on every look', async () => {
-    const legacy = { hostname: HOST, site: 'shop', owner: 1, customHostnameId: 'ch', routeId: 'rt', createdAt: '' }
-    const e = env({ 'site:shop': site({ domains: [HOST] }), [`domain:${HOST}`]: legacy, 'customer:1': 'cus_1' })
+    const legacy = {
+      hostname: HOST,
+      site: 'shop',
+      owner: 1,
+      customHostnameId: 'ch',
+      routeId: 'rt',
+      createdAt: ''
+    }
+    const e = env({
+      'site:shop': site({ domains: [HOST] }),
+      [`domain:${HOST}`]: legacy,
+      'customer:1': 'cus_1'
+    })
     onPro()
-    const body = (await (await call(e, 'GET', '/v1/sites/shop/domains')).json()) as { domains: Status[] }
+    const body = (await (await call(e, 'GET', '/v1/sites/shop/domains')).json()) as {
+      domains: Status[]
+    }
     expect(body.domains.map((d) => d.state)).toEqual(['dns'])
 
     const e2 = twoSites()
     const mine = await add(e2, 'ghu_owner', 'shop')
     await e2.SITES.put('site:shop', JSON.stringify(site({ domains: [HOST] })))
     dns[TXT] = [proof(mine)]
-    const looked = (await (await call(e2, 'GET', '/v1/sites/shop/domains')).json()) as { domains: Status[] }
+    const looked = (await (await call(e2, 'GET', '/v1/sites/shop/domains')).json()) as {
+      domains: Status[]
+    }
     expect(looked.domains.map((d) => d.state)).toEqual(['dns'])
     expect((await lock(e2))?.owner).toBe(1)
   })
   it('deleting a site takes down every domain routed to it, and only that site’s', async () => {
     const rec = (host: string, siteName: string, owner = 1) =>
-      JSON.stringify({ hostname: host, site: siteName, owner, customHostnameId: `ch-${host}`, routeId: `r-${host}`, createdAt: '' })
+      JSON.stringify({
+        hostname: host,
+        site: siteName,
+        owner,
+        customHostnameId: `ch-${host}`,
+        routeId: `r-${host}`,
+        createdAt: ''
+      })
     const e = env({
       'site:shop': site({ domains: [HOST] }),
       'owner:1:shop': '1',
@@ -365,9 +582,103 @@ describe('domains', () => {
     const e = env({
       'site:shop': site({ domains: [HOST] }),
       'owner:1:shop': '1',
-      [`domain:${HOST}`]: JSON.stringify({ hostname: HOST, site: 'blog', owner: 1, customHostnameId: 'ch', routeId: 'r', createdAt: '' })
+      [`domain:${HOST}`]: JSON.stringify({
+        hostname: HOST,
+        site: 'blog',
+        owner: 1,
+        customHostnameId: 'ch',
+        routeId: 'r',
+        createdAt: ''
+      })
     })
     expect((await call(e, 'DELETE', '/v1/sites/shop')).status).toBe(200)
     expect(await e.SITES.get(`domain:${HOST}`)).not.toBeNull()
+  })
+})
+
+describe('plan limits', () => {
+  const staticSite = { jwt: 'jwtjwtjwtjwt', worker: null }
+  let invoiceItems: string[] = []
+  const onPro = (): void => {
+    invoiceItems = []
+    const orig = globalThis.fetch
+    vi.stubGlobal('fetch', async (i: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(i)
+      if (!url.includes('api.stripe.com')) return orig(i, init)
+      if (url.includes('/invoiceitems')) {
+        invoiceItems.push(String(init?.body))
+        return Response.json({ id: 'ii_1' })
+      }
+      if (url.includes('/prices')) return Response.json({ data: [] })
+      return Response.json({
+        data: [
+          {
+            status: 'active',
+            cancel_at_period_end: false,
+            items: { data: [{ price: { lookup_key: 'forge_pro_monthly' } }] }
+          }
+        ]
+      })
+    })
+  }
+  const publish = (e: Env, name: string, token = 'ghu_owner') =>
+    call(e, 'POST', `/v1/sites/${name}/deploy/finish`, token, staticSite)
+
+  it('Free hosts 1 site, and publishing it again always works', async () => {
+    const e = env()
+    expect((await publish(e, 'one')).status).toBe(200)
+    const second = await publish(e, 'two')
+    expect(second.status).toBe(402)
+    expect(((await second.json()) as { code: string }).code).toBe('upgrade')
+    expect(
+      (await call(e, 'POST', '/v1/sites/two/deploy/start', 'ghu_owner', { manifest: {} })).status
+    ).toBe(402)
+    expect((await publish(e, 'one')).status).toBe(200)
+  })
+
+  it('Pro hosts more than 3 sites and pays $3 for each extra, once, on the month’s peak', async () => {
+    onPro()
+    const e = env({ 'customer:1': 'cus_1' })
+    for (const n of ['site-a', 'site-b', 'site-c', 'site-d'])
+      expect((await publish(e, n)).status).toBe(200)
+    expect(await e.SITES.get(`peak-sites:${month}:1`)).toBe('4')
+    expect((await call(e, 'DELETE', '/v1/sites/site-d')).status).toBe(200)
+    expect(await e.SITES.get(`peak-sites:${month}:1`)).toBe('4')
+    const { billExtraSites } = await import('./limits')
+    await billExtraSites(e, 1, month)
+    await billExtraSites(e, 1, month)
+    expect(invoiceItems).toHaveLength(1)
+    expect(new URLSearchParams(invoiceItems[0]).get('amount')).toBe('300')
+  })
+
+  it('Pro includes 2 custom domains in all', async () => {
+    onPro()
+    const e = env({
+      'customer:1': 'cus_1',
+      'site:shop': site({ domains: ['a.bakery.test'] }),
+      'site:blog': site({ name: 'blog', domains: ['b.bakery.test'] }),
+      'owner:1:shop': '1',
+      'owner:1:blog': '1'
+    })
+    const res = await call(e, 'POST', '/v1/sites/shop/domains', 'ghu_owner', {
+      hostname: 'www.third.test'
+    })
+    expect(res.status).toBe(409)
+    expect(((await res.json()) as { code: string }).code).toBe('domain-limit')
+  })
+
+  it('tells the app how many sites and domains are used', async () => {
+    onPro()
+    const e = env({
+      'customer:1': 'cus_1',
+      'site:shop': site({ domains: ['a.bakery.test'] }),
+      'owner:1:shop': '1'
+    })
+    const body = (await (await call(e, 'GET', '/v1/billing?fresh=1')).json()) as {
+      sites: { used: number; included: number; extraPrice: number }
+      domains: { used: number; included: number }
+    }
+    expect(body.sites).toEqual({ used: 1, included: 3, extraPrice: 300 })
+    expect(body.domains).toEqual({ used: 1, included: 2 })
   })
 })
