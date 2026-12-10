@@ -19,11 +19,14 @@ const Secret = z.object({
   name: z.string().regex(/^[A-Z][A-Z0-9_]*$/),
   label: z.string(),
   help: z.string(),
-  url: z.string().url(),
+  /** Where to find the value; left out when it differs by provider (SMTP settings). */
+  url: z.string().url().optional(),
   placeholder: z.string().optional(),
   pattern: z.string().optional(),
   patternHint: z.string().optional(),
-  optional: z.boolean().optional()
+  optional: z.boolean().optional(),
+  /** Not a secret (an address or a host name): shown as typed instead of as dots. */
+  plain: z.boolean().optional()
 })
 
 const Manifest = z.object({

@@ -269,7 +269,7 @@ export function registerConnectorHandlers(): void {
       const known = [
         ...(m?.links.map((l) => l.url) ?? []),
         ...(m?.account ? [m.account.url] : []),
-        ...(m?.secrets.map((s) => s.url) ?? [])
+        ...(m?.secrets.flatMap((s) => (s.url ? [s.url] : [])) ?? [])
       ]
       if (!known.includes(a.data[1])) throw new Error('Unknown link.')
       await shell.openExternal(a.data[1])

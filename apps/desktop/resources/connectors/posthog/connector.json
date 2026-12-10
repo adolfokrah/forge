@@ -61,6 +61,7 @@
     },
     {
       "name": "VITE_POSTHOG_HOST",
+      "plain": true,
       "label": "PostHog host",
       "help": "https://us.i.posthog.com for the US cloud, https://eu.i.posthog.com for the EU cloud.",
       "url": "https://posthog.com/docs/libraries/js",

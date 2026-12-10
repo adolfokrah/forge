@@ -286,7 +286,7 @@ function Setup({
               <input
                 id={`sec-${s.name}`}
                 className="input"
-                type="password"
+                type={s.plain ? 'text' : 'password'}
                 autoComplete="off"
                 placeholder={s.placeholder}
                 aria-invalid={!!problem}
@@ -300,12 +300,14 @@ function Setup({
             {problem && <div className="msg-error">{problem}</div>}
             <small className="muted">
               {s.help}{' '}
-              <a
-                className="link"
-                onClick={() => void window.forge.connectors.openLink(c.id, s.url)}
-              >
-                Open {c.name}
-              </a>
+              {s.url && (
+                <a
+                  className="link"
+                  onClick={() => s.url && void window.forge.connectors.openLink(c.id, s.url)}
+                >
+                  Open {c.name}
+                </a>
+              )}
             </small>
           </form>
         )

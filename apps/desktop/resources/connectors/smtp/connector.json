@@ -1,0 +1,86 @@
+{
+  "id": "smtp",
+  "name": "Your email (SMTP)",
+  "publisher": "Forge",
+  "tagline": "Send emails from your own mailbox",
+  "category": "Email",
+  "description": "Send your site's emails through the mailbox you already have, like the webmail from your domain or hosting provider, Zoho, Gmail or Outlook. Contact form messages, confirmations and receipts come from your own address. Good for everyday emails; for newsletters or lots of email, Resend is the better choice.",
+  "canBuild": [
+    "A contact form that emails each message to your inbox",
+    "Booking or order confirmations sent from your own address",
+    "A copy of each new sign-up sent to you"
+  ],
+  "tryAsking": [
+    "Make the contact form email me each message from my own address",
+    "Send a confirmation email when someone books an appointment",
+    "Email me whenever a new order comes in"
+  ],
+  "features": [
+    {
+      "icon": "mail",
+      "title": "Your own address",
+      "text": "Emails come from your mailbox, so replies land back in your inbox."
+    },
+    {
+      "icon": "lock",
+      "title": "Password stays on the server",
+      "text": "Your mailbox password is only used by your site's server code and is never shown to visitors."
+    },
+    {
+      "icon": "info",
+      "title": "Made for everyday email",
+      "text": "Mail providers limit how many emails a mailbox sends each day. For newsletters or large volumes, use Resend."
+    }
+  ],
+  "actions": [
+    { "text": "Send emails from your site's server code through your mailbox", "mode": "always" }
+  ],
+  "secrets": [
+    {
+      "name": "SMTP_HOST",
+      "plain": true,
+      "label": "Outgoing mail server (SMTP)",
+      "help": "Your email provider's outgoing (SMTP) server, listed in your webmail or hosting settings. For example mail.yourdomain.com, smtp.zoho.com, smtp.gmail.com or smtp.office365.com.",
+      "placeholder": "mail.yourdomain.com",
+      "pattern": "^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$",
+      "patternHint": "A server name, like mail.yourdomain.com."
+    },
+    {
+      "name": "SMTP_PORT",
+      "plain": true,
+      "label": "Port",
+      "help": "Usually 465 (SSL) or 587 (TLS). Use what your provider lists.",
+      "placeholder": "465",
+      "pattern": "^(465|587|2525)$",
+      "patternHint": "Use 465 or 587 (port 25 can't be used from websites)."
+    },
+    {
+      "name": "SMTP_USER",
+      "plain": true,
+      "label": "Username",
+      "help": "Usually your full email address.",
+      "placeholder": "hello@yourdomain.com"
+    },
+    {
+      "name": "SMTP_PASSWORD",
+      "label": "Password",
+      "help": "Your mailbox password. Gmail and Outlook need an app password instead (Gmail shows it with spaces; type it without them). It stays on your site's server and is never shown to visitors."
+    },
+    {
+      "name": "SMTP_FROM",
+      "plain": true,
+      "label": "Send emails from",
+      "help": "The address emails come from, usually the same as the username.",
+      "placeholder": "hello@yourdomain.com",
+      "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+      "patternHint": "An email address, like hello@yourdomain.com.",
+      "optional": true
+    }
+  ],
+  "requires": [],
+  "needsServer": true,
+  "links": [
+    { "label": "Gmail app passwords", "url": "https://myaccount.google.com/apppasswords" },
+    { "label": "Resend (for lots of email)", "url": "https://resend.com" }
+  ]
+}

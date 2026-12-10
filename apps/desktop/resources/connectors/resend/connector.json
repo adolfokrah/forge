@@ -66,6 +66,7 @@
     },
     {
       "name": "EMAIL_FROM",
+      "plain": true,
       "label": "Send emails from",
       "help": "The address emails come from, on a domain you've verified in Resend (for example hello@yourdomain.com). Until then, Resend's onboarding@resend.dev only sends to your own address.",
       "url": "https://resend.com/domains",
