@@ -4,6 +4,8 @@ import { readdir, access, constants } from 'fs/promises'
 import type { AgentId } from '@shared/models'
 import { which } from './shell-env'
 import { IS_WIN } from '../../lib/platform'
+import { managedAgent } from './managed'
+import { agentEnv } from './agent-env'
 
 // Many people never install the CLIs on their PATH: they get them bundled inside
 // a desktop app or an editor extension. Look there after PATH.
@@ -71,4 +73,52 @@ export async function findAgentBinary(id: AgentId, env: NodeJS.ProcessEnv): Prom
   if (onPath) return onPath
   for (const path of await candidates(id)) if (await isExecutable(path)) return path
   return null
+}
+
+/** Only while developing Forge (electron-vite dev): fall back to the developer's own CLIs. */
+const DEV = !!process.env['ELECTRON_RENDERER_URL']
+
+export interface AgentProgram {
+  bin: string
+  /** The environment to start it with (see agent-env.ts). */
+  env: NodeJS.ProcessEnv
+  version: string | null
+  /** Forge's own pinned copy (managed.ts), not one found on this computer. */
+  managed: boolean
+}
+
+/**
+ * The Claude Code or Codex program Forge runs: its own pinned copy. While developing
+ * Forge, the developer's installed CLI is used when Forge's copy isn't set up yet.
+ */
+export async function agentProgram(
+  id: AgentId,
+  userEnv: NodeJS.ProcessEnv,
+  opts: { allowInstalled?: boolean } = {}
+): Promise<AgentProgram | null> {
+  const env = id === 'claude' ? await withAnthropicKey(userEnv) : userEnv
+  const own = await managedAgent(id)
+  if (own)
+    return {
+      bin: own.bin,
+      env: agentEnv(id, env, { pathDir: own.pathDir }),
+      version: own.version,
+      managed: true
+    }
+  if (!(opts.allowInstalled ?? DEV)) return null
+  const bin = await findAgentBinary(id, env)
+  if (!bin) return null
+  console.log(`[forge] Using the installed ${id} at ${bin} (Forge's own copy isn't set up).`)
+  return { bin, env: agentEnv(id, env), version: null, managed: false }
+}
+
+/** An Anthropic API key added in Forge reaches Claude, and only Claude. */
+async function withAnthropicKey(env: NodeJS.ProcessEnv): Promise<NodeJS.ProcessEnv> {
+  try {
+    const { anthropicKey } = await import('./api-keys')
+    const key = anthropicKey()
+    return key ? { ...env, ANTHROPIC_API_KEY: key } : env
+  } catch {
+    return env
+  }
 }

@@ -1,6 +1,16 @@
 import type { AgentStatus } from '@shared/models'
 import { run } from '../../../lib/process'
-import { findAgentBinary } from '../locations'
+import { agentProgram } from '../locations'
+import { billingSource } from '../agent-env'
+
+/** The Anthropic key added in Forge, if any (loaded lazily: it needs the Keychain). */
+async function forgeKey(): Promise<string | null> {
+  try {
+    return (await import('../api-keys')).anthropicKey()
+  } catch {
+    return null
+  }
+}
 
 /** `claude --version` prints e.g. "2.1.284 (Claude Code)". */
 export function parseVersion(stdout: string): string | null {
@@ -31,19 +41,27 @@ export function parseAuthStatus(stdout: string): {
   }
 }
 
-export async function detectClaude(env: NodeJS.ProcessEnv): Promise<AgentStatus> {
-  const path = await findAgentBinary('claude', env)
-  if (!path) return { id: 'claude', installed: false }
+export async function detectClaude(userEnv: NodeJS.ProcessEnv): Promise<AgentStatus> {
+  const prog = await agentProgram('claude', userEnv)
+  if (!prog) return { id: 'claude', installed: false }
+  const { bin: path, env } = prog
 
   const [ver, auth] = await Promise.all([
     run(path, ['--version'], { env }),
     run(path, ['auth', 'status', '--json'], { env })
   ])
+  const billing = billingSource(env)
+  const signedIn = parseAuthStatus(auth.stdout)
   return {
     id: 'claude',
     installed: true,
     path,
     version: parseVersion(ver.stdout),
-    ...parseAuthStatus(auth.stdout)
+    managed: prog.managed,
+    billing,
+    apiKey: !!env.ANTHROPIC_API_KEY && env.ANTHROPIC_API_KEY === (await forgeKey()),
+    ...signedIn,
+    // An API key or cloud provider works without a Claude account sign-in.
+    loggedIn: billing === 'plan' ? signedIn.loggedIn : true
   }
 }

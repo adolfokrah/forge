@@ -4,6 +4,12 @@ import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
 import { cn } from '@renderer/lib/cn'
 import { useUi } from '@renderer/stores/ui'
+import { AccessActions, RemoveKey } from '@renderer/features/settings/AgentAccess'
+import {
+  AGENT_NAMES,
+  needsAccessText,
+  readyText
+} from '@renderer/features/settings/agent-access-text'
 import { useSetup } from '@renderer/stores/setup'
 import { useGitHub } from '@renderer/stores/github'
 import { useModels } from '@renderer/stores/models'
@@ -168,8 +174,6 @@ export function SettingsPage(): React.JSX.Element {
 
 /* ---------- AI helpers ---------- */
 
-const AGENT_NAMES: Record<AgentStatus['id'], string> = { claude: 'Claude Code', codex: 'Codex' }
-
 function AiHelpers(): React.JSX.Element {
   const { agents, checking, detect } = useAgentList()
   const def = defaultAgent(agents)
@@ -225,14 +229,14 @@ function AgentCard({
   checking: boolean
   onCheck: () => void
 }): React.JSX.Element {
-  const { install, signIn } = useSetup()
+  const { install } = useSetup()
   const progress = useSetup((s) => s.progress[agent.id])
   const installing = progress?.state === 'running'
   const status = !agent.installed
-    ? 'Not installed'
+    ? 'Not set up. Forge downloads it from its maker once.'
     : agent.loggedIn === false
-      ? 'Not signed in'
-      : `Ready · ${agent.account ? `signed in as ${agent.account}` : 'signed in'}`
+      ? needsAccessText(agent.id)
+      : readyText(agent)
   return (
     <div className="provider-card" style={{ marginBottom: 8 }}>
       <div className="pl" style={{ background: agent.id === 'claude' ? '#D97757' : '#3C3C3C' }}>
@@ -256,17 +260,18 @@ function AgentCard({
           onClick={() => void install(agent.id).then(detectAgents)}
         >
           {installing ? <Icon name="loading" spin size={14} /> : null}
-          Install for me
+          Set up
         </Button>
       ) : agent.loggedIn === false ? (
-        <Button variant="secondary" onClick={() => void signIn(agent.id).then(detectAgents)}>
-          Sign in
-        </Button>
+        <AccessActions agent={agent} />
       ) : (
-        <Button variant="secondary" disabled={checking} onClick={onCheck}>
-          {checking ? <Icon name="loading" spin size={14} /> : null}
-          Check again
-        </Button>
+        <div className="agent-actions">
+          <RemoveKey agent={agent} />
+          <Button variant="secondary" disabled={checking} onClick={onCheck}>
+            {checking ? <Icon name="loading" spin size={14} /> : null}
+            Check again
+          </Button>
+        </div>
       )}
     </div>
   )

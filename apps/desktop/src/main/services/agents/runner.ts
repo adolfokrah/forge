@@ -39,7 +39,7 @@ import { readEnv } from '../settings/project-settings'
 import { ask, withdrawAll, type NewPrompt } from './prompts'
 import type { PromptAnswer } from '@shared/models'
 import { getUserEnv } from './shell-env'
-import { findAgentBinary } from './locations'
+import { agentProgram } from './locations'
 import { claudeOptions, listModels } from './models'
 import { detectAgents } from './registry'
 import { runClaude } from './claude/run'
@@ -87,20 +87,37 @@ export async function sendMessage({
   const blocked = isBlocked(model.agent)
   if (blocked) throw new Error(limitMessage(model.agent, blocked.blockedUntil))
 
-  const env = await getUserEnv()
   const agent = model.agent
-  const binary = await findAgentBinary(agent, env)
-  if (!binary)
+  const prog = await agentProgram(agent, await getUserEnv())
+  if (!prog)
     throw new Error(
       agent === 'claude'
-        ? 'Claude Code is not set up on this Mac.'
-        : 'Codex is not set up on this Mac.'
+        ? 'Claude isn’t set up yet. Open Settings › AI to set it up.'
+        : 'ChatGPT (Codex) isn’t set up yet. Open Settings › AI to set it up.'
     )
+  const { bin: binary, env } = prog
 
   // The agent's last paragraph of text becomes the version's plain-language summary.
   let lastText = ''
   let textEndedByStep = false
+  // Silence watchdog: after 2 minutes with no word from the AI, say so (it may still
+  // be working). Not while a command or tool runs, or while a question waits for the person.
+  let lastHeard = Date.now()
+  let quiet = false
+  const openSteps = new Set<string>()
+  const openPrompts = new Set<string>()
   const send = (event: AgentEvent): void => {
+    if (event.type !== 'quiet') {
+      lastHeard = Date.now()
+      if (quiet) {
+        quiet = false
+        emit('agent:event', { projectId, chatId, event: { type: 'quiet', quiet: false } })
+      }
+    }
+    if (event.type === 'step-start') openSteps.add(event.step.id)
+    if (event.type === 'step-end') openSteps.delete(event.id)
+    if (event.type === 'prompt') openPrompts.add(event.prompt.id)
+    if (event.type === 'prompt-resolved') openPrompts.delete(event.id)
     if (event.type === 'text') {
       if (textEndedByStep) lastText = ''
       textEndedByStep = false
@@ -250,8 +267,17 @@ export async function sendMessage({
           onEvent
         })
   active.set(projectId, { ...handle, chatId })
+  const watchdog = setInterval(() => {
+    const busyElsewhere = openSteps.size > 0 || openPrompts.size > 0
+    if (busyElsewhere) lastHeard = Date.now()
+    else if (!quiet && Date.now() - lastHeard > QUIET_MS) {
+      quiet = true
+      send({ type: 'quiet', quiet: true })
+    }
+  }, 10_000)
 
   void handle.done.then(async () => {
+    clearInterval(watchdog)
     active.delete(projectId)
     browser.revoke()
     ownSkills?.remove()
@@ -312,6 +338,9 @@ export function cancelMessage(projectId: string): void {
 export function cancelAll(): void {
   for (const run of active.values()) run.cancel()
 }
+
+/** How long the AI can be silent before Forge says so. */
+const QUIET_MS = 120_000
 
 const NOTES_LIMIT = 20_000
 

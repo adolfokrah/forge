@@ -14,6 +14,12 @@ export type AgentStatus =
       loggedIn: boolean | null
       account: string | null
       plan: string | null
+      /** Forge's own pinned copy rather than one installed on this computer (dev only). */
+      managed?: boolean
+      /** What it bills: the person's plan, an API key, or a cloud provider (Claude only). */
+      billing?: 'plan' | 'api-key' | 'cloud'
+      /** An API key was added in Forge (Claude: Keychain; Codex: Codex's own login). */
+      apiKey?: boolean
     }
 
 /** One entry in the model picker. Users pick a model; Forge routes it to the right CLI. */
@@ -152,6 +158,8 @@ export type AgentEvent =
   | { type: 'prompt'; prompt: AgentPrompt }
   | { type: 'prompt-resolved'; id: string; answer: PromptAnswer | null }
   | { type: 'done'; ok: boolean; message: string | null }
+  /** The AI has said nothing for a while (true), or spoke again (false). */
+  | { type: 'quiet'; quiet: boolean }
 
 export type AttachmentMime =
   'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif' | 'image/svg+xml' | 'application/pdf'

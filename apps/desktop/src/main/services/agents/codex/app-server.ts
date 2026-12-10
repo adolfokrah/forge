@@ -24,13 +24,16 @@ export class CodexAppServer {
     createInterface({ input: this.proc.stdout }).on('line', (line) => this.onLine(line))
     this.proc.on('exit', () => this.failAll(new Error('Codex stopped unexpectedly')))
     this.proc.on('error', (e) => this.failAll(e))
+    // Writing after Codex has exited fails here, not as an uncaught error.
+    this.proc.stdin.on('error', (e) => this.failAll(e))
   }
 
   static async start(binary: string, env: NodeJS.ProcessEnv): Promise<CodexAppServer> {
     const server = new CodexAppServer(binary, env)
     await server.request('initialize', {
       clientInfo: { name: 'forge', title: 'Forge', version: app.getVersion() },
-      capabilities: null
+      // Codex's newer fields (e.g. approvalsReviewer) are only sent to clients that ask.
+      capabilities: { experimentalApi: true }
     })
     server.notify('initialized')
     return server
@@ -72,6 +75,7 @@ export class CodexAppServer {
   }
 
   private write(msg: object): void {
+    if (!this.proc.stdin.writable) return
     this.proc.stdin.write(JSON.stringify(msg) + '\n')
   }
 

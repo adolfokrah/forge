@@ -19,6 +19,7 @@ import { unwatchAll } from './services/files/files'
 import { cleanupVersionPreviews } from './services/preview/version-preview'
 import { cleanupMcpConfigs } from './services/agents/mcp-config'
 import { cleanupProjectSkills } from './services/agents/project-skills'
+import { removeOldAgents } from './services/agents/managed'
 import { stopAllPreviews } from './services/preview/dev-server'
 import { stopLeftovers } from './services/preview/leftovers'
 import { startUpdates } from './services/updates/updater'
@@ -184,6 +185,8 @@ app.whenReady().then(async () => {
   void cleanupVersionPreviews()
   void cleanupMcpConfigs()
   void cleanupProjectSkills()
+  // Forge's copies of older pinned Claude Code / Codex versions, and half-finished downloads.
+  void removeOldAgents()
   registerHandlers()
   if (testHome) await seedForE2E()
   createWindow()

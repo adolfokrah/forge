@@ -121,7 +121,7 @@ export const RELEASES: Release[] = [
       {
         heading: 'New',
         items: [
-          'Chat with Claude Code or Codex and watch the live preview update as each part lands.',
+          'Chat with Claude or Codex and watch the live preview update as each part lands.',
           'Every change is saved as a version you can view and restore.',
           'Bring a Figma file, a screenshot or a link to a site you like.',
           'Save to GitHub, publish to a free Forge address, and see your visitors on a world map.',

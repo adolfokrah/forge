@@ -126,6 +126,8 @@ const forge = {
     tools: () => invoke('setup:tools'),
     install: (target: Installable) => invoke('setup:install', target),
     signIn: (agent: 'claude' | 'codex') => invoke('setup:sign-in', agent),
+    setApiKey: (agent: 'claude' | 'codex', key: string | null) =>
+      invoke('setup:api-key', agent, key),
     onProgress: (cb: (p: IpcEventMap['setup:progress']) => void) => on('setup:progress', cb)
   },
   usage: {

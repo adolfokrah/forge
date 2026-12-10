@@ -9,6 +9,7 @@ import type { Installable, SetupProgress, ToolStatus } from '@shared/models'
 import { emit } from '../../lib/events'
 import { run } from '../../lib/process'
 import { RUNTIME_DIR, getUserEnv, resetUserEnv, which } from '../agents/shell-env'
+import { installManaged } from '../agents/managed'
 
 // Build tools Forge needs (git for versions, Node.js for previews) and guided
 // installs for people who have never opened a terminal. Nothing here needs an
@@ -230,50 +231,10 @@ function runWithProgress(
   })
 }
 
-async function installClaude(): Promise<void> {
-  // Anthropic's official installer: puts `claude` in ~/.local/bin, no Node.js needed.
-  progress({
-    target: 'claude',
-    state: 'running',
-    percent: null,
-    message: 'Installing Claude Code…'
-  })
-  const env = await getUserEnv()
-  if (process.platform === 'win32')
-    // Anthropic's Windows installer; puts claude.exe in %USERPROFILE%\.local\bin.
-    await runWithProgress(
-      'claude',
-      'powershell.exe',
-      [
-        '-NoProfile',
-        '-ExecutionPolicy',
-        'Bypass',
-        '-Command',
-        'irm https://claude.ai/install.ps1 | iex'
-      ],
-      env
-    )
-  else
-    await runWithProgress(
-      'claude',
-      '/bin/bash',
-      ['-c', 'curl -fsSL https://claude.ai/install.sh | bash'],
-      env
-    )
-  resetUserEnv()
-}
-
-async function installCodex(): Promise<void> {
-  // OpenAI's official npm package, installed into Forge's own folder (no admin rights).
-  const env = await getUserEnv()
-  const npm = await which('npm', env)
-  if (!npm) throw new Error('Install Node.js first; Codex needs it.')
-  progress({ target: 'codex', state: 'running', percent: null, message: 'Installing Codex…' })
-  await runWithProgress(
-    'codex',
-    npm,
-    ['install', '-g', '@openai/codex', '--prefix', join(RUNTIME_DIR, 'npm-global')],
-    env
+/** Forge's own pinned copy of Claude Code or Codex (managed.ts), with download progress. */
+async function installAgent(target: 'claude' | 'codex'): Promise<void> {
+  await installManaged(target, (p) =>
+    progress({ target, state: 'running', percent: p.percent, message: p.message })
   )
   resetUserEnv()
 }
@@ -282,8 +243,7 @@ export async function install(target: Installable): Promise<void> {
   try {
     if (target === 'git') return await installGit()
     if (target === 'node') await installNode()
-    if (target === 'claude') await installClaude()
-    if (target === 'codex') await installCodex()
+    if (target === 'claude' || target === 'codex') await installAgent(target)
     progress({ target, state: 'done', percent: 100, message: 'Installed.' })
   } catch (e) {
     progress({ target, state: 'failed', percent: null, message: (e as Error).message })
@@ -291,7 +251,16 @@ export async function install(target: Installable): Promise<void> {
 }
 
 /** Opens the AI's own sign-in in the browser; finishes when the person has signed in. */
-export async function signIn(agent: 'claude' | 'codex', binary: string): Promise<void> {
+/**
+ * The AI's own account sign-in (Claude account or ChatGPT), run unmodified: the program
+ * opens the browser and receives the answer through its own local callback. Forge only
+ * starts it and shows its progress; it never reads, relays or types a code or token.
+ */
+export async function signIn(
+  agent: 'claude' | 'codex',
+  binary: string,
+  env: NodeJS.ProcessEnv
+): Promise<void> {
   const target = agent === 'claude' ? 'claude-login' : 'codex-login'
   progress({
     target,
@@ -300,8 +269,7 @@ export async function signIn(agent: 'claude' | 'codex', binary: string): Promise
     message: 'Finish signing in in your browser…'
   })
   try {
-    const env = await getUserEnv()
-    const args = agent === 'claude' ? ['auth', 'login'] : ['login']
+    const args = agent === 'claude' ? ['auth', 'login', '--claudeai'] : ['login']
     await runWithProgress(target, binary, args, env, 15 * 60_000)
     progress({ target, state: 'done', percent: null, message: 'Signed in.' })
   } catch (e) {
