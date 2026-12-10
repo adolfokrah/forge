@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { otherFolders, permissionProfiles } from './permissions'
+import { otherFolders } from '../sandbox-paths'
+import { permissionProfiles } from './permissions'
 
 describe('Codex permission profiles', () => {
-  const config = permissionProfiles('forge', ['/u/Forge/projects/other']) as {
+  const config = permissionProfiles('forge', '/u/Forge/projects/shop', [
+    '/u/Forge/projects/other'
+  ]) as {
     default_permissions: string
     permissions: Record<
       string,
@@ -14,7 +17,9 @@ describe('Codex permission profiles', () => {
 
   it('selects the profile asked for', () => {
     expect(config.default_permissions).toBe('forge')
-    expect(permissionProfiles('forge-plan', []).default_permissions).toBe('forge-plan')
+    expect(permissionProfiles('forge-plan', '/u/Forge/projects/shop', []).default_permissions).toBe(
+      'forge-plan'
+    )
   })
 
   it('keeps keys, logins, personal folders and other projects out of reach', () => {
