@@ -12,6 +12,40 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.1.6',
+    date: '2026-12-10',
+    title: 'Your own email, safer AI and a steadier preview',
+    summary:
+      'Send email from your own mailbox, connect Resend in one click, and a preview that stays put on Windows.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          'Your email (SMTP) connector: send your site’s emails from the mailbox you already have, like your domain’s webmail, Zoho, Gmail or Outlook.',
+          'Connect with Resend now gives your site its own key that can only send emails. Or paste one API key for everything.',
+          'Plain HTML sites publish as they are, with no build step.',
+          'The Welcome screen says what anonymous usage stats Forge sends, with a switch to turn them off.'
+        ]
+      },
+      {
+        heading: 'Improved',
+        items: [
+          'With ChatGPT models, commands the AI runs can no longer read your keys, logins, personal folders or other projects.',
+          'When publishing fails, Forge says why right in the publish box.',
+          'Publishing a PHP site explains that Forge hosting can’t run PHP, and how to put it online elsewhere.',
+          'Email addresses and server names in connector settings show as you type them.'
+        ]
+      },
+      {
+        heading: 'Fixed',
+        items: [
+          'On Windows, the preview no longer disappears after the AI replies in Always ask, and projects that start with a port number start again.',
+          'The preview’s approval card always has a way forward.'
+        ]
+      }
+    ]
+  },
+  {
     version: '0.1.5',
     date: '2026-12-10',
     title: 'Clear billing and a Datadog connector',
