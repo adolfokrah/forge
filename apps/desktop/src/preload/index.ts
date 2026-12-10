@@ -272,6 +272,8 @@ const forge = {
     capture: (projectId: string, frame: FrameRect) => invoke('preview:capture', projectId, frame),
     page: (projectId: string) => invoke('preview:page', projectId),
     go: (projectId: string, path: string) => invoke('preview:go', projectId, path),
+    /** A picture of the top of a page of the running site (JPEG data URL). */
+    shot: (projectId: string, path: string) => invoke('preview:shot', projectId, path),
     onStatus: (cb: (p: IpcEventMap['preview:status']) => void) => on('preview:status', cb),
     onControl: (cb: (p: IpcEventMap['preview:control']) => void) => on('preview:control', cb),
     onLog: (cb: (p: IpcEventMap['preview:log']) => void) => on('preview:log', cb)

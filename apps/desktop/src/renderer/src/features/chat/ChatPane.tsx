@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { AgentStep, SetupStep, StepState } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { cn } from '@renderer/lib/cn'
+import { unwrap } from '@renderer/lib/query'
+import { useQuery } from '@tanstack/react-query'
 import { ModelPicker } from '@renderer/components/ModelPicker'
 import { IconButton } from '@renderer/components/ui/Button'
 import { ChatHistory } from './ChatHistory'
@@ -133,15 +135,24 @@ function Steps({ steps, open }: { steps: AgentStep[]; open: boolean }): React.JS
 /** "See it in the Preview": opens the page the AI just built on. */
 function PreviewCard({ projectId, path }: { projectId: string; path: string }): React.JSX.Element {
   const showTab = useUi((s) => s.showTab)
+  // A picture of the built page, taken once when the card first shows.
+  const shot = useQuery({
+    queryKey: ['preview-shot', projectId, path],
+    queryFn: () => unwrap(window.forge.preview.shot(projectId, path)),
+    staleTime: Infinity,
+    retry: 1
+  })
   return (
     <button
       type="button"
-      className="cx-card preview-card"
+      className={cn('cx-card preview-card', shot.data && 'with-shot')}
       onClick={() => {
         showTab('preview')
         void window.forge.preview.go(projectId, path)
       }}
     >
+      {shot.isPending && <span className="preview-shot loading" />}
+      {shot.data && <img className="preview-shot" src={shot.data} alt="" />}
       <span className="pmark cx-mark">
         <Icon name="browser" />
       </span>

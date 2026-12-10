@@ -4092,3 +4092,34 @@ button.tool-row {
   background: rgba(140, 90, 220, 0.2);
   color: #d8b4fe;
 }
+.preview-card.with-shot,
+.preview-card:has(.preview-shot) {
+  flex-wrap: wrap;
+}
+.preview-card .preview-shot {
+  order: -1;
+  flex: 0 0 100%;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 6px;
+  border: 1px solid var(--border, rgba(128, 128, 128, 0.25));
+  margin-bottom: 8px;
+  display: block;
+}
+.preview-card .preview-shot.loading {
+  background: linear-gradient(
+    90deg,
+    rgba(128, 128, 128, 0.08),
+    rgba(128, 128, 128, 0.18),
+    rgba(128, 128, 128, 0.08)
+  );
+  background-size: 200% 100%;
+  animation: preview-shot-load 1.4s linear infinite;
+}
+@keyframes preview-shot-load {
+  to {
+    background-position: -200% 0;
+  }
+}

@@ -136,6 +136,7 @@ export type IpcChannelMap = {
     return: IpcResult<{ path: string; title: string; pages: string[] } | null>
   }
   'preview:go': { args: [projectId: string, path: string]; return: IpcResult<null> }
+  'preview:shot': { args: [projectId: string, path: string]; return: IpcResult<string> }
   'preview:open-in-browser': { args: [projectId: string]; return: IpcResult<null> }
   'preview:take-over': { args: [projectId: string]; return: IpcResult<null> }
   'preview:start': { args: [projectId: string]; return: IpcResult<null> }
