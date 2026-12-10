@@ -54,6 +54,8 @@ interface TextEdit {
   selector: string
   before: string
   after: string
+  /** A picture of the text where it sits, taken when it was retyped (for the chip). */
+  image: Uint8Array | null
 }
 interface View {
   x: number
@@ -816,16 +818,22 @@ export function ArtifactsView({
         else setView((v) => ({ ...v, x: v.x - w.dx, y: v.y - w.dy }))
       }
       if (d.type === 'text' && typeof d.selector === 'string') {
-        const edit = {
-          frame: sel,
-          selector: d.selector.slice(0, 500),
-          before: String(d.before ?? '').slice(0, 1000),
-          after: String(d.after ?? '').slice(0, 1000)
-        }
-        setEdits((list) => [
-          ...list.filter((x) => !(x.frame === edit.frame && x.selector === edit.selector)),
-          edit
-        ])
+        const frame = sel,
+          selector = d.selector.slice(0, 500)
+        const rect = d.rect as Rect | undefined
+        void (rect ? pictureOf(frame, rect) : Promise.resolve(null)).then((image) => {
+          const edit: TextEdit = {
+            frame,
+            selector,
+            before: String(d.before ?? '').slice(0, 1000),
+            after: String(d.after ?? '').slice(0, 1000),
+            image
+          }
+          setEdits((list) => [
+            ...list.filter((x) => !(x.frame === edit.frame && x.selector === edit.selector)),
+            edit
+          ])
+        })
       }
     }
     window.addEventListener('message', onMessage)
@@ -838,15 +846,7 @@ export function ArtifactsView({
     const m = chatIdNow ? s.messages[chatIdNow]?.at(-1) : undefined
     return m?.role === 'assistant' && m.status === 'working'
   })
-  const sendToAI = (text: string): void => {
-    setTarget(projectId, 'artifacts')
-    if (!model || replying) {
-      setDraft(text)
-      if (replying) setError('Forge is still replying, so your request is waiting in the chat box.')
-      return
-    }
-    void useChat.getState().send(projectId, text, model.id, undefined, { target: 'artifacts' })
-  }
+
   /** Sends "change this" with the picked element as a chip (picture + where it is), not pasted HTML. */
   const askChange = async (p: Picked, request: string): Promise<void> => {
     setPicked(null)
@@ -869,17 +869,39 @@ export function ArtifactsView({
         { target: 'artifacts' }
       )
   }
-  const sendEdits = (): void => {
-    const byFrame = new Map<string, TextEdit[]>()
-    for (const e of edits) byFrame.set(e.frame, [...(byFrame.get(e.frame) ?? []), e])
-    const parts = [...byFrame.entries()].map(([id, list]) => {
-      const f = frames.find((x) => x.id === id)
-      return `In the “${f?.name ?? id}” frame (\`.forge/artifacts/frames/${id}.html\`), change the text:\n${list
-        .map((e) => `- \`${e.selector}\`: “${e.before}” → “${e.after}”`)
-        .join('\n')}`
-    })
+  /**
+   * Retyped text goes to the AI like a pick: each text as a chip (its picture, with where
+   * it is for the AI), and plain words in the message: Change “old” to “new”.
+   */
+  const sendEdits = async (): Promise<void> => {
+    const list = edits
     setEdits([])
-    sendToAI(parts.join('\n\n'))
+    const request = list.map((e) => `Change “${e.before}” to “${e.after}”.`).join('\n')
+    const elements = list.map((e) => ({
+      selector: e.selector,
+      tag: 'text',
+      text: e.before,
+      html: '',
+      frame: e.frame
+    }))
+    setTarget(projectId, 'artifacts')
+    if (!model || replying) {
+      for (const [i, el] of elements.entries())
+        await addElement(projectId, { ...el, image: list[i].image ?? new Uint8Array() })
+      setDraft(request)
+      if (replying) setError('Forge is still replying, so your request is waiting in the chat box.')
+      return
+    }
+    const drafts = await Promise.all(elements.map((el, i) => draftFor(el.frame, el, list[i].image)))
+    void useChat
+      .getState()
+      .send(
+        projectId,
+        request,
+        model.id,
+        { inputs: toInputs(drafts), shown: toSent(drafts) },
+        { target: 'artifacts' }
+      )
   }
   const discardEdits = (): void => {
     const ids = new Set(edits.map((e) => e.frame))
@@ -1201,7 +1223,7 @@ export function ArtifactsView({
           <div className="art-edits" onMouseDown={(e) => e.stopPropagation()}>
             <Icon name="edit" size={14} />
             {edits.length === 1 ? '1 text change' : `${edits.length} text changes`}
-            <Button onClick={sendEdits}>Send to AI</Button>
+            <Button onClick={() => void sendEdits()}>Send to AI</Button>
             <Button variant="secondary" onClick={discardEdits}>
               Discard
             </Button>
