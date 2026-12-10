@@ -79,19 +79,30 @@ export function AdminStats(): React.JSX.Element {
   const installs = (data?.downloads.forge?.daily ?? []).filter((r) => r.kind === 'install')
   const downloadsChart = perDay(days, installs)
   const activeChart = perDay(days, data?.usage?.daily ?? [])
-  const newWeek = lastDays(data?.usage?.newInstalls ?? [], 7)
+  const newInRange = lastDays(data?.usage?.newInstalls ?? [], days)
+  const checksChart = perDay(days, data?.updateChecks?.daily ?? [])
+  const range = `${days} days`
+  const hosting = data?.hosting ?? null
 
-  const kpis = data
+  // Every tile follows the selected range, except the ones that say "now".
+  const kpis: { label: string; value: string; sub?: string; title?: string }[] = data
     ? [
         {
-          label: `Downloads (${days} days)`,
+          label: 'Downloads',
           value: num(data.downloads.forge?.installs ?? null),
-          title: `From Forge’s website. GitHub, all time: ${num(data.downloads.github.total)}`
+          sub: `+ ${num(data.downloads.github.total)} from GitHub (all time)`,
+          title: `Installer downloads from Forge’s website in the last ${range}.`
         },
-        { label: 'Active today', value: num(data.usage?.active.today) },
-        { label: 'Active 7 days', value: num(data.usage?.active.week) },
-        { label: 'Active 30 days', value: num(data.usage?.active.month) },
-        { label: 'New installs (7 days)', value: data.usage ? num(newWeek) : '—' },
+        {
+          label: 'Active installs',
+          value: num(data.usage?.active.range ?? null),
+          sub: data.updateChecks
+            ? `~${num(data.updateChecks.rangeAvg)} incl. older versions`
+            : undefined,
+          title:
+            'Installs that sent the daily anonymous heartbeat in the range. The line below: networks checking for updates per day (any version; counts networks, not installs).'
+        },
+        { label: 'New installs', value: data.usage ? num(newInRange) : '—' },
         {
           label: 'AI set up',
           value:
@@ -99,12 +110,28 @@ export function AdminStats(): React.JSX.Element {
               ? '—'
               : `${data.usage.aiReadyPercent}%`
         },
-        { label: 'Publishers', value: num(data.publishers) },
-        { label: 'Pro customers', value: num(data.money?.proCustomers) },
+        {
+          label: 'Sites published',
+          value: num(hosting?.sites ?? null),
+          sub: hosting ? `+${num(hosting.newSites)} new in range` : undefined,
+          title: 'Live sites now.'
+        },
+        {
+          label: 'Publishers',
+          value: num(hosting?.publishers ?? data.publishers),
+          title: 'Accounts with at least one live site.'
+        },
+        { label: 'Custom domains', value: num(hosting?.domains ?? null), title: 'Connected now.' },
+        {
+          label: 'Plans',
+          value: hosting ? `${num(hosting.pro)} Pro · ${num(hosting.free)} Free` : '—',
+          title: 'Among publishers.'
+        },
         { label: 'MRR', value: money(data.money?.mrr, data.money?.currency) },
         {
-          label: 'Revenue this month',
-          value: money(data.money?.revenueThisMonth, data.money?.currency)
+          label: 'Revenue',
+          value: money(data.money?.revenueInRange, data.money?.currency),
+          title: `Paid invoices in the last ${range}.`
         }
       ]
     : []
@@ -146,6 +173,7 @@ export function AdminStats(): React.JSX.Element {
               <div key={k.label} className="dd-kpi" title={k.title}>
                 <span className="dd-kpi-label">{k.label}</span>
                 <span className="dd-kpi-value">{k.value}</span>
+                {k.sub && <span className="dd-kpi-sub">{k.sub}</span>}
               </div>
             ))}
           </div>
@@ -158,7 +186,13 @@ export function AdminStats(): React.JSX.Element {
               <span>
                 <i style={{ background: 'var(--chart-2)' }} /> Downloads
               </span>
+              <span title="Networks checking for updates, any version (counts networks, not installs; includes versions before 0.1.5)">
+                <i style={{ background: 'var(--chart-3)' }} /> Update checks
+              </span>
             </div>
+            <small className="muted">
+              Update checks count networks, not installs; they include versions before 0.1.5.
+            </small>
             <TimeSeries
               labels={activeChart.labels}
               series={[
@@ -168,7 +202,12 @@ export function AdminStats(): React.JSX.Element {
                   values: activeChart.values,
                   area: true
                 },
-                { name: 'Downloads', color: 'var(--chart-2)', values: downloadsChart.values }
+                { name: 'Downloads', color: 'var(--chart-2)', values: downloadsChart.values },
+                {
+                  name: 'Update checks (networks)',
+                  color: 'var(--chart-3)',
+                  values: checksChart.values
+                }
               ]}
             />
           </Widget>

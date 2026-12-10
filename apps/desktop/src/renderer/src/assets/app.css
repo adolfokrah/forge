@@ -2309,6 +2309,8 @@ button.tool-row {
 [data-theme='dark'] {
   --chart-1: #3794ff;
   --chart-2: #c07510;
+  /* Neutral third line (update checks), distinct from blue and amber in both themes. */
+  --chart-3: #9da3ab;
   --chart-err: #f14c4c;
   --map-low: #2d2d30;
   --map-high: #3794ff;
@@ -2316,6 +2318,7 @@ button.tool-row {
 [data-theme='light'] {
   --chart-1: #0066bf;
   --chart-2: #b0650a;
+  --chart-3: #6b7078;
   --chart-err: #c72e0f;
   --map-low: #e4e4e7;
   --map-high: #0066bf;
@@ -2384,6 +2387,10 @@ button.tool-row {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
+  color: var(--fg-muted);
+}
+.dd-kpi-sub {
+  font-size: 11px;
   color: var(--fg-muted);
 }
 .dd-kpi-value {

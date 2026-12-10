@@ -17,6 +17,7 @@ import { downloadsQueries, githubCounts, recordDownload, updatePayload } from '.
 import {
   Heartbeat,
   isAdmin,
+  hostingStats,
   moneyStats,
   newInstallsByDay,
   percentYes,
@@ -26,7 +27,13 @@ import {
   type Row as CountRow
 } from './usage-stats'
 import { cf, CF, graphql, HttpError } from './cf'
-import { checkNewSite, domainCount, notePeakSites, planUsage } from './limits'
+import { checkNewSite, domainCount, extraSitesThisMonth, notePeakSites, planUsage } from './limits'
+import {
+  recordUpdateCheck,
+  updateCheckPlatform,
+  updateChecksQueries,
+  updateCheckStats
+} from './update-checks'
 import {
   commitName,
   freeName,
@@ -103,6 +110,8 @@ export interface Env extends AlertEnv {
   ADMIN_GITHUB_IDS?: string
   /** Anonymous daily heartbeats from installed copies (usage-stats.ts). */
   FORGE_USAGE?: AnalyticsEngineDataset
+  /** Update-feed checks from installed copies of any version (admin stats). */
+  FORGE_UPDATE_CHECKS?: AnalyticsEngineDataset
 }
 
 /** The Forge Desktop GitHub App, which signs people in (apps/desktop/src/main/services/github/auth.ts). */
@@ -170,6 +179,22 @@ app.get('/updates/:file', (c) => {
   // Only the installer itself counts as an update, not the small files the updater checks first.
   const payload = updatePayload(file)
   if (payload) recordDownload(c.env.FORGE_DOWNLOADS, c.req.raw, { kind: 'update', ...payload })
+  // The update feed itself: one check from an installed copy (any version), counted
+  // per network and day without keeping the address.
+  const platform = updateCheckPlatform(file)
+  if (platform) {
+    const counting = recordUpdateCheck(
+      c.env.FORGE_UPDATE_CHECKS,
+      c.env.VISIT_SALT,
+      c.req.raw,
+      platform
+    ).catch(() => undefined)
+    try {
+      c.executionCtx.waitUntil(counting)
+    } catch {
+      // No execution context (tests): the count still finishes on its own.
+    }
+  }
   return c.redirect(latestFile(file), 302)
 })
 
@@ -324,12 +349,17 @@ app.get('/v1/admin/downloads', async (c) => {
 app.get('/v1/admin/stats', async (c) => {
   if (!isAdmin(c.env, c.get('user').id)) return c.json(notFound, 404)
   const days = adminDays(c.req.query('days'))
-  const [downloads, raw, publishers, money] = await Promise.all([
+  const [downloads, raw, checks, publishers, money] = await Promise.all([
     downloadCounts(c.env, days),
     aeRows<{ key: string; count: string | number }>(c.env, usageQueries(days)),
+    aeRows<{ key: string; count: string | number }>(c.env, updateChecksQueries(days)),
     publisherCount(c.env).catch(() => null),
-    moneyStats(c.env).catch(() => null)
+    moneyStats(c.env, new Date(), days).catch(() => null)
   ])
+  // After moneyStats, which knows which Stripe customers are on Pro.
+  const hosting = await hostingStats(c.env, days).catch(() => null)
+  const counted = (rows: { key: string; count: string | number }[] | null | undefined) =>
+    (rows ?? []).map((r) => ({ key: String(r.key), count: Number(r.count) }))
   const rows = (k: string): CountRow[] | null =>
     raw[k] ? raw[k]!.map((r) => ({ key: String(r.key), count: Number(r.count) })) : null
   const one = (k: string): number | null => (rows(k) ? (rows(k)![0]?.count ?? 0) : null)
@@ -340,7 +370,12 @@ app.get('/v1/admin/stats', async (c) => {
     downloads,
     usage: raw['daily']
       ? {
-          active: { today: one('today'), week: one('week'), month: one('month') },
+          active: {
+            range: one('range'),
+            today: one('today'),
+            week: one('week'),
+            month: one('month')
+          },
           daily: rows('daily'),
           newInstalls: firstSeen ? newInstallsByDay(firstSeen, days) : null,
           versions: rows('versions'),
@@ -351,7 +386,11 @@ app.get('/v1/admin/stats', async (c) => {
           publishedPercent: percentYes(rows('published') ?? [])
         }
       : null,
+    updateChecks: checks['daily']
+      ? updateCheckStats(counted(checks['daily']), counted(checks['byPlatform']), days)
+      : null,
     publishers,
+    hosting,
     money
   })
 })
@@ -384,6 +423,7 @@ app.get('/v1/billing/usage', async (c) => {
     invoicesFor(c.env, user),
     sitesOf(c.env, user.id)
   ])
+  const extraSites = await extraSitesThisMonth(c.env, user.id, report.plan)
   return c.json({
     period: report.period,
     plan: report.plan,
@@ -396,6 +436,7 @@ app.get('/v1/billing/usage', async (c) => {
     paused: report.paused,
     pauseReason: report.pauseReason,
     cap: report.cap,
+    extraSites,
     sites: sites
       .map((s) => ({
         name: s.name,

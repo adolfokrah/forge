@@ -596,6 +596,9 @@ export interface HostingPlan {
   cancelsAtPeriodEnd: boolean
   /** What each plan offers, with Pro's current price from Stripe. */
   plans: PlanOffer[]
+  /** Sites and custom domains used against the plan (Pro: extra sites cost extraPrice cents a month). */
+  sites?: { used: number; included: number; extraPrice: number }
+  domains?: { used: number; included: number }
 }
 
 /** One priced item of a hosting bill (server requests or server time). */
@@ -632,6 +635,8 @@ export interface BillingUsage {
   pauseReason: 'free' | 'cap' | null
   /** Pro's monthly limit on extra charges, in cents; null = no limit. */
   cap: number | null
+  /** This month's peak of live sites, those beyond Pro's included ones, and their cost. */
+  extraSites?: { peak: number; billable: number; cents: number }
   sites: {
     name: string
     url: string
@@ -705,7 +710,13 @@ export interface AdminStats {
     github: { total: number; files: { release: string; name: string; downloads: number }[] }
   }
   usage: {
-    active: { today: number | null; week: number | null; month: number | null }
+    /** Distinct installs over the selected range, and fixed windows. */
+    active: {
+      range: number | null
+      today: number | null
+      week: number | null
+      month: number | null
+    }
     daily: CountRow[] | null
     newInstalls: CountRow[] | null
     versions: CountRow[] | null
@@ -715,6 +726,33 @@ export interface AdminStats {
     aiReadyPercent: number | null
     publishedPercent: number | null
   } | null
+  /**
+   * Networks that fetched the update feed (any version, including before 0.1.5): distinct
+   * per day, so ranges are daily averages. Counts networks, not installs.
+   */
+  updateChecks: {
+    today: number
+    last7: number
+    last30: number
+    rangeAvg: number
+    byPlatform: CountRow[]
+    daily: CountRow[]
+  } | null
   publishers: number | null
-  money: { proCustomers: number; mrr: number; revenueThisMonth: number; currency: string } | null
+  /** Live sites, publishers by plan and connected domains (totals only). */
+  hosting: {
+    sites: number
+    newSites: number
+    publishers: number
+    pro: number
+    free: number
+    domains: number
+  } | null
+  money: {
+    proCustomers: number
+    mrr: number
+    revenueThisMonth: number
+    revenueInRange: number
+    currency: string
+  } | null
 }
