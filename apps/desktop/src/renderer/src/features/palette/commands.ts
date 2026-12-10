@@ -44,6 +44,12 @@ export function useCommands(): Command[] {
         run: () => window.dispatchEvent(new Event('forge:check-updates'))
       },
       {
+        id: 'setup',
+        icon: 'tools',
+        label: 'Forge: Set Up Forge Again…',
+        run: () => ui.go('onboarding')
+      },
+      {
         id: 'open',
         icon: 'folder-opened',
         label: `Project: Open from This ${COMPUTER}…`,

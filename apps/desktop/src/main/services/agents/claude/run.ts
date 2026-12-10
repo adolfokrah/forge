@@ -8,6 +8,7 @@ import { withdraw } from '../prompts'
 import type { RunConnectors } from '../../connectors/run-config'
 import { recordClaudeRateLimit } from '../../usage/usage'
 import { writeMcpConfig } from '../mcp-config'
+import { hasSavedSession } from './sessions'
 
 // Commands the agent may run without a card in every mode: none of them can run other
 // code, write a file's contents or send anything off the machine. No git: git log/diff
@@ -124,7 +125,9 @@ export function runClaude(opts: {
     FORGE_PLUGIN_DIR,
     '--add-dir',
     FORGE_PLUGIN_DIR,
-    ...(opts.sessionId ? ['--resume', opts.sessionId] : [])
+    ...(opts.sessionId && hasSavedSession(opts.sessionId, opts.env)
+      ? ['--resume', opts.sessionId]
+      : [])
   ]
   const proc = spawn(opts.binary, args, {
     cwd: opts.cwd,
