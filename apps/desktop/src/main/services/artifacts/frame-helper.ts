@@ -28,7 +28,11 @@ export const FRAME_HELPER = String.raw`<script>(() => {
   // The board shows the whole page, like a design tool's frame: no scrollbars, and it's
   // told how tall the content really is whenever that changes (fonts, images, scripts).
   const style = document.createElement('style')
-  style.textContent = 'html,body{scrollbar-width:none;overflow:hidden!important}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}'
+  // Scroll-linked animations (animation-timeline: view() / scroll()) never move here: the
+  // board shows the whole page and nothing scrolls. Show them at rest, the way they look
+  // once scrolled into view, by running them on time instead (they jump to their end).
+  style.textContent = 'html,body{scrollbar-width:none;overflow:hidden!important}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}' +
+    '@supports (animation-timeline: view()){*,*::before,*::after{animation-timeline:auto!important;animation-range:normal!important}}'
   ;(document.head || document.documentElement).appendChild(style)
   let lastH = 0, lastVh = innerHeight
   // Like a design tool's frame: "100vh" stays the frame's first height (800 for a page)
