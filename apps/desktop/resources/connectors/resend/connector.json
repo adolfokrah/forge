@@ -20,8 +20,8 @@
   "features": [
     {
       "icon": "link-external",
-      "title": "Connect with Resend",
-      "text": "Sign in once in your browser so the AI can check domains and sent emails; Forge keeps the sign-in on this computer."
+      "title": "One key",
+      "text": "Paste one Resend API key: the AI uses it to check domains and sent emails, and your site uses it to send. Swap in a sending-only key for the site any time."
     },
     {
       "icon": "mail",
@@ -49,16 +49,17 @@
     }
   ],
   "account": {
-    "label": "Or a Resend API key",
-    "help": "In Resend, open API Keys and create a key. Forge keeps it in your Keychain.",
+    "label": "Resend API key",
+    "help": "In Resend, open API Keys and create a key with Full access. The AI uses it to check your domains and sent emails, and your site uses it to send. Forge keeps it in your Keychain and your site's server secrets; it's never shown to visitors.",
     "url": "https://resend.com/api-keys",
-    "placeholder": "re_..."
+    "placeholder": "re_...",
+    "siteSecret": "RESEND_API_KEY"
   },
   "secrets": [
     {
       "name": "RESEND_API_KEY",
-      "label": "Resend API key for the site",
-      "help": "In Resend, open API Keys and create a key with Sending access (ideally for just your domain). It stays on your site's server and is never shown to visitors.",
+      "label": "Sending-only key for the site",
+      "help": "In Resend, create a key with Sending access (ideally for just your domain). Your site uses it instead of the key above; it can only send emails, so it's safer on a live site.",
       "url": "https://resend.com/api-keys",
       "placeholder": "re_...",
       "pattern": "^re_[0-9A-Za-z_]{16,}$",
