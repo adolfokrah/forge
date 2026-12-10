@@ -3,7 +3,7 @@ import type { AgentStatus, Project } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
 import { cn } from '@renderer/lib/cn'
-import { useUi } from '@renderer/stores/ui'
+import { billingSection, useUi } from '@renderer/stores/ui'
 import { AccessActions, RemoveKey } from '@renderer/features/settings/AgentAccess'
 import {
   AGENT_NAMES,
@@ -17,7 +17,8 @@ import { useProjects } from '@renderer/stores/projects'
 import { defaultAgent, detectAgents, useAgentList } from '@renderer/queries/agents'
 import { useModelOptions, useCurrentModel } from '@renderer/queries/models'
 import { useGitHubAccount, useGitHubSignOut } from '@renderer/queries/github'
-import { useHostingPlan, useHostingStatus, watchPlanChange } from '@renderer/queries/hosting'
+import { useHostingPlan, useHostingStatus } from '@renderer/queries/hosting'
+import { BillingPage } from '@renderer/features/hosting/BillingPage'
 import { useCurrentProject, useProjectList } from '@renderer/queries/projects'
 import { useAppSettings, useProjectsFolder, useSetAppSettings } from '@renderer/queries/settings'
 import { ProjectSettingsView } from '@renderer/features/settings/ProjectSettingsView'
@@ -58,7 +59,7 @@ const SECTIONS: Section[] = [
     id: 'hosting',
     icon: 'globe',
     title: 'Hosting & domains',
-    terms: 'sites live plan pro free payment method invoices billing domain',
+    terms: 'sites live published domain',
     body: () => <Hosting />
   },
   {
@@ -84,6 +85,31 @@ const SECTIONS: Section[] = [
   }
 ]
 
+/** Forge Pro and payments: one page each, in their own group of the sidebar. */
+const BILLING_SECTIONS: Section[] = [
+  {
+    id: billingSection('plan'),
+    icon: 'star-empty',
+    title: 'Plan',
+    terms: 'billing pro free upgrade price subscription manage cancel card payment stripe',
+    body: () => <BillingPage tab="plan" />
+  },
+  {
+    id: billingSection('usage'),
+    icon: 'graph',
+    title: 'Usage',
+    terms: 'billing requests server time this month spending cap limit alert paused',
+    body: () => <BillingPage tab="usage" />
+  },
+  {
+    id: billingSection('invoices'),
+    icon: 'file',
+    title: 'Invoices',
+    terms: 'billing receipts payments stripe download pay',
+    body: () => <BillingPage tab="invoices" />
+  }
+]
+
 export function SettingsPage(): React.JSX.Element {
   const { settingsSection, beforeSettings } = useUi()
   const project = useCurrentProject()
@@ -92,31 +118,40 @@ export function SettingsPage(): React.JSX.Element {
   const main = useRef<HTMLDivElement>(null)
 
   const inProject = beforeSettings === 'project' && project ? project : null
-  const projectShown = inProject ? matchSections(PROJECT_SECTIONS, query) : []
-  const forgeShown = matchSections(SECTIONS, query)
-  const all = [...(inProject ? PROJECT_SECTIONS : []), ...SECTIONS]
-  const current = picked ?? all[0].id
+  const forge = [...SECTIONS, ...BILLING_SECTIONS]
+  const all = [...(inProject ? PROJECT_SECTIONS : []), ...forge]
+  const current = all.some((s) => s.id === picked) ? picked! : all[0].id
+  // Each sidebar item is its own page; searching shows every match together.
+  const searching = query.trim().length > 0
+  const projectShown = inProject
+    ? searching
+      ? matchSections(PROJECT_SECTIONS, query)
+      : PROJECT_SECTIONS.filter((s) => s.id === current)
+    : []
+  const forgeShown = searching ? matchSections(forge, query) : forge.filter((s) => s.id === current)
 
-  const go = (id: string, smooth = true): void => {
+  const go = (id: string): void => {
     setPicked(id)
-    main.current
-      ?.querySelector(`[data-section="${id}"]`)
-      ?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' })
+    setQuery('')
   }
 
-  // Opened at one section (e.g. "Manage skills" in the chat): jump there once it's drawn.
+  // Opened at one section (e.g. "Manage skills" in the chat, or Billing from Publish).
+  const [seenRequest, setSeenRequest] = useState<number | null>(null)
+  if (settingsSection && settingsSection.n !== seenRequest) {
+    setSeenRequest(settingsSection.n)
+    go(settingsSection.id)
+  }
+  // A new page starts at its top.
   useEffect(() => {
-    if (!settingsSection) return
-    const t = setTimeout(() => go(settingsSection.id, false), 150)
-    return () => clearTimeout(t)
-  }, [settingsSection])
+    main.current?.scrollTo({ top: 0 })
+  }, [current])
 
   const navRow = (s: { id: string; icon: string; title: string }): React.JSX.Element => (
     <div
       key={s.id}
       role="button"
       tabIndex={0}
-      className={cn('row', current === s.id && 'selected')}
+      className={cn('row', !searching && current === s.id && 'selected')}
       onClick={() => go(s.id)}
       onKeyDown={(e) => e.key === 'Enter' && go(s.id)}
     >
@@ -136,6 +171,8 @@ export function SettingsPage(): React.JSX.Element {
           </>
         )}
         {SECTIONS.map(navRow)}
+        <div className="settings-group">Billing</div>
+        {BILLING_SECTIONS.map(navRow)}
       </nav>
       <div className="settings-main" ref={main}>
         <div className="settings-search">
@@ -152,7 +189,7 @@ export function SettingsPage(): React.JSX.Element {
         )}
         {forgeShown.map((s) => (
           <div key={s.id} className="set-section" data-section={s.id}>
-            <h3>{s.title}</h3>
+            <h3>{BILLING_SECTIONS.includes(s) ? `Billing › ${s.title}` : s.title}</h3>
             {s.body()}
           </div>
         ))}
@@ -344,51 +381,15 @@ function Hosting(): React.JSX.Element {
   const { projects } = useProjectList()
   const plan = useHostingPlan()
   const pro = plan?.plan === 'pro'
-  // Opening Stripe can fail (Forge Cloud or Stripe down): say so instead of doing nothing.
-  const [opening, setOpening] = useState(false)
-  const [billingError, setBillingError] = useState<string | null>(null)
-  const openBilling = async (): Promise<void> => {
-    setOpening(true)
-    setBillingError(null)
-    const res = await window.forge.hosting.billing(pro ? 'manage' : 'upgrade')
-    setOpening(false)
-    if (!res.success) setBillingError(res.error.message)
-    else watchPlanChange()
-  }
   return (
     <>
       {projects.map((p) => (
         <SiteRow key={p.id} project={p} pro={pro} />
       ))}
       <p className="muted" style={{ fontSize: 12 }}>
-        Sites appear here once you publish them with the Publish button in a project.
+        Sites appear here once you publish them with the Publish button in a project. Your plan,
+        usage and invoices are under Billing.
       </p>
-      <div className="setting">
-        <div className="lbl">{pro ? 'Payment method and invoices' : 'Forge Pro'}</div>
-        <div className="desc">
-          {pro
-            ? 'Change your card or download invoices on Stripe.'
-            : 'Your own domain, more server room and analytics for every site.'}
-        </div>
-        <div>
-          <Button
-            variant={pro ? 'secondary' : undefined}
-            disabled={opening}
-            onClick={() => void openBilling()}
-          >
-            {opening ? 'Opening Stripe…' : pro ? 'Manage billing' : 'Upgrade to Pro'}
-          </Button>
-          {billingError && (
-            <p
-              className="error-text"
-              role="alert"
-              style={{ color: 'var(--error-fg, #f85149)', fontSize: 12, marginTop: 6 }}
-            >
-              {billingError}
-            </p>
-          )}
-        </div>
-      </div>
     </>
   )
 }

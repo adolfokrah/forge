@@ -43,6 +43,25 @@ export function useCommands(): Command[] {
         label: 'Forge: Check for Updates',
         run: () => window.dispatchEvent(new Event('forge:check-updates'))
       },
+      // Billing lives in Settings, so it's there from Home too.
+      {
+        id: 'billing',
+        icon: 'credit-card',
+        label: 'Billing: Plan',
+        run: () => ui.openBilling('plan')
+      },
+      {
+        id: 'usage',
+        icon: 'graph',
+        label: 'Billing: Usage This Month',
+        run: () => ui.openBilling('usage')
+      },
+      {
+        id: 'invoices',
+        icon: 'file-text',
+        label: 'Billing: Invoices',
+        run: () => ui.openBilling('invoices')
+      },
       {
         id: 'setup',
         icon: 'tools',
@@ -130,25 +149,7 @@ export function useCommands(): Command[] {
           label: 'View: Toggle Chat',
           run: ui.toggleChat
         },
-        { id: 'toggle-logs', icon: 'layout-panel', label: 'View: Toggle Logs', run: ui.toggleLogs },
-        {
-          id: 'billing',
-          icon: 'credit-card',
-          label: 'Hosting: Plans & Billing',
-          run: () => ui.openBilling('plan')
-        },
-        {
-          id: 'usage',
-          icon: 'graph',
-          label: 'Hosting: Usage This Month',
-          run: () => ui.openBilling('usage')
-        },
-        {
-          id: 'invoices',
-          icon: 'file-text',
-          label: 'Hosting: Invoices',
-          run: () => ui.openBilling('invoices')
-        }
+        { id: 'toggle-logs', icon: 'layout-panel', label: 'View: Toggle Logs', run: ui.toggleLogs }
       )
     }
     for (const m of options ?? [])

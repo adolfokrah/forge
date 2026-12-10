@@ -22,7 +22,7 @@ interface UiState {
   palette: boolean
   /** Dark Modern, Light Modern, or follow macOS. Remembered across launches. */
   theme: 'dark' | 'light' | 'system'
-  /** Hosting & billing: which section, and why it opened (e.g. site too big). Null when closed. */
+  /** Why Billing was opened (e.g. "site too big"), shown on its Plan page. Null when none. */
   billing: { n: number; tab: BillingTab; reason: string | null } | null
   /** Rename / remove / trash the open project, started from the palette. */
   projectAction: { kind: 'rename' | 'remove' | 'trash'; n: number } | null
@@ -37,6 +37,7 @@ interface UiState {
   setDraft: (text: string) => void
   setPalette: (open: boolean) => void
   setTheme: (theme: 'dark' | 'light' | 'system') => void
+  /** Settings at Billing › Plan, Usage or Invoices, optionally saying why (e.g. site too big). */
   openBilling: (tab?: BillingTab, reason?: string | null) => void
   closeBilling: () => void
   startProjectAction: (kind: 'rename' | 'remove' | 'trash' | null) => void
@@ -51,6 +52,9 @@ interface UiState {
 }
 
 export type BillingTab = 'plan' | 'usage' | 'invoices'
+
+/** The Settings section for each Billing page. */
+export const billingSection = (tab: BillingTab): string => `billing-${tab}`
 
 export const useUi = create<UiState>()(
   persist(
@@ -77,8 +81,10 @@ export const useUi = create<UiState>()(
       setDraft: (text) => set((s) => ({ draft: { n: s.draft.n + 1, text } })),
       setPalette: (palette) => set({ palette }),
       setTheme: (theme) => set({ theme }),
-      openBilling: (tab = 'plan', reason = null) =>
-        set((s) => ({ billing: { n: (s.billing?.n ?? 0) + 1, tab, reason } })),
+      openBilling: (tab = 'plan', reason = null) => {
+        set((s) => ({ billing: { n: (s.billing?.n ?? 0) + 1, tab, reason } }))
+        get().openAppSettings(billingSection(tab))
+      },
       closeBilling: () => set({ billing: null }),
       startProjectAction: (kind) =>
         set((s) => ({ projectAction: kind ? { kind, n: (s.projectAction?.n ?? 0) + 1 } : null })),

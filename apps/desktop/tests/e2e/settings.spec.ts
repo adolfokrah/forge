@@ -19,6 +19,17 @@ test('one Settings page: Forge from Home, the project first from a project', asy
   const nav = win.getByRole('navigation', { name: 'Settings sections' })
   for (const s of FORGE_SECTIONS) await expect(nav.getByText(s, { exact: true })).toBeVisible()
   await expect(nav.getByText('Secrets & keys')).toHaveCount(0)
+  // Billing has its own group, one page per item.
+  await expect(nav.locator('.settings-group').last()).toHaveText('Billing')
+  for (const s of ['Plan', 'Usage', 'Invoices'])
+    await expect(nav.getByText(s, { exact: true })).toBeVisible()
+  const page = win.locator('.settings-main')
+  await nav.getByText('Appearance', { exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Appearance' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'AI helpers' })).toHaveCount(0)
+  await nav.getByText('Invoices', { exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Billing › Invoices' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Appearance' })).toHaveCount(0)
   await win
     .getByTitle('All projects')
     .or(win.getByRole('button', { name: /Back/ }))

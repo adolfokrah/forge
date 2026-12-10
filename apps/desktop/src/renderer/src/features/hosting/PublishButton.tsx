@@ -425,7 +425,7 @@ export function PublishButton({ projectId }: { projectId: string }): React.JSX.E
                 {!plan
                   ? 'Hosting plan…'
                   : plan.plan === 'pro'
-                    ? 'Hosting & billing'
+                    ? 'Plan & billing'
                     : 'Upgrade to Pro'}
                 <small>
                   {!plan
