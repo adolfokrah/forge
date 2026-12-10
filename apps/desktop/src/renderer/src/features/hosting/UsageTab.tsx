@@ -26,14 +26,18 @@ function Bill({
   bill,
   base,
   plan,
-  totalLabel
+  totalLabel,
+  extraSites
 }: {
   title: string
   bill: UsageBill
   base: number
   plan: 'free' | 'pro'
   totalLabel: string
+  /** Pro's additional sites this month (by the month's peak), when there are any. */
+  extraSites?: { peak: number; billable: number; cents: number }
 }): React.JSX.Element {
+  const sitesCents = extraSites?.billable ? extraSites.cents : 0
   return (
     <section>
       <h3 className="usage-h">{title}</h3>
@@ -60,10 +64,22 @@ function Bill({
               </div>
             )
           })}
+          {extraSites && extraSites.billable > 0 && (
+            <div>
+              <span>
+                Additional sites
+                <small>
+                  {extraSites.billable} × {money(extraSites.cents / extraSites.billable)}/month
+                  (most live this month: {extraSites.peak})
+                </small>
+              </span>
+              <b>{money(extraSites.cents)}</b>
+            </div>
+          )}
         </div>
         <div className="usage-total">
           <span>{totalLabel}</span>
-          <b>{money(base + bill.cents)}</b>
+          <b>{money(base + bill.cents + sitesCents)}</b>
         </div>
       </div>
     </section>
@@ -247,6 +263,7 @@ export function UsageTab({
           base={base}
           plan={usage.plan}
           totalLabel="So far"
+          extraSites={usage.extraSites}
         />
         <Bill
           title="Estimated for the month"
@@ -254,6 +271,7 @@ export function UsageTab({
           base={base}
           plan={usage.plan}
           totalLabel={`Estimated on ${day(usage.period.end)}`}
+          extraSites={usage.extraSites}
         />
       </div>
 

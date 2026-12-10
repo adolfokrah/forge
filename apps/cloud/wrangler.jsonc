@@ -23,7 +23,8 @@
   // Anonymous daily heartbeats from installed copies (src/usage-stats.ts).
   "analytics_engine_datasets": [
     { "binding": "FORGE_DOWNLOADS", "dataset": "forge_downloads" },
-    { "binding": "FORGE_USAGE", "dataset": "forge_usage" }
+    { "binding": "FORGE_USAGE", "dataset": "forge_usage" },
+    { "binding": "FORGE_UPDATE_CHECKS", "dataset": "forge_update_checks" }
   ],
   // Usage emails (src/alerts.ts), from forge-app.site once it's onboarded in
   // Compute > Email Service > Email Sending.

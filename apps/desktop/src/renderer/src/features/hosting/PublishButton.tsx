@@ -15,6 +15,7 @@ import {
 } from '@renderer/queries/hosting'
 import { useUi } from '@renderer/stores/ui'
 import { cn } from '@renderer/lib/cn'
+import { dollars, ordinal } from './money'
 import { DomainsDialog } from './DomainsDialog'
 
 const SUFFIX = '.forge-live.workers.dev'
@@ -75,6 +76,8 @@ function PublishDialog({
   const [url, setUrl] = useState<string | null>(null)
   const domains = useDomains(projectId, updating)
   const startSignIn = useGitHub((s) => s.startSignIn)
+  // A new site beyond Pro's included ones costs extra each month: say so before publishing.
+  const plan = useHostingPlan(!updating)
 
   // Is the name free? Checked a moment after typing stops.
   const [typed, setTyped] = useState(name)
@@ -102,6 +105,13 @@ function PublishDialog({
           : nameQ.data.available
             ? { state: 'ok', reason: nameQ.data.mine ? 'You already use this name.' : null }
             : { state: 'bad', reason: nameQ.data.reason }
+
+  const extraSite =
+    !updating && !nameQ.data?.mine && plan?.plan === 'pro' && plan.sites
+      ? plan.sites.used >= plan.sites.included
+        ? { nth: plan.sites.used + 1, price: plan.sites.extraPrice }
+        : null
+      : null
 
   useEffect(
     () =>
@@ -221,6 +231,15 @@ function PublishDialog({
                   : 'After publishing, you can put the site on your own domain, like www.bakery.com, with Forge Pro.'}
               </div>
             </div>
+            {extraSite && (
+              <div className="callout">
+                <Icon name="credit-card" />
+                <div>
+                  This is your {ordinal(extraSite.nth)} site. Each additional site is{' '}
+                  {dollars(extraSite.price)} a month, added to your next invoice.
+                </div>
+              </div>
+            )}
             {step && (
               <div className="thinking">
                 <Icon name="loading" spin /> {step}
@@ -273,7 +292,12 @@ function PublishDialog({
                 disabled={!!step || (!updating && check.state !== 'ok')}
                 onClick={() => void go()}
               >
-                <Icon name="rocket" size={14} /> {updating ? 'Update site' : 'Publish'}
+                <Icon name="rocket" size={14} />{' '}
+                {updating
+                  ? 'Update site'
+                  : extraSite
+                    ? `Publish for ${dollars(extraSite.price)}/month`
+                    : 'Publish'}
               </Button>
             </>
           )

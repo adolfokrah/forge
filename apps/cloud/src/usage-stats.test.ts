@@ -87,8 +87,8 @@ beforeEach(() => {
       return Response.json({
         has_more: false,
         data: [
-          { id: 'in_1', amount_paid: 900 },
-          { id: 'in_2', amount_paid: 300 }
+          { id: 'in_1', amount_paid: 900, created: Math.floor(Date.now() / 1000) - 60 },
+          { id: 'in_2', amount_paid: 300, created: Math.floor(Date.now() / 1000) - 60 }
         ]
       })
     }
@@ -223,16 +223,30 @@ describe('admin stats', () => {
   })
 
   it('gives admins totals only', async () => {
-    const e = env({ 'owner:5:shop': '1', 'owner:5:blog': '1', 'owner:9:cafe': '1' })
+    const recent = new Date(Date.now() - 86_400_000).toISOString()
+    const old = '2026-01-01T00:00:00.000Z'
+    const e = env({
+      'owner:5:shop': '1',
+      'owner:5:blog': '1',
+      'owner:9:cafe': '1',
+      'site:shop': { name: 'shop', owner: 5, createdAt: recent, domains: ['www.shop.test'] },
+      'site:blog': { name: 'blog', owner: 5, createdAt: old },
+      'site:cafe': { name: 'cafe', owner: 9, createdAt: old },
+      'domain:www.shop.test': { owner: 5, site: 'shop' },
+      'domain-pending:www.cafe.test:9': { owner: 9 },
+      // Owner 5 pays through cus_a, which has an active subscription.
+      'customer:5': 'cus_a'
+    })
     const res = await get(e, '/v1/admin/stats?days=7', 'ghu_admin')
     expect(res.status).toBe(200)
     const body = (await res.json()) as {
       usage: {
-        active: { today: number; week: number }
+        active: { range: number; today: number; week: number }
         aiReadyPercent: number
         newInstalls: { count: number }[]
       }
       publishers: number
+      hosting: unknown
       money: { proCustomers: number; mrr: number; revenueThisMonth: number }
       downloads: { github: { total: number } }
     }
@@ -244,7 +258,16 @@ describe('admin stats', () => {
       proCustomers: 2,
       mrr: 1800,
       revenueThisMonth: 1200,
+      revenueInRange: 1200,
       currency: 'usd'
+    })
+    expect(body.hosting).toEqual({
+      sites: 3,
+      newSites: 1,
+      publishers: 2,
+      pro: 1,
+      free: 1,
+      domains: 1
     })
     expect(body.downloads.github.total).toBe(12)
     expect(JSON.stringify(body)).not.toMatch(/cus_|sub_|in_1|@/)

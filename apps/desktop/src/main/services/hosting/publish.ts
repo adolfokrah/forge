@@ -85,7 +85,9 @@ export async function hostingPlan(fresh = false): Promise<HostingPlan> {
     status: b.status,
     renewsAt: b.renewsAt,
     cancelsAtPeriodEnd: b.cancelsAtPeriodEnd,
-    plans: b.plans ?? []
+    plans: b.plans ?? [],
+    sites: b.sites,
+    domains: b.domains
   }
 }
 

@@ -9,6 +9,7 @@ import { cn } from '@renderer/lib/cn'
 import { useUi, type BillingTab } from '@renderer/stores/ui'
 import { useGitHub } from '@renderer/stores/github'
 import { UsageTab } from './UsageTab'
+import { dollars } from './money'
 
 const money = (cents: number, currency: string): string =>
   new Intl.NumberFormat(undefined, {
@@ -113,6 +114,19 @@ export function BillingPage({ tab }: { tab: BillingTab }): React.JSX.Element {
                     : plan.cancelsAtPeriodEnd
                       ? `Pro is cancelled and ends on ${day(plan.renewsAt)}. Your sites stay online.`
                       : `Pro renews automatically on ${day(plan.renewsAt)}.`}
+                </span>
+              </div>
+            )}
+            {plan.sites && plan.domains && (
+              <div className="billing-limits">
+                <span>
+                  Sites: {plan.sites.used} of {plan.sites.included} included
+                  {current === 'pro' && plan.sites.used > plan.sites.included
+                    ? ` (${plan.sites.used - plan.sites.included} additional × ${dollars(plan.sites.extraPrice)}/month)`
+                    : ''}
+                </span>
+                <span>
+                  Custom domains: {plan.domains.used} of {plan.domains.included}
                 </span>
               </div>
             )}

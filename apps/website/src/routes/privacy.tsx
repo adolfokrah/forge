@@ -61,7 +61,9 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
     title: 'Downloads',
     body: (
       <p>
-        Downloads of Forge are counted by version, system and country, without IP addresses or browser details.
+        Downloads of Forge are counted by version, system and country, without IP addresses or browser details. When
+        an installed Forge checks for updates, the check is counted by system and country too: only a one-way code made
+        from the network address and the day is kept, it changes every day, and the address itself is never stored.
       </p>
     )
   },

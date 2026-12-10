@@ -4,7 +4,7 @@
 // user agent, no name and nothing about anyone's projects. Forge's admins see the totals.
 
 import { z } from 'zod'
-import { stripe, type BillingEnv } from './billing'
+import { customerFor, stripe, type BillingEnv } from './billing'
 import { allOwners } from './sites'
 
 export const USAGE_DATASET = 'forge_usage'
@@ -90,6 +90,7 @@ export function usageQueries(days: number): Record<string, string> {
     `SELECT 'all' AS key, count(DISTINCT index1) AS count FROM ${USAGE_DATASET} ${since(n)}`
   return {
     daily: `SELECT toStartOfDay(timestamp) AS key, count(DISTINCT index1) AS count FROM ${USAGE_DATASET} ${since(d)} GROUP BY key ORDER BY key`,
+    range: active(d),
     today: active(1),
     week: active(7),
     month: active(30),
@@ -144,10 +145,12 @@ export interface MoneyStats {
   mrr: number
   /** Paid invoices this month (UTC), in cents. */
   revenueThisMonth: number
+  /** Paid invoices created in the selected range, in cents. */
+  revenueInRange: number
   currency: string
 }
 
-const MONEY_KEY = 'admin:money'
+const moneyKey = (days: number): string => `admin:money:${days}`
 
 interface StripeList<T> {
   data: T[]
@@ -158,8 +161,12 @@ interface StripeList<T> {
  * Pro customers, MRR and this month's revenue, from Stripe. Totals only: no customer
  * names, emails or ids leave this function. Cached for ten minutes.
  */
-export async function moneyStats(env: BillingEnv, now = new Date()): Promise<MoneyStats> {
-  const hit = await env.SITES.get<MoneyStats>(MONEY_KEY, 'json')
+export async function moneyStats(
+  env: BillingEnv,
+  now = new Date(),
+  days = 30
+): Promise<MoneyStats> {
+  const hit = await env.SITES.get<MoneyStats>(moneyKey(days), 'json')
   if (hit) return hit
   const customers = new Set<string>()
   let mrr = 0
@@ -203,26 +210,103 @@ export async function moneyStats(env: BillingEnv, now = new Date()): Promise<Mon
     after = list.data[list.data.length - 1].id
   }
   const monthStart = Math.floor(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) / 1000)
+  const rangeStart = Math.floor(now.getTime() / 1000) - days * 86_400
+  // One pass from the earlier of the two starts covers both totals.
   let revenue = 0
+  let revenueInRange = 0
   after = undefined
   for (let page = 0; page < 20; page++) {
-    const list: StripeList<{ id: string; amount_paid: number }> = await stripe(
+    const list: StripeList<{ id: string; amount_paid: number; created: number }> = await stripe(
       env,
       'GET',
       '/invoices',
       {
         status: 'paid',
-        'created[gte]': monthStart,
+        'created[gte]': Math.min(monthStart, rangeStart),
         limit: 100,
         starting_after: after
       }
     )
-    for (const inv of list.data) revenue += inv.amount_paid
+    for (const inv of list.data) {
+      if (inv.created >= monthStart) revenue += inv.amount_paid
+      if (inv.created >= rangeStart) revenueInRange += inv.amount_paid
+    }
     if (!list.has_more || !list.data.length) break
     after = list.data[list.data.length - 1].id
   }
-  const out = { proCustomers: customers.size, mrr, revenueThisMonth: revenue, currency }
-  await env.SITES.put(MONEY_KEY, JSON.stringify(out), { expirationTtl: 600 })
+  const out: MoneyStats = {
+    proCustomers: customers.size,
+    mrr,
+    revenueThisMonth: revenue,
+    revenueInRange,
+    currency
+  }
+  await env.SITES.put(moneyKey(days), JSON.stringify(out), { expirationTtl: 600 })
+  // Which Stripe customers are on Pro, for the plan split (kept with the totals, never returned).
+  await env.SITES.put('admin:pro-customers', JSON.stringify([...customers]), {
+    expirationTtl: 600
+  })
+  return out
+}
+
+export interface HostingStats {
+  /** Live sites now, and how many of them were first published in the range. */
+  sites: number
+  newSites: number
+  /** Accounts with at least one live site, split by plan. */
+  publishers: number
+  pro: number
+  free: number
+  /** Custom domains connected now (claims still being checked don't count). */
+  domains: number
+}
+
+async function listKeys(kv: KVNamespace, prefix: string): Promise<string[]> {
+  const names: string[] = []
+  let cursor: string | undefined
+  do {
+    const page = await kv.list({ prefix, cursor })
+    names.push(...page.keys.map((k) => k.name))
+    cursor = page.list_complete ? undefined : page.cursor
+  } while (cursor)
+  return names
+}
+
+/**
+ * Sites, publishers by plan and connected domains, as totals only. A publisher counts as
+ * Pro when their Stripe customer has an active subscription (from moneyStats, which must
+ * run first). Cached for five minutes per range.
+ */
+export async function hostingStats(
+  env: BillingEnv,
+  days: number,
+  now = new Date()
+): Promise<HostingStats> {
+  const cacheKey = `admin:hosting:${days}`
+  const hit = await env.SITES.get<HostingStats>(cacheKey, 'json')
+  if (hit) return hit
+  const siteKeys = await listKeys(env.SITES, 'site:')
+  const records = (
+    await Promise.all(
+      siteKeys.map((k) => env.SITES.get<{ owner: number; createdAt?: string }>(k, 'json'))
+    )
+  ).filter((r): r is { owner: number; createdAt?: string } => !!r && Number.isFinite(r.owner))
+  const from = now.getTime() - days * 86_400_000
+  const owners = [...new Set(records.map((r) => r.owner))]
+  const proCustomers = new Set((await env.SITES.get<string[]>('admin:pro-customers', 'json')) ?? [])
+  const customers = await Promise.all(
+    owners.map((id) => customerFor(env, { id, login: '' }, false).catch(() => null))
+  )
+  const pro = customers.filter((c) => c && proCustomers.has(c)).length
+  const out: HostingStats = {
+    sites: records.length,
+    newSites: records.filter((r) => r.createdAt && Date.parse(r.createdAt) >= from).length,
+    publishers: owners.length,
+    pro,
+    free: owners.length - pro,
+    domains: (await listKeys(env.SITES, 'domain:')).length
+  }
+  await env.SITES.put(cacheKey, JSON.stringify(out), { expirationTtl: 300 })
   return out
 }
 

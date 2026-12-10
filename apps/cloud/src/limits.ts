@@ -59,6 +59,22 @@ export async function planUsage(env: BillingEnv, owner: number, plan: Plan) {
   }
 }
 
+/**
+ * This month's extra Pro sites so far: the most sites live at once this month, how many of
+ * those are beyond Pro's included ones, and what they add to the next invoice.
+ */
+export async function extraSitesThisMonth(
+  env: BillingEnv,
+  owner: number,
+  plan: Plan,
+  now = new Date()
+): Promise<{ peak: number; billable: number; cents: number }> {
+  const recorded = Number((await env.SITES.get(peakKey(monthOf(now), owner))) ?? 0)
+  const peak = Math.max(recorded, (await sitesOf(env, owner)).length)
+  const billable = plan === 'pro' ? Math.max(0, peak - LIMITS.pro.sites) : 0
+  return { peak, billable, cents: billable * EXTRA_SITE_CENTS }
+}
+
 /** Owners who had sites live in a month (from the peak records). */
 export async function ownersWithPeak(env: BillingEnv, month: string): Promise<number[]> {
   const owners: number[] = []

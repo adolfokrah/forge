@@ -3,6 +3,7 @@ import {
   useDomainChange,
   useDomainCheck,
   useDomainsInfo,
+  useHostingPlan,
   type HostingError
 } from '@renderer/queries/hosting'
 import type { DnsRecord, SiteDomain, SiteDomains } from '@shared/models'
@@ -121,7 +122,10 @@ export function DomainsDialog({
   }
 
   const isPro = info?.plan === 'pro'
-  const canAdd = !!info && info.ready && isPro && info.domains.length < info.max
+  // Pro's custom domains are counted across all of the account's sites.
+  const account = useHostingPlan(isPro)?.domains
+  const accountFull = !!account && account.used >= account.included
+  const canAdd = !!info && info.ready && isPro && info.domains.length < info.max && !accountFull
 
   return (
     <Popover anchor={anchor} onClose={onClose} busy={busy} width={480} label="Your own domain">
@@ -221,6 +225,13 @@ export function DomainsDialog({
                 )}
               </section>
             ))}
+            {isPro && account && (
+              <small className="muted">
+                {account.used} of {account.included} custom domains used
+                {accountFull &&
+                  `. Forge Pro includes ${account.included} custom domains. Remove one to add another.`}
+              </small>
+            )}
             {canAdd && (
               <label className="field">
                 <span>{info.domains.length ? 'Add another domain' : 'Your domain'}</span>
