@@ -20,15 +20,18 @@ export function RunApprovalCard({
 }): React.JSX.Element {
   // What would run, read fresh each time (it must match what's on disk right now).
   const key = ['projects', projectId, 'run-approval']
-  const approval: RunApproval | null | undefined = useQuery({
+  const query = useQuery({
     queryKey: key,
-    queryFn: async (): Promise<RunApproval | null> => {
-      const res = await window.forge.projects.runApproval(projectId)
-      return res.success ? res.data : null
-    },
+    queryFn: () => unwrap(window.forge.projects.runApproval(projectId)),
     staleTime: 0,
     gcTime: 0
-  }).data
+  })
+  const approval: RunApproval | null | undefined = query.data
+  // Nothing to approve any more (or reading it failed): try starting, which checks again.
+  const retry = useMutation({
+    mutationFn: () => unwrap(window.forge.preview.start(projectId)),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: key })
+  })
   const [later, setLater] = useState(false)
   const approve = useMutation({
     mutationFn: (fingerprint: string) =>
@@ -43,6 +46,18 @@ export function RunApprovalCard({
     if (!approval) return
     await approve.mutateAsync(approval.fingerprint).catch(() => undefined)
   }
+
+  if ((query.isSuccess && !approval) || query.isError)
+    return (
+      <>
+        <Icon name="warning" className="warn" size={24} />
+        {message}
+        {query.error && <span className="warn">{query.error.message}</span>}
+        <Button variant="secondary" disabled={retry.isPending} onClick={() => retry.mutate()}>
+          <Icon name="refresh" size={14} /> Check again
+        </Button>
+      </>
+    )
 
   if (!approval || later)
     return (
