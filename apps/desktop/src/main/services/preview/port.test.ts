@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'fs/promises'
 import { createServer, type Server } from 'net'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { choosePort, projectPort } from './port'
+import { choosePort, projectPort, withPort } from './port'
 
 const dirs: string[] = []
 const servers: Server[] = []
@@ -87,5 +87,16 @@ describe('choosePort', () => {
   it('picks another port when another Forge preview uses it', async () => {
     const dir = await project({ 'vite.config.ts': 'export default { server: { port: 4999 } }' })
     expect(await choosePort(dir, new Set([4999]))).not.toBe(4999)
+  })
+})
+
+describe('start commands', () => {
+  it('fill in the port themselves, so they work in Windows’ cmd.exe too', () => {
+    expect(withPort('npm run dev -- --host $HOST --port $PORT', 5173)).toBe(
+      'npm run dev -- --host 127.0.0.1 --port 5173'
+    )
+    expect(withPort('php -S 127.0.0.1:${PORT}', 8000)).toBe('php -S 127.0.0.1:8000')
+    expect(withPort('serve -l %PORT%', 3000)).toBe('serve -l 3000')
+    expect(withPort('echo $PORTAL', 1)).toBe('echo $PORTAL')
   })
 })

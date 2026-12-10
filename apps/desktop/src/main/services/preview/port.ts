@@ -108,3 +108,13 @@ export async function choosePort(dir: string, taken: Set<number>): Promise<numbe
   if (wanted && !taken.has(wanted) && (await portIsFree(wanted))) return wanted
   return freePort()
 }
+
+/**
+ * Start files say `$PORT` (and sometimes `$HOST`). Windows' cmd.exe doesn't expand those,
+ * so Forge fills them in itself, the same on every system.
+ */
+export function withPort(command: string, port: number): string {
+  return command
+    .replace(/\$\{PORT\}|\$PORT\b|%PORT%/g, String(port))
+    .replace(/\$\{HOST\}|\$HOST\b|%HOST%/g, '127.0.0.1')
+}

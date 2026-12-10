@@ -210,6 +210,8 @@ interface WorkerBuild {
 interface Built {
   /** The public files. */
   assets: string
+  /** The project folder itself (a plain HTML site): its own files for Forge and the AI stay out. */
+  asIs?: boolean
   /** The site's server code, when it has one (TanStack Start, Vite + Hono). */
   worker: WorkerBuild | null
 }
@@ -414,10 +416,31 @@ async function wranglerBundle(
   }
 }
 
-async function build(projectId: string, dir: string): Promise<Built> {
+/** True when the project has PHP files near the top (Forge hosting can't run them). */
+async function hasPhp(dir: string, depth = 2): Promise<boolean> {
+  for (const e of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
+    if (e.isFile() && /\.php$/i.test(e.name)) return true
+    if (e.isDirectory() && depth > 0 && !SKIP.has(e.name) && !e.name.startsWith('.'))
+      if (await hasPhp(join(dir, e.name), depth - 1)) return true
+  }
+  return false
+}
+
+const PHP_MESSAGE =
+  'Forge hosting can’t run PHP. Save the site to GitHub and publish it from a PHP host, or ask Forge to turn it into a site Forge can host.'
+
+/** A plain HTML site (index.html at the top, nothing to build) is published as it is. */
+async function asIs(dir: string): Promise<Built> {
+  if (await hasPhp(dir)) throw new Error(PHP_MESSAGE)
+  if (!(await exists(join(dir, 'index.html'))))
+    throw new Error('Forge couldn’t find the site’s home page (index.html).')
+  return { assets: dir, worker: null, asIs: true }
+}
+
+/** What to publish and how. Exported for tests. */
+export async function build(projectId: string, dir: string): Promise<Built> {
   const pkgRaw = await readFile(join(dir, 'package.json'), 'utf-8').catch(() => null)
-  // A plain HTML site is published as it is.
-  if (!pkgRaw) return { assets: dir, worker: null }
+  if (!pkgRaw) return asIs(dir)
   const pkg = JSON.parse(pkgRaw) as {
     scripts?: Record<string, string>
     dependencies?: Record<string, string>
@@ -446,8 +469,12 @@ async function build(projectId: string, dir: string): Promise<Built> {
     return wranglerBundle(projectId, dir, wrangler)
   }
 
-  if (!pkg.scripts?.build)
+  if (!pkg.scripts?.build) {
+    // A plain HTML site with a package.json only for its tools (a local server, say).
+    if (await exists(join(dir, 'index.html'))) return asIs(dir)
+    if (await hasPhp(dir)) throw new Error(PHP_MESSAGE)
     throw new Error('This project has no build step, so Forge can’t publish it yet.')
+  }
   progress(projectId, 'Building your site…')
   const env = await getUserEnv()
   const pm = await findPackageManager(env, dir)
@@ -468,13 +495,24 @@ async function build(projectId: string, dir: string): Promise<Built> {
 /* ---------- files ---------- */
 
 const SKIP = new Set(['node_modules', '.git', '.forge', '.env', '.env.local', '.DS_Store'])
+/** Files in a project folder that are for Forge, the AI or the tools, not visitors. */
+const PROJECT_ONLY =
+  /^(AGENTS\.md|CLAUDE\.md|README(\.md)?|LICENSE(\.md)?|package(-lock)?\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|yarn\.lock|bun\.lockb?|tsconfig\.json)$/i
 
-async function listFiles(root: string, dir = root): Promise<string[]> {
+async function listFiles(root: string, dir = root, asIs = false): Promise<string[]> {
   const out: string[] = []
   for (const e of await readdir(dir, { withFileTypes: true })) {
     if (SKIP.has(e.name) || e.name.startsWith('.env')) continue
+    // Publishing the project folder itself: hidden folders (.claude, .github…) and the
+    // project's own notes and tool files stay out.
+    if (
+      asIs &&
+      ((e.name.startsWith('.') && e.name !== '.well-known') ||
+        (dir === root && PROJECT_ONLY.test(e.name)))
+    )
+      continue
     const p = join(dir, e.name)
-    if (e.isDirectory()) out.push(...(await listFiles(root, p)))
+    if (e.isDirectory()) out.push(...(await listFiles(root, p, asIs)))
     else if (e.isFile()) out.push(p)
   }
   return out
@@ -513,8 +551,8 @@ interface Asset {
 }
 
 /** Path, size and a 32-character fingerprint for each file. Exported for tests. */
-export async function manifestFor(root: string): Promise<Asset[]> {
-  const files = await listFiles(root)
+export async function manifestFor(root: string, asIs = false): Promise<Asset[]> {
+  const files = await listFiles(root, root, asIs)
   if (!files.length) throw new Error('There’s nothing to publish yet.')
   if (files.length > MAX_FILES) throw new Error(`The site has more than ${MAX_FILES} files.`)
   return Promise.all(
@@ -629,7 +667,7 @@ export async function publish(
   // so a committed link (dist -> ~/.aws) can't publish files from elsewhere on the computer.
   const root = await assetsDir(dir, dir, relative(dir, built.assets))
   progress(projectId, 'Getting your files ready…')
-  const assets = await manifestFor(root)
+  const assets = await manifestFor(root, built.asIs)
   const secrets = built.worker ? await serverSecrets(dir) : {}
   const leaks = await findLeaks(assets, await serverSecrets(dir))
   if (leaks.length)

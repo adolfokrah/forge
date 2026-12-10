@@ -20,8 +20,17 @@ When a project isn't set up yet and you are asked to get it running, set it up s
 2. Install what it needs with the tool its lockfile belongs to (pnpm-lock.yaml: pnpm, yarn.lock: yarn, bun.lock: bun, package-lock.json: npm).
 3. Save how to start it for local development in `.forge/start.json`:
    `{ "start": "<command>", "install": "<command>" }`
-   - `start` must serve the site on host 127.0.0.1 and the port in the `$PORT` environment variable, and keep running. Examples: `npm run dev -- --host 127.0.0.1 --port $PORT` (Vite), `npx next dev -H 127.0.0.1 -p $PORT` (Next.js), `python3 -m http.server $PORT --bind 127.0.0.1` (plain HTML).
+   - `start` must serve the site on host 127.0.0.1 and the port in the `$PORT` environment variable, and keep running. Examples: `npm run dev -- --host 127.0.0.1 --port $PORT` (Vite), `npx next dev -H 127.0.0.1 -p $PORT` (Next.js), `npx --yes serve -l tcp://127.0.0.1:$PORT` (plain HTML), `php -S 127.0.0.1:$PORT` (PHP). Write `$PORT` exactly like that on every system, Windows too: Forge fills in the number itself.
    - `install` is the command you used to install, so Forge can repeat it later.
 4. Do not run the start command yourself. Forge starts it when you finish, and tells you if it fails.
 5. If the project needs secrets or keys (for example names listed in `.env.example`), do not invent values. List the names in your summary and ask the user to add them in Settings, Secrets & keys.
 6. Only change the project's code if it is clearly broken; say what you changed.
+
+## PHP sites
+
+Forge previews PHP sites with PHP's own server (`php -S 127.0.0.1:$PORT`, from the folder with the site's index.php, adding `-t <folder>` if the public files are in a subfolder). It needs PHP on this computer:
+
+- Check with `php -v`. If PHP is missing, install it with the system's package manager (Homebrew on Mac, winget on Windows, apt on Linux) and say so in your summary. If you can't, tell the person in plain words to install PHP and ask again.
+- A site that needs MySQL or MariaDB (WordPress, many Laravel apps) also needs that database running on this computer. Say so plainly; for a small site, SQLite is often enough.
+- Forge hosting (the Publish button) can't run PHP. When the person wants the site online, tell them they can Save to GitHub and publish it from a PHP host that deploys from GitHub, or ask you to turn it into a site Forge can host. Don't rewrite a working PHP site unless they ask.
+

@@ -5,7 +5,7 @@ import { join } from 'path'
 
 vi.mock('electron', () => ({ BrowserWindow: { getAllWindows: () => [] } }))
 vi.mock('../../lib/db', () => ({ getDb: () => ({}) }))
-const { manifestFor, suggestName } = await import('./publish')
+const { build, manifestFor, suggestName } = await import('./publish')
 
 describe('publishing', () => {
   it('suggests an address from the project name', () => {
@@ -24,6 +24,41 @@ describe('publishing', () => {
     expect(m.map((a) => a.path).sort()).toEqual(['/assets/app.js', '/index.html'])
     for (const a of m) expect(a.hash).toMatch(/^[0-9a-f]{32}$/)
     expect(m.find((a) => a.path === '/index.html')?.size).toBe(11)
+  })
+})
+
+describe('publishing a plain HTML site', () => {
+  const site = async (files: Record<string, string>): Promise<string> => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-pub-'))
+    for (const [f, text] of Object.entries(files)) {
+      await mkdir(join(dir, f, '..'), { recursive: true })
+      await writeFile(join(dir, f), text)
+    }
+    return dir
+  }
+
+  it('publishes the folder as it is, even with a package.json for its tools', async () => {
+    for (const pkg of [null, '{"scripts":{"dev":"npx serve"}}']) {
+      const dir = await site({
+        'index.html': '<h1>Hi</h1>',
+        'css/site.css': 'body{}',
+        '.well-known/security.txt': 'x',
+        '.claude/skills/a/SKILL.md': 'x',
+        '.github/workflows/ci.yml': 'x',
+        'AGENTS.md': 'x',
+        'CLAUDE.md': 'x',
+        ...(pkg ? { 'package.json': pkg } : {})
+      })
+      const built = await build('p', dir)
+      expect(built).toMatchObject({ assets: dir, worker: null, asIs: true })
+      const paths = (await manifestFor(dir, built.asIs)).map((a) => a.path).sort()
+      expect(paths).toEqual(['/.well-known/security.txt', '/css/site.css', '/index.html'])
+    }
+  })
+
+  it('says plainly that Forge hosting can’t run PHP', async () => {
+    const dir = await site({ 'index.php': '<?php echo 1;', 'inc/db.php': '<?php' })
+    await expect(build('p', dir)).rejects.toThrow('Forge hosting can’t run PHP')
   })
 })
 

@@ -7,7 +7,7 @@ import { getUserEnv } from '../agents/shell-env'
 import { devCommand, findPackageManager } from '../projects/package-manager'
 import { forget, remember } from './leftovers'
 import { findRunningServer, stillRunsFrom } from './running-servers'
-import { choosePort } from './port'
+import { choosePort, withPort } from './port'
 
 interface Running {
   stop: () => void
@@ -134,7 +134,7 @@ export async function startPreview(
   const pm = cmd.kind === 'vite' ? await findPackageManager(env, dir) : null
   const [bin, args] = pm
     ? [pm.bin, pm.run('dev', cmd.kind === 'vite' ? cmd.args : [])]
-    : shellCommand(cmd.kind === 'shell' ? cmd.command : '')
+    : shellCommand(cmd.kind === 'shell' ? withPort(cmd.command, port) : '')
 
   // Started so that stopping it also stops the dev server's children (see killTree).
   const proc = spawn(bin, args, {
