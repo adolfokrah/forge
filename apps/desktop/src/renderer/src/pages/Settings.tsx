@@ -118,40 +118,49 @@ export function SettingsPage(): React.JSX.Element {
   const main = useRef<HTMLDivElement>(null)
 
   const inProject = beforeSettings === 'project' && project ? project : null
-  const forge = [...SECTIONS, ...BILLING_SECTIONS]
-  const all = [...(inProject ? PROJECT_SECTIONS : []), ...forge]
-  const current = all.some((s) => s.id === picked) ? picked! : all[0].id
-  // Each sidebar item is its own page; searching shows every match together.
+  const all = [...(inProject ? PROJECT_SECTIONS : []), ...SECTIONS, ...BILLING_SECTIONS]
+  const current = picked ?? all[0].id
+  // The project's and Forge's settings are one page; each Billing item is a page of its own.
+  // Searching shows every match together.
   const searching = query.trim().length > 0
-  const projectShown = inProject
-    ? searching
-      ? matchSections(PROJECT_SECTIONS, query)
-      : PROJECT_SECTIONS.filter((s) => s.id === current)
-    : []
-  const forgeShown = searching ? matchSections(forge, query) : forge.filter((s) => s.id === current)
+  const billingPage = !searching ? BILLING_SECTIONS.find((s) => s.id === current) : undefined
+  const projectShown = inProject && !billingPage ? matchSections(PROJECT_SECTIONS, query) : []
+  const forgeShown = billingPage
+    ? [billingPage]
+    : searching
+      ? matchSections([...SECTIONS, ...BILLING_SECTIONS], query)
+      : SECTIONS
 
-  const go = (id: string): void => {
+  const go = (id: string, smooth = true): void => {
     setPicked(id)
-    setQuery('')
+    if (BILLING_SECTIONS.some((s) => s.id === id)) {
+      setQuery('')
+      main.current?.scrollTo({ top: 0 })
+      return
+    }
+    // Back from a Billing page the long page is drawn first, then scrolled to.
+    setTimeout(
+      () =>
+        main.current
+          ?.querySelector(`[data-section="${id}"]`)
+          ?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' }),
+      0
+    )
   }
 
   // Opened at one section (e.g. "Manage skills" in the chat, or Billing from Publish).
-  const [seenRequest, setSeenRequest] = useState<number | null>(null)
-  if (settingsSection && settingsSection.n !== seenRequest) {
-    setSeenRequest(settingsSection.n)
-    go(settingsSection.id)
-  }
-  // A new page starts at its top.
   useEffect(() => {
-    main.current?.scrollTo({ top: 0 })
-  }, [current])
+    if (!settingsSection) return
+    const t = setTimeout(() => go(settingsSection.id, false), 150)
+    return () => clearTimeout(t)
+  }, [settingsSection])
 
   const navRow = (s: { id: string; icon: string; title: string }): React.JSX.Element => (
     <div
       key={s.id}
       role="button"
       tabIndex={0}
-      className={cn('row', !searching && current === s.id && 'selected')}
+      className={cn('row', current === s.id && 'selected')}
       onClick={() => go(s.id)}
       onKeyDown={(e) => e.key === 'Enter' && go(s.id)}
     >
