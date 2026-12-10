@@ -63,8 +63,14 @@ test('one Settings page: Forge from Home, the project first from a project', asy
   await expect(main.getByRole('heading', { name: 'Permissions' })).toHaveCount(0)
 
   // Search shows what matches on every page, grouped by page.
-  await win.getByPlaceholder('Search settings').fill('theme')
+  const search = nav.getByPlaceholder('Search settings')
+  await win.keyboard.press(process.platform === 'darwin' ? 'Meta+F' : 'Control+F')
+  await expect(search).toBeFocused()
+  await search.fill('theme')
   await expect(main.getByRole('heading', { name: 'Appearance' })).toBeVisible()
   await expect(main.getByRole('heading', { name: 'Keyboard shortcuts' })).toHaveCount(0)
+  // Escape clears the search and the page comes back.
+  await search.press('Escape')
+  await expect(search).toHaveValue('')
   await app.close()
 })

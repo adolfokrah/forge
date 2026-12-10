@@ -116,6 +116,19 @@ export function SettingsPage(): React.JSX.Element {
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState<string | null>(null)
   const main = useRef<HTMLDivElement>(null)
+  const search = useRef<HTMLInputElement>(null)
+  // ⌘F (Ctrl+F) searches the settings, like VS Code.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f') {
+        e.preventDefault()
+        search.current?.focus()
+        search.current?.select()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const inProject = beforeSettings === 'project' && project ? project : null
   // Three pages: Website (the open project's own settings), Forge, and Billing, where
@@ -191,6 +204,24 @@ export function SettingsPage(): React.JSX.Element {
   return (
     <div className="settings">
       <nav className="settings-nav" aria-label="Settings sections">
+        <div className="settings-search">
+          <input
+            ref={search}
+            className="input"
+            type="search"
+            placeholder="Search settings"
+            aria-label="Search settings"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && query) {
+                e.preventDefault()
+                e.stopPropagation()
+                setQuery('')
+              }
+            }}
+          />
+        </div>
         {inProject && (
           <>
             <div className="settings-group">Website</div>
@@ -203,15 +234,6 @@ export function SettingsPage(): React.JSX.Element {
         {BILLING_SECTIONS.map(navRow)}
       </nav>
       <div className="settings-main" ref={main}>
-        <div className="settings-search">
-          <input
-            className="input"
-            placeholder="Search settings"
-            aria-label="Search settings"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
         {inProject && projectShown.length > 0 && (
           <>
             {pageTitle(`Website · ${inProject.name}`)}
