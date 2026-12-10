@@ -17,7 +17,6 @@ import { cn } from '@renderer/lib/cn'
 import { GitHubBar } from '@renderer/features/github/GitHubBar'
 import { PublishButton } from '@renderer/features/hosting/PublishButton'
 import { ConnectorsView } from '@renderer/features/connectors/ConnectorsView'
-import { BillingView } from '@renderer/features/hosting/BillingView'
 import { NeonView } from '@renderer/features/neon/NeonView'
 import { useNeonRefresh } from '@renderer/lib/query'
 import { AnalyticsView } from '@renderer/features/hosting/AnalyticsView'
@@ -28,10 +27,10 @@ const CodeView = lazy(() =>
   import('@renderer/features/code/CodeView').then((m) => ({ default: m.CodeView }))
 )
 
-type Tab = 'preview' | 'code' | 'history' | 'neon' | 'analytics' | 'connectors' | 'billing'
+type Tab = 'preview' | 'code' | 'history' | 'neon' | 'analytics' | 'connectors'
 
 const TABS: {
-  id: Exclude<Tab, 'connectors' | 'neon' | 'analytics' | 'billing'>
+  id: Exclude<Tab, 'connectors' | 'neon' | 'analytics'>
   icon: string
   label: string
 }[] = [
@@ -86,16 +85,6 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
     }, 0)
     return () => clearTimeout(t)
   }, [connectorsRequest])
-
-  // Hosting & billing opens as its own tab (site menu, publish, ⌘K); closing it clears the request.
-  const billing = useUi((s) => s.billing)
-  const seenBilling = useRef(billing?.n ?? 0)
-  useEffect(() => {
-    if (!billing || billing.n === seenBilling.current) return
-    seenBilling.current = billing.n
-    const t = setTimeout(() => setTab('billing'), 0)
-    return () => clearTimeout(t)
-  }, [billing])
 
   // The command palette's "View: …" commands.
   const seenTab = useRef(tabRequest.n)
@@ -197,29 +186,6 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
                 </button>
               </div>
             )}
-            {billing && (
-              <div
-                role="tab"
-                aria-selected={tab === 'billing'}
-                className={cn('tab', tab === 'billing' && 'active')}
-                onClick={() => show('billing')}
-              >
-                <Icon name="credit-card" />
-                Billing
-                <button
-                  type="button"
-                  className="tab-close"
-                  title="Close"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    useUi.getState().closeBilling()
-                    if (tab === 'billing') setTab('preview')
-                  }}
-                >
-                  <Icon name="close" size={12} />
-                </button>
-              </div>
-            )}
             <div className="fill" />
             <div className="tabs-actions">
               <PublishButton projectId={projectId} />
@@ -265,11 +231,6 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
                 projectId={projectId}
                 focus={connectorFocus}
               />
-            </div>
-          )}
-          {tab === 'billing' && billing && (
-            <div className="tab-view active">
-              <BillingView key={billing.n} billing={billing} />
             </div>
           )}
           <LogsPanel projectId={projectId} />

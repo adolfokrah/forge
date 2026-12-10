@@ -3,7 +3,7 @@ import type { AgentStatus, Project } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
 import { cn } from '@renderer/lib/cn'
-import { useUi } from '@renderer/stores/ui'
+import { billingSection, useUi } from '@renderer/stores/ui'
 import { AccessActions, RemoveKey } from '@renderer/features/settings/AgentAccess'
 import {
   AGENT_NAMES,
@@ -17,7 +17,8 @@ import { useProjects } from '@renderer/stores/projects'
 import { defaultAgent, detectAgents, useAgentList } from '@renderer/queries/agents'
 import { useModelOptions, useCurrentModel } from '@renderer/queries/models'
 import { useGitHubAccount, useGitHubSignOut } from '@renderer/queries/github'
-import { useHostingPlan, useHostingStatus, watchPlanChange } from '@renderer/queries/hosting'
+import { useHostingPlan, useHostingStatus } from '@renderer/queries/hosting'
+import { BillingPage } from '@renderer/features/hosting/BillingPage'
 import { useCurrentProject, useProjectList } from '@renderer/queries/projects'
 import { useAppSettings, useProjectsFolder, useSetAppSettings } from '@renderer/queries/settings'
 import { ProjectSettingsView } from '@renderer/features/settings/ProjectSettingsView'
@@ -58,7 +59,7 @@ const SECTIONS: Section[] = [
     id: 'hosting',
     icon: 'globe',
     title: 'Hosting & domains',
-    terms: 'sites live plan pro free payment method invoices billing domain',
+    terms: 'sites live published domain',
     body: () => <Hosting />
   },
   {
@@ -84,27 +85,92 @@ const SECTIONS: Section[] = [
   }
 ]
 
+/** Forge Pro and payments: one page each, in their own group of the sidebar. */
+const BILLING_SECTIONS: Section[] = [
+  {
+    id: billingSection('plan'),
+    icon: 'star-empty',
+    title: 'Plan',
+    terms: 'billing pro free upgrade price subscription manage cancel card payment stripe',
+    body: () => <BillingPage tab="plan" />
+  },
+  {
+    id: billingSection('usage'),
+    icon: 'graph',
+    title: 'Usage',
+    terms: 'billing requests server time this month spending cap limit alert paused',
+    body: () => <BillingPage tab="usage" />
+  },
+  {
+    id: billingSection('invoices'),
+    icon: 'file',
+    title: 'Invoices',
+    terms: 'billing receipts payments stripe download pay',
+    body: () => <BillingPage tab="invoices" />
+  }
+]
+
 export function SettingsPage(): React.JSX.Element {
   const { settingsSection, beforeSettings } = useUi()
   const project = useCurrentProject()
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState<string | null>(null)
   const main = useRef<HTMLDivElement>(null)
+  const search = useRef<HTMLInputElement>(null)
+  // ⌘F (Ctrl+F) searches the settings, like VS Code.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f') {
+        e.preventDefault()
+        search.current?.focus()
+        search.current?.select()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const inProject = beforeSettings === 'project' && project ? project : null
-  const projectShown = inProject ? matchSections(PROJECT_SECTIONS, query) : []
-  const forgeShown = matchSections(SECTIONS, query)
-  const all = [...(inProject ? PROJECT_SECTIONS : []), ...SECTIONS]
-  const current = picked ?? all[0].id
+  // Three pages: Website (the open project's own settings), Forge, and Billing, where
+  // Plan, Usage and Invoices are a page each. Opening from a project lands on Website.
+  const all = [...(inProject ? PROJECT_SECTIONS : []), ...SECTIONS, ...BILLING_SECTIONS]
+  const current = picked && all.some((s) => s.id === picked) ? picked : all[0].id
+  const isProject = PROJECT_SECTIONS.some((s) => s.id === current)
+  const billingPage = BILLING_SECTIONS.find((s) => s.id === current)
+  // Searching shows matches from every page, grouped by page.
+  const searching = query.trim().length > 0
+  const projectShown = inProject
+    ? searching
+      ? matchSections(PROJECT_SECTIONS, query)
+      : isProject
+        ? PROJECT_SECTIONS
+        : []
+    : []
+  const forgeShown = searching
+    ? matchSections(SECTIONS, query)
+    : !isProject && !billingPage
+      ? SECTIONS
+      : []
+  const billingShown = searching
+    ? matchSections(BILLING_SECTIONS, query)
+    : billingPage
+      ? [billingPage]
+      : []
 
   const go = (id: string, smooth = true): void => {
     setPicked(id)
-    main.current
-      ?.querySelector(`[data-section="${id}"]`)
-      ?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' })
+    setQuery('')
+    // Drawn first (it may be another page), then scrolled to.
+    setTimeout(() => {
+      if (BILLING_SECTIONS.some((s) => s.id === id)) main.current?.scrollTo({ top: 0 })
+      else
+        main.current
+          ?.querySelector(`[data-section="${id}"]`)
+          ?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' })
+    }, 0)
   }
 
-  // Opened at one section (e.g. "Manage skills" in the chat): jump there once it's drawn.
+  // Opened at one section (e.g. "Manage skills" in the chat, or Billing from Publish).
   useEffect(() => {
     if (!settingsSection) return
     const t = setTimeout(() => go(settingsSection.id, false), 150)
@@ -116,7 +182,7 @@ export function SettingsPage(): React.JSX.Element {
       key={s.id}
       role="button"
       tabIndex={0}
-      className={cn('row', current === s.id && 'selected')}
+      className={cn('row', !searching && current === s.id && 'selected')}
       onClick={() => go(s.id)}
       onKeyDown={(e) => e.key === 'Enter' && go(s.id)}
     >
@@ -125,38 +191,68 @@ export function SettingsPage(): React.JSX.Element {
     </div>
   )
 
+  const sections = (list: Section[], billing = false): React.JSX.Element[] =>
+    list.map((s) => (
+      <div key={s.id} className="set-section" data-section={s.id}>
+        <h3>{billing ? `Billing › ${s.title}` : s.title}</h3>
+        {s.body()}
+      </div>
+    ))
+  const pageTitle = (title: string): React.JSX.Element | null =>
+    searching ? <div className="settings-page-title">{title}</div> : null
+
   return (
     <div className="settings">
       <nav className="settings-nav" aria-label="Settings sections">
-        {inProject && (
-          <>
-            <div className="settings-group">{inProject.name}</div>
-            {PROJECT_SECTIONS.map(navRow)}
-            <div className="settings-group">Forge</div>
-          </>
-        )}
-        {SECTIONS.map(navRow)}
-      </nav>
-      <div className="settings-main" ref={main}>
         <div className="settings-search">
           <input
+            ref={search}
             className="input"
+            type="search"
             placeholder="Search settings"
             aria-label="Search settings"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && query) {
+                e.preventDefault()
+                e.stopPropagation()
+                setQuery('')
+              }
+            }}
           />
         </div>
-        {inProject && projectShown.length > 0 && (
-          <ProjectSettingsView projectId={inProject.id} shown={projectShown.map((s) => s.id)} />
+        {inProject && (
+          <>
+            <div className="settings-group">Website</div>
+            {PROJECT_SECTIONS.map(navRow)}
+          </>
         )}
-        {forgeShown.map((s) => (
-          <div key={s.id} className="set-section" data-section={s.id}>
-            <h3>{s.title}</h3>
-            {s.body()}
-          </div>
-        ))}
-        {!projectShown.length && !forgeShown.length && (
+        <div className="settings-group">Forge</div>
+        {SECTIONS.map(navRow)}
+        <div className="settings-group">Billing</div>
+        {BILLING_SECTIONS.map(navRow)}
+      </nav>
+      <div className="settings-main" ref={main}>
+        {inProject && projectShown.length > 0 && (
+          <>
+            {pageTitle(`Website · ${inProject.name}`)}
+            <ProjectSettingsView projectId={inProject.id} shown={projectShown.map((s) => s.id)} />
+          </>
+        )}
+        {forgeShown.length > 0 && (
+          <>
+            {pageTitle('Forge')}
+            {sections(forgeShown)}
+          </>
+        )}
+        {billingShown.length > 0 && (
+          <>
+            {pageTitle('Billing')}
+            {sections(billingShown, true)}
+          </>
+        )}
+        {!projectShown.length && !forgeShown.length && !billingShown.length && (
           <p className="muted">No settings match “{query.trim()}”.</p>
         )}
       </div>
@@ -344,51 +440,15 @@ function Hosting(): React.JSX.Element {
   const { projects } = useProjectList()
   const plan = useHostingPlan()
   const pro = plan?.plan === 'pro'
-  // Opening Stripe can fail (Forge Cloud or Stripe down): say so instead of doing nothing.
-  const [opening, setOpening] = useState(false)
-  const [billingError, setBillingError] = useState<string | null>(null)
-  const openBilling = async (): Promise<void> => {
-    setOpening(true)
-    setBillingError(null)
-    const res = await window.forge.hosting.billing(pro ? 'manage' : 'upgrade')
-    setOpening(false)
-    if (!res.success) setBillingError(res.error.message)
-    else watchPlanChange()
-  }
   return (
     <>
       {projects.map((p) => (
         <SiteRow key={p.id} project={p} pro={pro} />
       ))}
       <p className="muted" style={{ fontSize: 12 }}>
-        Sites appear here once you publish them with the Publish button in a project.
+        Sites appear here once you publish them with the Publish button in a project. Your plan,
+        usage and invoices are under Billing.
       </p>
-      <div className="setting">
-        <div className="lbl">{pro ? 'Payment method and invoices' : 'Forge Pro'}</div>
-        <div className="desc">
-          {pro
-            ? 'Change your card or download invoices on Stripe.'
-            : 'Your own domain, more server room and analytics for every site.'}
-        </div>
-        <div>
-          <Button
-            variant={pro ? 'secondary' : undefined}
-            disabled={opening}
-            onClick={() => void openBilling()}
-          >
-            {opening ? 'Opening Stripe…' : pro ? 'Manage billing' : 'Upgrade to Pro'}
-          </Button>
-          {billingError && (
-            <p
-              className="error-text"
-              role="alert"
-              style={{ color: 'var(--error-fg, #f85149)', fontSize: 12, marginTop: 6 }}
-            >
-              {billingError}
-            </p>
-          )}
-        </div>
-      </div>
     </>
   )
 }
