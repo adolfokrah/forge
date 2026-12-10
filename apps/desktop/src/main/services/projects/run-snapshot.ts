@@ -41,6 +41,14 @@ const ROOT_FILES = [
   '.pnp.loader.mjs',
   '.forge/start.json'
 ]
+/**
+ * Caches the running dev server writes into node_modules by itself (Vite's pre-bundled
+ * packages and compiled config). They change while the preview runs whatever the AI
+ * did, so counting them stopped the preview after every reply. What's in them comes
+ * from packages and config that are tracked, and the project's own code, which runs
+ * in the preview anyway.
+ */
+const DEV_CACHES = new Set(['node_modules/.vite', 'node_modules/.vite-temp'])
 /** Folders whose every file runs (Yarn's own copy and its plugins). */
 const ROOT_DIRS = ['.yarn/releases', '.yarn/plugins']
 const RUN_NAME = /\.config\.(js|cjs|mjs|ts|mts|cts)$|^\.(postcssrc|babelrc)(\.\w+)?$/
@@ -111,6 +119,7 @@ export async function snapshotRunInputs(
         return
       }
       const r = `${rel}/${e.name}`
+      if (DEV_CACHES.has(r)) continue
       await put(r)
       const linkedDir =
         e.isSymbolicLink() && (await stat(join(dir, r)).catch(() => null))?.isDirectory()
