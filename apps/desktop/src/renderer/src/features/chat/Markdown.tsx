@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
@@ -5,7 +6,7 @@ import remarkGfm from 'remark-gfm'
  * Formats agent replies: bold, lists, headings, tables, code. Raw HTML in the
  * text is not rendered (react-markdown escapes it), and links open in the browser.
  */
-export function Markdown({ text }: { text: string }): React.JSX.Element {
+function MarkdownView({ text }: { text: string }): React.JSX.Element {
   return (
     <div className="md">
       <ReactMarkdown
@@ -23,3 +24,6 @@ export function Markdown({ text }: { text: string }): React.JSX.Element {
     </div>
   )
 }
+
+/** Only re-formats when its text changes (a streaming reply re-formats just the new part's block). */
+export const Markdown = memo(MarkdownView)

@@ -52,7 +52,7 @@ export function AttachmentTray({
                     size={12}
                   />
                 )}
-                {d.kind === 'element' && <Icon name="inspect" size={12} />}
+                {d.kind === 'element' && <Icon name={d.frame ? 'layout' : 'inspect'} size={12} />}
                 <span className="attach-name">{label}</span>
                 {onRemove && (
                   <button type="button" title="Remove" onClick={() => onRemove(d.id)}>

@@ -13,6 +13,7 @@ import { PreviewPane } from '@renderer/features/preview/PreviewPane'
 import { LogsPanel } from '@renderer/features/logs/LogsPanel'
 import { HistoryView } from '@renderer/features/history/HistoryView'
 import { useUi } from '@renderer/stores/ui'
+import { useChat } from '@renderer/stores/chat'
 import { cn } from '@renderer/lib/cn'
 import { GitHubBar } from '@renderer/features/github/GitHubBar'
 import { PublishButton } from '@renderer/features/hosting/PublishButton'
@@ -21,13 +22,16 @@ import { NeonView } from '@renderer/features/neon/NeonView'
 import { useNeonRefresh } from '@renderer/lib/query'
 import { AnalyticsView } from '@renderer/features/hosting/AnalyticsView'
 import { newestVersion, newVersionCount, useVersions } from '@renderer/queries/history'
+import { ArtifactsView } from '@renderer/features/artifacts/ArtifactsView'
+import { useArtifacts } from '@renderer/queries/artifacts'
+import { useChatTarget } from '@renderer/features/chat/composerOptions'
 
 // Monaco is large; load it the first time someone opens the Code tab.
 const CodeView = lazy(() =>
   import('@renderer/features/code/CodeView').then((m) => ({ default: m.CodeView }))
 )
 
-type Tab = 'preview' | 'code' | 'history' | 'neon' | 'analytics' | 'connectors'
+type Tab = 'preview' | 'artifacts' | 'code' | 'history' | 'neon' | 'analytics' | 'connectors'
 
 const TABS: {
   id: Exclude<Tab, 'connectors' | 'neon' | 'analytics'>
@@ -35,6 +39,7 @@ const TABS: {
   label: string
 }[] = [
   { id: 'preview', icon: 'browser', label: 'Preview' },
+  { id: 'artifacts', icon: 'layout', label: 'Artifacts' },
   { id: 'code', icon: 'code', label: 'Code' },
   { id: 'history', icon: 'history', label: 'History' }
 ]
@@ -64,6 +69,21 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
   }, [versions, seen, tab, projectId, seeHistory])
   // Keep the Code tab mounted once opened, so open files and scroll survive tab switches.
   const [codeOpened, setCodeOpened] = useState(false)
+  // Artifacts too: the board keeps where you were looking.
+  const [artifactsOpened, setArtifactsOpened] = useState(false)
+  const setTarget = useChatTarget((s) => s.setTarget)
+  // Artifacts' badge: frames the AI sketched since the person last looked at the board.
+  const frameCount = useArtifacts(projectId)?.frames.length
+  const [framesSeen, setFramesSeen] = useState<number | null>(null)
+  useEffect(() => {
+    if (frameCount === undefined) return
+    if (framesSeen === null || tab === 'artifacts' || frameCount < framesSeen) {
+      const t = setTimeout(() => setFramesSeen(frameCount), 0)
+      return () => clearTimeout(t)
+    }
+    return undefined
+  }, [frameCount, framesSeen, tab])
+  const newFrames = framesSeen === null || frameCount === undefined ? 0 : frameCount - framesSeen
   // Settings opens like a VS Code editor tab: it appears when opened and can be closed.
   const [connectorsOpen, setConnectorsOpen] = useState(false)
   const [connectorFocus, setConnectorFocus] = useState<string | null>(null)
@@ -72,7 +92,34 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
   const show = (t: Tab): void => {
     setTab(t)
     if (t === 'code') setCodeOpened(true)
+    if (t === 'artifacts') setArtifactsOpened(true)
+    // The chat follows: messages from Artifacts sketch frames, from the Preview change the site.
+    if (t === 'artifacts' || t === 'preview')
+      setTarget(projectId, t === 'artifacts' ? 'artifacts' : 'site')
   }
+
+  // When the AI starts sketching frames during a reply, the board opens to show them.
+  const chatId = useChat((s) => s.currentChat[projectId])
+  const replying = useChat((s) => {
+    const m = chatId ? s.messages[chatId]?.at(-1) : undefined
+    return m?.role === 'assistant' && m.status === 'working'
+  })
+  const lastCount = useRef(frameCount)
+  useEffect(() => {
+    const before = lastCount.current
+    lastCount.current = frameCount
+    if (
+      replying &&
+      before !== undefined &&
+      frameCount !== undefined &&
+      frameCount > before &&
+      tab !== 'artifacts'
+    ) {
+      const t = setTimeout(() => show('artifacts'), 0)
+      return () => clearTimeout(t)
+    }
+    return undefined
+  }, [frameCount]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The title bar's plug (or a chat suggestion) asks for the Connectors tab.
   useEffect(() => {
@@ -92,11 +139,10 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
     if (tabRequest.n === seenTab.current) return
     seenTab.current = tabRequest.n
     const t = setTimeout(() => {
-      setTab(tabRequest.tab)
-      if (tabRequest.tab === 'code') setCodeOpened(true)
+      show(tabRequest.tab)
     }, 0)
     return () => clearTimeout(t)
-  }, [tabRequest])
+  }, [tabRequest]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The title bar's chat toggle collapses or restores the chat panel.
   useEffect(() => {
@@ -133,6 +179,11 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
               >
                 <Icon name={t.icon} />
                 {t.label}
+                {t.id === 'artifacts' && newFrames > 0 && (
+                  <span className="badge" title={`${newFrames} new frames since you last looked`}>
+                    {newFrames}
+                  </span>
+                )}
                 {t.id === 'history' && newCount > 0 && (
                   <span className="badge" title={`${newCount} new since you last looked`}>
                     {newCount}
@@ -187,13 +238,23 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
               </div>
             )}
             <div className="fill" />
-            <div className="tabs-actions">
+            {/* Publishing and GitHub are about the live site: only next to its Preview.
+                Kept mounted (hidden) so a publish in progress carries on. */}
+            <div
+              className="tabs-actions"
+              style={tab === 'preview' ? undefined : { display: 'none' }}
+            >
               <PublishButton projectId={projectId} />
               <GitHubBar projectId={projectId} />
             </div>
           </div>
           {/* The preview stays mounted so the site keeps its state while you read code. */}
           <PreviewPane projectId={projectId} hidden={tab !== 'preview'} />
+          {artifactsOpened && (
+            <div className="tab-view active" hidden={tab !== 'artifacts'}>
+              <ArtifactsView projectId={projectId} active={tab === 'artifacts'} />
+            </div>
+          )}
           {codeOpened && (
             <div className="tab-view active" hidden={tab !== 'code'}>
               <Suspense

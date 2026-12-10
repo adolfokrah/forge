@@ -1,5 +1,13 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
-import type { AppSettings, EnvVar, Installable, PromptAnswer, Skill } from '@shared/models'
+import type {
+  AppSettings,
+  ArtifactPatch,
+  ArtifactSize,
+  EnvVar,
+  Installable,
+  PromptAnswer,
+  Skill
+} from '@shared/models'
 import type {
   IpcChannel,
   IpcChannelMap,
@@ -212,6 +220,25 @@ const forge = {
     baseFile: (projectId: string, base: string, path: string) =>
       invoke('changes:base-file', projectId, base, path)
   },
+  artifacts: {
+    list: (projectId: string) => invoke('artifacts:list', projectId),
+    capture: (rect: FrameRect) => invoke('artifacts:capture', rect),
+    update: (projectId: string, id: string, patch: ArtifactPatch) =>
+      invoke('artifacts:update', projectId, id, patch),
+    remove: (projectId: string, id: string) => invoke('artifacts:delete', projectId, id),
+    restore: (projectId: string, id: string) => invoke('artifacts:restore', projectId, id),
+    duplicate: (projectId: string, id: string) => invoke('artifacts:duplicate', projectId, id),
+    create: (projectId: string, size: ArtifactSize, at?: { x: number; y: number }) =>
+      invoke('artifacts:new', projectId, size, at),
+    /** Where the board is looking (its centre), for placing the AI's new frames. */
+    looking: (projectId: string, at: { x: number; y: number }) =>
+      ipcRenderer.send('artifacts:looking', projectId, at),
+    brief: (projectId: string, ids: string[], ask: string) =>
+      invoke('artifacts:brief', projectId, ids, ask),
+    onChanged: (cb: (p: IpcEventMap['artifacts:changed']) => void) => on('artifacts:changed', cb),
+    /** A frame the AI is writing: everything that has arrived so far. */
+    onDraft: (cb: (p: IpcEventMap['artifacts:draft']) => void) => on('artifacts:draft', cb)
+  },
   history: {
     list: (projectId: string) => invoke('history:list', projectId),
     files: (projectId: string, hash: string) => invoke('history:files', projectId, hash),
@@ -245,6 +272,9 @@ const forge = {
     capture: (projectId: string, frame: FrameRect) => invoke('preview:capture', projectId, frame),
     page: (projectId: string) => invoke('preview:page', projectId),
     go: (projectId: string, path: string) => invoke('preview:go', projectId, path),
+    /** A chat card's picture of a page (JPEG data URL): saved under `key` once taken. */
+    shot: (projectId: string, path: string, key: string) =>
+      invoke('preview:shot', projectId, path, key),
     onStatus: (cb: (p: IpcEventMap['preview:status']) => void) => on('preview:status', cb),
     onControl: (cb: (p: IpcEventMap['preview:control']) => void) => on('preview:control', cb),
     onLog: (cb: (p: IpcEventMap['preview:log']) => void) => on('preview:log', cb)

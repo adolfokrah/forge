@@ -52,7 +52,7 @@ interface ChatState {
     text: string,
     modelId: string,
     attachments?: { inputs: AttachmentInput[]; shown: SentAttachment[] },
-    options?: { effort?: Effort; planFirst?: boolean }
+    options?: { effort?: Effort; planFirst?: boolean; target?: 'site' | 'artifacts' }
   ) => Promise<void>
   cancel: (projectId: string) => void
 }
@@ -76,7 +76,7 @@ export function applyEvent(msg: AssistantMessage, e: AgentEvent): AssistantMessa
       return {
         ...msg,
         parts: parts.map((p) =>
-          p.kind === 'steps'
+          p.kind === 'steps' && p.steps.some((s) => s.id === e.id)
             ? {
                 kind: 'steps',
                 steps: p.steps.map((s) =>
@@ -90,7 +90,7 @@ export function applyEvent(msg: AssistantMessage, e: AgentEvent): AssistantMessa
       return {
         ...msg,
         parts: parts.map((p) =>
-          p.kind === 'steps'
+          p.kind === 'steps' && p.steps.some((s) => s.id === e.id)
             ? {
                 kind: 'steps',
                 steps: p.steps.map((s) => (s.id === e.id ? { ...s, output: e.text } : s))
@@ -289,15 +289,37 @@ async function persist(projectId: string, chatId: string): Promise<void> {
   setChatList(projectId, (list) => [res.data, ...list.filter((c) => c.id !== chatId)])
 }
 
-/** Streams agent events into the right chat and saves it when a reply finishes. */
+/**
+ * Streams agent events into the right chat and saves it when a reply finishes. Events
+ * are applied together once per frame: a reply arrives a few words at a time, and
+ * redrawing the chat for every one of them made typing lag.
+ */
 export function subscribeChatEvents(): () => void {
-  return window.forge.agents.onEvent(({ projectId, chatId, event }) => {
-    useChat.setState((s) => ({
-      messages: {
-        ...s.messages,
-        [chatId]: updateLastAssistant(s.messages[chatId] ?? [], (m) => applyEvent(m, event))
-      }
-    }))
-    if (event.type === 'done') void persist(projectId, chatId)
+  let waiting: { projectId: string; chatId: string; event: AgentEvent }[] = []
+  let frame = 0
+  const flush = (): void => {
+    frame = 0
+    const batch = waiting
+    waiting = []
+    if (!batch.length) return
+    useChat.setState((s) => {
+      const messages = { ...s.messages }
+      for (const { chatId, event } of batch)
+        messages[chatId] = updateLastAssistant(messages[chatId] ?? [], (m) => applyEvent(m, event))
+      return { messages }
+    })
+    for (const { projectId, chatId, event } of batch)
+      if (event.type === 'done') void persist(projectId, chatId)
+  }
+  const stop = window.forge.agents.onEvent((e) => {
+    waiting.push(e)
+    // A finished reply is applied at once (it saves the chat); the rest wait a frame.
+    if (e.event.type === 'done') flush()
+    else frame ||= requestAnimationFrame(flush)
   })
+  return () => {
+    stop()
+    if (frame) cancelAnimationFrame(frame)
+    flush()
+  }
 }

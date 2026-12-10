@@ -178,6 +178,10 @@ export type AttachmentInput =
       text: string
       html: string
       image: Uint8Array
+      /** Picked in an Artifacts frame (its id) rather than on the live site. */
+      frame?: string
+      /** "Build this": the brief the AI follows (.forge/artifacts/briefs/…). */
+      brief?: string
     }
 
 /** A chat in a project. Each chat is its own agent session. */
@@ -232,6 +236,10 @@ export interface PickedElement {
   text: string
   html: string
   image: Uint8Array
+  /** Picked in an Artifacts frame (its id) rather than on the live site. */
+  frame?: string
+  /** "Build this": the brief the AI follows (.forge/artifacts/briefs/…). */
+  brief?: string
 }
 
 /** A secret or setting in the project's .env.local. */
@@ -761,4 +769,62 @@ export interface AdminStats {
     revenueInRange: number
     currency: string
   } | null
+}
+
+/* ---------- Artifacts: sketches on a board, before anything is built ---------- */
+
+export type ArtifactSize = 'desktop' | 'tablet' | 'phone' | 'section'
+export type ArtifactNoteKind = 'animation' | 'rule' | 'comment'
+
+/** A note pinned to a spot on a frame (x, y in the frame's own pixels). */
+export interface ArtifactNote {
+  id: string
+  kind: ArtifactNoteKind
+  x: number
+  y: number
+  text: string
+}
+
+/** One frame: a standalone page the AI wrote in .forge/artifacts/frames/<id>.html. */
+export interface ArtifactFrame {
+  id: string
+  name: string
+  size: ArtifactSize
+  group: string
+  /** Where it sits on the board, and how big it is (board pixels). */
+  x: number
+  y: number
+  w: number
+  h: number
+  notes: ArtifactNote[]
+  /** Sent to the AI to build into the site, and when it finished. */
+  build: { state: 'building' | 'built'; at: string } | null
+  /** Changes whenever the file does, so the board reloads it. */
+  version: number
+  /** The AI is writing it right now (shown live as it arrives). */
+  drafting?: boolean
+  /** The AI is changing it right now. */
+  updating?: boolean
+  /** Sized by hand: keeps its height instead of fitting its page. */
+  fixed?: boolean
+}
+
+export interface Artifacts {
+  /** Where the frames are served (a local address only Forge uses). */
+  base: string
+  frames: ArtifactFrame[]
+}
+
+/** What the board can change about a frame. */
+export interface ArtifactPatch {
+  x?: number
+  y?: number
+  /** The frame's real height, measured on the board (frames below move down to make room). */
+  h?: number
+  /** A width the person dragged it to. */
+  w?: number
+  /** Sized by hand (keeps its height) or back to fitting its page. */
+  fixed?: boolean
+  notes?: ArtifactNote[]
+  build?: ArtifactFrame['build']
 }

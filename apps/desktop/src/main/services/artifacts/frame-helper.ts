@@ -1,0 +1,197 @@
+// Added to each frame page when the board shows it (never saved into the file). While the
+// board says the frame is selected, hovering outlines elements, a click highlights one, a
+// double-click sends it to the chat box as a chip, and E or Enter lets the person retype
+// highlighted text (the board sends the change to the AI). It only talks to the board through
+// postMessage and only sends what's on the page.
+
+export const FRAME_HELPER = String.raw`<script>(() => {
+  let on = false, hover = null, editing = null, picked = null
+  const send = (m) => parent.postMessage(Object.assign({ forge: 'artifacts' }, m), '*')
+  const path = (el) => {
+    const parts = []
+    for (let e = el; e && e.nodeType === 1 && e !== document.body; e = e.parentElement) {
+      if (e.id) { parts.unshift('#' + CSS.escape(e.id)); break }
+      let i = 1
+      for (let s = e.previousElementSibling; s; s = s.previousElementSibling) if (s.tagName === e.tagName) i++
+      parts.unshift(e.tagName.toLowerCase() + ':nth-of-type(' + i + ')')
+    }
+    return parts.join(' > ') || 'body'
+  }
+  const mark = (el) => {
+    if (hover === el) return
+    if (hover) hover.style.outline = hover.dataset.forgeOutline || ''
+    hover = el
+    if (el) { el.dataset.forgeOutline = el.style.outline; el.style.outline = '1.5px dashed #0078d4'; el.style.outlineOffset = '-1px' }
+  }
+  // Click highlights an element; double-click sends it to the chat box; E or Enter
+  // retypes highlighted text.
+  const pick = (el) => {
+    if (picked === el) return
+    if (picked) delete picked.dataset.forgePicked
+    picked = el
+    if (el) el.dataset.forgePicked = ''
+  }
+  const info = (el) => ({ selector: path(el), tag: el.tagName.toLowerCase(), text: (el.innerText || '').trim().slice(0, 300), html: el.outerHTML.slice(0, 4000), rect: box(el) })
+  const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height } }
+  const usable = (el) => el && el !== document.documentElement && el !== document.body
+  // The board shows the whole page, like a design tool's frame: no scrollbars, and it's
+  // told how tall the content really is whenever that changes (fonts, images, scripts).
+  const style = document.createElement('style')
+  // Scroll-linked animations (animation-timeline: view() / scroll()) never move here: the
+  // board shows the whole page and nothing scrolls. Show them at rest, the way they look
+  // once scrolled into view, by running them on time instead (they jump to their end).
+  style.textContent = 'html,body{scrollbar-width:none;overflow:hidden!important}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}' +
+    '[data-forge-picked]{outline:2px solid #0078d4!important;outline-offset:-1px!important;box-shadow:inset 0 0 0 9999px rgba(0,120,212,.07)!important}' +
+    '@supports (animation-timeline: view()){*,*::before,*::after{animation-timeline:auto!important;animation-range:normal!important}}'
+  ;(document.head || document.documentElement).appendChild(style)
+  let lastH = 0, lastVh = innerHeight
+  // Like a design tool's frame: "100vh" stays the frame's first height (800 for a page)
+  // when it grows to show the whole page, instead of stretching with it.
+  const firstVh = innerHeight
+  const fixVh = (v) => v.replace(/(-?\d*\.?\d+)[dsl]?vh\b/g, (_, n) => (parseFloat(n) * firstVh) / 100 + 'px')
+  const PROPS = ['height', 'min-height', 'max-height']
+  const pin = (el, props) => { for (const p of PROPS) { const v = props.getPropertyValue(p); if (/vh\b/.test(v)) el.style.setProperty(p, fixVh(v), props.getPropertyPriority(p) || 'important') } }
+  const walk = (rules) => {
+    for (const r of rules) {
+      if (r.cssRules && !r.selectorText) { try { walk(r.cssRules) } catch {} ; continue }
+      if (!r.style || !r.selectorText || !PROPS.some((p) => /vh\b/.test(r.style.getPropertyValue(p)))) continue
+      let els = []
+      try { els = document.querySelectorAll(r.selectorText) } catch {}
+      for (const el of els) pin(el, r.style)
+    }
+  }
+  const freeze = () => {
+    for (const sheet of document.styleSheets) { try { walk(sheet.cssRules) } catch {} }
+    for (const el of document.querySelectorAll('[style*="vh"]')) pin(el, el.style)
+  }
+  const height = () => {
+    freeze()
+    const b = document.body
+    if (!b) return document.documentElement.scrollHeight
+    let bottom = 0
+    for (const el of b.querySelectorAll('*')) {
+      const p = getComputedStyle(el).position
+      if (p === 'fixed') continue
+      const r = el.getBoundingClientRect()
+      if (r.height) bottom = Math.max(bottom, r.bottom + scrollY)
+    }
+    const mb = parseFloat(getComputedStyle(b).marginBottom) || 0
+    return Math.ceil(Math.max(bottom + mb, b.scrollHeight, b.offsetHeight))
+  }
+  let queued = false
+  const size = () => {
+    if (queued) return
+    queued = true
+    requestAnimationFrame(() => {
+      queued = false
+      const h = height(), vh = innerHeight
+      // Growth that only follows the frame's own height (sections sized 100vh) isn't real.
+      const follows = lastH && vh !== lastVh && Math.abs((h - lastH) - (vh - lastVh)) <= 2
+      lastVh = vh
+      if (follows) { lastH = h; return }
+      if (h && Math.abs(h - lastH) > 2) { lastH = h; send({ type: 'size', h }) }
+    })
+  }
+  addEventListener('load', size)
+  addEventListener('DOMContentLoaded', () => {
+    size()
+    new ResizeObserver(size).observe(document.body)
+    new MutationObserver(size).observe(document.body, { childList: true, subtree: true, attributes: true })
+  })
+  if (document.fonts) document.fonts.ready.then(size)
+  for (const t of [300, 1000, 2500]) setTimeout(size, t)
+  addEventListener('message', (e) => {
+    if (e.source !== parent || !e.data || e.data.forge !== 'artifacts') return
+    if (e.data.type === 'edit') { on = !!e.data.on; if (!on) { mark(null); pick(null) } document.documentElement.style.cursor = on ? 'pointer' : '' }
+  })
+  addEventListener('mouseover', (e) => { if (on && !editing && usable(e.target)) mark(e.target) }, true)
+  addEventListener('mouseleave', () => mark(null))
+  addEventListener('click', (e) => {
+    if (!on) return
+    e.preventDefault(); e.stopPropagation()
+    if (editing || !usable(e.target)) return
+    pick(e.target)
+  }, true)
+  addEventListener('dblclick', (e) => {
+    if (!on || editing || !usable(e.target)) return
+    e.preventDefault(); e.stopPropagation()
+    pick(e.target)
+    send(Object.assign({ type: 'pick' }, info(e.target)))
+  }, true)
+  // Only text the person can see as one piece (a heading, a button label, a paragraph).
+  const retypable = (el) => (el.innerText || '').trim() && ![...el.children].some((c) => (c.innerText || '').trim() && getComputedStyle(c).display !== 'inline')
+  const retype = (el) => {
+    mark(null)
+    editing = el
+    const before = el.innerText
+    el.contentEditable = 'true'
+    el.focus()
+    getSelection().selectAllChildren(el)
+    const done = (keep) => {
+      if (editing !== el) return
+      editing = null
+      const after = el.innerText
+      el.contentEditable = 'false'
+      if (!keep) el.innerText = before
+      else if (after.trim() !== before.trim()) send({ type: 'text', selector: path(el), before: before.trim().slice(0, 1000), after: after.trim().slice(0, 1000), rect: box(el) })
+    }
+    el.addEventListener('blur', () => done(true), { once: true })
+    el.addEventListener('keydown', (k) => {
+      if (k.key === 'Enter' && !k.shiftKey) { k.preventDefault(); el.blur() }
+      if (k.key === 'Escape') { done(false); el.blur() }
+    })
+  }
+  addEventListener('keydown', (e) => {
+    if (!on || editing || !picked) return
+    if ((e.key === 'e' || e.key === 'E' || e.key === 'Enter') && retypable(picked)) { e.preventDefault(); retype(picked) }
+  })
+  addEventListener('keydown', (e) => { if (on && !editing && e.key === 'Escape') { pick(null); send({ type: 'escape' }) } })
+  // The page doesn't scroll on the board: scrolling and pinching move the board instead.
+  addEventListener('wheel', (e) => {
+    if (!on) return
+    e.preventDefault()
+    send({ type: 'wheel', dx: e.deltaX, dy: e.deltaY, zoom: e.ctrlKey || e.metaKey, x: e.clientX, y: e.clientY })
+  }, { passive: false })
+})()</script>`
+
+/** The frame page with the helper added just before </body> (or at the end). */
+export function withHelper(html: string): string {
+  const i = html.toLowerCase().lastIndexOf('</body>')
+  return i < 0 ? html + FRAME_HELPER : html.slice(0, i) + FRAME_HELPER + html.slice(i)
+}
+
+/**
+ * The page a frame shows while the AI is still writing it: the board sends everything
+ * that has arrived so far and this writes just the new part into an inner page, which
+ * the browser lays out as it goes (no reload, no flicker).
+ */
+export const LIVE_FRAME = String.raw`<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;height:100%;overflow:hidden;background:#fff}iframe{display:block;border:0;width:100%;min-height:100%}
+</style></head><body><iframe id="f"></iframe><script>(() => {
+  const f = document.getElementById('f')
+  let written = '', doc = null, lastH = 0
+  const size = () => {
+    if (!doc || !doc.documentElement) return
+    const h = Math.ceil(Math.max(doc.documentElement.scrollHeight, doc.body ? doc.body.scrollHeight : 0))
+    if (h && Math.abs(h - lastH) > 2) {
+      lastH = h
+      f.style.height = h + 'px'
+      parent.postMessage({ forge: 'artifacts', type: 'size', h }, '*')
+    }
+  }
+  addEventListener('message', (e) => {
+    if (e.source !== parent || !e.data || e.data.forge !== 'artifacts' || e.data.type !== 'html') return
+    const html = String(e.data.html)
+    if (!doc || !html.startsWith(written)) {
+      doc = f.contentDocument
+      doc.open()
+      doc.write('<style>html,body{scrollbar-width:none;overflow:hidden}</style>')
+      written = ''
+    }
+    doc.write(html.slice(written.length))
+    written = html
+    requestAnimationFrame(size)
+  })
+  setInterval(size, 400)
+  parent.postMessage({ forge: 'artifacts', type: 'live-ready' }, '*')
+})()</script></body></html>`

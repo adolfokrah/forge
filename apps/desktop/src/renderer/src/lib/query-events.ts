@@ -68,6 +68,7 @@ export function useQueryEvents(): void {
       window.forge.files.onChanged(({ projectId }) =>
         keysFor({ type: 'files', projectId }).forEach(soon)
       ),
+      window.forge.artifacts.onChanged(({ projectId }) => soon(['artifacts', projectId])),
       window.forge.history.onChanged(({ projectId }) =>
         now(keysFor({ type: 'history', projectId }))
       ),

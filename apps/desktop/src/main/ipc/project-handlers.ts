@@ -1,4 +1,5 @@
 import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { pageShot, savedShot } from '../services/preview/page-shot'
 import { access } from 'fs/promises'
 import { basename, join } from 'path'
 import { z } from 'zod'
@@ -230,6 +231,27 @@ export function registerProjectHandlers(): void {
     return toResult('PREVIEW_GO_FAILED', async () => {
       await goToPage(e.sender, runningUrl(a.data[0]), a.data[1])
       return null
+    })
+  })
+
+  // A picture of a page, for the preview card the chat shows after a build.
+  ipcMain.handle('preview:shot', async (_e, projectId: unknown, path: unknown, key: unknown) => {
+    const a = z
+      .tuple([
+        Id,
+        z
+          .string()
+          .regex(/^\/[^\s]*$/)
+          .max(500),
+        z.string().regex(/^[a-z0-9]{8,64}$/)
+      ])
+      .safeParse([projectId, path, key])
+    if (!a.success) return err('That page address is not valid.', 'INVALID_PATH')
+    const [id, page, k] = a.data
+    // A card that has its picture keeps it, even when the preview isn't running.
+    return toResult('PREVIEW_SHOT_FAILED', async () => {
+      const saved = await savedShot(k)
+      return saved ?? pageShot(runningUrl(id), page, k)
     })
   })
 

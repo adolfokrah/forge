@@ -1,6 +1,9 @@
 // Single source of truth for IPC channels. Types only: no runtime code.
 import type {
   AppSettings,
+  ArtifactPatch,
+  ArtifactSize,
+  Artifacts,
   AgentEvent,
   AgentStatus,
   AgentUsage,
@@ -80,6 +83,8 @@ export interface SendMessageArgs {
   effort?: Effort
   /** Make a plan and wait for approval before changing anything. */
   planFirst?: boolean
+  /** Artifacts: the AI only sketches frames on the board; the site isn't changed. */
+  target?: 'site' | 'artifacts'
 }
 
 /** Request/response channels (renderer invokes, main handles). */
@@ -131,6 +136,10 @@ export type IpcChannelMap = {
     return: IpcResult<{ path: string; title: string; pages: string[] } | null>
   }
   'preview:go': { args: [projectId: string, path: string]; return: IpcResult<null> }
+  'preview:shot': {
+    args: [projectId: string, path: string, key: string]
+    return: IpcResult<string>
+  }
   'preview:open-in-browser': { args: [projectId: string]; return: IpcResult<null> }
   'preview:take-over': { args: [projectId: string]; return: IpcResult<null> }
   'preview:start': { args: [projectId: string]; return: IpcResult<null> }
@@ -236,6 +245,23 @@ export type IpcChannelMap = {
     return: IpcResult<ChatSummary>
   }
   'chats:delete': { args: [projectId: string, chatId: string]; return: IpcResult<null> }
+  'artifacts:list': { args: [projectId: string]; return: IpcResult<Artifacts> }
+  'artifacts:capture': { args: [rect: FrameRect]; return: IpcResult<Uint8Array> }
+  'artifacts:update': {
+    args: [projectId: string, id: string, patch: ArtifactPatch]
+    return: IpcResult<null>
+  }
+  'artifacts:delete': { args: [projectId: string, id: string]; return: IpcResult<null> }
+  'artifacts:restore': { args: [projectId: string, id: string]; return: IpcResult<null> }
+  'artifacts:duplicate': { args: [projectId: string, id: string]; return: IpcResult<string> }
+  'artifacts:new': {
+    args: [projectId: string, size: ArtifactSize, at?: { x: number; y: number }]
+    return: IpcResult<string>
+  }
+  'artifacts:brief': {
+    args: [projectId: string, ids: string[], ask: string]
+    return: IpcResult<string>
+  }
   'history:list': { args: [projectId: string]; return: IpcResult<Version[]> }
   'changes:list': { args: [projectId: string, base: ChangeBase]; return: IpcResult<ProjectChanges> }
   'changes:base-file': {
@@ -319,6 +345,8 @@ export type IpcEventMap = {
   'agent:event': { projectId: string; chatId: string; event: AgentEvent }
   'files:changed': { projectId: string; paths: string[] }
   'history:changed': { projectId: string }
+  'artifacts:changed': { projectId: string }
+  'artifacts:draft': { projectId: string; id: string; html: string }
   'usage:changed': { usage: AgentUsage }
   'setup:progress': SetupProgress
   'github:changed': { account: GitHubAccount | null }

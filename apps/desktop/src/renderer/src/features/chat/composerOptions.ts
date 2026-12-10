@@ -19,3 +19,16 @@ export const useComposerOptions = create<{
     { name: 'forge.composer' }
   )
 )
+
+/**
+ * Which part of the project the person is looking at (Artifacts or the site), per project.
+ * Sent with each message as a hint only: the AI decides from what they ask whether to
+ * sketch frames in Artifacts or change the site.
+ */
+export const useChatTarget = create<{
+  target: Record<string, 'site' | 'artifacts'>
+  setTarget: (projectId: string, t: 'site' | 'artifacts') => void
+}>()((set) => ({
+  target: {},
+  setTarget: (projectId, t) => set((s) => ({ target: { ...s.target, [projectId]: t } }))
+}))

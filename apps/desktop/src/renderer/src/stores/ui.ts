@@ -27,7 +27,7 @@ interface UiState {
   /** Rename / remove / trash the open project, started from the palette. */
   projectAction: { kind: 'rename' | 'remove' | 'trash'; n: number } | null
   /** Asks the project page to show a tab. */
-  tabRequest: { n: number; tab: 'preview' | 'code' | 'history' }
+  tabRequest: { n: number; tab: 'preview' | 'artifacts' | 'code' | 'history' }
   go: (page: Page) => void
   toggleChat: () => void
   toggleLogs: () => void
@@ -41,7 +41,7 @@ interface UiState {
   openBilling: (tab?: BillingTab, reason?: string | null) => void
   closeBilling: () => void
   startProjectAction: (kind: 'rename' | 'remove' | 'trash' | null) => void
-  showTab: (tab: 'preview' | 'code' | 'history') => void
+  showTab: (tab: 'preview' | 'artifacts' | 'code' | 'history') => void
   /**
    * The Settings screen (gear, ⌘,). Inside a project it also shows that project's
    * settings, first; `section` jumps to one of them.

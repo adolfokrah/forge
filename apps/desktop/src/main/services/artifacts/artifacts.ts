@@ -1,0 +1,594 @@
+import { watch, type FSWatcher } from 'fs'
+import { isAbsolute, join, relative } from 'path'
+import { lstat, readFile, stat } from 'fs/promises'
+import { randomUUID } from 'crypto'
+import type {
+  ArtifactFrame,
+  ArtifactNote,
+  ArtifactPatch,
+  Artifacts,
+  ArtifactSize
+} from '@shared/models'
+import { emit } from '../../lib/events'
+import {
+  mkdirInProject,
+  projectPath,
+  readProjectDir,
+  readProjectFile,
+  removeFromProject,
+  writeProjectFile
+} from '../files/safe-write'
+import { ensureIgnored } from '../projects/gitignore'
+import { artifactsBase, serveFrames } from './server'
+
+// Artifacts: a board in each project where the AI sketches frames (standalone pages)
+// to try ideas before anything is built. The AI writes each frame as its own HTML file
+// in .forge/artifacts/frames/; Forge keeps where it sits on the board, the notes pinned
+// to it and whether it was built, in .forge/artifacts/board.json. Nothing here touches
+// the site: .forge is ignored by git and never runs.
+
+export const ARTIFACTS_DIR = '.forge/artifacts'
+export const FRAMES_DIR = `${ARTIFACTS_DIR}/frames`
+const BOARD = `${ARTIFACTS_DIR}/board.json`
+const BRIEFS_DIR = `${ARTIFACTS_DIR}/briefs`
+
+const SIZES: Record<ArtifactSize, { w: number; h: number }> = {
+  desktop: { w: 1280, h: 800 },
+  tablet: { w: 768, h: 1024 },
+  phone: { w: 390, h: 800 },
+  section: { w: 1280, h: 560 }
+}
+/** Space between frames, and between groups. */
+const GAP = 120
+const GROUP_GAP = 260
+
+/** A frame file name: lower-case letters, digits and dashes. */
+export const FRAME_ID = /^[a-z0-9][a-z0-9-]{0,80}$/
+
+interface BoardEntry {
+  x: number
+  y: number
+  /** Real height as measured on the board, once known. */
+  h?: number
+  /** Width the person dragged it to (otherwise its size's width). */
+  w?: number
+  /** Sized by hand: keeps its height instead of fitting its page. */
+  fixed?: boolean
+  notes: ArtifactNote[]
+  build: ArtifactFrame['build']
+}
+type Board = Record<string, BoardEntry>
+
+/** What the AI says about a frame in its first lines: <!-- frame name="…" size="…" group="…" -->. */
+export function frameMeta(html: string): {
+  name?: string
+  size?: ArtifactSize
+  group?: string
+  height?: number
+} {
+  const m = /<!--\s*frame\b([\s\S]*?)-->/i.exec(html.slice(0, 4000))
+  if (!m) return {}
+  const attrs = Object.fromEntries(
+    [...m[1].matchAll(/([a-z]+)\s*=\s*"([^"]*)"/gi)].map((a) => [a[1].toLowerCase(), a[2].trim()])
+  )
+  const size = ['desktop', 'tablet', 'phone', 'section'].includes(attrs.size)
+    ? (attrs.size as ArtifactSize)
+    : undefined
+  const height = Number(attrs.height)
+  return {
+    name: attrs.name?.slice(0, 80) || undefined,
+    size,
+    group: attrs.group?.slice(0, 80) || undefined,
+    height: Number.isFinite(height) && height >= 200 && height <= 6000 ? height : undefined
+  }
+}
+
+const title = (id: string): string => id.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())
+
+/**
+ * Board changes one at a time per project: two saves at once (dragging a group, or a save
+ * while new frames are placed) would each overwrite the other's change.
+ */
+const queues = new Map<string, Promise<unknown>>()
+function serial<T>(dir: string, fn: () => Promise<T>): Promise<T> {
+  const next = (queues.get(dir) ?? Promise.resolve()).catch(() => undefined).then(fn)
+  queues.set(dir, next)
+  return next
+}
+
+async function readBoard(dir: string): Promise<Board> {
+  const raw = await readProjectFile(dir, BOARD)
+  if (!raw) return {}
+  try {
+    const parsed = JSON.parse(raw) as { frames?: Board }
+    return parsed.frames ?? {}
+  } catch {
+    return {}
+  }
+}
+
+async function writeBoard(dir: string, board: Board): Promise<void> {
+  await ensureIgnored(dir, '.forge/')
+  await writeProjectFile(dir, BOARD, JSON.stringify({ frames: board }, null, 2))
+}
+
+type Box = Pick<ArtifactFrame, 'x' | 'y' | 'w' | 'h'>
+
+/**
+ * The free spot nearest to `want` for a w×h frame: where it is if nothing's there,
+ * otherwise just beside or below whatever is in the way. Exported for tests.
+ */
+export function freeSpot(
+  placed: Box[],
+  w: number,
+  h: number,
+  want: { x: number; y: number }
+): { x: number; y: number } {
+  const clear = (x: number, y: number): boolean =>
+    placed.every(
+      (f) =>
+        x + w + GAP / 2 <= f.x ||
+        x >= f.x + f.w + GAP / 2 ||
+        y + h + GAP / 2 <= f.y ||
+        y >= f.y + f.h + GAP / 2
+    )
+  if (clear(want.x, want.y)) return { x: Math.round(want.x), y: Math.round(want.y) }
+  const options: { x: number; y: number }[] = []
+  for (const f of placed)
+    options.push(
+      { x: f.x + f.w + GAP, y: want.y },
+      { x: want.x, y: f.y + f.h + GAP },
+      { x: f.x - w - GAP, y: want.y },
+      { x: f.x + f.w + GAP, y: f.y },
+      { x: f.x, y: f.y + f.h + GAP }
+    )
+  const free = options.filter((o) => clear(o.x, o.y))
+  free.sort(
+    (a, b) => Math.hypot(a.x - want.x, a.y - want.y) - Math.hypot(b.x - want.x, b.y - want.y)
+  )
+  const best = free[0] ?? { x: want.x, y: Math.max(...placed.map((f) => f.y + f.h)) + GROUP_GAP }
+  return { x: Math.round(best.x), y: Math.round(best.y) }
+}
+
+/**
+ * Where a frame the AI made goes: beside the others in its group, or near where the
+ * person is looking (`near`, the board's centre) for a new group; always in free space.
+ * Exported for tests.
+ */
+export function place(
+  placed: (Box & Pick<ArtifactFrame, 'group'>)[],
+  group: string,
+  size: { w: number; h: number },
+  near?: { x: number; y: number }
+): { x: number; y: number } {
+  const same = placed.filter((f) => f.group === group)
+  const want = same.length
+    ? { x: Math.max(...same.map((f) => f.x + f.w)) + GAP, y: Math.min(...same.map((f) => f.y)) }
+    : near
+      ? { x: near.x - size.w / 2, y: near.y - size.h / 2 }
+      : placed.length
+        ? { x: 0, y: Math.max(...placed.map((f) => f.y + f.h)) + GROUP_GAP }
+        : { x: 0, y: 0 }
+  return freeSpot(placed, size.w, size.h, want)
+}
+
+/** Where each project's board is looking (its centre), so the AI's new frames land nearby. */
+const looking = new Map<string, { x: number; y: number }>()
+export function lookingAt(projectId: string, at: { x: number; y: number }): void {
+  looking.set(projectId, at)
+}
+
+/** The board: every frame file, where it sits and its notes. New frames are placed and saved. */
+export async function listArtifacts(projectId: string, dir: string): Promise<Artifacts> {
+  serveFrames(projectId, dir)
+  watchFrames(projectId, dir)
+  return serial(dir, () => listNow(projectId, dir))
+}
+
+async function listNow(projectId: string, dir: string): Promise<Artifacts> {
+  const board = await readBoard(dir)
+  const frames: ArtifactFrame[] = []
+  const fresh: {
+    id: string
+    meta: ReturnType<typeof frameMeta>
+    version: number
+    drafting?: boolean
+  }[] = []
+  for (const e of await readProjectDir(dir, FRAMES_DIR)) {
+    if (!e.isFile() || !e.name.endsWith('.html')) continue
+    const id = e.name.slice(0, -5)
+    if (!FRAME_ID.test(id)) continue
+    const path = await projectPath(dir, `${FRAMES_DIR}/${e.name}`).catch(() => null)
+    if (!path) continue
+    const s = await stat(path).catch(() => null)
+    if (!s) continue
+    const meta = frameMeta(await readFile(path, 'utf-8').catch(() => ''))
+    const at = board[id]
+    if (!at) {
+      fresh.push({ id, meta, version: Math.round(s.mtimeMs) })
+      continue
+    }
+    frames.push(toFrame(id, meta, at, Math.round(s.mtimeMs)))
+  }
+  // Frames the AI is writing right now: on the board as soon as their first line is in.
+  const live = drafts.get(projectId)
+  for (const [id, d] of live ?? []) {
+    const onDisk = frames.find((f) => f.id === id) ?? fresh.find((f) => f.id === id)
+    if (onDisk) {
+      // Saved: the file takes over (once the write finished).
+      if (d.done && !d.edit) live!.delete(id)
+      else if (d.edit) {
+        const f = frames.find((x) => x.id === id)
+        if (f) f.updating = true
+      }
+      continue
+    }
+    if (d.edit || !d.html.includes('-->')) continue
+    const meta = frameMeta(d.html)
+    const at = board[id]
+    if (at) frames.push({ ...toFrame(id, meta, at, 0), drafting: true })
+    else fresh.push({ id, meta, version: Number.MAX_SAFE_INTEGER, drafting: true })
+  }
+  // New frames, oldest first, land next to their group (or in a new row).
+  let changed = false
+  for (const f of fresh.sort((a, b) => a.version - b.version)) {
+    const size = SIZES[f.meta.size ?? 'desktop']
+    const at: BoardEntry = {
+      ...place(
+        frames,
+        f.meta.group ?? 'Ideas',
+        { w: size.w, h: f.meta.height ?? size.h },
+        looking.get(projectId)
+      ),
+      notes: [],
+      build: null
+    }
+    board[f.id] = at
+    frames.push({
+      ...toFrame(f.id, f.meta, at, f.drafting ? 0 : f.version),
+      ...(f.drafting ? { drafting: true } : {})
+    })
+    changed = true
+  }
+  // Frames whose file is gone leave the board.
+  for (const id of Object.keys(board))
+    if (!frames.some((f) => f.id === id)) {
+      delete board[id]
+      changed = true
+    }
+  if (changed) await writeBoard(dir, board)
+  return { base: await artifactsBase(projectId), frames }
+}
+
+function toFrame(
+  id: string,
+  meta: ReturnType<typeof frameMeta>,
+  at: BoardEntry,
+  version: number
+): ArtifactFrame {
+  const size = meta.size ?? 'desktop'
+  return {
+    id,
+    name: meta.name ?? title(id),
+    size,
+    group: meta.group ?? 'Ideas',
+    x: at.x,
+    y: at.y,
+    w: at.w ?? SIZES[size].w,
+    h: at.h ?? meta.height ?? SIZES[size].h,
+    ...(at.fixed ? { fixed: true } : {}),
+    notes: at.notes ?? [],
+    build: at.build ?? null,
+    version
+  }
+}
+
+/** Moves a frame, changes its notes or records that it was built. */
+export function updateArtifact(dir: string, id: string, patch: ArtifactPatch): Promise<void> {
+  return serial(dir, () => updateNow(dir, id, patch))
+}
+
+async function updateNow(dir: string, id: string, patch: ArtifactPatch): Promise<void> {
+  const board = await readBoard(dir)
+  const at = board[id]
+  if (!at) throw new Error('That frame is gone.')
+  // Grown (or shrunk) to its real height: whatever sat below it moves by the same amount.
+  if (patch.h !== undefined) {
+    const h = Math.round(patch.h)
+    const before = at.h ?? (await frameHeight(dir, id))
+    const delta = h - before
+    if (delta)
+      for (const [other, e] of Object.entries(board))
+        if (other !== id && e.y >= at.y + before - 1) e.y += delta
+    at.h = h
+  }
+  board[id] = {
+    ...at,
+    ...(patch.x !== undefined ? { x: Math.round(patch.x) } : {}),
+    ...(patch.y !== undefined ? { y: Math.round(patch.y) } : {}),
+    ...(patch.w !== undefined ? { w: Math.round(patch.w) } : {}),
+    ...(patch.fixed !== undefined ? { fixed: patch.fixed } : {}),
+    ...(patch.notes ? { notes: patch.notes } : {}),
+    ...(patch.build !== undefined ? { build: patch.build } : {})
+  }
+  await writeBoard(dir, board)
+}
+
+/** A frame's height before it was measured: from its first line, or its size. */
+async function frameHeight(dir: string, id: string): Promise<number> {
+  const meta = frameMeta((await readProjectFile(dir, `${FRAMES_DIR}/${id}.html`)) ?? '')
+  return meta.height ?? SIZES[meta.size ?? 'desktop'].h
+}
+
+const TRASH_DIR = `${ARTIFACTS_DIR}/trash`
+
+/**
+ * Deletes a frame at once, keeping a copy in .forge/artifacts/trash so the board's Undo
+ * can bring it back (with its place and notes).
+ */
+export function deleteArtifact(dir: string, id: string): Promise<void> {
+  if (!FRAME_ID.test(id)) throw new Error('Unknown frame.')
+  return serial(dir, async () => {
+    const html = await readProjectFile(dir, `${FRAMES_DIR}/${id}.html`)
+    const board = await readBoard(dir)
+    if (html !== null) {
+      await writeProjectFile(dir, `${TRASH_DIR}/${id}.html`, html)
+      await writeProjectFile(dir, `${TRASH_DIR}/${id}.json`, JSON.stringify(board[id] ?? null))
+    }
+    await removeFromProject(dir, `${FRAMES_DIR}/${id}.html`)
+    delete board[id]
+    await writeBoard(dir, board)
+  })
+}
+
+/** Undo: puts a deleted frame back where it was. */
+export function restoreArtifact(dir: string, id: string): Promise<void> {
+  if (!FRAME_ID.test(id)) throw new Error('Unknown frame.')
+  return serial(dir, async () => {
+    const html = await readProjectFile(dir, `${TRASH_DIR}/${id}.html`)
+    if (html === null) throw new Error('That frame can’t be brought back any more.')
+    const entry = JSON.parse(
+      (await readProjectFile(dir, `${TRASH_DIR}/${id}.json`)) ?? 'null'
+    ) as BoardEntry | null
+    await writeProjectFile(dir, `${FRAMES_DIR}/${id}.html`, html)
+    if (entry) {
+      const board = await readBoard(dir)
+      board[id] = entry
+      await writeBoard(dir, board)
+    }
+    await removeFromProject(dir, `${TRASH_DIR}/${id}.html`)
+    await removeFromProject(dir, `${TRASH_DIR}/${id}.json`)
+  })
+}
+
+/** A copy of a frame (with its notes), placed next to it. Returns the new id. */
+export async function duplicateArtifact(dir: string, id: string): Promise<string> {
+  if (!FRAME_ID.test(id)) throw new Error('Unknown frame.')
+  const html = await readProjectFile(dir, `${FRAMES_DIR}/${id}.html`)
+  if (html === null) throw new Error('That frame is gone.')
+  let copy = `${id.slice(0, 70)}-copy`
+  for (let n = 2; (await readProjectFile(dir, `${FRAMES_DIR}/${copy}.html`)) !== null; n++)
+    copy = `${id.slice(0, 70)}-copy-${n}`
+  const meta = frameMeta(html)
+  const named = meta.name ? html.replace(`name="${meta.name}"`, `name="${meta.name} copy"`) : html
+  await writeProjectFile(dir, `${FRAMES_DIR}/${copy}.html`, named)
+  const board = await readBoard(dir)
+  const at = board[id]
+  if (at) {
+    board[copy] = {
+      x: at.x,
+      y: at.y + (meta.height ?? SIZES[meta.size ?? 'desktop'].h) + GAP,
+      notes: at.notes.map((n) => ({ ...n, id: randomUUID() })),
+      build: null
+    }
+    await writeBoard(dir, board)
+  }
+  return copy
+}
+
+/** An empty frame the person describes in the chat. Returns its id. */
+export async function newArtifact(
+  dir: string,
+  size: ArtifactSize,
+  at?: { x: number; y: number }
+): Promise<string> {
+  await mkdirInProject(dir, FRAMES_DIR)
+  let id = `new-${size}`
+  for (let n = 2; (await readProjectFile(dir, `${FRAMES_DIR}/${id}.html`)) !== null; n++)
+    id = `new-${size}-${n}`
+  const name =
+    size === 'phone'
+      ? 'New phone page'
+      : size === 'tablet'
+        ? 'New tablet page'
+        : size === 'section'
+          ? 'New section'
+          : 'New page'
+  await writeProjectFile(
+    dir,
+    `${FRAMES_DIR}/${id}.html`,
+    // Its own group: a frame the person placed isn't one of the AI's options.
+    `<!-- frame name="${name}" size="${size}" group="${id}" -->
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;min-height:${SIZES[size].h}px;display:flex;align-items:center;justify-content:center;font:16px system-ui;color:#888;background:#fafafa}
+</style></head><body>Describe what goes here in the chat.</body></html>
+`
+  )
+  // Dropped on the board: right there, or the nearest free spot if something's there.
+  if (at)
+    await serial(dir, async () => {
+      const board = await readBoard(dir)
+      const placed: Box[] = []
+      for (const [other, e] of Object.entries(board)) {
+        const meta = frameMeta((await readProjectFile(dir, `${FRAMES_DIR}/${other}.html`)) ?? '')
+        const sz = SIZES[meta.size ?? 'desktop']
+        placed.push({ x: e.x, y: e.y, w: sz.w, h: e.h ?? meta.height ?? sz.h })
+      }
+      board[id] = { ...freeSpot(placed, SIZES[size].w, SIZES[size].h, at), notes: [], build: null }
+      await writeBoard(dir, board)
+    })
+  return id
+}
+
+/**
+ * The brief "Build this" hands the AI: what to do, the frames (with their linked frames
+ * from the same group) and every note, in a file it reads. Returns the file's path in
+ * the project.
+ */
+export async function writeBrief(
+  dir: string,
+  ids: string[],
+  ask: string,
+  frames: ArtifactFrame[]
+): Promise<string> {
+  const chosen = frames.filter((f) => ids.includes(f.id))
+  if (!chosen.length) throw new Error('Pick a frame to build.')
+  // Companions: same group, another size (the phone version). Other options of the same
+  // size are alternatives and "· Current" is the site as it is: neither is sent.
+  const linked = frames.filter(
+    (f) =>
+      !ids.includes(f.id) &&
+      !/·\s*current\s*$/i.test(f.name) &&
+      chosen.some((c) => c.group === f.group && c.size !== f.size)
+  )
+  const describe = (f: ArtifactFrame): string =>
+    [
+      `### ${f.name}`,
+      `- File: \`${FRAMES_DIR}/${f.id}.html\` (${f.size === 'phone' ? 'phone, 390 wide' : f.size === 'section' ? 'a section, 1280 wide' : 'desktop page, 1280 wide'})`,
+      ...(f.notes.length
+        ? [
+            '- Notes pinned on it (x, y are pixels in the frame; find the element there):',
+            ...f.notes.map(
+              (n) =>
+                `  - **${n.kind === 'animation' ? 'Animation' : n.kind === 'rule' ? 'Rule' : 'Comment'}** at (${n.x}, ${n.y}): ${n.text}`
+            )
+          ]
+        : [])
+    ].join('\n')
+  const md = [
+    `# Build from Artifacts`,
+    '',
+    `## What the person wants`,
+    '',
+    ask.trim() || 'Build this into the site.',
+    '',
+    `## Frames to build`,
+    '',
+    ...chosen.map(describe),
+    ...(linked.length
+      ? [
+          '',
+          `## Goes with it (other sizes of the same design, e.g. the phone version)`,
+          '',
+          ...linked.map(describe)
+        ]
+      : []),
+    '',
+    `## How`,
+    '',
+    '- Read each frame file. It is a sketch: rebuild it properly in the real project (its framework, components, routes and data), matching the look closely. Do not copy the file into the site.',
+    '- Do every note: animations, rules (validation, opening hours, conditions) and comments.',
+    '- Keep the frame’s colors, fonts and spacing; add them to the project’s design notes (AGENTS.md) so later pages match.',
+    '- Only change what the person asked for. Do not edit anything in .forge/artifacts.',
+    '- When it’s built, end your reply with the page it shows on, alone on its own line, like `[preview:/]`, or `[preview:/#pricing]` for one section (the section needs that id); one line for each page or section you built, at most 4.'
+  ].join('\n')
+  const name = `${chosen[0].id}-${Date.now()}`
+  await writeProjectFile(dir, `${BRIEFS_DIR}/${name}.md`, md + '\n')
+  return `${BRIEFS_DIR}/${name}.md`
+}
+
+/* ---------- frames the AI is writing right now ---------- */
+
+interface Live {
+  html: string
+  done: boolean
+  edit: boolean
+}
+/** Project id → frame id → what's been written so far. */
+const drafts = new Map<string, Map<string, Live>>()
+const sent = new Map<string, number>()
+
+/**
+ * A file the AI is writing (from Claude's stream, see write-tap.ts). Frames in
+ * .forge/artifacts/frames join the board once their first line is in and show what
+ * has arrived (artifacts:draft); edits to a frame show as "Updating".
+ */
+export function artifactDraft(
+  projectId: string,
+  dir: string,
+  d: { path: string; content: string; done: boolean; edit?: boolean }
+): void {
+  const rel = relative(dir, isAbsolute(d.path) ? d.path : join(dir, d.path)).replace(/\\/g, '/')
+  const m = /^\.forge\/artifacts\/frames\/([a-z0-9][a-z0-9-]{0,80})\.html$/.exec(rel)
+  if (!m) return
+  const id = m[1]
+  const list = drafts.get(projectId) ?? new Map<string, Live>()
+  drafts.set(projectId, list)
+  const before = list.get(id)
+  list.set(id, { html: d.content, done: d.done, edit: !!d.edit })
+  const listed = (x: Live | undefined): boolean => !!x && (x.edit || x.html.includes('-->'))
+  // Joins (or leaves) the board: the board lists again.
+  if (listed(list.get(id)) !== listed(before) || d.done) emit('artifacts:changed', { projectId })
+  if (d.edit) {
+    if (d.done)
+      setTimeout(() => {
+        list.delete(id)
+        emit('artifacts:changed', { projectId })
+      }, 1500)
+    return
+  }
+  // What has arrived, a few times a second (and always the last of it).
+  const key = `${projectId}/${id}`
+  const now = Date.now()
+  if (!d.done && now - (sent.get(key) ?? 0) < 120) return
+  sent.set(key, now)
+  emit('artifacts:draft', { projectId, id, html: d.content })
+  // A write that never became a file (the tool failed) leaves the board after a while.
+  if (d.done)
+    setTimeout(() => {
+      if (list.get(id)?.done) {
+        list.delete(id)
+        emit('artifacts:changed', { projectId })
+      }
+    }, 20_000)
+}
+
+/** What a frame being written has so far (the live view asks when it opens). */
+export function draftHtml(projectId: string, id: string): string | null {
+  return drafts.get(projectId)?.get(id)?.html ?? null
+}
+
+/* ---------- watching for frames the AI writes ---------- */
+
+const watchers = new Map<string, FSWatcher>()
+
+function watchFrames(projectId: string, dir: string): void {
+  if (watchers.has(projectId)) return
+  void (async () => {
+    const path = await mkdirInProject(dir, FRAMES_DIR).catch(() => null)
+    if (!path || watchers.has(projectId)) return
+    if ((await lstat(path).catch(() => null))?.isSymbolicLink()) return
+    let timer: NodeJS.Timeout | null = null
+    try {
+      const w = watch(path, () => {
+        if (timer) return
+        timer = setTimeout(() => {
+          timer = null
+          emit('artifacts:changed', { projectId })
+        }, 250)
+      })
+      w.on('error', () => {
+        w.close()
+        watchers.delete(projectId)
+      })
+      watchers.set(projectId, w)
+    } catch {
+      // Watching isn't possible here: the board still updates when it's opened.
+    }
+  })()
+}
+
+export function unwatchArtifacts(): void {
+  for (const w of watchers.values()) w.close()
+  watchers.clear()
+}

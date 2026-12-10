@@ -1,0 +1,127 @@
+import { ipcMain } from 'electron'
+import { z } from 'zod'
+import { err, toResult } from '../lib/result'
+import { getProject } from '../services/projects/store'
+import { capture } from '../services/preview/inspect'
+import {
+  FRAME_ID,
+  deleteArtifact,
+  duplicateArtifact,
+  listArtifacts,
+  newArtifact,
+  lookingAt,
+  restoreArtifact,
+  updateArtifact,
+  writeBrief
+} from '../services/artifacts/artifacts'
+
+const Id = z.string().uuid()
+const Frame = z.string().regex(FRAME_ID)
+const Note = z.object({
+  id: z.string().max(64),
+  kind: z.enum(['animation', 'rule', 'comment']),
+  x: z.number().finite(),
+  y: z.number().finite(),
+  text: z.string().max(2000)
+})
+const Patch = z
+  .object({
+    x: z.number().finite().optional(),
+    y: z.number().finite().optional(),
+    h: z.number().min(100).max(20000).optional(),
+    w: z.number().min(320).max(2560).optional(),
+    fixed: z.boolean().optional(),
+    notes: z.array(Note).max(100).optional(),
+    build: z
+      .object({ state: z.enum(['building', 'built']), at: z.string().max(40) })
+      .nullable()
+      .optional()
+  })
+  .strict()
+
+const Rect = z.object({
+  x: z.number().min(0).max(20000),
+  y: z.number().min(0).max(20000),
+  width: z.number().min(1).max(20000),
+  height: z.number().min(1).max(20000)
+})
+
+export function registerArtifactsHandlers(): void {
+  // A picture of part of Forge's own window (a frame, or an element in one) for a chat chip.
+  ipcMain.handle('artifacts:capture', (e, rect: unknown) => {
+    const r = Rect.safeParse(rect)
+    if (!r.success) return err('Nothing to capture.', 'INVALID_RECT')
+    return toResult('ARTIFACTS_CAPTURE_FAILED', () =>
+      capture(e.sender, {
+        x: Math.round(r.data.x),
+        y: Math.round(r.data.y),
+        width: Math.round(r.data.width),
+        height: Math.round(r.data.height)
+      })
+    )
+  })
+  ipcMain.handle('artifacts:list', (_e, projectId: unknown) => {
+    const p = Id.safeParse(projectId)
+    if (!p.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('ARTIFACTS_LIST_FAILED', async () =>
+      listArtifacts(p.data, (await getProject(p.data)).path)
+    )
+  })
+  ipcMain.handle('artifacts:update', (_e, projectId: unknown, id: unknown, patch: unknown) => {
+    const a = z.tuple([Id, Frame, Patch]).safeParse([projectId, id, patch])
+    if (!a.success) return err('That change could not be saved.', 'INVALID_ARTIFACT')
+    return toResult('ARTIFACTS_UPDATE_FAILED', async () => {
+      await updateArtifact((await getProject(a.data[0])).path, a.data[1], a.data[2])
+      return null
+    })
+  })
+  ipcMain.handle('artifacts:delete', (_e, projectId: unknown, id: unknown) => {
+    const a = z.tuple([Id, Frame]).safeParse([projectId, id])
+    if (!a.success) return err('Unknown frame.', 'INVALID_ARTIFACT')
+    return toResult('ARTIFACTS_DELETE_FAILED', async () => {
+      await deleteArtifact((await getProject(a.data[0])).path, a.data[1])
+      return null
+    })
+  })
+  ipcMain.handle('artifacts:restore', (_e, projectId: unknown, id: unknown) => {
+    const a = z.tuple([Id, Frame]).safeParse([projectId, id])
+    if (!a.success) return err('Unknown frame.', 'INVALID_ARTIFACT')
+    return toResult('ARTIFACTS_RESTORE_FAILED', async () => {
+      await restoreArtifact((await getProject(a.data[0])).path, a.data[1])
+      return null
+    })
+  })
+  ipcMain.handle('artifacts:duplicate', (_e, projectId: unknown, id: unknown) => {
+    const a = z.tuple([Id, Frame]).safeParse([projectId, id])
+    if (!a.success) return err('Unknown frame.', 'INVALID_ARTIFACT')
+    return toResult('ARTIFACTS_DUPLICATE_FAILED', async () =>
+      duplicateArtifact((await getProject(a.data[0])).path, a.data[1])
+    )
+  })
+  const Point = z.object({ x: z.number().finite(), y: z.number().finite() })
+  ipcMain.handle('artifacts:new', (_e, projectId: unknown, size: unknown, at: unknown) => {
+    const a = z
+      .tuple([Id, z.enum(['desktop', 'tablet', 'phone', 'section']), Point.optional()])
+      .safeParse([projectId, size, at])
+    if (!a.success) return err('Unknown frame size.', 'INVALID_ARTIFACT')
+    return toResult('ARTIFACTS_NEW_FAILED', async () =>
+      newArtifact((await getProject(a.data[0])).path, a.data[1], a.data[2])
+    )
+  })
+  // Where the board is looking, so frames the AI makes land nearby.
+  ipcMain.on('artifacts:looking', (_e, projectId: unknown, at: unknown) => {
+    const a = z.tuple([Id, Point]).safeParse([projectId, at])
+    if (a.success) lookingAt(a.data[0], a.data[1])
+  })
+  ipcMain.handle('artifacts:brief', (_e, projectId: unknown, ids: unknown, ask: unknown) => {
+    const a = z
+      .tuple([Id, z.array(Frame).min(1).max(20), z.string().max(4000)])
+      .safeParse([projectId, ids, ask])
+    if (!a.success) return err('Pick a frame to build.', 'INVALID_ARTIFACT')
+    return toResult('ARTIFACTS_BRIEF_FAILED', async () => {
+      const project = await getProject(a.data[0])
+      const { frames } = await listArtifacts(project.id, project.path)
+      return writeBrief(project.path, a.data[1], a.data[2], frames)
+    })
+  })
+}
