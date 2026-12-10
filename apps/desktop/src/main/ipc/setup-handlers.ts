@@ -1,7 +1,7 @@
 import { ipcMain } from 'electron'
 import { z } from 'zod'
 import { toResult, err } from '../lib/result'
-import { detectTools, install, signIn } from '../services/system/toolchain'
+import { detectTools, install, signIn, signInInTerminal } from '../services/system/toolchain'
 import { getUserEnv } from '../services/agents/shell-env'
 import { agentProgram } from '../services/agents/locations'
 import { codexApiKeyLogin, codexLogout, setAnthropicKey } from '../services/agents/api-keys'
@@ -29,6 +29,17 @@ export function registerSetupHandlers(): void {
       if (!prog) throw new Error('Set it up first.')
       void signIn(a.data, prog.bin, prog.env)
       return null
+    })
+  })
+
+  // For when the browser can't call the program back: its own login in a terminal window.
+  ipcMain.handle('setup:sign-in-terminal', async (_e, agent: unknown) => {
+    const a = z.enum(['claude', 'codex']).safeParse(agent)
+    if (!a.success) return err('Unknown AI.', 'INVALID_AGENT')
+    return toResult('SETUP_SIGN_IN_FAILED', async () => {
+      const prog = await agentProgram(a.data, await getUserEnv())
+      if (!prog) throw new Error('Set it up first.')
+      return signInInTerminal(a.data, prog.bin, prog.env)
     })
   })
 

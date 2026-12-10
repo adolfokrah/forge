@@ -24,7 +24,8 @@
     "dist:mac:unsigned": "electron-vite build && electron-builder --mac -c.mac.identity=null -c.mac.notarize=false",
     "dist:win": "electron-vite build && electron-builder --win",
     "dist:linux": "electron-vite build && electron-builder --linux",
-    "codex:drift": "node scripts/codex-protocol.mjs"
+    "codex:drift": "node scripts/codex-protocol.mjs",
+    "agents:smoke": "vitest run --config vitest.smoke.config.ts"
   },
   "dependencies": {
     "@electron-toolkit/utils": "^4.0.0",

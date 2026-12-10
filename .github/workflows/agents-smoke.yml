@@ -1,0 +1,44 @@
+# Checks Forge's pinned Claude Code and Codex on every OS Forge ships for: each is
+# downloaded and verified the way the app does it, then started, asked whether it's
+# signed in (it isn't), and Codex's app-server is asked a question. No accounts or keys.
+name: Agents smoke
+
+on:
+  pull_request:
+    paths:
+      - apps/desktop/src/main/services/agents/**
+      - apps/desktop/vitest.smoke.config.ts
+      - .github/workflows/agents-smoke.yml
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agents-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest, ubuntu-24.04-arm, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      # The app itself isn't needed, only Node and the test runner.
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter forge agents:smoke
