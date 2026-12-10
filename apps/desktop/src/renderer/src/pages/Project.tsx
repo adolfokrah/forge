@@ -13,6 +13,7 @@ import { PreviewPane } from '@renderer/features/preview/PreviewPane'
 import { LogsPanel } from '@renderer/features/logs/LogsPanel'
 import { HistoryView } from '@renderer/features/history/HistoryView'
 import { useUi } from '@renderer/stores/ui'
+import { useChat } from '@renderer/stores/chat'
 import { cn } from '@renderer/lib/cn'
 import { GitHubBar } from '@renderer/features/github/GitHubBar'
 import { PublishButton } from '@renderer/features/hosting/PublishButton'
@@ -96,6 +97,29 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
     if (t === 'artifacts' || t === 'preview')
       setTarget(projectId, t === 'artifacts' ? 'artifacts' : 'site')
   }
+
+  // When the AI starts sketching frames during a reply, the board opens to show them.
+  const chatId = useChat((s) => s.currentChat[projectId])
+  const replying = useChat((s) => {
+    const m = chatId ? s.messages[chatId]?.at(-1) : undefined
+    return m?.role === 'assistant' && m.status === 'working'
+  })
+  const lastCount = useRef(frameCount)
+  useEffect(() => {
+    const before = lastCount.current
+    lastCount.current = frameCount
+    if (
+      replying &&
+      before !== undefined &&
+      frameCount !== undefined &&
+      frameCount > before &&
+      tab !== 'artifacts'
+    ) {
+      const t = setTimeout(() => show('artifacts'), 0)
+      return () => clearTimeout(t)
+    }
+    return undefined
+  }, [frameCount]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The title bar's plug (or a chat suggestion) asks for the Connectors tab.
   useEffect(() => {

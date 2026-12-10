@@ -123,22 +123,20 @@ export function ArtifactsView({
       y: (r.height - (y1 - y0) * z) / 2 - y0 * z + 10
     })
   }
-  // The first time frames show up, fit them; later new frames get scrolled to.
-  const count = useRef(0)
+  // The first time the board shows, fit everything. After that, frames the AI adds are
+  // brought into view (with the rest of their group) as they arrive.
+  const known = useRef<Set<string> | null>(null)
   useEffect(() => {
     if (!active || !frames.length) return
-    if (count.current === 0) {
-      const t = setTimeout(() => fit(frames), 0)
-      count.current = frames.length
-      return () => clearTimeout(t)
-    }
-    if (frames.length > count.current) {
-      const t = setTimeout(() => fit(frames), 0)
-      count.current = frames.length
-      return () => clearTimeout(t)
-    }
-    count.current = frames.length
-    return undefined
+    const seen = known.current
+    known.current = new Set(frames.map((f) => f.id))
+    const added = seen ? frames.filter((f) => !seen.has(f.id)) : frames
+    if (!added.length) return
+    const groups = new Set(added.map((f) => f.group))
+    const focus = seen ? frames.filter((f) => groups.has(f.group)) : frames
+    const t = setTimeout(() => fit(focus), 0)
+    if (seen && added.length === 1) setSel(added[0].id)
+    return () => clearTimeout(t)
   }, [frames, active]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const zoomAt = (factor: number, cx?: number, cy?: number): void => {
