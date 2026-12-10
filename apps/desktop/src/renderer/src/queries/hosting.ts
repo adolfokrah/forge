@@ -52,6 +52,32 @@ export function useHostingPlan(enabled = true): HostingPlan | null {
   )
 }
 
+let watching: ReturnType<typeof setInterval> | null = null
+
+/**
+ * After Stripe opens (upgrade, cancel, change card): checks the plan with Stripe every few
+ * seconds for a while, so paying shows up in Forge as soon as Stripe has it.
+ */
+export function watchPlanChange(): void {
+  if (watching) clearInterval(watching)
+  const before = JSON.stringify(queryClient.getQueryData(['hosting', 'plan']) ?? null)
+  const until = Date.now() + 10 * 60_000
+  watching = setInterval(() => {
+    void window.forge.hosting.plan(true).then((res) => {
+      if (!res.success) return
+      const changed = JSON.stringify(res.data) !== before
+      if (changed) {
+        queryClient.setQueryData(['hosting', 'plan'], res.data)
+        void queryClient.invalidateQueries({ queryKey: ['hosting'] })
+      }
+      if ((changed || Date.now() > until) && watching) {
+        clearInterval(watching)
+        watching = null
+      }
+    })
+  }, 5_000)
+}
+
 /** Looks again after publishing, unpublishing or a plan change. */
 export function refreshHosting(projectId?: string): Promise<void> {
   return queryClient.invalidateQueries({
