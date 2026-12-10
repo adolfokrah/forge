@@ -1,7 +1,7 @@
 import type { AgentEvent } from '@shared/models'
 import type { SendMessageArgs } from '@shared/ipc-types'
 import { emit } from '../../lib/events'
-import { getProject } from '../projects/store'
+import { getProject, listProjects } from '../projects/store'
 import { getChat, setChatSession } from '../chats/store'
 import { recordAttachments } from '../chats/attachments'
 import { isBlocked, whenText } from '../usage/usage'
@@ -46,6 +46,7 @@ import { runClaude } from './claude/run'
 import { hasSavedSession } from './claude/sessions'
 import { chatRecap } from './recap'
 import { runCodex } from './codex/run'
+import { otherFolders } from './codex/permissions'
 import { join } from 'path'
 import { saveAttachments, promptWithAttachments } from '../attachments/save'
 import { ensureIgnored } from '../projects/gitignore'
@@ -263,6 +264,10 @@ export async function sendMessage({
           binary,
           env,
           cwd: project.path,
+          otherProjects: otherFolders(
+            project.path,
+            (await listProjects().catch(() => [])).map((p) => p.path)
+          ),
           prompt: sent,
           images,
           model: model.id,

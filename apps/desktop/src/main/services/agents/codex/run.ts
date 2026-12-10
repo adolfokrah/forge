@@ -8,6 +8,7 @@ import type { RunConnectors } from '../../connectors/run-config'
 import { CodexAppServer } from './app-server'
 import { describeFile } from '../claude/parse'
 import { parseCodexRateLimits, recordUsage } from '../../usage/usage'
+import { BUILD_PROFILE, PLAN_PROFILE, permissionProfiles } from './permissions'
 
 // Runs one chat turn with Codex over `codex app-server`, turning its
 // notifications into the same AgentEvents Claude produces.
@@ -146,6 +147,8 @@ export function runCodex(opts: {
   effort?: Effort
   planFirst?: boolean
   permissions: PermissionLevel
+  /** The person's other projects, kept out of reach of Codex's commands. */
+  otherProjects?: string[]
   instructions: string
   connectors: RunConnectors
   ask: AskUser
@@ -299,17 +302,29 @@ export function runCodex(opts: {
         })
         .catch(() => null)
 
-      const threadParams = {
+      // "Always ask" and "Auto" run commands under Forge's permission profiles (see
+      // permissions.ts): the project writable, keys and personal files out of reach.
+      // Skip has no sandbox. If this Codex can't apply the profiles (an unsupported
+      // platform, say), Forge falls back to Codex's own workspace sandbox.
+      let profiles = opts.permissions !== 'skip'
+      const threadParams = (
+        profile: typeof BUILD_PROFILE | typeof PLAN_PROFILE
+      ): Record<string, unknown> => ({
         cwd: opts.cwd,
         model: opts.model,
-        // Ask: Codex asks before leaving the project. Auto: its reviewer approves
-        // routine requests. Skip: no approvals and no sandbox (dangerous).
+        // Ask: Codex asks before going beyond what the sandbox allows. Auto: its reviewer
+        // approves routine requests. Skip: no approvals and no sandbox (dangerous).
         approvalPolicy: opts.permissions === 'skip' ? 'never' : 'on-request',
         approvalsReviewer: opts.permissions === 'auto' ? 'auto_review' : 'user',
-        sandbox: opts.permissions === 'skip' ? 'danger-full-access' : 'workspace-write',
-        // Installing packages needs the network. "Always ask" asks before going online.
+        // Codex ignores permission profiles when a sandbox mode is set.
+        ...(profiles
+          ? {}
+          : { sandbox: opts.permissions === 'skip' ? 'danger-full-access' : 'workspace-write' }),
         config: {
-          sandbox_workspace_write: { network_access: opts.permissions !== 'ask' },
+          ...(profiles
+            ? permissionProfiles(profile, opts.otherProjects ?? [])
+            : // Installing packages needs the network.
+              { sandbox_workspace_write: { network_access: true } }),
           // The project's own .codex/ folder (config, hooks, rules) comes from the repo, so
           // it's never loaded; the person's own ~/.codex settings still apply.
           projects: { [opts.cwd]: { trust_level: 'untrusted' } },
@@ -335,16 +350,34 @@ export function runCodex(opts: {
           )
         },
         developerInstructions: opts.instructions
+      })
+      type Thread = { thread: { id: string }; activePermissionProfile?: { id: string } | null }
+      const firstProfile = opts.planFirst ? PLAN_PROFILE : BUILD_PROFILE
+      const open = async (): Promise<Thread> => {
+        // A saved thread can be gone (cleared data, another ChatGPT account or Codex
+        // folder): start a fresh one rather than failing the reply.
+        const resumed = threadId
+          ? await server!
+              .request<Thread>('thread/resume', { threadId, ...threadParams(firstProfile) })
+              .catch(() => null)
+          : null
+        return (
+          resumed ?? (await server!.request<Thread>('thread/start', threadParams(firstProfile)))
+        )
       }
-      // A saved thread can be gone (cleared data, another ChatGPT account or Codex
-      // folder): start a fresh one rather than failing the reply.
-      const resumed = threadId
-        ? await server
-            .request<{ thread: { id: string } }>('thread/resume', { threadId, ...threadParams })
-            .catch(() => null)
-        : null
-      const thread =
-        resumed ?? (await server.request<{ thread: { id: string } }>('thread/start', threadParams))
+      let thread: Thread
+      let resumed = !!threadId
+      try {
+        thread = await open()
+        resumed = resumed && thread.thread.id === threadId
+        if (profiles && thread.activePermissionProfile?.id !== firstProfile)
+          throw new Error('Codex did not apply the permission profile.')
+      } catch (e) {
+        if (!profiles) throw e
+        profiles = false
+        thread = await open()
+        resumed = resumed && thread.thread.id === threadId
+      }
       threadId = thread.thread.id
       opts.onEvent({ type: 'session', sessionId: threadId })
       // A new thread hasn't seen the chat so far.
@@ -369,17 +402,23 @@ export function runCodex(opts: {
             ],
             ...(opts.effort ? { effort: opts.effort } : {}),
             summary: 'auto',
-            sandboxPolicy: readOnly
-              ? { type: 'readOnly' }
-              : opts.permissions === 'skip'
-                ? { type: 'dangerFullAccess' }
-                : {
-                    type: 'workspaceWrite',
-                    writableRoots: [],
-                    networkAccess: true,
-                    excludeTmpdirEnvVar: false,
-                    excludeSlashTmp: false
-                  }
+            // With profiles, the thread's profile decides (a turn's sandbox policy would
+            // replace it for good). Otherwise Codex's own sandbox, per turn.
+            ...(profiles
+              ? {}
+              : {
+                  sandboxPolicy: readOnly
+                    ? { type: 'readOnly' }
+                    : opts.permissions === 'skip'
+                      ? { type: 'dangerFullAccess' }
+                      : {
+                          type: 'workspaceWrite',
+                          writableRoots: [],
+                          networkAccess: true,
+                          excludeTmpdirEnvVar: false,
+                          excludeSlashTmp: false
+                        }
+                })
           },
           60_000
         )
@@ -408,6 +447,17 @@ export function runCodex(opts: {
           const a = await opts.ask({ kind: 'plan', plan: turnText.trim() }).answer
           if (!a || a.kind !== 'plan') break
           if (a.approve) {
+            // The plan was made read-only; build in a copy of the thread that can write.
+            // If Codex can't fork it, build here under Codex's own workspace sandbox.
+            if (profiles) {
+              const fork = await server
+                .request<Thread>('thread/fork', { threadId, ...threadParams(BUILD_PROFILE) })
+                .catch(() => null)
+              if (fork?.activePermissionProfile?.id === BUILD_PROFILE) {
+                threadId = fork.thread.id
+                opts.onEvent({ type: 'session', sessionId: threadId })
+              } else profiles = false
+            }
             r = await turnOrExit(runTurn(BUILD_PLAN, [], false))
             break
           }
