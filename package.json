@@ -14,7 +14,8 @@
     "cloud:dev": "pnpm --filter forge-cloud dev",
     "cloud:deploy": "pnpm --filter forge-cloud deploy",
     "website:dev": "pnpm --filter forge-website dev",
-    "website:build": "pnpm --filter forge-website build"
+    "website:build": "pnpm --filter forge-website build",
+    "downloads": "node scripts/downloads.mjs"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
