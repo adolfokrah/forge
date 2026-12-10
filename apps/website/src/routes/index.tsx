@@ -695,7 +695,7 @@ const hostingPlans = [
     price: '$0',
     note: 'per month',
     items: [
-      'Publish to a free Forge address',
+      'Publish 1 site to a free Forge address',
       'Visitor analytics',
       'Server code up to 3 MB per site',
       '100,000 server requests a month',
@@ -708,7 +708,8 @@ const hostingPlans = [
     note: 'per month',
     items: [
       'Everything in Hosting',
-      'Your own domain, like www.bakery.com, with https set up for you',
+      'Host 3 sites, and more for $3 a month each',
+      '2 custom domains, like www.bakery.com, with https set up for you',
       'Server code up to 10 MB, for bigger apps',
       '2 million server requests a month, 20 times more',
       'Extra use at $1 per million requests, with a spending limit you choose',

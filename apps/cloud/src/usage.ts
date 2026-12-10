@@ -6,6 +6,7 @@
 
 import { graphql, HttpError, type CfEnv } from './cf'
 import { customerFor, planFor, stripe, type BillingEnv, type Plan } from './billing'
+import { billExtraSites, notePeakSites, ownersWithPeak } from './limits'
 import { allOwners, isBillable, sitesOf, type SiteRecord } from './sites'
 import { workerName } from './names'
 import { pauseSite, resumeSite, type PauseReason } from './pause'
@@ -93,21 +94,43 @@ export async function measure(
   for (const g of groups.values()) {
     const data = await graphql<InvocationRows>(
       env,
-      `query ($account: String!, $scripts: [String!], $since: Time!, $until: Time!) {
-        viewer { accounts(filter: { accountTag: $account }) {
-          workersInvocationsAdaptive(limit: 10000,
-            filter: { scriptName_in: $scripts, datetime_geq: $since, datetime_lt: $until }) {
-            dimensions { scriptName date }
-            sum { requests errors cpuTimeUs }
+      `
+        query ($account: String!, $scripts: [String!], $since: Time!, $until: Time!) {
+          viewer {
+            accounts(filter: { accountTag: $account }) {
+              workersInvocationsAdaptive(
+                limit: 10000
+                filter: { scriptName_in: $scripts, datetime_geq: $since, datetime_lt: $until }
+              ) {
+                dimensions {
+                  scriptName
+                  date
+                }
+                sum {
+                  requests
+                  errors
+                  cpuTimeUs
+                }
+              }
+            }
           }
-        } }
-      }`,
-      { account: env.ACCOUNT_ID, scripts: [...g.scripts.keys()], since: g.from.toISOString(), until: g.to.toISOString() }
+        }
+      `,
+      {
+        account: env.ACCOUNT_ID,
+        scripts: [...g.scripts.keys()],
+        since: g.from.toISOString(),
+        until: g.to.toISOString()
+      }
     )
     for (const row of data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive ?? []) {
       const site = g.scripts.get(row.dimensions.scriptName)
       if (!site) continue
-      const r = { requests: row.sum.requests, cpuMs: row.sum.cpuTimeUs / 1000, errors: row.sum.errors }
+      const r = {
+        requests: row.sum.requests,
+        cpuMs: row.sum.cpuTimeUs / 1000,
+        errors: row.sum.errors
+      }
       add(bySite, site, r)
       if (billable.has(site)) add(daily, row.dimensions.date, r)
     }
@@ -125,18 +148,30 @@ export interface Line {
 }
 
 /** The bill for a month's billable usage on a plan. */
-export function costOf(plan: Plan, used: { requests: number; cpuMs: number }): { requests: Line; cpuMs: Line; cents: number } {
+export function costOf(
+  plan: Plan,
+  used: { requests: number; cpuMs: number }
+): { requests: Line; cpuMs: Line; cents: number } {
   const line = (u: number, included: number, price: number): Line => {
     const extra = Math.max(0, Math.round(u) - included)
     const pricePerMillion = plan === 'pro' ? price : 0
-    return { used: Math.round(u), included, extra, pricePerMillion, cents: Math.round((extra / 1e6) * pricePerMillion) }
+    return {
+      used: Math.round(u),
+      included,
+      extra,
+      pricePerMillion,
+      cents: Math.round((extra / 1e6) * pricePerMillion)
+    }
   }
   const requests = line(used.requests, ALLOWANCE[plan].requests, OVERAGE.requestsPerMillion)
   const cpuMs = line(used.cpuMs, ALLOWANCE[plan].cpuMs, OVERAGE.cpuMsPerMillion)
   return { requests, cpuMs, cents: requests.cents + cpuMs.cents }
 }
 
-const total = (bySite: Map<string, Used>, sites: SiteRecord[]): { requests: number; cpuMs: number } => {
+const total = (
+  bySite: Map<string, Used>,
+  sites: SiteRecord[]
+): { requests: number; cpuMs: number } => {
   let requests = 0
   let cpuMs = 0
   for (const s of sites.filter(isBillable)) {
@@ -155,7 +190,8 @@ const total = (bySite: Map<string, Used>, sites: SiteRecord[]): { requests: numb
 // fresh total) changes nothing, and a name taken by someone else later in the month is split
 // between the two owners by time, never billed to the wrong one.
 
-const usedKey = (owner: number, month: string, script: string): string => `used:${owner}:${month}:${script}`
+const usedKey = (owner: number, month: string, script: string): string =>
+  `used:${owner}:${month}:${script}`
 
 interface StoredWindow {
   from: string
@@ -194,7 +230,8 @@ async function keysWith(env: { SITES: KVNamespace }, prefix: string): Promise<st
 }
 
 // Kept past the month so the bill on the 1st still sees it.
-const usedExpiration = (month: string): number => Math.floor(monthRange(month).end.getTime() / 1000) + 70 * 86_400
+const usedExpiration = (month: string): number =>
+  Math.floor(monthRange(month).end.getTime() / 1000) + 70 * 86_400
 
 /**
  * When a script with no record yet this month started running for the owner: since the site
@@ -268,12 +305,18 @@ export async function dropScriptUse(
   const last = windows[windows.length - 1]
   if (!last || last.to || last.from !== opened) return
   windows.pop()
-  if (windows.length) await env.SITES.put(key, JSON.stringify(windows), { expiration: usedExpiration(month) })
+  if (windows.length)
+    await env.SITES.put(key, JSON.stringify(windows), { expiration: usedExpiration(month) })
   else await env.SITES.delete(key)
 }
 
 /** The open window's start, if the script is running this month. */
-export async function openScriptUse(env: { SITES: KVNamespace }, owner: number, script: string, now = new Date()): Promise<string | null> {
+export async function openScriptUse(
+  env: { SITES: KVNamespace },
+  owner: number,
+  script: string,
+  now = new Date()
+): Promise<string | null> {
   const month = monthOf(now)
   const last = parseWindows(await env.SITES.get(usedKey(owner, month, script)), month).at(-1)
   return last && !last.to ? last.from : null
@@ -289,7 +332,10 @@ async function ownersWhoRan(env: { SITES: KVNamespace }, month: string): Promise
   return [...owners].filter((n) => Number.isFinite(n))
 }
 
-const toWindow = (w: StoredWindow): UseWindow => ({ from: new Date(w.from), to: w.to ? new Date(w.to) : null })
+const toWindow = (w: StoredWindow): UseWindow => ({
+  from: new Date(w.from),
+  to: w.to ? new Date(w.to) : null
+})
 
 /**
  * What to measure for an owner's month: their sites, plus scripts they ran server code under
@@ -305,7 +351,10 @@ export async function measuredSites(
   const start = monthRange(month).start
   const ran = new Map<string, UseWindow[]>()
   for (const k of await keysWith(env, `used:${owner}:${month}:`))
-    ran.set(k.split(':').slice(3).join(':'), parseWindows(await env.SITES.get(k), month).map(toWindow))
+    ran.set(
+      k.split(':').slice(3).join(':'),
+      parseWindows(await env.SITES.get(k), month).map(toWindow)
+    )
   const sites: MeasuredSite[] = live.map((s) => {
     const windows = ran.get(s.name)
     if (windows) return { ...s, serverBytes: isBillable(s) ? s.serverBytes : 1, windows }
@@ -315,7 +364,16 @@ export async function measuredSites(
   })
   for (const [script, windows] of ran) {
     if (live.some((s) => s.name === script)) continue
-    sites.push({ name: script, owner, ownerLogin: '', projectId: null, serverBytes: 1, createdAt: '', updatedAt: '', windows })
+    sites.push({
+      name: script,
+      owner,
+      ownerLogin: '',
+      projectId: null,
+      serverBytes: 1,
+      createdAt: '',
+      updatedAt: '',
+      windows
+    })
   }
   return sites
 }
@@ -325,12 +383,20 @@ export async function measuredSites(
 const capKey = (owner: number): string => `cap:${owner}`
 
 /** The most a Pro customer wants to pay on top of the plan each month, in cents; null = no limit. */
-export async function spendingCap(env: { SITES: KVNamespace }, owner: number): Promise<number | null> {
+export async function spendingCap(
+  env: { SITES: KVNamespace },
+  owner: number
+): Promise<number | null> {
   const v = await env.SITES.get(capKey(owner))
   return v === null ? null : Number(v)
 }
 
-export async function setSpendingCap(env: UsageEnv, owner: number, cents: number | null, now = new Date()): Promise<void> {
+export async function setSpendingCap(
+  env: UsageEnv,
+  owner: number,
+  cents: number | null,
+  now = new Date()
+): Promise<void> {
   if (cents === null) await env.SITES.delete(capKey(owner))
   else await env.SITES.put(capKey(owner), String(cents))
   // Raised or removed: sites paused by the old limit come back if they're now under it.
@@ -355,12 +421,21 @@ export async function setSpendingCap(env: UsageEnv, owner: number, cents: number
 const overKey = (owner: number, month: string): string => `over:${owner}:${month}`
 
 /** Why the owner's server code is paused this month, if it is. */
-export async function pausedOwner(env: { SITES: KVNamespace }, owner: number, month: string): Promise<PauseReason | null> {
+export async function pausedOwner(
+  env: { SITES: KVNamespace },
+  owner: number,
+  month: string
+): Promise<PauseReason | null> {
   return (await env.SITES.get(overKey(owner, month))) as PauseReason | null
 }
 
 /** Brings back sites whose pause no longer applies: a new month, or Pro for free-plan pauses. */
-export async function resumeSites(env: UsageEnv, owner: number, plan: Plan, now = new Date()): Promise<void> {
+export async function resumeSites(
+  env: UsageEnv,
+  owner: number,
+  plan: Plan,
+  now = new Date()
+): Promise<void> {
   for (const s of await sitesOf(env, owner)) {
     if (!s.paused) continue
     // A spending-limit pause lasts the month (or until the limit is raised); a free-plan
@@ -372,7 +447,13 @@ export async function resumeSites(env: UsageEnv, owner: number, plan: Plan, now 
     await env.SITES.delete(overKey(owner, monthOf(now)))
 }
 
-async function pauseServerSites(env: UsageEnv, owner: number, sites: SiteRecord[], reason: PauseReason, now: Date): Promise<string[]> {
+async function pauseServerSites(
+  env: UsageEnv,
+  owner: number,
+  sites: SiteRecord[],
+  reason: PauseReason,
+  now: Date
+): Promise<string[]> {
   const month = monthOf(now)
   // Until the end of the month (a day's margin for the clock).
   const expiration = Math.floor(monthRange(month).end.getTime() / 1000) + 86_400
@@ -389,10 +470,19 @@ async function pauseServerSites(env: UsageEnv, owner: number, sites: SiteRecord[
 
 const fmtMillions = (n: number): string => `${(n / 1e6).toFixed(n < 1e7 ? 2 : 1)} million`
 const monthName = (month: string): string =>
-  monthRange(month).start.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  monthRange(month).start.toLocaleDateString('en-GB', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC'
+  })
 
 /** Adds last month's extra usage to the owner's next invoice, once. */
-async function billMonth(env: UsageEnv, owner: number, month: string, used: { requests: number; cpuMs: number }): Promise<void> {
+async function billMonth(
+  env: UsageEnv,
+  owner: number,
+  month: string,
+  used: { requests: number; cpuMs: number }
+): Promise<void> {
   const done = `billed:${owner}:${month}`
   if (await env.SITES.get(done)) return
   const bill = costOf('pro', used)
@@ -411,15 +501,21 @@ async function billMonth(env: UsageEnv, owner: number, month: string, used: { re
     ]
     for (const [kind, l, label] of items) {
       if (l.cents <= 0) continue
-      await stripe(env, 'POST', '/invoiceitems', {
-        customer,
-        currency: 'usd',
-        amount: l.cents,
-        description: `${label}, ${monthName(month)}: ${fmtMillions(l.extra)}${kind === 'cpu' ? ' ms' : ''} over the ${fmtMillions(l.included)}${kind === 'cpu' ? ' ms' : ''} included, at $${(l.pricePerMillion / 100).toFixed(2)} per million`,
-        discountable: false,
-        'metadata[forge_month]': month,
-        'metadata[forge_kind]': kind
-      }, `forge-usage-${owner}-${month}-${kind}`)
+      await stripe(
+        env,
+        'POST',
+        '/invoiceitems',
+        {
+          customer,
+          currency: 'usd',
+          amount: l.cents,
+          description: `${label}, ${monthName(month)}: ${fmtMillions(l.extra)}${kind === 'cpu' ? ' ms' : ''} over the ${fmtMillions(l.included)}${kind === 'cpu' ? ' ms' : ''} included, at $${(l.pricePerMillion / 100).toFixed(2)} per million`,
+          discountable: false,
+          'metadata[forge_month]': month,
+          'metadata[forge_kind]': kind
+        },
+        `forge-usage-${owner}-${month}-${kind}`
+      )
     }
   }
   await env.SITES.put(done, '1', { expirationTtl: 400 * 86_400 })
@@ -438,7 +534,11 @@ async function checkMonth(
   now: Date
 ): Promise<void> {
   const month = monthOf(now)
-  const resets = monthRange(month).end.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+  const resets = monthRange(month).end.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC'
+  })
   const a = ALLOWANCE[plan]
   const share = Math.max(used.requests / a.requests, used.cpuMs / a.cpuMs)
   const lines = `Server requests: ${Math.round(used.requests).toLocaleString('en-US')} of ${a.requests.toLocaleString('en-US')} included (${pct(used.requests, a.requests)}%)\nServer time: ${Math.round(used.cpuMs).toLocaleString('en-US')} ms of ${a.cpuMs.toLocaleString('en-US')} ms included (${pct(used.cpuMs, a.cpuMs)}%)`
@@ -446,8 +546,14 @@ async function checkMonth(
   if (plan === 'free' && share > 1) {
     const paused = await pauseServerSites(env, owner, sites, 'free', now)
     if (paused.length)
-      await sendAlert(env, owner, month, 'paused', 'Your Forge sites are paused until next month',
-        `Your sites used this month's free server allowance, so these sites are paused until ${resets}: ${paused.join(', ')}.\nVisitors see a "taking a short break" page. You haven't been charged anything.\n\n${lines}\n\nUpgrade to Forge Pro to bring them back right away; Pro includes 20 times more.`)
+      await sendAlert(
+        env,
+        owner,
+        month,
+        'paused',
+        'Your Forge sites are paused until next month',
+        `Your sites used this month's free server allowance, so these sites are paused until ${resets}: ${paused.join(', ')}.\nVisitors see a "taking a short break" page. You haven't been charged anything.\n\n${lines}\n\nUpgrade to Forge Pro to bring them back right away; Pro includes 20 times more.`
+      )
     return
   }
   if (plan === 'pro') {
@@ -456,19 +562,37 @@ async function checkMonth(
     if (cap !== null && bill.cents >= cap) {
       const paused = await pauseServerSites(env, owner, sites, 'cap', now)
       if (paused.length)
-        await sendAlert(env, owner, month, 'cap', 'Your Forge spending limit was reached',
-          `Extra usage this month reached your limit of ${money(cap)}, so these sites are paused until ${resets}: ${paused.join(', ')}.\nYou won't be charged more than ${money(cap)} on top of your plan.\n\n${lines}\n\nTo bring them back now, raise or remove the limit in Forge.`)
+        await sendAlert(
+          env,
+          owner,
+          month,
+          'cap',
+          'Your Forge spending limit was reached',
+          `Extra usage this month reached your limit of ${money(cap)}, so these sites are paused until ${resets}: ${paused.join(', ')}.\nYou won't be charged more than ${money(cap)} on top of your plan.\n\n${lines}\n\nTo bring them back now, raise or remove the limit in Forge.`
+        )
       return
     }
     if (share > 1) {
-      await sendAlert(env, owner, month, 'over', 'Your Forge sites went over the Pro allowance',
-        `Your sites have used more than Forge Pro includes this month. Extra usage so far: ${money(bill.cents)}, added to your next invoice as its own line.\n\n${lines}\n\nPrices above the allowance: $1.00 per extra million requests, $0.05 per extra million ms.${cap === null ? '\nYou can set a monthly spending limit in Forge so it never goes above an amount you choose.' : ''}`)
+      await sendAlert(
+        env,
+        owner,
+        month,
+        'over',
+        'Your Forge sites went over the Pro allowance',
+        `Your sites have used more than Forge Pro includes this month. Extra usage so far: ${money(bill.cents)}, added to your next invoice as its own line.\n\n${lines}\n\nPrices above the allowance: $1.00 per extra million requests, $0.05 per extra million ms.${cap === null ? '\nYou can set a monthly spending limit in Forge so it never goes above an amount you choose.' : ''}`
+      )
       return
     }
   }
   if (share >= 0.8)
-    await sendAlert(env, owner, month, 'near', `Your Forge sites have used ${Math.round(share * 100)}% of this month's allowance`,
-      `A heads-up: your sites have used ${Math.round(share * 100)}% of what your ${plan === 'pro' ? 'Pro' : 'free'} plan includes this month. It starts again on ${resets}.\n\n${lines}\n\n${plan === 'pro' ? 'Above the allowance, extra usage is added to your next invoice ($1.00 per extra million requests, $0.05 per extra million ms).' : 'If it goes over, sites with server code pause until next month. You will never be charged on the free plan.'}`)
+    await sendAlert(
+      env,
+      owner,
+      month,
+      'near',
+      `Your Forge sites have used ${Math.round(share * 100)}% of this month's allowance`,
+      `A heads-up: your sites have used ${Math.round(share * 100)}% of what your ${plan === 'pro' ? 'Pro' : 'free'} plan includes this month. It starts again on ${resets}.\n\n${lines}\n\n${plan === 'pro' ? 'Above the allowance, extra usage is added to your next invoice ($1.00 per extra million requests, $0.05 per extra million ms).' : 'If it goes over, sites with server code pause until next month. You will never be charged on the free plan.'}`
+    )
 }
 
 /** The daily job (cron): bill Pro's extra on the 1st, resume what no longer needs pausing, then check this month. */
@@ -482,11 +606,23 @@ export async function dailyUsageJob(env: UsageEnv, now = new Date()): Promise<vo
     ...(await ownersWhoRan(env, month)),
     ...(firstOfMonth ? await ownersWhoRan(env, lastMonth) : [])
   ])
+  // Pro's sites beyond the included ones: billed on last month's highest count, and the
+  // count kept up to date for owners who didn't publish anything this month.
+  if (firstOfMonth)
+    for (const owner of await ownersWithPeak(env, lastMonth))
+      await billExtraSites(env, owner, lastMonth).catch((e) =>
+        console.log(`extra sites bill failed for ${owner}:`, (e as Error).message)
+      )
   for (const owner of owners) {
     try {
+      await notePeakSites(env, owner, now)
       let sites = await sitesOf(env, owner)
       const last = firstOfMonth ? await measuredSites(env, owner, sites, lastMonth) : []
-      if (!(await measuredSites(env, owner, sites, month)).some(isBillable) && !last.some(isBillable)) continue
+      if (
+        !(await measuredSites(env, owner, sites, month)).some(isBillable) &&
+        !last.some(isBillable)
+      )
+        continue
       const { plan } = await planFor(env, { id: owner, login: '' }, true)
       if (firstOfMonth && plan === 'pro' && last.some(isBillable)) {
         const r = monthRange(lastMonth)
@@ -519,14 +655,23 @@ export function runningSince(sites: SiteRecord[], daily: Map<string, Used>, star
 }
 
 /** The whole month at the pace the sites have run so far (not spread over days before they existed). */
-export function estimateMonth(used: { requests: number; cpuMs: number }, since: Date, now: Date, end: Date) {
+export function estimateMonth(
+  used: { requests: number; cpuMs: number },
+  since: Date,
+  now: Date,
+  end: Date
+) {
   const ran = Math.max(1 / 24, (now.getTime() - since.getTime()) / 86_400_000)
   const span = (end.getTime() - since.getTime()) / 86_400_000
   return { requests: (used.requests / ran) * span, cpuMs: (used.cpuMs / ran) * span }
 }
 
 /** This month so far, the estimate for the whole month, per site and per day. */
-export async function usageReport(env: UsageEnv, owner: { id: number; login: string }, now = new Date()) {
+export async function usageReport(
+  env: UsageEnv,
+  owner: { id: number; login: string },
+  now = new Date()
+) {
   const sites = await sitesOf(env, owner.id)
   const month = monthOf(now)
   const { start, end } = monthRange(month)

@@ -15,7 +15,20 @@ import {
 import { FILES, LATEST_PAGE, latestFile, latestVersion, releaseFile } from './downloads'
 import { downloadsQueries, githubCounts, recordDownload, updatePayload } from './download-stats'
 import { cf, CF, graphql, HttpError } from './cf'
-import { commitName, freeName, getSite, isBillable, ownerKey, putSite, releaseName, reserveName, siteKey, sitesOf, type SiteRecord } from './sites'
+import { checkNewSite, domainCount, notePeakSites, planUsage } from './limits'
+import {
+  commitName,
+  freeName,
+  getSite,
+  isBillable,
+  ownerKey,
+  putSite,
+  releaseName,
+  reserveName,
+  siteKey,
+  sitesOf,
+  type SiteRecord
+} from './sites'
 import {
   checkHostname,
   claimDomain,
@@ -40,7 +53,16 @@ import {
   usageReport
 } from './usage'
 import { rememberEmail, sendTestAlert, type AlertEnv } from './alerts'
-import { staticModule, visitsQueries, visitTag, visitTagFrom, VISIT_TAGS_REQUIRED, VISITS_BINDING, VISITS_DATASET, wrapperModule } from './visits'
+import {
+  staticModule,
+  visitsQueries,
+  visitTag,
+  visitTagFrom,
+  VISIT_TAGS_REQUIRED,
+  VISITS_BINDING,
+  VISITS_DATASET,
+  wrapperModule
+} from './visits'
 
 // Forge Cloud: hosting for sites built in Forge. Holds the Cloudflare API token;
 // the desktop app never sees it. Files go straight from the app to Cloudflare
@@ -104,7 +126,11 @@ app.get('/download', async (c) => {
     files: Object.fromEntries(
       Object.entries(FILES).map(([k, v]) => [
         k,
-        { file: version ? v.file(version) : null, label: v.label, url: new URL(`/download/${k}`, c.req.url).href }
+        {
+          file: version ? v.file(version) : null,
+          label: v.label,
+          url: new URL(`/download/${k}`, c.req.url).href
+        }
       ])
     )
   })
@@ -113,7 +139,11 @@ app.get('/download/:target', async (c) => {
   const item = FILES[c.req.param('target')]
   if (!item) return c.json({ error: 'Unknown download.' }, 404)
   const version = await latestVersion()
-  recordDownload(c.env.FORGE_DOWNLOADS, c.req.raw, { kind: 'install', target: c.req.param('target'), version })
+  recordDownload(c.env.FORGE_DOWNLOADS, c.req.raw, {
+    kind: 'install',
+    target: c.req.param('target'),
+    version
+  })
   // GitHub unreachable: its releases page still lists every installer.
   return c.redirect(version ? releaseFile(version, item.file(version)) : LATEST_PAGE, 302)
 })
@@ -176,7 +206,10 @@ app.use('/v1/*', async (c, next) => {
     // Without the app's secret Forge can't tell its own sign-ins from any other GitHub app's,
     // so it refuses rather than trusting every ghu_ token.
     if (!c.env.GITHUB_CLIENT_SECRET)
-      throw new HttpError(503, 'Forge hosting isn’t set up to check sign-ins right now. Try again later.')
+      throw new HttpError(
+        503,
+        'Forge hosting isn’t set up to check sign-ins right now. Try again later.'
+      )
     if (!(await issuedToForge(c.env, token)))
       throw new HttpError(401, 'Your GitHub sign-in expired. Connect GitHub again in Forge.')
     const res = await fetch('https://api.github.com/user', {
@@ -201,7 +234,10 @@ app.use('/v1/*', async (c, next) => {
 /* ---------- download counts (Forge's own admins only) ---------- */
 
 app.get('/v1/admin/downloads', async (c) => {
-  const admins = (c.env.ADMIN_GITHUB_IDS ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+  const admins = (c.env.ADMIN_GITHUB_IDS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
   // Anyone else sees the same as for a route that doesn't exist.
   if (!admins.includes(String(c.get('user').id))) return c.json({ error: 'Not found.' }, 404)
   const days = Math.min(Math.max(Number(c.req.query('days')) || 30, 1), 90)
@@ -214,12 +250,22 @@ app.get('/v1/admin/downloads', async (c) => {
         body: sql
       })
       if (!res.ok) return [k, null] as const
-      const body = (await res.json()) as { data?: { key: string; kind: string; count: string | number }[] }
-      return [k, (body.data ?? []).map((r) => ({ key: String(r.key), kind: String(r.kind), count: Number(r.count) }))] as const
+      const body = (await res.json()) as {
+        data?: { key: string; kind: string; count: string | number }[]
+      }
+      return [
+        k,
+        (body.data ?? []).map((r) => ({
+          key: String(r.key),
+          kind: String(r.kind),
+          count: Number(r.count)
+        }))
+      ] as const
     })
   )
   const by = Object.fromEntries(rows)
-  const total = (kind: string) => (by['daily'] ?? []).filter((r) => r.kind === kind).reduce((n, r) => n + r.count, 0)
+  const total = (kind: string) =>
+    (by['daily'] ?? []).filter((r) => r.kind === kind).reduce((n, r) => n + r.count, 0)
   return c.json({
     days,
     // Downloads through Forge's own links: the website's buttons and installed copies updating.
@@ -239,7 +285,8 @@ app.get('/v1/billing', async (c) => {
   // Just upgraded: bring back sites that were paused for going over the free allowance.
   if (info.plan === 'pro' && c.req.query('fresh') === '1')
     c.executionCtx.waitUntil(resumeSites(c.env, c.get('user').id, 'pro').catch(() => undefined))
-  return c.json({ ...info, limits: LIMITS, plans })
+  const usage = await planUsage(c.env, c.get('user').id, info.plan)
+  return c.json({ ...info, limits: LIMITS, plans, ...usage })
 })
 
 app.post('/v1/billing/checkout', async (c) => {
@@ -288,7 +335,11 @@ app.put('/v1/billing/cap', async (c) => {
     .safeParse(await c.req.json().catch(() => null))
   if (!body.success) throw new HttpError(400, 'Enter an amount in dollars, like 20.')
   if ((await planFor(c.env, user, true)).plan !== 'pro')
-    throw new HttpError(402, 'A spending limit is for Forge Pro: the free plan is never charged.', 'upgrade')
+    throw new HttpError(
+      402,
+      'A spending limit is for Forge Pro: the free plan is never charged.',
+      'upgrade'
+    )
   await setSpendingCap(c.env, user.id, body.data.cents)
   return c.json({ ok: true })
 })
@@ -368,7 +419,10 @@ const Manifest = z
 /** Step 1: register the file list; Cloudflare says which files it still needs. */
 app.post('/v1/sites/:name/deploy/start', async (c) => {
   const name = c.req.param('name')
-  await claimable(c.env, name, c.get('user'))
+  const user = c.get('user')
+  // A new site has to fit the plan; publishing an existing one again always works.
+  if (!(await claimable(c.env, name, user)))
+    await checkNewSite(c.env, user.id, (await planFor(c.env, user, true)).plan)
   const body = z.object({ manifest: Manifest }).safeParse(await c.req.json().catch(() => null))
   if (!body.success) throw new HttpError(400, body.error.issues[0]?.message ?? 'Bad file list.')
   const session = await cf<{ jwt: string; buckets: string[][] }>(
@@ -388,7 +442,6 @@ app.post('/v1/sites/:name/deploy/start', async (c) => {
   })
 })
 
-
 const FORGE_ENTRY = 'forge-entry.js'
 // Parts of the upload and bindings that Forge adds itself. A site's own module or binding
 // with one of these names would sit next to Forge's in the same upload, and which one
@@ -398,7 +451,12 @@ const RESERVED_BINDINGS = new Set([VISITS_BINDING, 'FORGE_VISIT_SALT'])
 
 function checkReservedNames(
   worker: { modules: { name: string }[] } | null,
-  bindings: { assets: string | null; images: string | null; self: string[]; vars: Record<string, string> },
+  bindings: {
+    assets: string | null
+    images: string | null
+    self: string[]
+    vars: Record<string, string>
+  },
   secrets: Record<string, string>
 ): void {
   for (const m of worker?.modules ?? []) {
@@ -414,8 +472,10 @@ function checkReservedNames(
   ]
   const seen = new Set<string>()
   for (const n of names) {
-    if (RESERVED_BINDINGS.has(n)) throw new HttpError(400, `The site can’t use the name ${n}: Forge uses it.`)
-    if (seen.has(n)) throw new HttpError(400, `The site uses the name ${n} for two different things.`)
+    if (RESERVED_BINDINGS.has(n))
+      throw new HttpError(400, `The site can’t use the name ${n}: Forge uses it.`)
+    if (seen.has(n))
+      throw new HttpError(400, `The site uses the name ${n} for two different things.`)
     seen.add(n)
   }
 }
@@ -444,7 +504,10 @@ app.post('/v1/sites/:name/deploy/finish', async (c) => {
       .default([])
       // The counter keeps its bindings from the site's code by passing a smaller env; an
       // importable env (`import { env } from 'cloudflare:workers'`) would go around that.
-      .refine((f) => !f.includes('allow_importable_env'), 'Sites on Forge can’t use allow_importable_env.')
+      .refine(
+        (f) => !f.includes('allow_importable_env'),
+        'Sites on Forge can’t use allow_importable_env.'
+      )
   })
   const body = z
     .object({
@@ -459,9 +522,20 @@ app.post('/v1/sites/:name/deploy/finish', async (c) => {
       // kinds: its files, image resizing, plain settings, and links back to itself.
       bindings: z
         .object({
-          assets: z.string().regex(/^[A-Z_][A-Z0-9_]{0,63}$/).nullable().default(null),
-          images: z.string().regex(/^[A-Z_][A-Z0-9_]{0,63}$/).nullable().default(null),
-          self: z.array(z.string().regex(/^[A-Z_][A-Z0-9_]{0,63}$/)).max(5).default([]),
+          assets: z
+            .string()
+            .regex(/^[A-Z_][A-Z0-9_]{0,63}$/)
+            .nullable()
+            .default(null),
+          images: z
+            .string()
+            .regex(/^[A-Z_][A-Z0-9_]{0,63}$/)
+            .nullable()
+            .default(null),
+          self: z
+            .array(z.string().regex(/^[A-Z_][A-Z0-9_]{0,63}$/))
+            .max(5)
+            .default([]),
           vars: z
             .record(z.string().regex(/^[A-Z_][A-Z0-9_]{0,63}$/), z.string().max(5_000))
             .default({})
@@ -475,7 +549,8 @@ app.post('/v1/sites/:name/deploy/finish', async (c) => {
         .default({})
     })
     .safeParse(await c.req.json().catch(() => null))
-  if (!body.success) throw new HttpError(400, body.error.issues[0]?.message ?? 'Bad publish request.')
+  if (!body.success)
+    throw new HttpError(400, body.error.issues[0]?.message ?? 'Bad publish request.')
   const { worker, secrets, bindings } = body.data
   const script = workerName(name)
   checkReservedNames(worker, bindings, secrets)
@@ -509,7 +584,11 @@ app.post('/v1/sites/:name/deploy/finish', async (c) => {
   const ownerPaused = worker ? await pausedOwner(c.env, user.id, month) : null
   const pausedFor = sitePaused ?? ownerPaused ?? undefined
   if (pausedFor) {
-    const until = monthRange(month).end.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+    const until = monthRange(month).end.toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'long',
+      timeZone: 'UTC'
+    })
     if (pausedFor === 'cap')
       throw new HttpError(
         402,
@@ -537,7 +616,9 @@ app.post('/v1/sites/:name/deploy/finish', async (c) => {
       // forge-entry.js counts page views, then runs the site's own code (or serves its files).
       main_module: FORGE_ENTRY,
       compatibility_date: worker?.compatibilityDate ?? '2026-11-01',
-      compatibility_flags: [...new Set([...(worker?.compatibilityFlags ?? []), 'disallow_importable_env'])],
+      compatibility_flags: [
+        ...new Set([...(worker?.compatibilityFlags ?? []), 'disallow_importable_env'])
+      ],
       assets: {
         jwt: body.data.jwt,
         config: worker
@@ -555,7 +636,11 @@ app.post('/v1/sites/:name/deploy/finish', async (c) => {
         ...(bindings.images ? [{ type: 'images', name: bindings.images }] : []),
         // A link back to this same site only (Next.js uses it for caching).
         ...bindings.self.map((n) => ({ type: 'service', name: n, service: script })),
-        ...Object.entries(bindings.vars).map(([n, text]) => ({ type: 'plain_text', name: n, text })),
+        ...Object.entries(bindings.vars).map(([n, text]) => ({
+          type: 'plain_text',
+          name: n,
+          text
+        })),
         ...Object.entries(secrets).map(([n, text]) => ({ type: 'secret_text', name: n, text })),
         // Per-site salt for anonymous daily visitor ids (see visits.ts).
         { type: 'secret_text', name: 'FORGE_VISIT_SALT', text: await siteSalt(c.env, name) }
@@ -572,10 +657,15 @@ app.post('/v1/sites/:name/deploy/finish', async (c) => {
   const tag = await visitTag(c.env.VISIT_SALT, name)
   form.append(
     FORGE_ENTRY,
-    new File([worker ? wrapperModule(worker.mainModule, name, tag) : staticModule(name, tag)], FORGE_ENTRY, {
-      type: 'application/javascript+module'
-    })
+    new File(
+      [worker ? wrapperModule(worker.mainModule, name, tag) : staticModule(name, tag)],
+      FORGE_ENTRY,
+      {
+        type: 'application/javascript+module'
+      }
+    )
   )
+  if (!existing) await checkNewSite(c.env, user.id, (await planFor(c.env, user, true)).plan)
   // A new name: hold it while the upload runs, so two first publishes can't both take it.
   if (!existing && !(await reserveName(c.env, name, user.id)))
     throw new HttpError(409, `${name} is being taken by someone else right now. Try another name.`)
@@ -583,7 +673,13 @@ app.post('/v1/sites/:name/deploy/finish', async (c) => {
   // that already ran server code counts from when it went live (or the 1st).
   const wasRunning = worker ? await openScriptUse(c.env, user.id, script) : null
   if (worker)
-    await recordScriptUse(c.env, user.id, script, new Date(), existing && isBillable(existing) ? existing.createdAt : undefined)
+    await recordScriptUse(
+      c.env,
+      user.id,
+      script,
+      new Date(),
+      existing && isBillable(existing) ? existing.createdAt : undefined
+    )
   try {
     await cf(c.env, `/workers/scripts/${script}`, { method: 'PUT', body: form })
     await cf(c.env, `/workers/scripts/${script}/subdomain`, {
@@ -617,6 +713,8 @@ app.post('/v1/sites/:name/deploy/finish', async (c) => {
   }
   await putSite(c.env, record)
   await c.env.SITES.put(ownerKey(user.id, name), '1')
+  // Pro's extra sites are billed on the month's highest count.
+  if (!existing) await notePeakSites(c.env, user.id)
   return c.json({ ...record, url: siteUrl(name, c.env.SUBDOMAIN) })
 })
 
@@ -632,20 +730,45 @@ app.get('/v1/sites/:name/analytics', async (c) => {
   const since = new Date(until.getTime() - days * 86_400_000)
   // Only this record's time: a name freed and published again has the same script name.
   const from = new Date(Math.max(since.getTime(), Date.parse(site.createdAt) || 0))
-  type Daily = { dimensions: { date: string }; sum: { requests: number; errors: number }; quantiles: { cpuTimeP50: number } }
-  const data = await graphql<{ viewer?: { accounts?: { workersInvocationsAdaptive?: Daily[] }[] } }>(
+  type Daily = {
+    dimensions: { date: string }
+    sum: { requests: number; errors: number }
+    quantiles: { cpuTimeP50: number }
+  }
+  const data = await graphql<{
+    viewer?: { accounts?: { workersInvocationsAdaptive?: Daily[] }[] }
+  }>(
     c.env,
-    `query ($account: String!, $script: String!, $since: Time!, $until: Time!) {
-        viewer { accounts(filter: { accountTag: $account }) {
-          workersInvocationsAdaptive(limit: 1000, orderBy: [date_ASC],
-            filter: { scriptName: $script, datetime_geq: $since, datetime_leq: $until }) {
-            dimensions { date }
-            sum { requests errors }
-            quantiles { cpuTimeP50 }
+    `
+      query ($account: String!, $script: String!, $since: Time!, $until: Time!) {
+        viewer {
+          accounts(filter: { accountTag: $account }) {
+            workersInvocationsAdaptive(
+              limit: 1000
+              orderBy: [date_ASC]
+              filter: { scriptName: $script, datetime_geq: $since, datetime_leq: $until }
+            ) {
+              dimensions {
+                date
+              }
+              sum {
+                requests
+                errors
+              }
+              quantiles {
+                cpuTimeP50
+              }
+            }
           }
-        } }
-      }`,
-    { account: c.env.ACCOUNT_ID, script: workerName(name), since: from.toISOString(), until: until.toISOString() }
+        }
+      }
+    `,
+    {
+      account: c.env.ACCOUNT_ID,
+      script: workerName(name),
+      since: from.toISOString(),
+      until: until.toISOString()
+    }
   )
   const rows = data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive ?? []
   // One entry per day, including quiet days.
@@ -674,7 +797,14 @@ app.get('/v1/sites/:name/analytics', async (c) => {
   })
 })
 
-type Row = { key: string; visits: number; visitors: number; country?: string; lat?: number; lon?: number }
+type Row = {
+  key: string
+  visits: number
+  visitors: number
+  country?: string
+  lat?: number
+  lon?: number
+}
 
 async function readVisits(
   env: Env,
@@ -711,7 +841,9 @@ async function readVisits(
             key: String(r.key),
             visits: Number(r.visits),
             visitors: Number(r.visitors ?? 0),
-            ...(r.country !== undefined ? { country: String(r.country), lat: Number(r.lat), lon: Number(r.lon) } : {})
+            ...(r.country !== undefined
+              ? { country: String(r.country), lat: Number(r.lat), lon: Number(r.lon) }
+              : {})
           }))
         ]
       })
@@ -725,10 +857,14 @@ async function readVisits(
 
 /* ---------- customer domains (Pro) ---------- */
 
-async function ownedSite(c: { env: Env; get: (k: 'user') => User }, name: string): Promise<SiteRecord> {
+async function ownedSite(
+  c: { env: Env; get: (k: 'user') => User },
+  name: string
+): Promise<SiteRecord> {
   const site = await getSite(c.env, name)
   if (!site) throw new HttpError(404, 'Publish the site first, then connect your domain.')
-  if (site.owner !== c.get('user').id) throw new HttpError(403, 'That site belongs to someone else.')
+  if (site.owner !== c.get('user').id)
+    throw new HttpError(403, 'That site belongs to someone else.')
   return site
 }
 
@@ -741,7 +877,9 @@ app.get('/v1/sites/:name/domains', async (c) => {
     target: c.env.SAAS_TARGET ?? null,
     max: MAX_DOMAINS_PER_SITE,
     // Domains still waiting for their TXT proof are checked again on every look.
-    domains: await Promise.all((site.domains ?? []).map((h) => domainStatus(c.env, h, site.owner, site.name, plan === 'pro')))
+    domains: await Promise.all(
+      (site.domains ?? []).map((h) => domainStatus(c.env, h, site.owner, site.name, plan === 'pro'))
+    )
   })
 })
 
@@ -749,19 +887,42 @@ app.post('/v1/sites/:name/domains', async (c) => {
   const user = c.get('user')
   const site = await ownedSite(c, c.req.param('name'))
   if (!domainsReady(c.env))
-    throw new HttpError(503, 'Custom domains aren’t switched on for Forge hosting yet.', 'domains-off')
+    throw new HttpError(
+      503,
+      'Custom domains aren’t switched on for Forge hosting yet.',
+      'domains-off'
+    )
   if ((await planFor(c.env, user, true)).plan !== 'pro')
-    throw new HttpError(402, 'Your own domain is part of Forge Pro. Upgrade, then connect it here.', 'upgrade')
-  const body = z.object({ hostname: z.string().max(300) }).safeParse(await c.req.json().catch(() => null))
+    throw new HttpError(
+      402,
+      'Your own domain is part of Forge Pro. Upgrade, then connect it here.',
+      'upgrade'
+    )
+  const body = z
+    .object({ hostname: z.string().max(300) })
+    .safeParse(await c.req.json().catch(() => null))
   if (!body.success) throw new HttpError(400, 'Type your domain, like www.bakery.com.')
   const checked = checkHostname(body.data.hostname, c.env)
   if ('problem' in checked) throw new HttpError(400, checked.problem)
   const domains = site.domains ?? []
+  if (!domains.includes(checked.host) && (await domainCount(c.env, user.id)) >= LIMITS.pro.domains)
+    throw new HttpError(
+      409,
+      `Forge Pro includes ${LIMITS.pro.domains} custom domains. Remove one to add another.`,
+      'domain-limit'
+    )
   if (!domains.includes(checked.host) && domains.length >= MAX_DOMAINS_PER_SITE)
-    throw new HttpError(400, `A site can have up to ${MAX_DOMAINS_PER_SITE} domains. Remove one first.`)
+    throw new HttpError(
+      400,
+      `A site can have up to ${MAX_DOMAINS_PER_SITE} domains. Remove one first.`
+    )
   const status = await claimDomain(c.env, checked.host, site.name, user.id)
   if (!domains.includes(checked.host))
-    await putSite(c.env, { ...site, domains: [...domains, checked.host], updatedAt: new Date().toISOString() })
+    await putSite(c.env, {
+      ...site,
+      domains: [...domains, checked.host],
+      updatedAt: new Date().toISOString()
+    })
   return c.json(status)
 })
 
@@ -770,9 +931,14 @@ app.post('/v1/sites/:name/domains/:host/check', async (c) => {
   const user = c.get('user')
   const site = await ownedSite(c, c.req.param('name'))
   const host = c.req.param('host').toLowerCase()
-  if (!(site.domains ?? []).includes(host)) throw new HttpError(404, 'That domain isn’t on this site.')
+  if (!(site.domains ?? []).includes(host))
+    throw new HttpError(404, 'That domain isn’t on this site.')
   if ((await planFor(c.env, user, true)).plan !== 'pro')
-    throw new HttpError(402, 'Your own domain is part of Forge Pro. Upgrade, then connect it here.', 'upgrade')
+    throw new HttpError(
+      402,
+      'Your own domain is part of Forge Pro. Upgrade, then connect it here.',
+      'upgrade'
+    )
   return c.json(await verifyDomain(c.env, host, user.id, site.name))
 })
 
@@ -801,7 +967,13 @@ app.delete('/v1/sites/:name', async (c) => {
   await c.env.SITES.delete(siteKey(name))
   await c.env.SITES.delete(ownerKey(user.id, name))
   // Its usage stays theirs up to now, even if someone else takes the name later this month.
-  await endScriptUse(c.env, user.id, workerName(name), new Date(), isBillable(site) ? site.createdAt : undefined)
+  await endScriptUse(
+    c.env,
+    user.id,
+    workerName(name),
+    new Date(),
+    isBillable(site) ? site.createdAt : undefined
+  )
   await freeName(c.env, name, user.id)
   return c.json({ ok: true })
 })

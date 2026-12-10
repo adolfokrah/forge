@@ -13,11 +13,17 @@ export interface PlanInfo {
   cancelsAtPeriodEnd: boolean
 }
 
-/** What each plan allows. The server code limit matches the Workers Free plan (3 MB compressed). */
-export const LIMITS: Record<Plan, { serverBytes: number }> = {
-  free: { serverBytes: 3 * 1024 * 1024 },
-  pro: { serverBytes: 10 * 1024 * 1024 }
+/**
+ * What each plan allows. The server code limit matches the Workers Free plan (3 MB
+ * compressed). Sites and custom domains count across the whole account. Pro can host
+ * more than its included sites at EXTRA_SITE_CENTS a month each; domains are a hard cap.
+ */
+export const LIMITS: Record<Plan, { serverBytes: number; sites: number; domains: number }> = {
+  free: { serverBytes: 3 * 1024 * 1024, sites: 1, domains: 0 },
+  pro: { serverBytes: 10 * 1024 * 1024, sites: 3, domains: 2 }
 }
+/** Each Pro site beyond LIMITS.pro.sites, per month. */
+export const EXTRA_SITE_CENTS = 300
 
 /** Pro's price, found by lookup key so it can be changed in Stripe without a code change. */
 export const PRO_LOOKUP_KEY = 'forge_pro_monthly'
@@ -150,7 +156,7 @@ export interface PlanOffer {
 
 const FEATURES: Record<Plan, string[]> = {
   free: [
-    'Publish your sites on a free forge-live.workers.dev address',
+    'Publish 1 site on a free forge-live.workers.dev address',
     'Server code up to 3 MB per site',
     '100,000 server requests and 1 million ms of server time a month. Plain pages and images are free and unlimited. Over that, server sites pause until the next month; you’re never charged',
     'Visitor analytics: live visitors, countries, cities, pages',
@@ -158,7 +164,8 @@ const FEATURES: Record<Plan, string[]> = {
   ],
   pro: [
     'Everything in Free',
-    'Your own domain, like www.bakery.com (up to 3 per site)',
+    'Host 3 sites, and more for $3.00 a month each',
+    'Your own domain, like www.bakery.com (2 included)',
     'Server code up to 10 MB per site, for bigger apps',
     '2 million server requests and 10 million ms of server time a month, then $1.00 per extra million requests and $0.05 per extra million ms, shown on your invoice',
     'Cancel any time from Manage billing'

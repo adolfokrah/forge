@@ -1,0 +1,100 @@
+// How many sites and custom domains an account has, against what its plan allows, and
+// billing Pro's sites beyond the included ones. A plan change never removes anything:
+// someone who moves from Pro back to Free keeps their sites and domains running, but
+// can't publish a new site or add a domain until they're within Free's limits.
+
+import {
+  customerFor,
+  EXTRA_SITE_CENTS,
+  LIMITS,
+  planFor,
+  stripe,
+  type BillingEnv,
+  type Plan
+} from './billing'
+import { HttpError } from './cf'
+import { sitesOf } from './sites'
+
+const peakKey = (month: string, owner: number): string => `peak-sites:${month}:${owner}`
+const monthOf = (d: Date): string => d.toISOString().slice(0, 7)
+
+/** Throws when a new site would go over the plan (Pro goes over and pays per extra site). */
+export async function checkNewSite(env: BillingEnv, owner: number, plan: Plan): Promise<void> {
+  if (plan === 'pro') return
+  const sites = await sitesOf(env, owner)
+  if (sites.length >= LIMITS.free.sites)
+    throw new HttpError(
+      402,
+      `Forge Free hosts ${LIMITS.free.sites} site. Upgrade to Pro to host up to ${LIMITS.pro.sites} (more for $${(EXTRA_SITE_CENTS / 100).toFixed(2)}/month each).`,
+      'upgrade'
+    )
+}
+
+/** Remembers the most sites the owner had live this month (deleting one doesn't lower it). */
+export async function notePeakSites(
+  env: BillingEnv,
+  owner: number,
+  now = new Date()
+): Promise<void> {
+  const count = (await sitesOf(env, owner)).length
+  const key = peakKey(monthOf(now), owner)
+  const before = Number((await env.SITES.get(key)) ?? 0)
+  if (count > before) await env.SITES.put(key, String(count), { expirationTtl: 100 * 86_400 })
+}
+
+/** Custom domains across all the owner's sites (connected or still being checked). */
+export async function domainCount(env: BillingEnv, owner: number): Promise<number> {
+  return (await sitesOf(env, owner)).reduce((n, s) => n + (s.domains?.length ?? 0), 0)
+}
+
+/** Sites and domains used against the plan, for the app's plan and billing pages. */
+export async function planUsage(env: BillingEnv, owner: number, plan: Plan) {
+  const sites = await sitesOf(env, owner)
+  return {
+    sites: { used: sites.length, included: LIMITS[plan].sites, extraPrice: EXTRA_SITE_CENTS },
+    domains: {
+      used: sites.reduce((n, s) => n + (s.domains?.length ?? 0), 0),
+      included: LIMITS[plan].domains
+    }
+  }
+}
+
+/** Owners who had sites live in a month (from the peak records). */
+export async function ownersWithPeak(env: BillingEnv, month: string): Promise<number[]> {
+  const owners: number[] = []
+  let cursor: string | undefined
+  do {
+    const page = await env.SITES.list({ prefix: `peak-sites:${month}:`, cursor })
+    owners.push(...page.keys.map((k) => Number(k.name.split(':')[2])))
+    cursor = page.list_complete ? undefined : page.cursor
+  } while (cursor)
+  return owners
+}
+
+/** Adds last month's extra Pro sites to the owner's next invoice, once. */
+export async function billExtraSites(env: BillingEnv, owner: number, month: string): Promise<void> {
+  const done = `billed-sites:${owner}:${month}`
+  if (await env.SITES.get(done)) return
+  const peak = Number((await env.SITES.get(peakKey(month, owner))) ?? 0)
+  const extra = Math.max(0, peak - LIMITS.pro.sites)
+  // Only Pro pays for extra sites: someone back on Free keeps old sites without charges.
+  const pro = extra > 0 && (await planFor(env, { id: owner, login: '' }, true)).plan === 'pro'
+  const customer = pro ? await customerFor(env, { id: owner, login: '' }, false) : null
+  if (customer)
+    await stripe(
+      env,
+      'POST',
+      '/invoiceitems',
+      {
+        customer,
+        currency: 'usd',
+        amount: extra * EXTRA_SITE_CENTS,
+        description: `Extra sites, ${month}: ${extra} × $${(EXTRA_SITE_CENTS / 100).toFixed(2)} (${LIMITS.pro.sites} included with Pro)`,
+        discountable: false,
+        'metadata[forge_month]': month,
+        'metadata[forge_kind]': 'sites'
+      },
+      `forge-sites-${owner}-${month}`
+    )
+  await env.SITES.put(done, '1', { expirationTtl: 400 * 86_400 })
+}
