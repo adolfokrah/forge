@@ -523,7 +523,12 @@ export function ArtifactsView({
     ]
   }
   // The draw tool's pen, or its text: click on the frame and type a label.
-  const [pen, setPen] = useState<'line' | 'text'>('line')
+  const [pen, setPen] = useState<'line' | 'text' | 'move'>('line')
+  // The draw tool's Select: one line or label picked, and the drag moving it.
+  const [mark, setMark] = useState<number | null>(null)
+  const moving2 = useRef<{ i: number; from: [number, number]; pts: [number, number][] } | null>(
+    null
+  )
   const [typing, setTyping] = useState<{
     frame: string
     x: number
@@ -554,8 +559,39 @@ export function ArtifactsView({
       strokes: s?.frame === t.frame ? [...s.strokes, label] : [label]
     }))
   }
+  /** The line or label under a point (frame pixels), topmost first. */
+  const markAt = (pt: [number, number]): number | null => {
+    const list = sketch?.strokes ?? []
+    const near = 10 / view.z
+    for (let i = list.length - 1; i >= 0; i--) {
+      const m = list[i]
+      if (m.kind === 'text') {
+        const [x, y] = m.pts[0]
+        const w = m.text.length * m.size * 0.6
+        if (
+          pt[0] >= x - near &&
+          pt[0] <= x + w + near &&
+          pt[1] >= y - near &&
+          pt[1] <= y + m.size * 1.3 + near
+        )
+          return i
+      } else if (m.pts.some(([x, y]) => Math.hypot(x - pt[0], y - pt[1]) < near + m.size)) return i
+    }
+    return null
+  }
   const startStroke = (f: ArtifactFrame, e: React.MouseEvent): void => {
     e.preventDefault()
+    if (pen === 'move') {
+      const pt = framePoint(f, e)
+      const i = sketch?.frame === f.id ? markAt(pt) : null
+      setMark(i)
+      if (i !== null && sketch) {
+        drawing.current = true
+        moving2.current = { i, from: pt, pts: sketch.strokes[i].pts }
+      }
+      return
+    }
+    setMark(null)
     if (pen === 'text') {
       addText()
       const [x, y] = framePoint(f, e)
@@ -588,6 +624,23 @@ export function ArtifactsView({
     const move = (e: MouseEvent): void => {
       if (!drawing.current || !f) return
       const pt = framePoint(f, e)
+      const mv = moving2.current
+      if (mv) {
+        // Dragging a picked line or label: every point moves by the same amount.
+        const dx = pt[0] - mv.from[0],
+          dy = pt[1] - mv.from[1]
+        setSketch((s) => {
+          if (!s) return s
+          const strokes = [...s.strokes]
+          const m = strokes[mv.i]
+          strokes[mv.i] = {
+            ...m,
+            pts: mv.pts.map(([x, y]) => [x + dx, y + dy])
+          } as Stroke
+          return { ...s, strokes }
+        })
+        return
+      }
       setSketch((s) => {
         if (!s?.strokes.length) return s
         const last = s.strokes[s.strokes.length - 1]
@@ -597,6 +650,7 @@ export function ArtifactsView({
     }
     const up = (): void => {
       drawing.current = false
+      moving2.current = null
     }
     window.addEventListener('mousemove', move)
     window.addEventListener('mouseup', up)
@@ -612,6 +666,8 @@ export function ArtifactsView({
   const designFromSketch = async (): Promise<void> => {
     const f = shown.find((x) => x.id === sketch?.frame)
     if (!f || !sketch?.strokes.length) return
+    // No selection box in the picture.
+    setMark(null)
     fit([f])
     await new Promise((r) => setTimeout(r, 350))
     const image = await pictureOf(f.id, null)
@@ -790,6 +846,14 @@ export function ArtifactsView({
     const onKey = (e: KeyboardEvent): void => {
       if (!(e.key === 'Delete' || e.key === 'Backspace')) return
       if ((e.target as HTMLElement).closest('input, textarea, [contenteditable]')) return
+      // Drawing: the key deletes the picked line or label, never the frame.
+      if (tool === 'draw' || sketch) {
+        e.preventDefault()
+        if (mark === null) return
+        setSketch((s) => (s ? { ...s, strokes: s.strokes.filter((_, i) => i !== mark) } : s))
+        setMark(null)
+        return
+      }
       const list = frames.filter((x) => selIds.includes(x.id))
       if (!list.length) return
       e.preventDefault()
@@ -1097,6 +1161,34 @@ export function ArtifactsView({
                         />
                       )
                     )}
+                    {mark !== null &&
+                      sketch.strokes[mark] &&
+                      (() => {
+                        const m = sketch.strokes[mark]
+                        const xs = m.pts.map((p) => p[0]),
+                          ys = m.pts.map((p) => p[1])
+                        const pad = 8 / view.z
+                        const x0 = Math.min(...xs) - pad,
+                          y0 = Math.min(...ys) - pad
+                        const x1 =
+                          m.kind === 'text'
+                            ? xs[0] + m.text.length * m.size * 0.6 + pad
+                            : Math.max(...xs) + pad
+                        const y1 =
+                          m.kind === 'text' ? ys[0] + m.size * 1.3 + pad : Math.max(...ys) + pad
+                        return (
+                          <rect
+                            x={x0}
+                            y={y0}
+                            width={x1 - x0}
+                            height={y1 - y0}
+                            fill="none"
+                            stroke="#0078d4"
+                            strokeWidth={1.5 / view.z}
+                            strokeDasharray={`${5 / view.z} ${4 / view.z}`}
+                          />
+                        )
+                      })()}
                   </svg>
                 )}
                 {typing?.frame === f.id && (
@@ -1387,6 +1479,14 @@ export function ArtifactsView({
             <span className="art-pens">
               <button
                 type="button"
+                className={cn('icon-btn', pen === 'move' && 'on')}
+                title="Select: click a line or label to pick it, drag to move it, Delete to remove it"
+                onClick={() => setPen('move')}
+              >
+                <Icon name="inspect" size={14} />
+              </button>
+              <button
+                type="button"
                 className={cn('icon-btn', pen === 'line' && 'on')}
                 title="Pen: draw boxes, lines, arrows"
                 onClick={() => setPen('line')}
@@ -1417,7 +1517,10 @@ export function ArtifactsView({
             <Button
               variant="secondary"
               disabled={!sketch?.strokes.length}
-              onClick={() => setSketch((s) => (s ? { ...s, strokes: s.strokes.slice(0, -1) } : s))}
+              onClick={() => {
+                setMark(null)
+                setSketch((s) => (s ? { ...s, strokes: s.strokes.slice(0, -1) } : s))
+              }}
             >
               Undo
             </Button>
