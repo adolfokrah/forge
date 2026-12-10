@@ -42,6 +42,7 @@ describe('connectors', () => {
       'context7',
       'linear',
       'neon',
+      'notion',
       'paystack',
       'resend',
       'sentry',
@@ -111,12 +112,20 @@ describe('connectors', () => {
     // Anything that changes data must ask first in Always ask, so it can't be pre-allowed.
     const writes =
       /^(create|update|delete|edit|add|transition|move|assign|set|remove|archive|show|send|cancel|resolve|publish|verify|replay|rotate|reply|forward|duplicate|link|unlink|approve|analyze|submit|batch|share|enable|connect|disconnect|onboarding)|^execute(Write|Destructive)|comment(?!s$)/i
-    for (const id of ['linear', 'atlassian', 'anedai', 'sentry', 'resend']) {
+    for (const id of ['linear', 'atlassian', 'anedai', 'sentry', 'resend', 'notion']) {
       const m = all.find((c) => c.id === id)!
       expect(m.oauth).toBe(true)
       expect(m.mcp?.url).toMatch(/^https:\/\//)
+      // Notion's tools are named notion-<action>.
       for (const t of m.mcp!.always) expect(t, `${id}: ${t}`).not.toMatch(writes)
+      for (const t of m.mcp!.always.map((t) => t.replace(/^notion-/, '')))
+        expect(t, `${id}: ${t}`).not.toMatch(writes)
     }
+    const notion = all.find((c) => c.id === 'notion')!
+    expect(notion.mcp!.url).toBe('https://mcp.notion.com/mcp')
+    expect(notion.mcp!.always).toEqual(expect.arrayContaining(['notion-search', 'notion-fetch']))
+    for (const w of ['notion-create-pages', 'notion-update-page', 'notion-create-comment'])
+      expect(notion.mcp!.always).not.toContain(w)
     expect(all.find((c) => c.id === 'linear')!.mcp!.always).toContain('list_comments')
   })
 

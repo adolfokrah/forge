@@ -535,6 +535,9 @@ const SECRET_PATTERNS = [
   // Resend API keys and Sentry auth tokens.
   /\bre_[0-9A-Za-z]{6,}_[0-9A-Za-z]{16,}/,
   /\bsntry[su]_[0-9A-Za-z+/=_-]{20,}/,
+  // Notion integration tokens (new and older formats).
+  /\bntn_[0-9A-Za-z]{30,}/,
+  /\bsecret_[0-9A-Za-z]{43}\b/,
   /"type"\s*:\s*"service_account"/
 ]
 

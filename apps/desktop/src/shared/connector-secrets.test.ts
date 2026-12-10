@@ -32,7 +32,9 @@ describe('connector keys', () => {
       'rk_' + 'live_0123456789',
       'whsec_' + '0123456789',
       're_' + 'AbCdEf12_0123456789abcdef',
-      'sntrys_' + '0123456789abcdef'
+      'sntrys_' + '0123456789abcdef',
+      'ntn_' + '0123456789abcdef',
+      'secret_' + '0123456789abcdef'
     ])
       expect(secretProblem(pub, v)).toMatch(/secret key/)
     expect(secretProblem(pub, 'pk_live_0123456789')).toBeNull()

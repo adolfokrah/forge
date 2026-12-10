@@ -158,18 +158,27 @@ describe('publishing only what is inside the project', async () => {
     await writeFile(join(dir, 'creds'), `[default]\naws_secret_access_key = ${'x'.repeat(40)}`)
     await writeFile(join(dir, 'id.js'), `const id = "${'AKIA'}${'ABCDEFGHIJKLMNOP'}"`)
     await writeFile(join(dir, 'mail.js'), `const k = "${'re_'}AbCdEf12_0123456789abcdefABCD"`)
+    await writeFile(join(dir, 'cms.js'), `const k = "${'ntn_'}${'a1B2c3D4e5'.repeat(4)}"`)
+    await writeFile(
+      join(dir, 'old.js'),
+      `const k = "${'secret_'}${'a1B2c3D4e5F6g7H8i9J0'.repeat(2)}abc"`
+    )
     const leaks = await findLeaks(
       [
         { path: '/creds', file: join(dir, 'creds') },
         { path: '/id.js', file: join(dir, 'id.js') },
-        { path: '/mail.js', file: join(dir, 'mail.js') }
+        { path: '/mail.js', file: join(dir, 'mail.js') },
+        { path: '/cms.js', file: join(dir, 'cms.js') },
+        { path: '/old.js', file: join(dir, 'old.js') }
       ],
       {}
     )
     expect(leaks).toEqual([
       '/creds (a private key)',
       '/id.js (a private key)',
-      '/mail.js (a private key)'
+      '/mail.js (a private key)',
+      '/cms.js (a private key)',
+      '/old.js (a private key)'
     ])
     expect(await findLeaks([{ path: '/gone.js', file: join(dir, 'gone.js') }], {})).toEqual([
       '/gone.js (Forge couldn’t read it to check it)'
