@@ -4,7 +4,7 @@
 // it (the board sends the change to the AI). It only talks to the board through
 // postMessage and only sends what's on the page.
 
-export const FRAME_HELPER = `<script>(() => {
+export const FRAME_HELPER = String.raw`<script>(() => {
   let on = false, hover = null, editing = null
   const send = (m) => parent.postMessage(Object.assign({ forge: 'artifacts' }, m), '*')
   const path = (el) => {
@@ -25,18 +25,67 @@ export const FRAME_HELPER = `<script>(() => {
   }
   const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height } }
   const usable = (el) => el && el !== document.documentElement && el !== document.body
-  // The board shows the whole page: no scrollbars, and it's told how tall the page is.
+  // The board shows the whole page, like a design tool's frame: no scrollbars, and it's
+  // told how tall the content really is whenever that changes (fonts, images, scripts).
   const style = document.createElement('style')
-  style.textContent = 'html{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}'
-  document.head ? document.head.appendChild(style) : document.documentElement.appendChild(style)
-  let lastH = 0
+  style.textContent = 'html,body{scrollbar-width:none;overflow:hidden!important}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}'
+  ;(document.head || document.documentElement).appendChild(style)
+  let lastH = 0, lastVh = innerHeight
+  // Like a design tool's frame: "100vh" stays the frame's first height (800 for a page)
+  // when it grows to show the whole page, instead of stretching with it.
+  const firstVh = innerHeight
+  const fixVh = (v) => v.replace(/(-?\d*\.?\d+)[dsl]?vh\b/g, (_, n) => (parseFloat(n) * firstVh) / 100 + 'px')
+  const PROPS = ['height', 'min-height', 'max-height']
+  const pin = (el, props) => { for (const p of PROPS) { const v = props.getPropertyValue(p); if (/vh\b/.test(v)) el.style.setProperty(p, fixVh(v), props.getPropertyPriority(p) || 'important') } }
+  const walk = (rules) => {
+    for (const r of rules) {
+      if (r.cssRules && !r.selectorText) { try { walk(r.cssRules) } catch {} ; continue }
+      if (!r.style || !r.selectorText || !PROPS.some((p) => /vh\b/.test(r.style.getPropertyValue(p)))) continue
+      let els = []
+      try { els = document.querySelectorAll(r.selectorText) } catch {}
+      for (const el of els) pin(el, r.style)
+    }
+  }
+  const freeze = () => {
+    for (const sheet of document.styleSheets) { try { walk(sheet.cssRules) } catch {} }
+    for (const el of document.querySelectorAll('[style*="vh"]')) pin(el, el.style)
+  }
+  const height = () => {
+    freeze()
+    const b = document.body
+    if (!b) return document.documentElement.scrollHeight
+    let bottom = 0
+    for (const el of b.querySelectorAll('*')) {
+      const p = getComputedStyle(el).position
+      if (p === 'fixed') continue
+      const r = el.getBoundingClientRect()
+      if (r.height) bottom = Math.max(bottom, r.bottom + scrollY)
+    }
+    const mb = parseFloat(getComputedStyle(b).marginBottom) || 0
+    return Math.ceil(Math.max(bottom + mb, b.scrollHeight, b.offsetHeight))
+  }
+  let queued = false
   const size = () => {
-    const h = Math.ceil(Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0))
-    if (h && Math.abs(h - lastH) > 2) { lastH = h; send({ type: 'size', h }) }
+    if (queued) return
+    queued = true
+    requestAnimationFrame(() => {
+      queued = false
+      const h = height(), vh = innerHeight
+      // Growth that only follows the frame's own height (sections sized 100vh) isn't real.
+      const follows = lastH && vh !== lastVh && Math.abs((h - lastH) - (vh - lastVh)) <= 2
+      lastVh = vh
+      if (follows) { lastH = h; return }
+      if (h && Math.abs(h - lastH) > 2) { lastH = h; send({ type: 'size', h }) }
+    })
   }
   addEventListener('load', size)
-  new ResizeObserver(size).observe(document.documentElement)
-  setTimeout(size, 600)
+  addEventListener('DOMContentLoaded', () => {
+    size()
+    new ResizeObserver(size).observe(document.body)
+    new MutationObserver(size).observe(document.body, { childList: true, subtree: true, attributes: true })
+  })
+  if (document.fonts) document.fonts.ready.then(size)
+  for (const t of [300, 1000, 2500]) setTimeout(size, t)
   addEventListener('message', (e) => {
     if (e.source !== parent || !e.data || e.data.forge !== 'artifacts') return
     if (e.data.type === 'edit') { on = !!e.data.on; if (!on) mark(null); document.documentElement.style.cursor = on ? 'pointer' : '' }

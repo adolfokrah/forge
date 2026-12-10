@@ -564,6 +564,7 @@ export function ArtifactsView({
                     title={f.name}
                     src={`${data.base}/${f.id}.html?v=${f.version}`}
                     sandbox="allow-scripts"
+                    scrolling="no"
                     tabIndex={-1}
                     onLoad={(e) => tell(f.id, e.currentTarget)}
                   />
