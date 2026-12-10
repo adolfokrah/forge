@@ -4033,18 +4033,6 @@ button.tool-row {
   pointer-events: none;
 }
 
-.preview-card {
-  width: 100%;
-  border: 1px solid var(--border);
-  background: var(--widget-bg);
-  text-align: left;
-  cursor: pointer;
-  font: inherit;
-  color: inherit;
-}
-.preview-card:hover {
-  border-color: var(--focus-border, #0078d4);
-}
 .art-group-del {
   display: inline-flex;
   align-items: center;
@@ -4110,37 +4098,6 @@ button.tool-row {
   background: rgba(140, 90, 220, 0.2);
   color: #d8b4fe;
 }
-.preview-card.with-shot,
-.preview-card:has(.preview-shot) {
-  flex-wrap: wrap;
-}
-.preview-card .preview-shot {
-  order: -1;
-  flex: 0 0 100%;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  object-position: top;
-  border-radius: 6px;
-  border: 1px solid var(--border, rgba(128, 128, 128, 0.25));
-  margin-bottom: 8px;
-  display: block;
-}
-.preview-card .preview-shot.loading {
-  background: linear-gradient(
-    90deg,
-    rgba(128, 128, 128, 0.08),
-    rgba(128, 128, 128, 0.18),
-    rgba(128, 128, 128, 0.08)
-  );
-  background-size: 200% 100%;
-  animation: preview-shot-load 1.4s linear infinite;
-}
-@keyframes preview-shot-load {
-  to {
-    background-position: -200% 0;
-  }
-}
 .art-box {
   position: absolute;
   z-index: 14;
@@ -4159,6 +4116,11 @@ button.tool-row {
 .chat .chat-scroll {
   display: block;
   padding: 0;
+  /* shadcn's scrollbar-thin / scrollbar-gutter-stable make Chromium drop Forge's own
+     scrollbar for the system one; put ours back. */
+  scrollbar-width: auto;
+  scrollbar-gutter: auto;
+  scrollbar-color: auto;
 }
 .chat .chat-list {
   padding: 8px 16px 28px;
@@ -4190,4 +4152,76 @@ button.tool-row {
   justify-content: flex-start;
   font-weight: normal;
   color: inherit;
+}
+
+/* The card after a build: a picture of the page, then what it is. One per page. */
+.page-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--widget-bg);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.page-card:hover {
+  border-color: var(--focus);
+}
+.page-card-shot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 10;
+  background: var(--editor-bg);
+  border-bottom: 1px solid var(--border);
+  color: var(--fg-faint);
+  overflow: hidden;
+}
+.page-card-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.page-card-shot.loading {
+  background: linear-gradient(90deg, var(--editor-bg), var(--hover), var(--editor-bg));
+  background-size: 200% 100%;
+  animation: page-card-load 1.4s linear infinite;
+}
+@keyframes page-card-load {
+  to {
+    background-position: -200% 0;
+  }
+}
+.page-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  color: var(--fg-muted);
+}
+.page-card-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.page-card-text b {
+  color: var(--fg-strong);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.page-card-text .muted {
+  font-size: var(--fs-sm);
+}
+.page-card:hover .page-card-foot > :last-child {
+  color: var(--fg);
 }

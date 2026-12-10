@@ -164,22 +164,28 @@ function PreviewCard({ projectId, path }: { projectId: string; path: string }): 
   return (
     <button
       type="button"
-      className={cn('cx-card preview-card', shot.data && 'with-shot')}
+      className="page-card"
+      title="Open it in the Preview"
       onClick={() => {
         showTab('preview')
         void window.forge.preview.go(projectId, path)
       }}
     >
-      {shot.isPending && <span className="preview-shot loading" />}
-      {shot.data && <img className="preview-shot" src={shot.data} alt="" />}
-      <span className="pmark cx-mark">
-        <Icon name="browser" />
+      <span className={cn('page-card-shot', shot.isPending && 'loading')}>
+        {shot.data ? (
+          <img src={shot.data} alt="" />
+        ) : (
+          !shot.isPending && <Icon name="browser" size={22} />
+        )}
       </span>
-      <span className="cx-card-text">
-        <b>See it in the Preview</b>
-        <span className="muted">{path === '/' ? 'Home page' : path}</span>
+      <span className="page-card-foot">
+        <Icon name="browser" size={14} />
+        <span className="page-card-text">
+          <b>{path === '/' ? 'Home page' : path}</b>
+          <span className="muted">Open in the Preview</span>
+        </span>
+        <Icon name="arrow-right" size={14} />
       </span>
-      <Icon name="arrow-right" />
     </button>
   )
 }
