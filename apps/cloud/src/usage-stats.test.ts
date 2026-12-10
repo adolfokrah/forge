@@ -8,6 +8,7 @@ import {
   newInstallsByDay,
   percentYes,
   recordHeartbeat,
+  usageQueries,
   type HeartbeatBody
 } from './usage-stats'
 
@@ -297,5 +298,14 @@ describe('helpers', () => {
     ).toBe(25)
     expect(isAdmin({ ADMIN_GITHUB_IDS: '1, 37264779' }, 37264779)).toBe(true)
     expect(isAdmin({}, 37264779)).toBe(false)
+  })
+})
+
+describe('admin usage queries', () => {
+  it('leave out copies run from source and follow the selected range', () => {
+    const q = usageQueries(7)
+    for (const sql of Object.values(q)) expect(sql).toContain("blob1 NOT LIKE '%-dev%'")
+    expect(q.versions).toContain("INTERVAL '7' DAY")
+    expect(q.os).toContain("INTERVAL '7' DAY")
   })
 })

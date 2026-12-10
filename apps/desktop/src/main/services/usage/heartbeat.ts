@@ -55,7 +55,8 @@ async function body(): Promise<HeartbeatBody> {
   const published = !!getDb().prepare("SELECT 1 FROM kv WHERE key LIKE 'site:%' LIMIT 1").get()
   return {
     id: installId(),
-    version: app.getVersion(),
+    // A copy run from source says so, and Forge's numbers leave it out.
+    version: app.isPackaged ? app.getVersion() : `${app.getVersion()}-dev`,
     os: osName(process.platform),
     arch: archName(process.arch),
     aiReady: !!agent,

@@ -83,9 +83,12 @@ export async function recordHeartbeat(
 /** Analytics Engine SQL for the admin stats, over the last `days` days. */
 export function usageQueries(days: number): Record<string, string> {
   const d = Math.min(Math.max(Math.floor(days) || 30, 1), 90)
-  const since = (n: number): string => `WHERE timestamp > NOW() - INTERVAL '${n}' DAY`
+  // Copies run from source (`pnpm dev` with FORGE_STATS_DEV=1) send "<version>-dev": not users.
+  // Released 0.1.4 had no heartbeat, so its rows came from such a copy before it was marked.
+  const since = (n: number): string =>
+    `WHERE timestamp > NOW() - INTERVAL '${n}' DAY AND blob1 NOT LIKE '%-dev%' AND blob1 != '0.1.4'`
   const spread = (blob: string): string =>
-    `SELECT ${blob} AS key, count(DISTINCT index1) AS count FROM ${USAGE_DATASET} ${since(30)} GROUP BY key ORDER BY count DESC LIMIT 50`
+    `SELECT ${blob} AS key, count(DISTINCT index1) AS count FROM ${USAGE_DATASET} ${since(d)} GROUP BY key ORDER BY count DESC LIMIT 50`
   const active = (n: number): string =>
     `SELECT 'all' AS key, count(DISTINCT index1) AS count FROM ${USAGE_DATASET} ${since(n)}`
   return {
