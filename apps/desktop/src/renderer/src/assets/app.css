@@ -3509,3 +3509,4 @@ button.tool-row {
 .art-change .row { align-items: center; }
 .art-change .hint { margin-right: auto; font-size: 11px; color: var(--fg-faint, #6e7681); }
 .art-edits { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; background: var(--widget-bg); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--widget-shadow); font-size: 12px; }
+.art-board.dragging iframe { pointer-events: none !important; }

@@ -83,6 +83,8 @@ export function ArtifactsView({
   const [sel, setSel] = useState<string | null>(null)
   // Where frames are while being dragged (saved when the drag ends).
   const [moving, setMoving] = useState<Record<string, { x: number; y: number }>>({})
+  // While anything is dragged, frames ignore the mouse so the release always reaches the board.
+  const [dragging, setDragging] = useState(false)
   const [note, setNote] = useState<{
     frame: string
     x: number
@@ -226,6 +228,7 @@ export function ArtifactsView({
     const up = (): void => {
       const d = drag.current
       drag.current = null
+      setDragging(false)
       if (d?.kind !== 'move' || !d.moved) return
       const moved = moving
       void Promise.all(
@@ -236,14 +239,18 @@ export function ArtifactsView({
     }
     window.addEventListener('mousemove', move)
     window.addEventListener('mouseup', up)
+    // Released outside the window (or the window lost focus): the drag ends there.
+    window.addEventListener('blur', up)
     return () => {
       window.removeEventListener('mousemove', move)
       window.removeEventListener('mouseup', up)
+      window.removeEventListener('blur', up)
     }
   }, [view.z, moving, projectId])
 
   const startMove = (ids: string[], e: React.MouseEvent): void => {
     e.preventDefault()
+    setDragging(true)
     drag.current = {
       kind: 'move',
       ids,
@@ -265,6 +272,7 @@ export function ArtifactsView({
     if (tool === 'select' && !space) setSel(null)
     setNote(null)
     drag.current = { kind: 'pan', x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }
+    setDragging(true)
   }
 
   const onFrameDown = (f: ArtifactFrame, e: React.MouseEvent): void => {
@@ -281,8 +289,9 @@ export function ArtifactsView({
       })
       return
     }
+    // A click on a frame only selects it: from then on clicks go inside it (pick an
+    // element, retype text). Frames move by their name, groups by their title.
     setSel(f.id)
-    startMove([f.id], e)
   }
 
   /* ---------- groups ---------- */
@@ -482,7 +491,12 @@ export function ArtifactsView({
 
   return (
     <div className="art">
-      <div ref={board} className="art-board" style={{ cursor }} onMouseDown={onBoardDown}>
+      <div
+        ref={board}
+        className={cn('art-board', dragging && 'dragging')}
+        style={{ cursor }}
+        onMouseDown={onBoardDown}
+      >
         <div
           className="art-world"
           style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}
