@@ -9,6 +9,7 @@ import type { RunConnectors } from '../../connectors/run-config'
 import { recordClaudeRateLimit } from '../../usage/usage'
 import { writeMcpConfig } from '../mcp-config'
 import { hasSavedSession } from './sessions'
+import { sandboxSettings } from './sandbox'
 
 // Commands the agent may run without a card in every mode: none of them can run other
 // code, write a file's contents or send anything off the machine. No git: git log/diff
@@ -82,6 +83,8 @@ export function runClaude(opts: {
   effort?: Effort
   planFirst?: boolean
   permissions: PermissionLevel
+  /** The person's other projects, kept out of reach of Claude's commands. */
+  otherProjects?: string[]
   connectors: RunConnectors
   ask: AskUser
   onEvent: (e: AgentEvent) => void
@@ -89,6 +92,11 @@ export function runClaude(opts: {
   const mcpFile = opts.connectors.mcp.length
     ? writeMcpConfig(opts.connectors.mcp.map(({ name, url, token }) => ({ name, url, token })))
     : null
+  // Commands run in Claude Code's sandbox (see sandbox.ts); Forge's skills stay readable.
+  const sandbox = sandboxSettings(opts.permissions, opts.cwd, opts.otherProjects ?? [], [
+    FORGE_PLUGIN_DIR,
+    ...opts.connectors.pluginDirs
+  ])
   const args = [
     '-p',
     '--output-format',
@@ -105,6 +113,7 @@ export function runClaude(opts: {
     // project's notes reach Claude through Forge's instructions instead.
     '--setting-sources',
     'user',
+    ...(sandbox ? ['--settings', JSON.stringify(sandbox)] : []),
     '--strict-mcp-config',
     '--model',
     opts.model,

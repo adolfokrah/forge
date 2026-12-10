@@ -46,7 +46,7 @@ import { runClaude } from './claude/run'
 import { hasSavedSession } from './claude/sessions'
 import { chatRecap } from './recap'
 import { runCodex } from './codex/run'
-import { otherFolders } from './codex/permissions'
+import { otherFolders } from './sandbox-paths'
 import { join } from 'path'
 import { saveAttachments, promptWithAttachments } from '../attachments/save'
 import { ensureIgnored } from '../projects/gitignore'
@@ -240,12 +240,18 @@ export async function sendMessage({
     .filter((p): p is string => !!p && /\.(png|jpe?g|webp|gif)$/i.test(p))
     .map((p) => join(project.path, p))
 
+  // Other projects' folders: commands the AI runs can't read them.
+  const others = otherFolders(
+    project.path,
+    (await listProjects().catch(() => [])).map((p) => p.path)
+  )
   const handle =
     agent === 'claude'
       ? runClaude({
           binary,
           env,
           cwd: project.path,
+          otherProjects: others,
           prompt:
             recap && !(chat.sessions.claude && hasSavedSession(chat.sessions.claude, env))
               ? recap + sent
@@ -264,10 +270,7 @@ export async function sendMessage({
           binary,
           env,
           cwd: project.path,
-          otherProjects: otherFolders(
-            project.path,
-            (await listProjects().catch(() => [])).map((p) => p.path)
-          ),
+          otherProjects: others,
           prompt: sent,
           images,
           model: model.id,

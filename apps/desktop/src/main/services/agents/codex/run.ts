@@ -322,7 +322,7 @@ export function runCodex(opts: {
           : { sandbox: opts.permissions === 'skip' ? 'danger-full-access' : 'workspace-write' }),
         config: {
           ...(profiles
-            ? permissionProfiles(profile, opts.otherProjects ?? [])
+            ? permissionProfiles(profile, opts.cwd, opts.otherProjects ?? [])
             : // Installing packages needs the network.
               { sandbox_workspace_write: { network_access: true } }),
           // The project's own .codex/ folder (config, hooks, rules) comes from the repo, so
