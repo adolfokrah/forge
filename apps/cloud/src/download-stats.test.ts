@@ -106,6 +106,34 @@ describe('download counts', () => {
     expect(points[0].blobs?.slice(0, 3)).toEqual(['update', 'arm64-mac.zip', '0.1.3'])
   })
 
+  it('counts an update once per install and version, however often it’s fetched', async () => {
+    const e = env()
+    const a = { 'X-Forge-Install': '17de80ee-0f86-42f3-978c-865b4c09a5b8' }
+    const b = { 'X-Forge-Install': 'a0819275-8c80-4e81-a316-573619ff9ed6' }
+    for (const h of [a, a, b]) {
+      expect((await get(e, '/updates/Forge-Setup-0.1.3-x64.exe', h)).status).toBe(302)
+    }
+    expect(points).toHaveLength(2)
+    await get(e, '/updates/Forge-Setup-0.1.4-x64.exe', a)
+    expect(points).toHaveLength(3)
+  })
+
+  it('counts an update without an install id once per network and version', async () => {
+    const e = env()
+    const net = (ip: string) => ({ 'cf-connecting-ip': ip, 'X-Forge-Install': 'not-an-id' })
+    for (const ip of ['1.1.1.1', '1.1.1.1', '2.2.2.2'])
+      await get(e, '/updates/Forge-Setup-0.1.3-x64.exe', net(ip))
+    expect(points).toHaveLength(2)
+  })
+
+  it('counts a website download once per network, installer and day', async () => {
+    const e = env()
+    const ip = { 'cf-connecting-ip': '1.1.1.1' }
+    for (const t of ['mac-arm64', 'mac-arm64', 'windows-x64'])
+      expect((await get(e, `/download/${t}`, ip)).status).toBe(302)
+    expect(points.map((p) => p.indexes?.[0])).toEqual(['mac-arm64', 'windows-x64'])
+  })
+
   it('skips bots', async () => {
     await get(env(), '/download/mac-arm64', { 'user-agent': 'Googlebot/2.1' })
     expect(points).toEqual([])
