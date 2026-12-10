@@ -2,6 +2,13 @@
   // How this site runs on Cloudflare Workers. Forge sets the name when you publish.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "forge-site",
+  // The forge-sites account, which also holds the forge-app.site zone.
+  "account_id": "e4813c4e11263c512bf57000e4b72634",
+  // Forge's own website on its domain (Cloudflare creates the DNS records).
+  "routes": [
+    { "pattern": "forge-app.site", "custom_domain": true },
+    { "pattern": "www.forge-app.site", "custom_domain": true }
+  ],
   "compatibility_date": "2025-09-02",
   "compatibility_flags": ["nodejs_compat"],
   "main": "@tanstack/react-start/server-entry"
