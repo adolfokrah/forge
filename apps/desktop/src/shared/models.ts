@@ -762,3 +762,49 @@ export interface AdminStats {
     currency: string
   } | null
 }
+
+/* ---------- Artifacts: sketches on a board, before anything is built ---------- */
+
+export type ArtifactSize = 'desktop' | 'phone' | 'section'
+export type ArtifactNoteKind = 'animation' | 'rule' | 'comment'
+
+/** A note pinned to a spot on a frame (x, y in the frame's own pixels). */
+export interface ArtifactNote {
+  id: string
+  kind: ArtifactNoteKind
+  x: number
+  y: number
+  text: string
+}
+
+/** One frame: a standalone page the AI wrote in .forge/artifacts/frames/<id>.html. */
+export interface ArtifactFrame {
+  id: string
+  name: string
+  size: ArtifactSize
+  group: string
+  /** Where it sits on the board, and how big it is (board pixels). */
+  x: number
+  y: number
+  w: number
+  h: number
+  notes: ArtifactNote[]
+  /** Sent to the AI to build into the site, and when it finished. */
+  build: { state: 'building' | 'built'; at: string } | null
+  /** Changes whenever the file does, so the board reloads it. */
+  version: number
+}
+
+export interface Artifacts {
+  /** Where the frames are served (a local address only Forge uses). */
+  base: string
+  frames: ArtifactFrame[]
+}
+
+/** What the board can change about a frame. */
+export interface ArtifactPatch {
+  x?: number
+  y?: number
+  notes?: ArtifactNote[]
+  build?: ArtifactFrame['build']
+}

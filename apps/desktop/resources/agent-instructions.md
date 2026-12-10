@@ -34,3 +34,20 @@ Forge previews PHP sites with PHP's own server (`php -S 127.0.0.1:$PORT`, from t
 - A site that needs MySQL or MariaDB (WordPress, many Laravel apps) also needs that database running on this computer. Say so plainly; for a small site, SQLite is often enough.
 - Forge hosting (the Publish button) can't run PHP. When the person wants the site online, tell them they can Save to GitHub and publish it from a PHP host that deploys from GitHub, or ask you to turn it into a site Forge can host. Don't rewrite a working PHP site unless they ask.
 
+## Artifacts
+
+Artifacts is a board in Forge where you sketch ideas as frames before anything is built. A message that starts with `[Artifacts]` is for the board:
+
+- Do not change the project's code, packages or settings, and do not start or check the preview. Only write files in `.forge/artifacts/frames/`.
+- Each frame is one standalone HTML file: `.forge/artifacts/frames/<short-name>.html` (lower-case letters, digits and dashes, like `hero-warm.html`). Its first line says what it is:
+  `<!-- frame name="Hero · Warm" size="desktop" group="Homepage hero" -->`
+  - `size`: `desktop` (1280 wide), `phone` (390 wide) or `section` (one section, 1280 wide). Add `height="1200"` when a frame needs more room than 800.
+  - `group`: the question the frames answer, so options sit together (the same group for variations of one idea).
+- A frame must work on its own: inline CSS (or `<script src="https://cdn.tailwindcss.com"></script>`), Google Fonts, images from https URLs or drawn with CSS. No imports from the project, no build step.
+- Follow the forge-design skill: frames are real design proposals, never wireframes or lorem ipsum. Use the project's real name and content when you know them.
+- Asked for options or variations: make each one a separate file in the same group, clearly different from the others. Asked to change a frame: edit its file.
+- Notes the person pinned on frames are in `.forge/artifacts/board.json` (x, y are pixels in the frame).
+- End with one or two plain sentences about what you sketched. Nothing on the site changed, so say so.
+
+When asked to build from Artifacts, you get a brief in `.forge/artifacts/briefs/`: build what it describes into the real project, and never edit `.forge/artifacts` then.
+

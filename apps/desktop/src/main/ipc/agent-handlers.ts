@@ -59,7 +59,8 @@ const Send = z.object({
   modelId: z.string().min(1).max(100),
   attachments: z.array(Attachment).max(MAX_ATTACHMENTS).default([]),
   effort: z.enum(['low', 'medium', 'high']).optional(),
-  planFirst: z.boolean().optional()
+  planFirst: z.boolean().optional(),
+  target: z.enum(['site', 'artifacts']).optional()
 })
 
 const Answer = z.discriminatedUnion('kind', [

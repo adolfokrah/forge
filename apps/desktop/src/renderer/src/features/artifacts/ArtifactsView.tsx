@@ -1,0 +1,1137 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { ArtifactFrame, ArtifactNote, ArtifactNoteKind, ArtifactSize } from '@shared/models'
+import { Icon } from '@renderer/components/ui/Icon'
+import { Button } from '@renderer/components/ui/Button'
+import { cn } from '@renderer/lib/cn'
+import { queryClient, unwrap } from '@renderer/lib/query'
+import { useArtifacts } from '@renderer/queries/artifacts'
+import { useCurrentModel } from '@renderer/queries/models'
+import { useChat } from '@renderer/stores/chat'
+import { useUi } from '@renderer/stores/ui'
+import { useChatTarget } from '@renderer/features/chat/composerOptions'
+
+// Artifacts: a board where the AI sketches frames (standalone pages) to try ideas before
+// anything is built. Frames come from the chat in Artifacts mode; the person moves them,
+// pins notes (animations, rules, comments) and presses Build this on the one they want.
+// The site doesn't change until then. Frame files live in .forge/artifacts (main process).
+
+type Tool = 'select' | 'hand' | 'note'
+interface Rect {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+/** An element the person clicked inside a frame (from the frame helper, frame-helper.ts). */
+interface Picked {
+  frame: string
+  selector: string
+  tag: string
+  text: string
+  html: string
+  rect: Rect
+}
+interface TextEdit {
+  frame: string
+  selector: string
+  before: string
+  after: string
+}
+interface View {
+  x: number
+  y: number
+  z: number
+}
+
+const KIND: Record<ArtifactNoteKind, { label: string; icon: string }> = {
+  animation: { label: 'Animation', icon: 'play-circle' },
+  rule: { label: 'Rule', icon: 'shield' },
+  comment: { label: 'Comment', icon: 'comment' }
+}
+const SIZE_LABEL: Record<ArtifactSize, string> = {
+  desktop: 'Desktop 1280',
+  phone: 'Phone 390',
+  section: 'Section'
+}
+const EXAMPLES = [
+  'Show me 3 directions for the homepage hero',
+  'Sketch the pricing page, one light and one dark',
+  'What could the menu look like on a phone?'
+]
+
+const save = async (
+  projectId: string,
+  id: string,
+  patch: Parameters<typeof window.forge.artifacts.update>[2]
+): Promise<void> => {
+  await unwrap(window.forge.artifacts.update(projectId, id, patch))
+  void queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+}
+
+export function ArtifactsView({
+  projectId,
+  active
+}: {
+  projectId: string
+  active: boolean
+}): React.JSX.Element {
+  const data = useArtifacts(projectId, active)
+  const frames = useMemo(() => data?.frames ?? [], [data])
+  const board = useRef<HTMLDivElement>(null)
+  const [view, setView] = useState<View>({ x: 60, y: 80, z: 0.35 })
+  const [tool, setTool] = useState<Tool>('select')
+  const [sel, setSel] = useState<string | null>(null)
+  // Where frames are while being dragged (saved when the drag ends).
+  const [moving, setMoving] = useState<Record<string, { x: number; y: number }>>({})
+  const [note, setNote] = useState<{
+    frame: string
+    x: number
+    y: number
+    left: number
+    top: number
+  } | null>(null)
+  const [building, setBuilding] = useState<string[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const setDraft = useUi((s) => s.setDraft)
+  const setTarget = useChatTarget((s) => s.setTarget)
+  const model = useCurrentModel()
+  // Inside the selected frame: a picked element (asks what to change) and retyped text.
+  const frameEls = useRef(new Map<string, HTMLIFrameElement>())
+  const [picked, setPicked] = useState<Picked | null>(null)
+  const [edits, setEdits] = useState<TextEdit[]>([])
+  const [reloads, setReloads] = useState<Record<string, number>>({})
+
+  const at = (f: ArtifactFrame): ArtifactFrame => ({ ...f, ...moving[f.id] })
+  const shown = frames.map(at)
+  const selected = shown.find((f) => f.id === sel) ?? null
+
+  /* ---------- view: fit, zoom, pan ---------- */
+  const fit = (list = shown): void => {
+    const r = board.current?.getBoundingClientRect()
+    if (!r || !list.length) return
+    const x0 = Math.min(...list.map((f) => f.x)),
+      y0 = Math.min(...list.map((f) => f.y))
+    const x1 = Math.max(...list.map((f) => f.x + f.w)),
+      y1 = Math.max(...list.map((f) => f.y + f.h))
+    const z = Math.min(
+      1,
+      Math.max(0.05, Math.min((r.width - 160) / (x1 - x0), (r.height - 200) / (y1 - y0)))
+    )
+    setView({
+      z,
+      x: (r.width - (x1 - x0) * z) / 2 - x0 * z,
+      y: (r.height - (y1 - y0) * z) / 2 - y0 * z + 10
+    })
+  }
+  // The first time frames show up, fit them; later new frames get scrolled to.
+  const count = useRef(0)
+  useEffect(() => {
+    if (!active || !frames.length) return
+    if (count.current === 0) {
+      const t = setTimeout(() => fit(frames), 0)
+      count.current = frames.length
+      return () => clearTimeout(t)
+    }
+    if (frames.length > count.current) {
+      const t = setTimeout(() => fit(frames), 0)
+      count.current = frames.length
+      return () => clearTimeout(t)
+    }
+    count.current = frames.length
+    return undefined
+  }, [frames, active]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const zoomAt = (factor: number, cx?: number, cy?: number): void => {
+    const r = board.current?.getBoundingClientRect()
+    if (!r) return
+    const px = cx ?? r.width / 2,
+      py = cy ?? r.height / 2
+    setView((v) => {
+      const z = Math.min(2, Math.max(0.05, v.z * factor))
+      return { z, x: px - ((px - v.x) * z) / v.z, y: py - ((py - v.y) * z) / v.z }
+    })
+  }
+  // Pinch or Cmd/Ctrl + scroll zooms; plain scrolling moves around.
+  useEffect(() => {
+    const el = board.current
+    if (!el) return
+    const onWheel = (e: WheelEvent): void => {
+      e.preventDefault()
+      const r = el.getBoundingClientRect()
+      if (e.ctrlKey || e.metaKey)
+        zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top)
+      else setView((v) => ({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY }))
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [])
+
+  // Space held: move around, whatever the tool.
+  const [space, setSpace] = useState(false)
+  useEffect(() => {
+    if (!active) return
+    const down = (e: KeyboardEvent): void => {
+      const typing = (e.target as HTMLElement).closest('input, textarea, [contenteditable]')
+      if (typing) return
+      if (e.code === 'Space') setSpace(true)
+      if (e.key === 'v') setTool('select')
+      if (e.key === 'h') setTool('hand')
+      if (e.key === 'n') setTool('note')
+      if (e.key === '!' || (e.shiftKey && e.key === '1')) fit()
+    }
+    const up = (e: KeyboardEvent): void => {
+      if (e.code === 'Space') setSpace(false)
+    }
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    return () => {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+    }
+  })
+
+  /* ---------- dragging: the board, a frame, or a whole group ---------- */
+  const drag = useRef<
+    | { kind: 'pan'; x: number; y: number; vx: number; vy: number }
+    | {
+        kind: 'move'
+        ids: string[]
+        x: number
+        y: number
+        from: Record<string, { x: number; y: number }>
+        moved: boolean
+      }
+    | null
+  >(null)
+  useEffect(() => {
+    const move = (e: MouseEvent): void => {
+      const d = drag.current
+      if (!d) return
+      if (d.kind === 'pan') {
+        setView((v) => ({ ...v, x: d.vx + e.clientX - d.x, y: d.vy + e.clientY - d.y }))
+        return
+      }
+      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 4) return
+      d.moved = true
+      const dx = (e.clientX - d.x) / view.z,
+        dy = (e.clientY - d.y) / view.z
+      setMoving(
+        Object.fromEntries(d.ids.map((id) => [id, { x: d.from[id].x + dx, y: d.from[id].y + dy }]))
+      )
+    }
+    const up = (): void => {
+      const d = drag.current
+      drag.current = null
+      if (d?.kind !== 'move' || !d.moved) return
+      const moved = moving
+      void Promise.all(
+        Object.entries(moved).map(([id, p]) => window.forge.artifacts.update(projectId, id, p))
+      )
+        .then(() => queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] }))
+        .then(() => setMoving({}))
+    }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+    return () => {
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseup', up)
+    }
+  }, [view.z, moving, projectId])
+
+  const startMove = (ids: string[], e: React.MouseEvent): void => {
+    e.preventDefault()
+    drag.current = {
+      kind: 'move',
+      ids,
+      x: e.clientX,
+      y: e.clientY,
+      from: Object.fromEntries(
+        ids.map((id) => {
+          const f = shown.find((x) => x.id === id)!
+          return [id, { x: f.x, y: f.y }]
+        })
+      ),
+      moved: false
+    }
+  }
+
+  const onBoardDown = (e: React.MouseEvent): void => {
+    if (e.target !== e.currentTarget && !(e.target as HTMLElement).classList.contains('art-world'))
+      return
+    if (tool === 'select' && !space) setSel(null)
+    setNote(null)
+    drag.current = { kind: 'pan', x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }
+  }
+
+  const onFrameDown = (f: ArtifactFrame, e: React.MouseEvent): void => {
+    if (space || tool === 'hand') return
+    e.stopPropagation()
+    if (tool === 'note') {
+      const r = board.current!.getBoundingClientRect()
+      setNote({
+        frame: f.id,
+        x: Math.round((e.clientX - r.left - view.x) / view.z - f.x),
+        y: Math.round((e.clientY - r.top - view.y) / view.z - f.y),
+        left: Math.min(e.clientX - r.left + 12, r.width - 320),
+        top: Math.min(e.clientY - r.top, r.height - 230)
+      })
+      return
+    }
+    setSel(f.id)
+    startMove([f.id], e)
+  }
+
+  /* ---------- groups ---------- */
+  const groups = useMemo(() => {
+    const by = new Map<string, ArtifactFrame[]>()
+    for (const f of shown) by.set(f.group, [...(by.get(f.group) ?? []), f])
+    return [...by.entries()].map(([name, list]) => ({
+      name,
+      list,
+      x: Math.min(...list.map((f) => f.x)) - 60,
+      y: Math.min(...list.map((f) => f.y)) - 60,
+      w: Math.max(...list.map((f) => f.x + f.w)) - Math.min(...list.map((f) => f.x)) + 120,
+      h: Math.max(...list.map((f) => f.y + f.h)) - Math.min(...list.map((f) => f.y)) + 120
+    }))
+  }, [shown])
+
+  /* ---------- frame actions ---------- */
+  const askAbout = (f: ArtifactFrame): void => {
+    setTarget(projectId, 'artifacts')
+    setDraft(`About the “${f.name}” frame: `)
+  }
+  const duplicate = async (f: ArtifactFrame): Promise<void> => {
+    const id = await unwrap(window.forge.artifacts.duplicate(projectId, f.id)).catch((e: Error) => {
+      setError(e.message)
+      return null
+    })
+    await queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+    if (id) setSel(id)
+  }
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
+  const remove = async (f: ArtifactFrame): Promise<void> => {
+    if (confirmDelete !== f.id) {
+      setConfirmDelete(f.id)
+      setTimeout(() => setConfirmDelete(null), 3000)
+      return
+    }
+    setConfirmDelete(null)
+    await unwrap(window.forge.artifacts.remove(projectId, f.id)).catch((e: Error) =>
+      setError(e.message)
+    )
+    setSel(null)
+    void queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+  }
+  const addFrame = async (size: ArtifactSize): Promise<void> => {
+    const id = await unwrap(window.forge.artifacts.create(projectId, size)).catch((e: Error) => {
+      setError(e.message)
+      return null
+    })
+    await queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+    if (!id) return
+    setSel(id)
+    setTarget(projectId, 'artifacts')
+    setDraft(
+      `In the new ${size === 'phone' ? 'phone page' : size === 'section' ? 'section' : 'page'} frame (${id}), sketch `
+    )
+  }
+  const addNote = async (kind: ArtifactNoteKind, text: string): Promise<void> => {
+    const f = frames.find((x) => x.id === note?.frame)
+    if (!f || !note || !text.trim()) return
+    const n: ArtifactNote = {
+      id: crypto.randomUUID(),
+      kind,
+      x: note.x,
+      y: note.y,
+      text: text.trim()
+    }
+    setNote(null)
+    setTool('select')
+    setSel(f.id)
+    await save(projectId, f.id, { notes: [...f.notes, n] }).catch((e: Error) => setError(e.message))
+  }
+  const removeNote = (f: ArtifactFrame, id: string): void =>
+    void save(projectId, f.id, { notes: f.notes.filter((n) => n.id !== id) }).catch((e: Error) =>
+      setError(e.message)
+    )
+
+  /* ---------- after Build this: the frame is "Building" until the reply ends ---------- */
+  const chatId = useChat((s) => s.currentChat[projectId])
+  const last = useChat((s) => (chatId ? s.messages[chatId]?.at(-1) : undefined))
+  const lastStatus = last?.role === 'assistant' ? last.status : null
+  const pending = useRef<string[] | null>(null)
+  useEffect(() => {
+    if (!pending.current || lastStatus === 'working') return
+    const ids = pending.current
+    pending.current = null
+    const build =
+      lastStatus === 'done' ? { state: 'built' as const, at: new Date().toISOString() } : null
+    void Promise.all(ids.map((id) => window.forge.artifacts.update(projectId, id, { build }))).then(
+      () => queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+    )
+  }, [lastStatus, projectId])
+  const onBuilt = (ids: string[]): void => {
+    pending.current = ids
+  }
+
+  const k = 1 / view.z
+
+  /* ---------- inside a frame: pick an element, retype text ---------- */
+  // The selected frame takes clicks itself (others don't) while the Select tool is on.
+  const live = tool === 'select' && !space
+  const tell = (id: string, el: HTMLIFrameElement | undefined): void =>
+    el?.contentWindow?.postMessage(
+      { forge: 'artifacts', type: 'edit', on: live && id === sel },
+      '*'
+    )
+  useEffect(() => {
+    for (const [id, el] of frameEls.current) tell(id, el)
+  }) // every render: selection, tool and frames may all have changed
+  useEffect(() => {
+    const onMessage = (e: MessageEvent): void => {
+      const d = e.data as { forge?: string; type?: string } & Partial<Picked & TextEdit>
+      if (d?.forge !== 'artifacts' || !sel) return
+      // Only the selected frame's own page is listened to.
+      if (e.source !== frameEls.current.get(sel)?.contentWindow) return
+      if (d.type === 'escape') return setPicked(null)
+      if (d.type === 'pick' && typeof d.selector === 'string' && d.rect)
+        setPicked({
+          frame: sel,
+          selector: d.selector.slice(0, 500),
+          tag: String(d.tag ?? '').slice(0, 20),
+          text: String(d.text ?? '').slice(0, 300),
+          html: String(d.html ?? '').slice(0, 4000),
+          rect: d.rect
+        })
+      if (d.type === 'text' && typeof d.selector === 'string') {
+        const edit = {
+          frame: sel,
+          selector: d.selector.slice(0, 500),
+          before: String(d.before ?? '').slice(0, 1000),
+          after: String(d.after ?? '').slice(0, 1000)
+        }
+        setPicked(null)
+        setEdits((list) => [
+          ...list.filter((x) => !(x.frame === edit.frame && x.selector === edit.selector)),
+          edit
+        ])
+      }
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [sel])
+
+  /** Sends a request about the board to the AI (Artifacts mode), or leaves it in the chat box while a reply runs. */
+  const chatIdNow = useChat((s) => s.currentChat[projectId])
+  const replying = useChat((s) => {
+    const m = chatIdNow ? s.messages[chatIdNow]?.at(-1) : undefined
+    return m?.role === 'assistant' && m.status === 'working'
+  })
+  const sendToAI = (text: string): void => {
+    setTarget(projectId, 'artifacts')
+    if (!model || replying) {
+      setDraft(text)
+      if (replying) setError('Forge is still replying, so your request is waiting in the chat box.')
+      return
+    }
+    void useChat.getState().send(projectId, text, model.id, undefined, { target: 'artifacts' })
+  }
+  const askChange = (p: Picked, request: string): void => {
+    const f = frames.find((x) => x.id === p.frame)
+    if (!f) return
+    setPicked(null)
+    sendToAI(
+      `In the “${f.name}” frame (\`.forge/artifacts/frames/${f.id}.html\`), change this element (\`${p.selector}\`):\n\n\`\`\`html\n${p.html}\n\`\`\`\n\n${request.trim()}`
+    )
+  }
+  const sendEdits = (): void => {
+    const byFrame = new Map<string, TextEdit[]>()
+    for (const e of edits) byFrame.set(e.frame, [...(byFrame.get(e.frame) ?? []), e])
+    const parts = [...byFrame.entries()].map(([id, list]) => {
+      const f = frames.find((x) => x.id === id)
+      return `In the “${f?.name ?? id}” frame (\`.forge/artifacts/frames/${id}.html\`), change the text:\n${list
+        .map((e) => `- \`${e.selector}\`: “${e.before}” → “${e.after}”`)
+        .join('\n')}`
+    })
+    setEdits([])
+    sendToAI(parts.join('\n\n'))
+  }
+  const discardEdits = (): void => {
+    const ids = new Set(edits.map((e) => e.frame))
+    setEdits([])
+    setReloads((r) =>
+      Object.fromEntries([...Object.entries(r), ...[...ids].map((id) => [id, (r[id] ?? 0) + 1])])
+    )
+  }
+  const pickedFrame = picked ? shown.find((f) => f.id === picked.frame) : null
+  const cursor = space || tool === 'hand' ? 'grab' : tool === 'note' ? 'crosshair' : 'default'
+
+  return (
+    <div className="art">
+      <div ref={board} className="art-board" style={{ cursor }} onMouseDown={onBoardDown}>
+        <div
+          className="art-world"
+          style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}
+        >
+          {groups.map((g) => (
+            <div
+              key={g.name}
+              className="art-group"
+              style={{ left: g.x, top: g.y, width: g.w, height: g.h }}
+            >
+              <div
+                className="art-group-label"
+                title="Drag to move the group"
+                style={{ fontSize: 14 * k, top: -30 * k }}
+                onMouseDown={(e) => {
+                  if (tool !== 'select' || space) return
+                  e.stopPropagation()
+                  startMove(
+                    g.list.map((f) => f.id),
+                    e
+                  )
+                }}
+              >
+                <b>{g.name}</b>
+                <span>{g.list.length === 1 ? '1 frame' : `${g.list.length} frames`}</span>
+              </div>
+            </div>
+          ))}
+          {shown.map((f) => (
+            <div
+              key={f.id}
+              className={cn(
+                'art-frame',
+                f.size === 'phone' && 'phone',
+                f.id === sel && 'sel',
+                f.id === sel && live && 'live'
+              )}
+              style={{ left: f.x, top: f.y, width: f.w }}
+              onMouseDown={(e) => onFrameDown(f, e)}
+            >
+              <div
+                className="art-frame-head"
+                title="Drag to move"
+                style={{ fontSize: 12 * k, top: -26 * k, height: 22 * k, gap: 6 * k }}
+                onMouseDown={(e) => {
+                  if (space || tool !== 'select') return
+                  e.stopPropagation()
+                  setSel(f.id)
+                  startMove([f.id], e)
+                }}
+              >
+                <span className="name">{f.name}</span>
+                <span className="size">{SIZE_LABEL[f.size]}</span>
+                {f.build?.state === 'building' && <span className="pill building">Building…</span>}
+                {f.build?.state === 'built' && <span className="pill built">Built</span>}
+              </div>
+              <div className="art-frame-body" style={{ height: f.h }}>
+                {data && (
+                  <iframe
+                    key={reloads[f.id] ?? 0}
+                    ref={(el) => {
+                      if (el) frameEls.current.set(f.id, el)
+                      else frameEls.current.delete(f.id)
+                    }}
+                    title={f.name}
+                    src={`${data.base}/${f.id}.html?v=${f.version}`}
+                    sandbox="allow-scripts"
+                    tabIndex={-1}
+                    onLoad={(e) => tell(f.id, e.currentTarget)}
+                  />
+                )}
+              </div>
+              {f.notes.map((n) => (
+                <div
+                  key={n.id}
+                  className="art-pin"
+                  style={{ left: n.x, top: n.y, transform: `scale(${k})` }}
+                >
+                  <span className={cn('dot', `kind-${n.kind}`)}>
+                    <Icon name={KIND[n.kind].icon} size={14} />
+                  </span>
+                  {f.id === sel && (
+                    <span className="text">
+                      <b className={`kind-${n.kind}-fg`}>{KIND[n.kind].label}</b>
+                      {n.text}
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+
+        {!frames.length && data && (
+          <div className="art-empty">
+            <Icon name="layout" size={28} />
+            <h3>Try ideas here before you build them</h3>
+            <p>
+              Ask in the chat and the AI sketches frames on this board: pages, sections, phone
+              versions. Your site doesn’t change until you press Build this on one.
+            </p>
+            <div className="art-examples">
+              {EXAMPLES.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => {
+                    setTarget(projectId, 'artifacts')
+                    setDraft(t)
+                  }}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <span className="art-note">
+          <Icon name="lock" size={12} /> Sketches only · your site is unchanged
+        </span>
+
+        {selected && !moving[selected.id] && (
+          <div
+            className="art-actions"
+            style={{
+              left: Math.max(8, view.x + (selected.x + selected.w) * view.z),
+              top: Math.max(8, view.y + selected.y * view.z - 34)
+            }}
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            <Button onClick={() => setBuilding([selected.id])}>
+              <Icon name="rocket" size={14} /> Build this
+            </Button>
+            <span className="sep" />
+            <button
+              type="button"
+              className="icon-btn"
+              title="Ask about this frame in the chat"
+              onClick={() => askAbout(selected)}
+            >
+              <Icon name="comment-discussion" />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              title="Duplicate"
+              onClick={() => void duplicate(selected)}
+            >
+              <Icon name="copy" />
+            </button>
+            <button
+              type="button"
+              className={cn('icon-btn', confirmDelete === selected.id && 'danger')}
+              title={confirmDelete === selected.id ? 'Click again to delete' : 'Delete'}
+              onClick={() => void remove(selected)}
+            >
+              <Icon name="trash" />
+            </button>
+          </div>
+        )}
+
+        {picked && pickedFrame && (
+          <ChangePopover
+            key={picked.selector}
+            picked={picked}
+            left={Math.max(8, view.x + (pickedFrame.x + picked.rect.x) * view.z)}
+            top={view.y + (pickedFrame.y + picked.rect.y + picked.rect.h) * view.z + 8}
+            onCancel={() => setPicked(null)}
+            onSend={(t) => askChange(picked, t)}
+          />
+        )}
+
+        {edits.length > 0 && (
+          <div className="art-edits" onMouseDown={(e) => e.stopPropagation()}>
+            <Icon name="edit" size={14} />
+            {edits.length === 1 ? '1 text change' : `${edits.length} text changes`}
+            <Button onClick={sendEdits}>Send to AI</Button>
+            <Button variant="secondary" onClick={discardEdits}>
+              Discard
+            </Button>
+          </div>
+        )}
+
+        {note && (
+          <NotePopover
+            left={note.left}
+            top={note.top}
+            onCancel={() => setNote(null)}
+            onAdd={(kind, text) => void addNote(kind, text)}
+          />
+        )}
+
+        <Dock
+          tool={tool}
+          setTool={setTool}
+          zoom={view.z}
+          onZoomIn={() => zoomAt(1.25)}
+          onZoomOut={() => zoomAt(0.8)}
+          onFit={() => fit()}
+          onAdd={(s) => void addFrame(s)}
+        />
+        {error && (
+          <div className="art-error msg-error" onClick={() => setError(null)}>
+            {error}
+          </div>
+        )}
+      </div>
+
+      <aside className="art-inspector">
+        {selected ? (
+          <>
+            <h3>
+              <Icon name={selected.size === 'phone' ? 'device-mobile' : 'browser'} />
+              {selected.name}
+            </h3>
+            <div className="muted">
+              {SIZE_LABEL[selected.size]} · {selected.group}
+              <br />
+              {selected.build?.state === 'built'
+                ? 'Built into your site.'
+                : selected.build?.state === 'building'
+                  ? 'Being built into your site…'
+                  : 'Not on your site yet.'}
+            </div>
+            <div>
+              <div className="section-label">Notes for the AI</div>
+              {selected.notes.length ? (
+                <div className="art-notes">
+                  {selected.notes.map((n) => (
+                    <div key={n.id} className="art-note-item">
+                      <span className={cn('dot', `kind-${n.kind}`)}>
+                        <Icon name={KIND[n.kind].icon} size={11} />
+                      </span>
+                      <span className="grow">
+                        {n.text}
+                        <small>{KIND[n.kind].label}</small>
+                      </span>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        title="Remove note"
+                        onClick={() => removeNote(selected, n.id)}
+                      >
+                        <Icon name="close" size={12} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="muted small">
+                  None yet. Pick the note tool in the dock, then click where something should move,
+                  what a form should check, or anything else.
+                </div>
+              )}
+            </div>
+            <Button onClick={() => setBuilding([selected.id])}>
+              <Icon name="rocket" size={14} /> Build this into my site
+            </Button>
+            <div className="muted small">
+              Frames are quick sketches. Building turns one into real pages in your project and
+              saves a version you can undo.
+            </div>
+          </>
+        ) : (
+          <>
+            <h3>
+              <Icon name="layout" />
+              Artifacts
+            </h3>
+            <div className="muted small">
+              Sketch ideas here before changing your site.
+              <ul>
+                <li>Ask in the chat: “3 directions for the hero”</li>
+                <li>Drag frames to arrange them, pin notes on them</li>
+                <li>
+                  Press <b>Build this</b> on the one you want
+                </li>
+              </ul>
+              Nothing here touches your site until then.
+            </div>
+          </>
+        )}
+      </aside>
+
+      {building && (
+        <BuildDialog
+          projectId={projectId}
+          ids={building}
+          frames={frames}
+          base={data?.base ?? ''}
+          onClose={() => setBuilding(null)}
+          onStarted={(ids) => {
+            onBuilt(ids)
+            setBuilding(null)
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+/* ---------- asking for a change to one element ---------- */
+
+function ChangePopover({
+  picked,
+  left,
+  top,
+  onCancel,
+  onSend
+}: {
+  picked: Picked
+  left: number
+  top: number
+  onCancel: () => void
+  onSend: (text: string) => void
+}): React.JSX.Element {
+  const [text, setText] = useState('')
+  const what = picked.text
+    ? `“${picked.text.slice(0, 60)}${picked.text.length > 60 ? '…' : ''}”`
+    : `this ${picked.tag}`
+  return (
+    <div
+      className="art-pop art-change"
+      style={{ left, top }}
+      onMouseDown={(e) => e.stopPropagation()}
+    >
+      <small>Change {what}</small>
+      <textarea
+        autoFocus
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey && text.trim()) {
+            e.preventDefault()
+            onSend(text)
+          }
+          if (e.key === 'Escape') onCancel()
+        }}
+        placeholder="e.g. make it bigger, rounder corners, say “Order now”"
+      />
+      <div className="row">
+        <span className="hint">Double-click text to retype it yourself</span>
+        <Button variant="secondary" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button disabled={!text.trim()} onClick={() => onSend(text)}>
+          Send
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+/* ---------- the dock at the bottom ---------- */
+
+function Dock({
+  tool,
+  setTool,
+  zoom,
+  onZoomIn,
+  onZoomOut,
+  onFit,
+  onAdd
+}: {
+  tool: Tool
+  setTool: (t: Tool) => void
+  zoom: number
+  onZoomIn: () => void
+  onZoomOut: () => void
+  onFit: () => void
+  onAdd: (s: ArtifactSize) => void
+}): React.JSX.Element {
+  const [menu, setMenu] = useState(false)
+  return (
+    <div className="art-dock" onMouseDown={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        className={cn('icon-btn', tool === 'select' && 'on')}
+        title="Select and move (V)"
+        onClick={() => setTool('select')}
+      >
+        <Icon name="inspect" />
+      </button>
+      <button
+        type="button"
+        className={cn('icon-btn', tool === 'hand' && 'on')}
+        title="Move around (H, or hold Space)"
+        onClick={() => setTool('hand')}
+      >
+        <Icon name="move" />
+      </button>
+      <div className="art-menu-wrap">
+        <button type="button" className="icon-btn" title="New frame" onClick={() => setMenu(!menu)}>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 18 18"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          >
+            <path d="M6 2v14M12 2v14M2 6h14M2 12h14" />
+          </svg>
+        </button>
+        {menu && (
+          <div className="art-menu">
+            {(
+              [
+                ['desktop', 'device-desktop', 'Desktop page', '1280'],
+                ['phone', 'device-mobile', 'Phone page', '390'],
+                ['section', 'split-vertical', 'Section only', '1280']
+              ] as const
+            ).map(([s, icon, label, hint]) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => {
+                  setMenu(false)
+                  onAdd(s)
+                }}
+              >
+                <Icon name={icon} />
+                {label}
+                <small>{hint}</small>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <button
+        type="button"
+        className={cn('icon-btn', tool === 'note' && 'on')}
+        title="Pin a note for the AI (N)"
+        onClick={() => setTool('note')}
+      >
+        <Icon name="comment" />
+      </button>
+      <span className="sep" />
+      <button type="button" className="icon-btn" title="Zoom out" onClick={onZoomOut}>
+        <Icon name="zoom-out" />
+      </button>
+      <button type="button" className="art-zoom" title="Fit everything (Shift+1)" onClick={onFit}>
+        {Math.round(zoom * 100)}%
+      </button>
+      <button type="button" className="icon-btn" title="Zoom in" onClick={onZoomIn}>
+        <Icon name="zoom-in" />
+      </button>
+    </div>
+  )
+}
+
+/* ---------- pinning a note ---------- */
+
+function NotePopover({
+  left,
+  top,
+  onCancel,
+  onAdd
+}: {
+  left: number
+  top: number
+  onCancel: () => void
+  onAdd: (kind: ArtifactNoteKind, text: string) => void
+}): React.JSX.Element {
+  const [kind, setKind] = useState<ArtifactNoteKind>('animation')
+  const [text, setText] = useState('')
+  return (
+    <div className="art-pop" style={{ left, top }} onMouseDown={(e) => e.stopPropagation()}>
+      <div className="kinds">
+        {(Object.keys(KIND) as ArtifactNoteKind[]).map((k) => (
+          <button
+            key={k}
+            type="button"
+            className={cn(k === kind && `on kind-${k}`)}
+            onClick={() => setKind(k)}
+          >
+            <Icon name={KIND[k].icon} size={12} />
+            {KIND[k].label}
+          </button>
+        ))}
+      </div>
+      <textarea
+        autoFocus
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="How should this move, what should it check, or anything else the AI should know"
+      />
+      <small>Pinned to this spot. The AI gets it when you build.</small>
+      <div className="row">
+        <Button variant="secondary" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button disabled={!text.trim()} onClick={() => onAdd(kind, text)}>
+          Add note
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+/* ---------- Build this ---------- */
+
+function BuildDialog({
+  projectId,
+  ids,
+  frames,
+  base,
+  onClose,
+  onStarted
+}: {
+  projectId: string
+  ids: string[]
+  frames: ArtifactFrame[]
+  base: string
+  onClose: () => void
+  onStarted: (ids: string[]) => void
+}): React.JSX.Element {
+  const chosen = frames.filter((f) => ids.includes(f.id))
+  const groups = new Set(chosen.map((f) => f.group))
+  const linked = frames.filter((f) => groups.has(f.group) && !ids.includes(f.id))
+  const first = chosen[0]
+  const [ask, setAsk] = useState(
+    first?.size === 'section'
+      ? 'Add this section to the Home page, with our real content.'
+      : 'Build this into the site, replacing what it replaces, and use its colors and fonts across the site.'
+  )
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const model = useCurrentModel()
+  const chatId = useChat((s) => s.currentChat[projectId])
+  const working = useChat((s) => {
+    const last = chatId ? s.messages[chatId]?.at(-1) : undefined
+    return last?.role === 'assistant' && last.status === 'working'
+  })
+  const notes = [...chosen, ...linked].flatMap((f) => f.notes.map((n) => ({ ...n, frame: f.name })))
+
+  const start = async (): Promise<void> => {
+    if (!model) return setError('Pick a model in the chat first.')
+    if (working) return setError('Wait for the current reply to finish first.')
+    setBusy(true)
+    try {
+      const brief = await unwrap(window.forge.artifacts.brief(projectId, ids, ask))
+      await Promise.all(
+        ids.map((id) =>
+          window.forge.artifacts.update(projectId, id, {
+            build: { state: 'building', at: new Date().toISOString() }
+          })
+        )
+      )
+      void queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+      onStarted(ids)
+      await useChat
+        .getState()
+        .send(
+          projectId,
+          `Build from Artifacts: ${chosen.map((f) => `“${f.name}”`).join(', ')}. Follow the brief in \`${brief}\`.\n\n${ask.trim()}`,
+          model.id,
+          undefined,
+          { target: 'site' }
+        )
+    } catch (e) {
+      setError((e as Error).message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div
+      className="modal-overlay open"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="modal art-build" role="dialog" aria-label="Build this">
+        <div className="art-build-head">
+          {first && base && (
+            <div className={cn('thumb', first.size === 'phone' && 'phone')}>
+              <iframe
+                title={first.name}
+                src={`${base}/${first.id}.html?v=${first.version}`}
+                sandbox="allow-scripts"
+                tabIndex={-1}
+                style={{ width: first.w, height: first.h }}
+              />
+            </div>
+          )}
+          <div>
+            <div className="h2">
+              Build {chosen.length === 1 ? `“${first?.name}”` : `${chosen.length} frames`} into your
+              site
+            </div>
+            <div className="muted small">
+              The AI builds it properly in your project, with your pages and data, and saves a
+              version you can undo in History.
+            </div>
+          </div>
+        </div>
+        <div className="modal-body">
+          <label className="field">
+            <span>What should the AI do with it?</span>
+            <textarea
+              className="input"
+              rows={3}
+              value={ask}
+              onChange={(e) => setAsk(e.target.value)}
+            />
+          </label>
+          <div>
+            <div className="section-label">What the AI gets</div>
+            <div className="art-brief">
+              {chosen.map((f) => (
+                <div key={f.id} className="row">
+                  <Icon name="browser" size={14} />
+                  <span>
+                    {f.name}
+                    <small>The frame itself</small>
+                  </span>
+                </div>
+              ))}
+              {linked.map((f) => (
+                <div key={f.id} className="row">
+                  <Icon name={f.size === 'phone' ? 'device-mobile' : 'link'} size={14} />
+                  <span>
+                    {f.name}
+                    <small>
+                      Same group, for reference{f.size === 'phone' ? ': small screens' : ''}
+                    </small>
+                  </span>
+                </div>
+              ))}
+              {notes.map((n) => (
+                <div key={n.id} className="row">
+                  <span className={cn('dot', `kind-${n.kind}`)}>
+                    <Icon name={KIND[n.kind].icon} size={10} />
+                  </span>
+                  <span>
+                    {n.text}
+                    <small>
+                      {KIND[n.kind].label} on {n.frame}
+                    </small>
+                  </span>
+                </div>
+              ))}
+              <div className="row">
+                <Icon name="symbol-color" size={14} />
+                <span>
+                  Colors and fonts
+                  <small>Added to the project’s design notes, so later pages match</small>
+                </span>
+              </div>
+            </div>
+          </div>
+          {error && <div className="msg-error">{error}</div>}
+        </div>
+        <div className="modal-foot">
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button disabled={busy || !ask.trim()} onClick={() => void start()}>
+            <Icon name="rocket" size={14} /> {busy ? 'Starting…' : 'Start building'}
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}

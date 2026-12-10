@@ -12,7 +12,7 @@ import { PromptCard, ThinkingView, TodoList } from './AgentParts'
 import { ConnectorCard } from '@renderer/features/connectors/ConnectorCard'
 import { splitConnectorMarkers } from '@renderer/features/connectors/useConnectors'
 import { EffortPicker } from './EffortPicker'
-import { useComposerOptions } from './composerOptions'
+import { useChatTarget, useComposerOptions } from './composerOptions'
 import { useUi } from '@renderer/stores/ui'
 import { LimitNotice } from './LimitNotice'
 import { useBlocked } from '@renderer/queries/usage'
@@ -288,6 +288,8 @@ export function ChatPane({ projectId }: { projectId: string }): React.JSX.Elemen
     setSkillIndex(0)
   }
   const { effort, planFirst, setEffort, setPlanFirst } = useComposerOptions()
+  const target = useChatTarget((s) => s.target[projectId] ?? 'site')
+  const setTarget = useChatTarget((s) => s.setTarget)
   // "Try asking" in Connectors puts its example here.
   const draft = useUi((s) => s.draft)
   const seenDraft = useRef(draft.n)
@@ -338,9 +340,9 @@ export function ChatPane({ projectId }: { projectId: string }): React.JSX.Elemen
         text: t,
         modelId: model.id,
         attachments: { inputs, shown },
-        options: { effort, planFirst }
+        options: { effort, planFirst, target }
       })
-    else void send(projectId, t, model.id, { inputs, shown }, { effort, planFirst })
+    else void send(projectId, t, model.id, { inputs, shown }, { effort, planFirst, target })
   }
 
   return (
@@ -470,6 +472,20 @@ export function ChatPane({ projectId }: { projectId: string }): React.JSX.Elemen
             >
               <Icon name="checklist" size={14} />
               {planFirst && 'Plan first'}
+            </button>
+            <button
+              type="button"
+              className={cn('composer-opt', target === 'artifacts' && 'on artifacts')}
+              aria-pressed={target === 'artifacts'}
+              title={
+                target === 'artifacts'
+                  ? 'Artifacts: the AI sketches frames on the board and leaves your site alone. Click to change the site instead.'
+                  : 'Click to sketch in Artifacts instead: frames on a board, your site unchanged'
+              }
+              onClick={() => setTarget(projectId, target === 'artifacts' ? 'site' : 'artifacts')}
+            >
+              <Icon name="layout" size={14} />
+              {target === 'artifacts' && 'Artifacts'}
             </button>
             <span className="spacer" />
             <ModelPicker up />

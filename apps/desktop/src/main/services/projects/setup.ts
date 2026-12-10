@@ -96,7 +96,8 @@ export function isRunInput(path: string): boolean {
   const p = path.replace(/\\/g, '/')
   const name = p.split('/').pop() ?? ''
   return (
-    p.startsWith('.forge/') ||
+    // Artifacts frames are sketches shown on the board, never run.
+    (p.startsWith('.forge/') && !p.startsWith('.forge/artifacts/')) ||
     p.split('/').includes('node_modules') ||
     /^(package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|yarn\.lock|bun\.lockb?|bunfig\.toml|\.npmrc|\.yarnrc(\.yml)?)$/.test(
       name

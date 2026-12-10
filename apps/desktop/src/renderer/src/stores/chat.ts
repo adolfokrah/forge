@@ -52,7 +52,7 @@ interface ChatState {
     text: string,
     modelId: string,
     attachments?: { inputs: AttachmentInput[]; shown: SentAttachment[] },
-    options?: { effort?: Effort; planFirst?: boolean }
+    options?: { effort?: Effort; planFirst?: boolean; target?: 'site' | 'artifacts' }
   ) => Promise<void>
   cancel: (projectId: string) => void
 }

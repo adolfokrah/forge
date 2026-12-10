@@ -21,13 +21,15 @@ import { NeonView } from '@renderer/features/neon/NeonView'
 import { useNeonRefresh } from '@renderer/lib/query'
 import { AnalyticsView } from '@renderer/features/hosting/AnalyticsView'
 import { newestVersion, newVersionCount, useVersions } from '@renderer/queries/history'
+import { ArtifactsView } from '@renderer/features/artifacts/ArtifactsView'
+import { useChatTarget } from '@renderer/features/chat/composerOptions'
 
 // Monaco is large; load it the first time someone opens the Code tab.
 const CodeView = lazy(() =>
   import('@renderer/features/code/CodeView').then((m) => ({ default: m.CodeView }))
 )
 
-type Tab = 'preview' | 'code' | 'history' | 'neon' | 'analytics' | 'connectors'
+type Tab = 'preview' | 'artifacts' | 'code' | 'history' | 'neon' | 'analytics' | 'connectors'
 
 const TABS: {
   id: Exclude<Tab, 'connectors' | 'neon' | 'analytics'>
@@ -35,6 +37,7 @@ const TABS: {
   label: string
 }[] = [
   { id: 'preview', icon: 'browser', label: 'Preview' },
+  { id: 'artifacts', icon: 'layout', label: 'Artifacts' },
   { id: 'code', icon: 'code', label: 'Code' },
   { id: 'history', icon: 'history', label: 'History' }
 ]
@@ -64,6 +67,9 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
   }, [versions, seen, tab, projectId, seeHistory])
   // Keep the Code tab mounted once opened, so open files and scroll survive tab switches.
   const [codeOpened, setCodeOpened] = useState(false)
+  // Artifacts too: the board keeps where you were looking.
+  const [artifactsOpened, setArtifactsOpened] = useState(false)
+  const setTarget = useChatTarget((s) => s.setTarget)
   // Settings opens like a VS Code editor tab: it appears when opened and can be closed.
   const [connectorsOpen, setConnectorsOpen] = useState(false)
   const [connectorFocus, setConnectorFocus] = useState<string | null>(null)
@@ -72,6 +78,10 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
   const show = (t: Tab): void => {
     setTab(t)
     if (t === 'code') setCodeOpened(true)
+    if (t === 'artifacts') setArtifactsOpened(true)
+    // The chat follows: messages from Artifacts sketch frames, from the Preview change the site.
+    if (t === 'artifacts' || t === 'preview')
+      setTarget(projectId, t === 'artifacts' ? 'artifacts' : 'site')
   }
 
   // The title bar's plug (or a chat suggestion) asks for the Connectors tab.
@@ -92,11 +102,10 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
     if (tabRequest.n === seenTab.current) return
     seenTab.current = tabRequest.n
     const t = setTimeout(() => {
-      setTab(tabRequest.tab)
-      if (tabRequest.tab === 'code') setCodeOpened(true)
+      show(tabRequest.tab)
     }, 0)
     return () => clearTimeout(t)
-  }, [tabRequest])
+  }, [tabRequest]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The title bar's chat toggle collapses or restores the chat panel.
   useEffect(() => {
@@ -194,6 +203,11 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
           </div>
           {/* The preview stays mounted so the site keeps its state while you read code. */}
           <PreviewPane projectId={projectId} hidden={tab !== 'preview'} />
+          {artifactsOpened && (
+            <div className="tab-view active" hidden={tab !== 'artifacts'}>
+              <ArtifactsView projectId={projectId} active={tab === 'artifacts'} />
+            </div>
+          )}
           {codeOpened && (
             <div className="tab-view active" hidden={tab !== 'code'}>
               <Suspense

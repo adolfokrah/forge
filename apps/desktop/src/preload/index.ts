@@ -1,5 +1,13 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
-import type { AppSettings, EnvVar, Installable, PromptAnswer, Skill } from '@shared/models'
+import type {
+  AppSettings,
+  ArtifactPatch,
+  ArtifactSize,
+  EnvVar,
+  Installable,
+  PromptAnswer,
+  Skill
+} from '@shared/models'
 import type {
   IpcChannel,
   IpcChannelMap,
@@ -211,6 +219,17 @@ const forge = {
     list: (projectId: string, base: 'reply' | 'saved') => invoke('changes:list', projectId, base),
     baseFile: (projectId: string, base: string, path: string) =>
       invoke('changes:base-file', projectId, base, path)
+  },
+  artifacts: {
+    list: (projectId: string) => invoke('artifacts:list', projectId),
+    update: (projectId: string, id: string, patch: ArtifactPatch) =>
+      invoke('artifacts:update', projectId, id, patch),
+    remove: (projectId: string, id: string) => invoke('artifacts:delete', projectId, id),
+    duplicate: (projectId: string, id: string) => invoke('artifacts:duplicate', projectId, id),
+    create: (projectId: string, size: ArtifactSize) => invoke('artifacts:new', projectId, size),
+    brief: (projectId: string, ids: string[], ask: string) =>
+      invoke('artifacts:brief', projectId, ids, ask),
+    onChanged: (cb: (p: IpcEventMap['artifacts:changed']) => void) => on('artifacts:changed', cb)
   },
   history: {
     list: (projectId: string) => invoke('history:list', projectId),

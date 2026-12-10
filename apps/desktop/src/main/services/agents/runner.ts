@@ -58,6 +58,10 @@ export type AskUser = (prompt: NewPrompt) => { id: string; answer: Promise<Promp
 
 const active = new Map<string, { done: Promise<void>; cancel: () => void; chatId?: string }>()
 
+/** Put before a message sent from Artifacts: sketch frames, leave the site alone. */
+const ARTIFACTS_TURN =
+  '[Artifacts] This message is for the Artifacts board: sketch frames only, as described under "Artifacts" in your instructions. Do not change the project itself, and do not start or check the preview.'
+
 const LIMIT_WORDS = /usage limit|rate limit|limit reached|quota|out of (extra )?usage/i
 
 /** Runs one chat turn. Events stream to the UI; the turn ends as a saved version. */
@@ -68,7 +72,8 @@ export async function sendMessage({
   modelId,
   attachments,
   effort,
-  planFirst
+  planFirst,
+  target
 }: SendMessageArgs): Promise<void> {
   const busy = active.get(projectId)
   if (busy)
@@ -203,7 +208,12 @@ export async function sendMessage({
     // Claude runs without the project's own settings, so its notes come from here.
     (agent === 'claude' ? await projectNotes(project.path) : '')
   // Slash commands must stay first and alone on their line, so they get no note.
-  const sent = /^\//.test(prompt) ? prompt : `${prompt}\n\n${connectors.reminder}`
+  // In Artifacts the AI only sketches frames (see "Artifacts" in its instructions).
+  const sent = /^\//.test(prompt)
+    ? prompt
+    : target === 'artifacts'
+      ? `${ARTIFACTS_TURN}\n\n${prompt}`
+      : `${prompt}\n\n${connectors.reminder}`
   // A fresh AI conversation in a chat that already has messages (switched between Claude
   // and GPT, or the saved one is gone) gets a recap of the chat so far. Slash commands
   // must stay first, so they don't.

@@ -19,3 +19,15 @@ export const useComposerOptions = create<{
     { name: 'forge.composer' }
   )
 )
+
+/**
+ * Where the next message goes, per project: the site, or the Artifacts board (the AI only
+ * sketches frames there). Follows the open tab; the composer can switch it too.
+ */
+export const useChatTarget = create<{
+  target: Record<string, 'site' | 'artifacts'>
+  setTarget: (projectId: string, t: 'site' | 'artifacts') => void
+}>()((set) => ({
+  target: {},
+  setTarget: (projectId, t) => set((s) => ({ target: { ...s.target, [projectId]: t } }))
+}))

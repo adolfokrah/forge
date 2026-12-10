@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forge Artifacts</title>
+<link rel="icon" href="brand/logo.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@vscode/codicons@0.0.36/dist/codicon.css">
+<style>
+/* Artifacts prototype: a blank board in each project where the AI sketches frames
+   (quick standalone pages or sections) to explore design decisions, before one is
+   promoted with "Build this" into the real project. Same VS Code tokens as index.html. */
+:root {
+  --titleBar-bg: #181818; --sideBar-bg: #181818; --editor-bg: #1F1F1F; --panel-bg: #181818;
+  --border: #2B2B2B; --fg: #CCCCCC; --fg-strong: #E7E7E7; --fg-muted: #9D9D9D; --fg-faint: #6E7681;
+  --accent: #0078D4; --accent-hover: #026EC1; --accent-fg: #fff; --link: #4daafc;
+  --hover: #2A2D2E; --active: #37373D; --selection: #04395E;
+  --input-bg: #313131; --input-border: #3C3C3C; --button2-bg: #313131; --button2-hover: #3C3C3C;
+  --badge-bg: #616161; --widget-bg: #202020; --widget-shadow: 0 0 8px 2px rgba(0,0,0,.36);
+  --success: #2EA043; --warning: #CCA700; --info: #3794FF;
+  --board: #141414; --dot: #2a2a2a;
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "SF Mono", Menlo, Monaco, Consolas, monospace;
+  --fs: 13px; --fs-sm: 12px; --fs-xs: 11px; --bar: 35px; --radius: 4px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { font: var(--fs)/1.4 var(--font-ui); background: var(--editor-bg); color: var(--fg); overflow: hidden; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; }
+.codicon { font-size: 16px; line-height: 1; }
+
+/* ---------- window ---------- */
+.app { display: grid; grid-template-rows: var(--bar) 1fr 22px; height: 100%; }
+.titlebar { display: flex; align-items: center; gap: 8px; background: var(--titleBar-bg); border-bottom: 1px solid var(--border); padding: 0 10px 0 78px; }
+.traffic { position: absolute; left: 14px; top: 12px; display: flex; gap: 8px; }
+.traffic i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+.title-search { flex: 1; max-width: 520px; margin: 0 auto; height: 24px; border: 1px solid var(--border); border-radius: 6px; background: #222; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--fg-muted); font-size: var(--fs-sm); }
+.icon-btn { width: 26px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; border-radius: 5px; color: var(--fg-muted); cursor: pointer; padding: 0; }
+.icon-btn:hover { background: var(--hover); color: var(--fg); }
+.icon-btn.on { background: var(--active); color: var(--fg-strong); }
+.main { display: grid; grid-template-columns: 340px 1fr; min-height: 0; }
+.statusbar { background: var(--panel-bg); border-top: 1px solid var(--border); display: flex; align-items: center; gap: 14px; padding: 0 10px; font-size: var(--fs-xs); color: var(--fg-muted); }
+.statusbar .right { margin-left: auto; }
+
+/* ---------- chat ---------- */
+.chat { border-right: 1px solid var(--border); display: grid; grid-template-rows: 35px 1fr auto; min-height: 0; background: var(--sideBar-bg); }
+.chat-head { display: flex; align-items: center; gap: 6px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--border); font-size: var(--fs-sm); color: var(--fg-muted); }
+.chat-head .grow { flex: 1; }
+.msgs { overflow: auto; padding: 14px 12px; display: flex; flex-direction: column; gap: 14px; }
+.msg { font-size: var(--fs); line-height: 1.5; }
+.msg.user { align-self: flex-end; max-width: 88%; background: var(--input-bg); border-radius: 10px; padding: 8px 11px; color: var(--fg-strong); }
+.msg.agent { color: var(--fg); }
+.msg.agent p { margin: 0 0 8px; }
+.steps { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; margin: 6px 0 8px; }
+.step { display: flex; align-items: center; gap: 8px; padding: 5px 10px; font-size: var(--fs-sm); color: var(--fg-muted); border-top: 1px solid var(--border); }
+.step:first-child { border-top: 0; }
+.step .codicon { font-size: 14px; }
+.step .ok { color: var(--success); }
+.frame-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--widget-bg); border-radius: 6px; padding: 4px 8px; font-size: var(--fs-sm); cursor: pointer; color: var(--fg); }
+.chip:hover { border-color: var(--accent); }
+.chip .swatch { width: 10px; height: 10px; border-radius: 3px; }
+.composer { border-top: 1px solid var(--border); padding: 10px; }
+.composer-box { border: 1px solid var(--input-border); background: var(--input-bg); border-radius: 8px; padding: 8px 10px; }
+.composer textarea { width: 100%; resize: none; border: 0; outline: 0; background: transparent; color: var(--fg-strong); font: inherit; min-height: 40px; }
+.composer-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.composer-row .grow { flex: 1; }
+.target { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-xs); color: var(--fg-muted); border: 1px solid var(--border); border-radius: 10px; padding: 2px 8px; cursor: pointer; }
+.target.canvas { color: #c9a7ff; border-color: #5b3f8c; background: rgba(140,90,220,.12); }
+.send { width: 28px; height: 28px; border-radius: 6px; border: 0; background: var(--accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.hint { font-size: var(--fs-xs); color: var(--fg-faint); margin-top: 6px; }
+
+/* ---------- workbench ---------- */
+.work { display: grid; grid-template-rows: 35px 1fr; min-height: 0; min-width: 0; }
+.tabs { display: flex; align-items: stretch; background: var(--panel-bg); border-bottom: 1px solid var(--border); padding-right: 10px; }
+.tab { display: flex; align-items: center; gap: 6px; padding: 0 14px; font-size: var(--fs); color: var(--fg-muted); border-right: 1px solid var(--border); cursor: pointer; position: relative; }
+.tab.on { background: var(--editor-bg); color: var(--fg-strong); }
+.tab.on::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--accent); }
+.tab .badge { background: #5b3f8c; color: #e6d6ff; font-size: 10px; border-radius: 8px; padding: 0 6px; }
+.tabs .grow { flex: 1; }
+.btn { height: 26px; border-radius: 4px; border: 0; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: var(--fs); }
+.btn.primary { background: var(--accent); color: #fff; }
+.btn.primary:hover { background: var(--accent-hover); }
+.btn.secondary { background: var(--button2-bg); color: var(--fg); }
+.btn.secondary:hover { background: var(--button2-hover); }
+.tabs .btn { align-self: center; margin-left: 8px; }
+
+.toolbar { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 25; display: flex; align-items: center; gap: 2px; padding: 5px; background: var(--widget-bg); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.5); }
+.toolbar .icon-btn { width: 34px; height: 34px; border-radius: 8px; }
+.toolbar .icon-btn .codicon { font-size: 18px; }
+.toolbar .icon-btn.on { background: var(--accent); color: #fff; }
+.toolbar .btn { height: 34px; border-radius: 8px; }
+.toolbar .sep { width: 1px; height: 22px; background: var(--border); margin: 0 5px; }
+.toolbar .zoom { min-width: 46px; height: 34px; border: 0; background: transparent; border-radius: 8px; cursor: pointer; text-align: center; font-size: var(--fs-sm); color: var(--fg); font-variant-numeric: tabular-nums; }
+.toolbar .zoom:hover { background: var(--hover); }
+.board-note { position: absolute; left: 12px; top: 10px; z-index: 5; font-size: var(--fs-xs); color: var(--fg-faint); display: inline-flex; gap: 5px; align-items: center; background: rgba(20,20,20,.8); border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px; }
+.menu-wrap { position: relative; }
+.menu { position: absolute; bottom: 44px; left: 0; z-index: 30; background: var(--widget-bg); border: 1px solid var(--border); box-shadow: var(--widget-shadow); border-radius: 8px; padding: 4px; min-width: 250px; white-space: nowrap; }
+.menu button { display: flex; width: 100%; align-items: center; gap: 8px; border: 0; background: transparent; padding: 6px 8px; border-radius: 4px; cursor: pointer; font-size: var(--fs); color: var(--fg); text-align: left; }
+.menu button:hover { background: var(--selection); }
+.menu small { margin-left: auto; color: var(--fg-faint); }
+
+/* ---------- board ---------- */
+.stage { position: relative; display: grid; grid-template-columns: 1fr auto; min-height: 0; min-width: 0; }
+.board { position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; background-color: var(--board); background-image: radial-gradient(var(--dot) 1px, transparent 1px); background-size: 22px 22px; cursor: default; }
+.board.panning, .board.hand { cursor: grab; }
+.board.panning:active { cursor: grabbing; }
+.world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.group { position: absolute; border: 1px dashed #3a3a3a; border-radius: 14px; }
+.group-label { position: absolute; top: -30px; left: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--fg-muted); white-space: nowrap; }
+.group-label b { color: var(--fg-strong); font-weight: 600; }
+.group-label { cursor: move; }
+.frame-body { cursor: default; }
+body.moving, body.moving * { cursor: grabbing !important; }
+.frame { position: absolute; }
+.frame-head { position: absolute; left: 0; right: 0; top: -26px; height: 22px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--fg-muted); white-space: nowrap; cursor: pointer; }
+.frame-head .name { color: var(--fg); font-weight: 500; }
+.frame-head .size { color: var(--fg-faint); }
+.frame-head .pill { font-size: 10px; border-radius: 8px; padding: 1px 6px; }
+.pill.built { background: rgba(46,160,67,.18); color: #7ee2a0; }
+.pill.picked { background: rgba(0,120,212,.2); color: #7cc0ff; }
+.pill.building { background: rgba(204,167,0,.18); color: #ffd866; }
+.frame-body { position: relative; background: #fff; border-radius: 6px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.45); outline: 1px solid #333; }
+.frame-body iframe { display: block; border: 0; width: 100%; height: 100%; pointer-events: none; }
+.frame.phone .frame-body { border-radius: 28px; outline: 6px solid #2b2b2b; }
+.frame.sel .frame-body { outline: 2px solid var(--accent); }
+.frame.phone.sel .frame-body { outline: 6px solid var(--accent); }
+.frame.sel .frame-head .name { color: #7cc0ff; }
+.frame .gen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #8a8a8a; font-size: 14px; background: linear-gradient(100deg, #1c1c1c 30%, #262626 50%, #1c1c1c 70%); background-size: 200% 100%; animation: shimmer 1.3s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.frame .gen .codicon { font-size: 22px; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.note-pin { position: absolute; display: flex; align-items: center; gap: 6px; transform-origin: 0 100%; pointer-events: auto; }
+.note-pin .dot { width: 26px; height: 26px; border-radius: 50% 50% 50% 4px; display: flex; align-items: center; justify-content: center; color: #111; box-shadow: 0 4px 10px rgba(0,0,0,.45); }
+.note-pin .dot .codicon { font-size: 14px; }
+.note-pin .text { max-width: 260px; background: rgba(24,24,24,.96); color: #e7e7e7; border: 1px solid #333; border-radius: 8px; padding: 6px 9px; font-size: 12px; line-height: 1.45; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+.note-pin .text b { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+.kind-animation { background: #38bdf8; } .kind-animation-fg { color: #7dd3fc; }
+.kind-rule { background: #fbbf24; } .kind-rule-fg { color: #fcd34d; }
+.kind-comment { background: #c084fc; } .kind-comment-fg { color: #d8b4fe; }
+.pop { position: fixed; z-index: 70; width: 300px; background: var(--widget-bg); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--widget-shadow); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.pop .kinds { display: flex; gap: 4px; }
+.pop .kinds button { flex: 1; border: 1px solid var(--border); background: transparent; border-radius: 6px; padding: 5px 0; cursor: pointer; font-size: 12px; color: var(--fg-muted); display: inline-flex; gap: 5px; align-items: center; justify-content: center; }
+.pop .kinds button.on { color: #111; border-color: transparent; }
+.pop textarea { width: 100%; min-height: 64px; resize: vertical; background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 6px; color: var(--fg-strong); font: inherit; padding: 7px 8px; outline: 0; }
+.pop .row { display: flex; justify-content: flex-end; gap: 6px; }
+.pop small { color: var(--fg-faint); font-size: 11px; }
+.note-list { display: flex; flex-direction: column; gap: 6px; }
+.note-item { display: flex; gap: 8px; font-size: 12px; line-height: 1.45; color: var(--fg); background: var(--widget-bg); border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; }
+.note-item .dot { width: 18px; height: 18px; border-radius: 50% 50% 50% 3px; flex: none; display: flex; align-items: center; justify-content: center; color: #111; }
+.note-item .dot .codicon { font-size: 11px; }
+.note-item small { display: block; color: var(--fg-faint); font-size: 11px; }
+.brief { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.brief-row { display: flex; gap: 9px; align-items: flex-start; padding: 7px 10px; border-top: 1px solid var(--border); font-size: 12px; line-height: 1.45; }
+.brief-row:first-child { border-top: 0; }
+.brief-row input { margin-top: 2px; }
+.brief-row small { display: block; color: var(--fg-muted); }
+.brief-file { font-family: var(--font-mono); font-size: 11px; color: var(--fg-faint); }
+
+/* selected frame action bar (counter-scaled so it stays readable) */
+.actions { position: absolute; z-index: 20; display: flex; align-items: center; gap: 2px; background: var(--widget-bg); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--widget-shadow); padding: 4px; white-space: nowrap; }
+.actions .btn { height: 28px; }
+.actions .icon-btn { width: 30px; height: 28px; }
+.actions .sep { width: 1px; height: 18px; background: var(--border); margin: 0 3px; }
+
+/* minimap + empty hint */
+.minimap { position: absolute; right: 12px; bottom: 12px; width: 180px; height: 110px; background: rgba(24,24,24,.92); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.minimap i { position: absolute; background: #3d3d3d; border-radius: 1px; }
+.minimap i.sel { background: var(--accent); }
+.minimap .view { position: absolute; border: 1px solid #7cc0ff; background: rgba(124,192,255,.07); }
+
+/* ---------- inspector ---------- */
+.inspector { width: 280px; border-left: 1px solid var(--border); background: var(--sideBar-bg); overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 16px; }
+.inspector h3 { margin: 0; font-size: 13px; color: var(--fg-strong); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.section-label { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: var(--fg-muted); margin-bottom: 6px; }
+.swatches { display: flex; gap: 6px; flex-wrap: wrap; }
+.sw { width: 34px; height: 34px; border-radius: 6px; border: 1px solid rgba(255,255,255,.08); position: relative; }
+.sw span { position: absolute; bottom: -16px; left: 0; font-size: 9px; color: var(--fg-faint); font-family: var(--font-mono); }
+.type-row { display: flex; justify-content: space-between; font-size: var(--fs-sm); padding: 3px 0; border-bottom: 1px solid var(--border); }
+.type-row span:last-child { color: var(--fg-muted); }
+.kv { font-size: var(--fs-sm); color: var(--fg-muted); line-height: 1.6; }
+.kv b { color: var(--fg); font-weight: 500; }
+.note-box { font-size: var(--fs-sm); color: var(--fg-muted); background: var(--widget-bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; line-height: 1.5; }
+.build-cta { display: flex; flex-direction: column; gap: 8px; }
+.build-cta .btn { justify-content: center; height: 32px; }
+.inspector .empty { color: var(--fg-muted); font-size: var(--fs-sm); line-height: 1.6; }
+.inspector .empty ul { padding-left: 18px; margin: 6px 0; }
+
+/* ---------- build dialog ---------- */
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 50; display: flex; align-items: center; justify-content: center; }
+.dialog { width: 520px; background: var(--widget-bg); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--widget-shadow); overflow: hidden; }
+.dialog-head { display: flex; gap: 12px; padding: 16px; border-bottom: 1px solid var(--border); }
+.dialog-head .thumb { width: 120px; height: 75px; border-radius: 6px; overflow: hidden; background: #fff; flex: none; outline: 1px solid #333; }
+.dialog-head .thumb iframe { width: 1280px; height: 800px; border: 0; transform: scale(.09375); transform-origin: 0 0; pointer-events: none; }
+.dialog-head h2 { margin: 0 0 4px; font-size: 15px; color: var(--fg-strong); font-weight: 600; }
+.dialog-head p { margin: 0; color: var(--fg-muted); font-size: var(--fs-sm); line-height: 1.5; }
+.dialog-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.field label { display: block; font-size: var(--fs-sm); color: var(--fg); margin-bottom: 5px; }
+.field select, .field textarea { width: 100%; background: var(--input-bg); border: 1px solid var(--input-border); color: var(--fg-strong); border-radius: 4px; padding: 6px 8px; font: inherit; }
+.check { display: flex; gap: 8px; font-size: var(--fs-sm); align-items: flex-start; }
+.check input { margin-top: 2px; }
+.check small { display: block; color: var(--fg-muted); }
+.dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); }
+
+.toast { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); background: var(--widget-bg); border: 1px solid var(--border); box-shadow: var(--widget-shadow); border-radius: 8px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; z-index: 60; font-size: var(--fs); }
+.toast .codicon { color: var(--success); }
+.proto-note { position: fixed; left: 352px; bottom: 30px; z-index: 5; font-size: 11px; color: #c9a7ff; background: rgba(140,90,220,.12); border: 1px solid #5b3f8c; padding: 4px 8px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- title bar -->
+  <div class="titlebar">
+    <div class="traffic"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
+    <button class="icon-btn" title="Projects"><i class="codicon codicon-arrow-left"></i></button>
+    <span style="font-size:12px;color:var(--fg-muted)">Projects</span>
+    <div class="title-search"><i class="codicon codicon-search" style="font-size:13px"></i> Crumb &amp; Co. bakery</div>
+    <button class="icon-btn on" title="Chat"><i class="codicon codicon-layout-sidebar-left"></i></button>
+    <button class="icon-btn" title="Logs"><i class="codicon codicon-layout-panel"></i></button>
+    <button class="icon-btn" title="Connectors"><i class="codicon codicon-plug"></i></button>
+    <button class="icon-btn" title="Settings"><i class="codicon codicon-settings-gear"></i></button>
+  </div>
+
+  <div class="main">
+    <!-- chat -->
+    <aside class="chat">
+      <div class="chat-head"><i class="codicon codicon-comment-discussion" style="font-size:14px"></i><span class="grow">Homepage refresh</span><button class="icon-btn" title="New chat"><i class="codicon codicon-add"></i></button><button class="icon-btn" title="History"><i class="codicon codicon-history"></i></button></div>
+      <div class="msgs" id="msgs">
+        <div class="msg user">Before we change anything, show me 3 directions for the homepage hero. One editorial, one warm and playful, one minimal.</div>
+        <div class="msg agent">
+          <div class="steps">
+            <div class="step"><i class="codicon codicon-pass-filled ok"></i> Read the current homepage and menu</div>
+            <div class="step"><i class="codicon codicon-pass-filled ok"></i> Sketched 3 hero frames in Artifacts</div>
+          </div>
+          <p>Here are three directions in Artifacts. Nothing on your site has changed yet.</p>
+          <div class="frame-chips">
+            <span class="chip" data-go="a"><span class="swatch" style="background:#f4efe6;border:1px solid #c8b89a"></span>A · Editorial</span>
+            <span class="chip" data-go="b"><span class="swatch" style="background:#e8743b"></span>B · Warm</span>
+            <span class="chip" data-go="c"><span class="swatch" style="background:#111"></span>C · Minimal</span>
+          </div>
+        </div>
+        <div class="msg user">I like B. Show it on a phone, and try the menu section in the same style.</div>
+        <div class="msg agent">
+          <div class="steps">
+            <div class="step"><i class="codicon codicon-pass-filled ok"></i> Phone frame of B</div>
+            <div class="step"><i class="codicon codicon-pass-filled ok"></i> Menu section in B's style</div>
+          </div>
+          <p>Added both next to B. The colors, fonts and the rounded buttons carry over. When you're happy, select a frame and press <b>Build this</b>.</p>
+          <div class="frame-chips">
+            <span class="chip" data-go="b-phone"><i class="codicon codicon-device-mobile" style="font-size:12px"></i>B · Phone</span>
+            <span class="chip" data-go="menu"><i class="codicon codicon-list-unordered" style="font-size:12px"></i>Menu · Warm</span>
+          </div>
+        </div>
+      </div>
+      <div class="composer">
+        <div class="composer-box">
+          <textarea id="prompt" placeholder="Ask for frames, variations or changes… (try: 2 more variations)"></textarea>
+          <div class="composer-row">
+            <span class="target canvas" id="target" title="Where replies go: Artifacts (sketches) or the real site"><i class="codicon codicon-layout" style="font-size:11px"></i> Artifacts</span>
+            <span class="grow"></span>
+            <span style="font-size:11px;color:var(--fg-muted)">Claude Opus</span>
+            <button class="send" id="send" title="Send"><i class="codicon codicon-arrow-up"></i></button>
+          </div>
+        </div>
+        <div class="hint">In Artifacts, the AI only sketches frames. Your site changes when you press Build this.</div>
+      </div>
+    </aside>
+
+    <!-- workbench -->
+    <section class="work">
+      <div class="tabs">
+        <div class="tab"><i class="codicon codicon-browser"></i>Preview</div>
+        <div class="tab on"><i class="codicon codicon-layout"></i>Artifacts <span class="badge" id="count">5</span></div>
+        <div class="tab"><i class="codicon codicon-code"></i>Code</div>
+        <div class="tab"><i class="codicon codicon-history"></i>History</div>
+        <div class="grow"></div>
+        <button class="btn primary"><i class="codicon codicon-rocket"></i>Publish</button>
+      </div>
+      <div class="stage">
+        <div class="board" id="board">
+          <div class="world" id="world"></div>
+          <span class="board-note"><i class="codicon codicon-lock" style="font-size:12px"></i>Sketches only · your site is unchanged</span>
+          <!-- Figma-style tool dock -->
+          <div class="toolbar" id="dock">
+            <button class="icon-btn on" id="tool-select" title="Select (V)"><i class="codicon codicon-inspect"></i></button>
+            <button class="icon-btn" id="tool-hand" title="Move around (H, or hold Space)"><i class="codicon codicon-move"></i></button>
+            <div class="menu-wrap">
+              <button class="icon-btn" id="add-btn" title="Frame (F)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M6 2v14M12 2v14M2 6h14M2 12h14"/></svg></button>
+              <div class="menu" id="add-menu" hidden>
+                <button data-add="desktop"><i class="codicon codicon-device-desktop"></i>Desktop page<small>1280</small></button>
+                <button data-add="phone"><i class="codicon codicon-device-mobile"></i>Phone page<small>390</small></button>
+                <button data-add="section"><i class="codicon codicon-split-vertical"></i>Section only<small>1280×420</small></button>
+              </div>
+            </div>
+            <button class="icon-btn" id="tool-comment" title="Comment (C)"><i class="codicon codicon-comment"></i></button>
+            <button class="icon-btn" id="tool-sparkle" title="Ask the AI for a frame here (A)"><i class="codicon codicon-sparkle"></i></button>
+            <span class="sep"></span>
+            <button class="icon-btn" id="zoom-out" title="Zoom out (−)"><i class="codicon codicon-zoom-out"></i></button>
+            <button class="zoom" id="zoom" title="Fit everything (Shift+1)">35%</button>
+            <button class="icon-btn" id="zoom-in" title="Zoom in (+)"><i class="codicon codicon-zoom-in"></i></button>
+          </div>
+          <div class="actions" id="actions" hidden>
+            <button class="btn primary" id="act-build"><i class="codicon codicon-rocket"></i>Build this</button>
+            <span class="sep"></span>
+            <button class="icon-btn" id="act-vary" title="2 variations of this"><i class="codicon codicon-sparkle"></i></button>
+            <button class="icon-btn" id="act-phone" title="See it on a phone"><i class="codicon codicon-device-mobile"></i></button>
+            <button class="icon-btn" id="act-dup" title="Duplicate"><i class="codicon codicon-copy"></i></button>
+            <button class="icon-btn" id="act-chat" title="Ask about this frame in the chat"><i class="codicon codicon-comment-discussion"></i></button>
+            <button class="icon-btn" id="act-del" title="Delete"><i class="codicon codicon-trash"></i></button>
+          </div>
+          <div class="minimap" id="minimap"></div>
+        </div>
+        <aside class="inspector" id="inspector"></aside>
+      </div>
+    </section>
+  </div>
+
+  <div class="statusbar">
+    <span><i class="codicon codicon-github" style="font-size:12px"></i> crumb-and-co</span>
+    <span><i class="codicon codicon-globe" style="font-size:12px"></i> crumb-and-co.forge-live.workers.dev</span>
+    <span class="right">Artifacts · <span id="status-frames">5 frames</span></span>
+  </div>
+</div>
+
+<div class="proto-note">Prototype · Artifacts</div>
+
+<!-- build dialog -->
+<div class="scrim" id="scrim" hidden>
+  <div class="dialog" role="dialog" aria-label="Build this frame">
+    <div class="dialog-head">
+      <div class="thumb" id="dlg-thumb"></div>
+      <div>
+        <h2 id="dlg-title">Build “B · Warm” into your site</h2>
+        <p>The AI builds this properly in your real project, with your pages, menu and data, and saves a new version you can undo in History.</p>
+      </div>
+    </div>
+    <div class="dialog-body">
+      <div class="field">
+        <label for="dlg-notes">What should the AI do with it?</label>
+        <textarea id="dlg-notes" rows="3"></textarea>
+      </div>
+      <div>
+        <div class="section-label">What the AI gets</div>
+        <div class="brief" id="dlg-brief"></div>
+      </div>
+      <div class="brief-file" id="dlg-file"></div>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn secondary" id="dlg-cancel">Cancel</button>
+      <button class="btn primary" id="dlg-go"><i class="codicon codicon-rocket"></i>Start building</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------------- frame designs (srcdoc) ---------------- */
+const FONT = '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">'
+const doc = (css, body) => `<!doctype html><html><head>${FONT}<style>*{box-sizing:border-box}body{margin:0}${css}</style></head><body>${body}</body></html>`
+
+const DESIGNS = {
+  editorial: () => doc(`
+    body{background:#f4efe6;color:#2a2118;font-family:Inter}
+    nav{display:flex;justify-content:space-between;align-items:center;padding:28px 64px;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+    nav b{font-family:'Instrument Serif';font-size:28px;letter-spacing:0;text-transform:none;font-weight:400}
+    .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;padding:40px 64px 0;align-items:end}
+    h1{font-family:'Instrument Serif';font-weight:400;font-size:112px;line-height:.92;margin:0}
+    h1 i{color:#9a6b3f}
+    p{font-size:18px;line-height:1.6;max-width:420px;color:#5c4d3d}
+    .img{height:520px;border-radius:2px;background:linear-gradient(160deg,#c89b6d,#8a5a33 60%,#4a2e18);position:relative}
+    .img:after{content:'Sourdough, baked at 5 am';position:absolute;left:18px;bottom:16px;color:#f4efe6;font-size:13px;letter-spacing:.06em}
+    a{display:inline-block;margin-top:18px;border-bottom:1px solid #2a2118;padding-bottom:4px;color:inherit;text-decoration:none;letter-spacing:.08em;text-transform:uppercase;font-size:13px}`,
+    `<nav><span>Menu · Visit · Order</span><b>Crumb &amp; Co.</b><span>Est. 2019</span></nav>
+     <div class="hero"><div><h1>Bread worth<br><i>waking up</i> for.</h1><p>Slow-fermented loaves, flaky pastries and good coffee, from a small oven in Osu.</p><a href="#">See today's bakes →</a></div><div class="img"></div></div>`),
+
+  warm: () => doc(`
+    body{background:#fff6ec;color:#3b1f0e;font-family:Inter}
+    nav{display:flex;justify-content:space-between;align-items:center;padding:24px 56px}
+    nav b{font-family:Fraunces;font-size:26px;font-weight:600;color:#c2531f}
+    nav span{display:flex;gap:26px;font-size:15px;font-weight:500}
+    .order{background:#3b1f0e;color:#fff6ec;border-radius:999px;padding:10px 20px;font-weight:600;font-size:14px}
+    .hero{display:grid;grid-template-columns:1fr 1fr;gap:40px;padding:56px 56px 0;align-items:center}
+    .tag{display:inline-block;background:#ffd9b8;color:#a0441a;border-radius:999px;padding:6px 14px;font-weight:600;font-size:13px}
+    h1{font-family:Fraunces;font-size:92px;line-height:1;margin:18px 0;font-weight:600}
+    h1 span{color:#e8743b}
+    p{font-size:19px;line-height:1.55;color:#7a4a2c;max-width:460px}
+    .ctas{display:flex;gap:12px;margin-top:26px}
+    .ctas a{border-radius:999px;padding:16px 28px;font-weight:600;text-decoration:none}
+    .p{background:#e8743b;color:#fff}.s{background:#ffe7d1;color:#3b1f0e}
+    .blob{height:520px;border-radius:48% 52% 44% 56%/52% 44% 56% 48%;background:radial-gradient(circle at 35% 35%,#ffcf9e,#e8743b 55%,#b4471a);position:relative}
+    .sticker{position:absolute;right:30px;top:40px;background:#3b1f0e;color:#ffd9b8;border-radius:50%;width:120px;height:120px;display:flex;align-items:center;justify-content:center;text-align:center;font-family:Fraunces;font-size:17px;transform:rotate(12deg)}`,
+    `<nav><b>crumb&amp;co.</b><span><span>Menu</span><span>Visit</span><span>Catering</span></span><span class="order">Order ahead</span></nav>
+     <div class="hero"><div><span class="tag">Fresh out of the oven · 7am</span><h1>Warm bread,<br><span>happy</span> mornings.</h1><p>Croissants, cinnamon rolls and our famous sourdough, baked in small batches every morning in Osu.</p><div class="ctas"><a class="p" href="#">Order for pickup</a><a class="s" href="#">See the menu</a></div></div><div class="blob"><div class="sticker">Cinnamon<br>Friday!</div></div></div>`),
+
+  minimal: () => doc(`
+    body{background:#fafafa;color:#111;font-family:Inter}
+    nav{display:flex;justify-content:space-between;padding:32px 72px;font-size:14px;color:#555}
+    nav b{color:#111;font-weight:600}
+    .hero{padding:120px 72px 0;text-align:center}
+    h1{font-size:84px;letter-spacing:-.04em;font-weight:600;margin:0;line-height:1}
+    p{color:#666;font-size:18px;margin:22px auto 0;max-width:520px;line-height:1.6}
+    a{display:inline-block;margin-top:34px;background:#111;color:#fff;padding:14px 26px;border-radius:8px;text-decoration:none;font-weight:500}
+    .row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:80px 72px 0}
+    .row div{height:220px;border-radius:12px;background:#ececec}`,
+    `<nav><b>Crumb &amp; Co.</b><span>Menu&nbsp;&nbsp;&nbsp;Visit&nbsp;&nbsp;&nbsp;Order</span></nav>
+     <div class="hero"><h1>Good bread.<br>Every morning.</h1><p>A small bakery in Osu. Sourdough, pastries and coffee from 7am.</p><a href="#">Order for pickup</a></div>
+     <div class="row"><div></div><div></div><div></div></div>`),
+
+  warmPhone: () => doc(`
+    body{background:#fff6ec;color:#3b1f0e;font-family:Inter}
+    nav{display:flex;justify-content:space-between;align-items:center;padding:18px 20px}
+    nav b{font-family:Fraunces;font-size:22px;color:#c2531f}
+    .burger{width:22px;height:2px;background:#3b1f0e;box-shadow:0 7px 0 #3b1f0e,0 -7px 0 #3b1f0e}
+    .hero{padding:16px 20px}
+    .tag{display:inline-block;background:#ffd9b8;color:#a0441a;border-radius:999px;padding:5px 12px;font-weight:600;font-size:12px}
+    h1{font-family:Fraunces;font-size:44px;line-height:1.02;margin:14px 0 10px;font-weight:600}
+    h1 span{color:#e8743b}
+    p{font-size:16px;line-height:1.5;color:#7a4a2c}
+    a{display:block;text-align:center;border-radius:999px;padding:15px;font-weight:600;text-decoration:none;margin-top:10px}
+    .p{background:#e8743b;color:#fff}.s{background:#ffe7d1;color:#3b1f0e}
+    .blob{margin:22px 20px;height:300px;border-radius:48% 52% 44% 56%/52% 44% 56% 48%;background:radial-gradient(circle at 35% 35%,#ffcf9e,#e8743b 55%,#b4471a)}`,
+    `<nav><b>crumb&amp;co.</b><div class="burger"></div></nav><div class="hero"><span class="tag">Fresh out of the oven · 7am</span><h1>Warm bread, <span>happy</span> mornings.</h1><p>Croissants, cinnamon rolls and sourdough, baked every morning in Osu.</p><a class="p" href="#">Order for pickup</a><a class="s" href="#">See the menu</a></div><div class="blob"></div>`),
+
+  warmMenu: () => doc(`
+    body{background:#fff6ec;color:#3b1f0e;font-family:Inter;padding:56px}
+    h2{font-family:Fraunces;font-size:54px;margin:0 0 8px;font-weight:600}
+    h2 span{color:#e8743b}
+    .sub{color:#7a4a2c;font-size:17px;margin-bottom:30px}
+    .tabs{display:flex;gap:10px;margin-bottom:26px}
+    .tabs b{border-radius:999px;padding:9px 18px;font-size:14px;background:#ffe7d1}
+    .tabs b.on{background:#3b1f0e;color:#fff6ec}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+    .card{background:#fff;border-radius:22px;padding:14px;box-shadow:0 6px 20px rgba(160,68,26,.08)}
+    .ph{height:150px;border-radius:16px;margin-bottom:12px}
+    .card b{display:block;font-size:16px}.card small{color:#a0441a;font-weight:600}`,
+    `<h2>Today's <span>bakes</span></h2><div class="sub">Out of the oven every morning. Order before 10 for pickup.</div>
+     <div class="tabs"><b class="on">Bread</b><b>Pastries</b><b>Cakes</b><b>Coffee</b></div>
+     <div class="grid">
+      <div class="card"><div class="ph" style="background:linear-gradient(140deg,#d9a46f,#8a5a33)"></div><b>Country sourdough</b><small>GH₵ 45</small></div>
+      <div class="card"><div class="ph" style="background:linear-gradient(140deg,#f2c27b,#c8782f)"></div><b>Butter croissant</b><small>GH₵ 22</small></div>
+      <div class="card"><div class="ph" style="background:linear-gradient(140deg,#e9a46a,#9b4a1d)"></div><b>Cinnamon roll</b><small>GH₵ 25</small></div>
+      <div class="card"><div class="ph" style="background:linear-gradient(140deg,#cfa27a,#6b4426)"></div><b>Seeded rye</b><small>GH₵ 48</small></div>
+     </div>`),
+
+  warmAlt: (hue) => doc(`
+    body{background:${hue.bg};color:${hue.ink};font-family:Inter}
+    nav{display:flex;justify-content:space-between;align-items:center;padding:24px 56px}
+    nav b{font-family:Fraunces;font-size:26px;font-weight:600;color:${hue.accent}}
+    .hero{padding:70px 56px 0;display:grid;grid-template-columns:1.2fr .8fr;gap:40px;align-items:center}
+    h1{font-family:Fraunces;font-size:96px;line-height:.98;margin:0;font-weight:600}
+    h1 span{color:${hue.accent};font-style:italic}
+    p{font-size:19px;line-height:1.55;opacity:.8;max-width:480px}
+    a{display:inline-block;margin-top:24px;border-radius:999px;padding:16px 28px;font-weight:600;text-decoration:none;background:${hue.accent};color:#fff}
+    .card{height:480px;border-radius:36px;background:${hue.card};transform:rotate(-3deg)}`,
+    `<nav><b>crumb&amp;co.</b><span>Order ahead</span></nav><div class="hero"><div><h1>${hue.title}</h1><p>Croissants, cinnamon rolls and sourdough, baked in small batches every morning.</p><a href="#">Order for pickup</a></div><div class="card"></div></div>`)
+}
+
+const KIND = {
+  animation: { label: 'Animation', icon: 'play-circle' },
+  rule: { label: 'Rule', icon: 'shield' },
+  comment: { label: 'Comment', icon: 'comment' }
+}
+
+/* ---------------- state ---------------- */
+let frames = [
+  { id: 'a', name: 'A · Editorial', kind: 'desktop', x: 0, y: 0, w: 1280, h: 800, design: 'editorial', group: 'hero',
+    colors: ['#f4efe6', '#2a2118', '#9a6b3f', '#c89b6d'], fonts: [['Headings', 'Instrument Serif'], ['Text', 'Inter']] },
+  { id: 'b', name: 'B · Warm', kind: 'desktop', x: 1400, y: 0, w: 1280, h: 800, design: 'warm', group: 'hero', picked: true,
+    colors: ['#fff6ec', '#3b1f0e', '#e8743b', '#ffd9b8'], fonts: [['Headings', 'Fraunces'], ['Text', 'Inter']],
+    notes: [
+      { kind: 'animation', x: 60, y: 210, on: 'Headline', text: 'Lines fade up one at a time when the page opens, about 120ms apart. No motion for people who turn animations off.' },
+      { kind: 'rule', x: 60, y: 520, on: '“Order for pickup” button', text: 'Orders only 7am–2pm. Outside those hours the button says “Orders open at 7am” and does nothing.' },
+      { kind: 'comment', x: 880, y: 150, on: 'Cinnamon sticker', text: 'Show this sticker on Fridays only.' }
+    ] },
+  { id: 'c', name: 'C · Minimal', kind: 'desktop', x: 2800, y: 0, w: 1280, h: 800, design: 'minimal', group: 'hero',
+    colors: ['#fafafa', '#111111', '#666666', '#ececec'], fonts: [['Headings', 'Inter Semibold'], ['Text', 'Inter']] },
+  { id: 'b-phone', name: 'B · Phone', kind: 'phone', x: 1400, y: 1000, w: 390, h: 800, design: 'warmPhone', group: 'b',
+    colors: ['#fff6ec', '#3b1f0e', '#e8743b', '#ffd9b8'], fonts: [['Headings', 'Fraunces'], ['Text', 'Inter']],
+    notes: [{ kind: 'animation', x: 300, y: 18, on: 'Menu button', text: 'Opens a full-screen menu that slides up from the bottom.' }] },
+  { id: 'menu', name: 'Menu · Warm', kind: 'section', x: 1910, y: 1000, w: 1280, h: 560, design: 'warmMenu', group: 'b',
+    colors: ['#fff6ec', '#3b1f0e', '#e8743b', '#ffffff'], fonts: [['Headings', 'Fraunces'], ['Text', 'Inter']],
+    notes: [{ kind: 'rule', x: 60, y: 420, on: 'Product cards', text: 'A card shows “Sold out” and greys out when there are none left today.' }] }
+]
+const groups = {
+  hero: { label: 'Homepage hero', note: '3 directions', pad: 60 },
+  b: { label: 'Direction B', note: 'phone + menu in the same style', pad: 60 }
+}
+let sel = 'b'
+let view = { x: 70, y: 110, z: 0.35 }
+let tool = 'select'
+let nextId = 1
+
+const world = document.getElementById('world')
+const board = document.getElementById('board')
+const actions = document.getElementById('actions')
+
+/* ---------------- render ---------------- */
+function render() {
+  world.innerHTML = ''
+  // groups: dashed outlines around their frames
+  for (const [gid, g] of Object.entries(groups)) {
+    const fs = frames.filter((f) => f.group === gid)
+    if (!fs.length) continue
+    const x0 = Math.min(...fs.map((f) => f.x)) - g.pad, y0 = Math.min(...fs.map((f) => f.y)) - g.pad
+    const x1 = Math.max(...fs.map((f) => f.x + f.w)) + g.pad, y1 = Math.max(...fs.map((f) => f.y + f.h)) + g.pad
+    const el = document.createElement('div')
+    el.className = 'group'
+    Object.assign(el.style, { left: x0 + 'px', top: y0 + 'px', width: x1 - x0 + 'px', height: y1 - y0 + 'px' })
+    el.innerHTML = `<div class="group-label" title="Drag to move the group" style="font-size:${14 / view.z}px;top:${-30 / view.z}px"><b>${g.label}</b><span>${g.note}</span></div>`
+    // Dragging a group's title moves all its frames together.
+    el.querySelector('.group-label').addEventListener('mousedown', (e) => {
+      if (tool !== 'select' || spaceDown) return
+      e.stopPropagation()
+      startMove(fs.map((f) => f.id), e)
+    })
+    world.appendChild(el)
+  }
+  for (const f of frames) {
+    const el = document.createElement('div')
+    el.className = `frame ${f.kind === 'phone' ? 'phone' : ''} ${f.id === sel ? 'sel' : ''}`
+    el.dataset.id = f.id
+    Object.assign(el.style, { left: f.x + 'px', top: f.y + 'px', width: f.w + 'px' })
+    const k = 1 / view.z
+    const pill = f.building ? '<span class="pill building">Building…</span>'
+      : f.built ? `<span class="pill built">Built in version ${f.built}</span>`
+      : f.picked ? '<span class="pill picked">Picked</span>' : ''
+    el.innerHTML = `
+      <div class="frame-head" style="font-size:${12 * k}px;top:${-26 * k}px;height:${22 * k}px;gap:${6 * k}px">
+        <span class="name">${f.name}</span><span class="size">${f.kind === 'phone' ? 'Phone 390' : f.kind === 'section' ? 'Section' : 'Desktop 1280'}</span>${pill}
+      </div>
+      <div class="frame-body" style="height:${f.h}px"></div>`
+    const body = el.querySelector('.frame-body')
+    if (f.generating) {
+      body.innerHTML = `<div class="gen" style="font-size:${14 * k}px"><i class="codicon codicon-loading" style="font-size:${22 * k}px"></i>Sketching ${f.name}…</div>`
+    } else {
+      const ifr = document.createElement('iframe')
+      ifr.setAttribute('sandbox', '')
+      ifr.srcdoc = typeof DESIGNS[f.design] === 'function' ? DESIGNS[f.design](f.hue) : ''
+      body.appendChild(ifr)
+    }
+    // Notes pinned to the frame: the dot always, the text when the frame is selected.
+    for (const n of f.notes || []) {
+      const pin = document.createElement('div')
+      pin.className = 'note-pin'
+      pin.innerHTML = `<span class="dot kind-${n.kind}"><i class="codicon codicon-${KIND[n.kind].icon}"></i></span>` +
+        (f.id === sel ? `<span class="text"><b class="kind-${n.kind}-fg">${KIND[n.kind].label} · ${n.on}</b>${n.text}</span>` : '')
+      Object.assign(pin.style, { left: n.x + 'px', top: n.y + 'px', transform: `scale(${k})` })
+      el.appendChild(pin)
+    }
+    el.addEventListener('mousedown', (e) => {
+      if (spaceDown || tool === 'hand') return
+      e.stopPropagation()
+      if (tool === 'comment') return openNote(f, e)
+      // Click selects; dragging moves the frame.
+      if (sel !== f.id) select(f.id)
+      startMove([f.id], e)
+    })
+    world.appendChild(el)
+  }
+  applyView()
+  renderInspector()
+  renderMinimap()
+  document.getElementById('count').textContent = frames.length
+  document.getElementById('status-frames').textContent = `${frames.length} frames`
+}
+
+function applyView() {
+  world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.z})`
+  document.getElementById('zoom').textContent = Math.round(view.z * 100) + '%'
+  placeActions()
+  renderMinimap()
+}
+
+function placeActions() {
+  const f = frames.find((x) => x.id === sel)
+  if (!f || f.generating) { actions.hidden = true; return }
+  actions.hidden = false
+  // Above the frame's top-right corner, clear of its name and of other groups' labels.
+  const right = view.x + (f.x + f.w) * view.z
+  const top = view.y + f.y * view.z - 30 - actions.offsetHeight - 4
+  actions.style.left = Math.max(8, right - actions.offsetWidth) + 'px'
+  actions.style.top = Math.max(8, top) + 'px'
+}
+
+/* ---------------- inspector ---------------- */
+function renderInspector() {
+  const ins = document.getElementById('inspector')
+  const f = frames.find((x) => x.id === sel)
+  if (!f) {
+    ins.innerHTML = `<h3><i class="codicon codicon-layout"></i>Artifacts</h3>
+      <div class="empty">Sketch ideas here before changing your site.
+        <ul><li>Ask in the chat: “3 directions for the hero”</li><li>Click a frame to see its colors and fonts</li><li>Press <b>Build this</b> on the one you want</li></ul>
+        Nothing here touches your site until then.</div>`
+    return
+  }
+  ins.innerHTML = `
+    <h3><i class="codicon codicon-${f.kind === 'phone' ? 'device-mobile' : 'browser'}"></i>${f.name}</h3>
+    <div class="kv"><b>${f.kind === 'phone' ? 'Phone page, 390 wide' : f.kind === 'section' ? 'A section, 1280 wide' : 'Desktop page, 1280 wide'}</b><br>Sketched from your chat · ${f.built ? 'built into your site' : 'not on your site yet'}</div>
+    <div><div class="section-label">Colors</div><div class="swatches" style="margin-bottom:14px">${(f.colors || []).map((c) => `<div class="sw" style="background:${c}"><span>${c}</span></div>`).join('')}</div></div>
+    <div><div class="section-label">Fonts</div>${(f.fonts || []).map(([a, b]) => `<div class="type-row"><span>${a}</span><span>${b}</span></div>`).join('')}</div>
+    <div><div class="section-label">Notes for the AI</div>
+      ${(f.notes || []).length ? `<div class="note-list">${f.notes.map((n) => `<div class="note-item"><span class="dot kind-${n.kind}"><i class="codicon codicon-${KIND[n.kind].icon}"></i></span><span>${n.text}<small>${KIND[n.kind].label} · on ${n.on}</small></span></div>`).join('')}</div>`
+        : '<div class="kv">None yet. Use the Comment tool to pin how something moves, what a form checks, or anything else.</div>'}
+    </div>
+    <div class="build-cta">
+      ${f.built
+        ? `<div class="note-box"><i class="codicon codicon-pass-filled" style="color:var(--success);font-size:13px"></i> Built into your site in version ${f.built}. <a style="color:var(--link);cursor:pointer">Open in History</a></div>`
+        : `<button class="btn primary" data-build><i class="codicon codicon-rocket"></i>Build this into my site</button>
+           <button class="btn secondary" data-vary><i class="codicon codicon-sparkle"></i>2 more like this</button>`}
+      <div style="font-size:11px;color:var(--fg-faint);line-height:1.5">Frames are quick sketches. Building turns one into real pages in your project, and saves a version you can undo.</div>
+    </div>`
+  ins.querySelector('[data-build]')?.addEventListener('click', openBuild)
+  ins.querySelector('[data-vary]')?.addEventListener('click', () => vary(f))
+}
+
+/* ---------------- minimap ---------------- */
+function renderMinimap() {
+  const mm = document.getElementById('minimap')
+  const xs = frames.flatMap((f) => [f.x, f.x + f.w]), ys = frames.flatMap((f) => [f.y, f.y + f.h])
+  const x0 = Math.min(...xs) - 200, y0 = Math.min(...ys) - 200, x1 = Math.max(...xs) + 200, y1 = Math.max(...ys) + 200
+  const s = Math.min(180 / (x1 - x0), 110 / (y1 - y0))
+  let html = frames.map((f) => `<i class="${f.id === sel ? 'sel' : ''}" style="left:${(f.x - x0) * s}px;top:${(f.y - y0) * s}px;width:${f.w * s}px;height:${f.h * s}px"></i>`).join('')
+  const r = board.getBoundingClientRect()
+  const vx = (-view.x / view.z - x0) * s, vy = (-view.y / view.z - y0) * s
+  html += `<div class="view" style="left:${vx}px;top:${vy}px;width:${(r.width / view.z) * s}px;height:${(r.height / view.z) * s}px"></div>`
+  mm.innerHTML = html
+}
+
+/* ---------------- interactions ---------------- */
+function select(id) {
+  sel = id
+  render()
+}
+function focusFrame(id) {
+  const f = frames.find((x) => x.id === id)
+  if (!f) return
+  const r = board.getBoundingClientRect()
+  const z = Math.min((r.width - 160) / f.w, (r.height - 160) / f.h, 0.8)
+  view = { z, x: r.width / 2 - (f.x + f.w / 2) * z, y: r.height / 2 - (f.y + f.h / 2) * z - 10 }
+  sel = id
+  render()
+}
+function fitAll() {
+  const r = board.getBoundingClientRect()
+  const xs = frames.flatMap((f) => [f.x, f.x + f.w]), ys = frames.flatMap((f) => [f.y, f.y + f.h])
+  const x0 = Math.min(...xs), y0 = Math.min(...ys), x1 = Math.max(...xs), y1 = Math.max(...ys)
+  const z = Math.min((r.width - 160) / (x1 - x0), (r.height - 200) / (y1 - y0))
+  view = { z, x: (r.width - (x1 - x0) * z) / 2 - x0 * z, y: (r.height - (y1 - y0) * z) / 2 - y0 * z + 10 }
+  render()
+}
+function zoomAt(factor, cx, cy) {
+  const z = Math.min(2, Math.max(0.08, view.z * factor))
+  view.x = cx - ((cx - view.x) * z) / view.z
+  view.y = cy - ((cy - view.y) * z) / view.z
+  view.z = z
+  render()
+}
+
+let spaceDown = false, drag = null
+board.addEventListener('mousedown', (e) => {
+  if (tool === 'select' && !spaceDown && e.target === board) { sel = null; render() }
+  if (tool === 'hand' || spaceDown || e.target === board || e.target === world) {
+    drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }
+  }
+})
+/* moving frames: positions update live, the board redraws once at the end */
+let move = null
+function startMove(ids, e) {
+  e.preventDefault()
+  move = { ids, x: e.clientX, y: e.clientY, from: Object.fromEntries(ids.map((id) => { const f = frames.find((x) => x.id === id); return [id, { x: f.x, y: f.y }] })), moved: false }
+}
+window.addEventListener('mousemove', (e) => {
+  if (!move) return
+  const dx = (e.clientX - move.x) / view.z, dy = (e.clientY - move.y) / view.z
+  if (!move.moved && Math.hypot(e.clientX - move.x, e.clientY - move.y) < 4) return
+  move.moved = true
+  document.body.classList.add('moving')
+  actions.hidden = true
+  for (const id of move.ids) {
+    const f = frames.find((x) => x.id === id)
+    f.x = Math.round(move.from[id].x + dx)
+    f.y = Math.round(move.from[id].y + dy)
+    const el = world.querySelector(`.frame[data-id="${id}"]`)
+    if (el) { el.style.left = f.x + 'px'; el.style.top = f.y + 'px' }
+  }
+})
+window.addEventListener('mouseup', () => {
+  if (!move) return
+  const moved = move.moved
+  move = null
+  document.body.classList.remove('moving')
+  if (moved) render()
+})
+window.addEventListener('mousemove', (e) => {
+  if (!drag) return
+  view.x = drag.vx + e.clientX - drag.x
+  view.y = drag.vy + e.clientY - drag.y
+  applyView()
+})
+window.addEventListener('mouseup', () => (drag = null))
+board.addEventListener('wheel', (e) => {
+  e.preventDefault()
+  const r = board.getBoundingClientRect()
+  if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top)
+  else { view.x -= e.deltaX; view.y -= e.deltaY; applyView() }
+}, { passive: false })
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'TEXTAREA') return
+  if (e.code === 'Space') { spaceDown = true; board.classList.add('panning') }
+  if (e.key === 'Backspace' && sel) remove(sel)
+  if (e.key === '!' || (e.shiftKey && e.key === '1')) fitAll()
+  if (e.key === 'v') setTool('select')
+  if (e.key === 'h') setTool('hand')
+})
+window.addEventListener('keyup', (e) => { if (e.code === 'Space') { spaceDown = false; board.classList.remove('panning') } })
+
+function setTool(t) {
+  tool = t
+  for (const id of ['select', 'hand', 'comment']) document.getElementById('tool-' + id).classList.toggle('on', id === t)
+  board.classList.toggle('hand', t === 'hand')
+}
+document.getElementById('tool-select').onclick = () => setTool('select')
+document.getElementById('tool-hand').onclick = () => setTool('hand')
+document.getElementById('tool-comment').onclick = () => setTool('comment')
+document.getElementById('zoom-in').onclick = () => { const r = board.getBoundingClientRect(); zoomAt(1.25, r.width / 2, r.height / 2) }
+document.getElementById('zoom-out').onclick = () => { const r = board.getBoundingClientRect(); zoomAt(0.8, r.width / 2, r.height / 2) }
+document.getElementById('zoom').onclick = fitAll
+// Clicks on the dock never pan or deselect the board.
+for (const id of ['dock', 'actions']) document.getElementById(id).addEventListener('mousedown', (e) => e.stopPropagation())
+document.getElementById('tool-sparkle').onclick = () => { const t = document.getElementById('prompt'); t.value = 'A new frame: '; t.focus() }
+for (const c of document.querySelectorAll('[data-go]')) c.addEventListener('click', () => focusFrame(c.dataset.go))
+
+/* add frame menu */
+const addMenu = document.getElementById('add-menu')
+document.getElementById('add-btn').onclick = (e) => { e.stopPropagation(); addMenu.hidden = !addMenu.hidden }
+window.addEventListener('click', () => (addMenu.hidden = true))
+for (const b of addMenu.querySelectorAll('[data-add]')) b.addEventListener('click', () => {
+  const k = b.dataset.add
+  const maxY = Math.max(...frames.map((f) => f.y + f.h))
+  const f = { id: 'n' + nextId++, name: k === 'current' ? 'Home · as it is now' : 'New frame', kind: k === 'phone' ? 'phone' : k === 'section' ? 'section' : 'desktop',
+    x: 0, y: maxY + 200, w: k === 'phone' ? 390 : 1280, h: k === 'phone' ? 800 : k === 'section' ? 420 : 800, design: k === 'current' ? 'minimal' : null, colors: [], fonts: [] }
+  frames.push(f)
+  focusFrame(f.id)
+  if (k !== 'current') say(`Added an empty ${f.kind} frame. Describe what should go in it.`)
+})
+
+/* frame actions */
+function remove(id) { frames = frames.filter((f) => f.id !== id); sel = null; render() }
+function duplicate(f) {
+  const copy = { ...f, id: 'n' + nextId++, name: f.name + ' copy', x: f.x, y: Math.max(...frames.map((x) => x.y + x.h)) + 200, picked: false, built: null, notes: (f.notes || []).map((n) => ({ ...n })), group: null }
+  frames.push(copy); focusFrame(copy.id)
+}
+const HUES = [
+  { bg: '#fff1e6', ink: '#3b1f0e', accent: '#d9481a', card: 'radial-gradient(circle at 30% 30%,#ffc48f,#d9481a)', title: 'Baked <span>today</span>,<br>gone by noon.' },
+  { bg: '#f7f0ff', ink: '#2a1840', accent: '#8b4fd6', card: 'radial-gradient(circle at 30% 30%,#e2c8ff,#8b4fd6)', title: 'Sweet <span>mornings</span><br>start here.' }
+]
+function vary(f) {
+  const y = Math.max(...frames.map((x) => x.y + x.h)) + 220
+  const made = HUES.map((hue, i) => ({ id: 'n' + nextId++, name: `${f.name.split(' ·')[0]}${i + 2} · Variation`, kind: 'desktop', x: f.x + i * 1400 - 700, y, w: 1280, h: 800,
+    design: 'warmAlt', hue, generating: true, group: 'v' + f.id, colors: [hue.bg, hue.ink, hue.accent], fonts: [['Headings', 'Fraunces'], ['Text', 'Inter']] }))
+  groups['v' + f.id] = { label: `Variations of ${f.name}`, note: 'same layout, new mood', pad: 60 }
+  frames.push(...made)
+  fitAll()
+  say(`Sketching 2 variations of ${f.name}…`, true)
+  setTimeout(() => { for (const m of made) m.generating = false; render(); say(`Here are 2 variations of ${f.name}: same layout, a deeper orange and a lavender mood. Your site is unchanged.`) }, 1800)
+}
+document.getElementById('act-build').onclick = openBuild
+document.getElementById('act-vary').onclick = () => vary(frames.find((f) => f.id === sel))
+document.getElementById('act-dup').onclick = () => duplicate(frames.find((f) => f.id === sel))
+document.getElementById('act-del').onclick = () => remove(sel)
+document.getElementById('act-phone').onclick = () => {
+  const f = frames.find((x) => x.id === sel)
+  if (f.kind === 'phone') return
+  const p = { ...f, id: 'n' + nextId++, name: f.name.split(' ·')[0] + ' · Phone', kind: 'phone', w: 390, h: 800, x: f.x + f.w + 140, y: f.y, design: f.design === 'warm' ? 'warmPhone' : f.design, generating: true, group: f.group, built: null, picked: false, notes: [] }
+  frames.push(p); focusFrame(p.id)
+  setTimeout(() => { p.generating = false; render() }, 1400)
+}
+document.getElementById('act-chat').onclick = () => {
+  const f = frames.find((x) => x.id === sel)
+  const t = document.getElementById('prompt')
+  t.value = `About “${f.name}”: `
+  t.focus()
+}
+
+/* add a note where the Comment tool clicks */
+let pop = null
+function openNote(f, e) {
+  pop?.remove()
+  const r = board.getBoundingClientRect()
+  const x = Math.round((e.clientX - r.left - view.x) / view.z - f.x)
+  const y = Math.round((e.clientY - r.top - view.y) / view.z - f.y)
+  let kind = 'animation'
+  pop = document.createElement('div')
+  pop.className = 'pop'
+  pop.style.left = Math.min(e.clientX + 12, innerWidth - 320) + 'px'
+  pop.style.top = Math.min(e.clientY - 10, innerHeight - 220) + 'px'
+  pop.innerHTML = `<div class="kinds">${Object.entries(KIND).map(([k, v]) => `<button data-k="${k}" class="${k === kind ? 'on kind-' + k : ''}"><i class="codicon codicon-${v.icon}" style="font-size:12px"></i>${v.label}</button>`).join('')}</div>
+    <textarea placeholder="How should this move, what should it check, or anything else the AI should know"></textarea>
+    <small>Pinned to this spot on ${f.name}. The AI gets it when you build.</small>
+    <div class="row"><button class="btn secondary" data-cancel>Cancel</button><button class="btn primary" data-add>Add note</button></div>`
+  document.body.appendChild(pop)
+  const ta = pop.querySelector('textarea')
+  ta.focus()
+  for (const b of pop.querySelectorAll('[data-k]')) b.onclick = () => {
+    kind = b.dataset.k
+    for (const o of pop.querySelectorAll('[data-k]')) o.className = o.dataset.k === kind ? 'on kind-' + kind : ''
+  }
+  pop.querySelector('[data-cancel]').onclick = () => pop.remove()
+  pop.querySelector('[data-add]').onclick = () => {
+    if (!ta.value.trim()) return
+    ;(f.notes ||= []).push({ kind, x, y, on: 'this spot', text: ta.value.trim() })
+    pop.remove()
+    sel = f.id
+    setTool('select')
+    render()
+  }
+}
+
+/* chat */
+function say(text, working) {
+  const m = document.createElement('div')
+  m.className = 'msg agent'
+  m.innerHTML = working ? `<div class="steps"><div class="step"><i class="codicon codicon-loading codicon-modifier-spin"></i> ${text}</div></div>` : `<p>${text}</p>`
+  const msgs = document.getElementById('msgs')
+  msgs.appendChild(m)
+  msgs.scrollTop = msgs.scrollHeight
+}
+document.getElementById('send').onclick = () => {
+  const t = document.getElementById('prompt')
+  const text = t.value.trim()
+  if (!text) return
+  const u = document.createElement('div')
+  u.className = 'msg user'
+  u.textContent = text
+  document.getElementById('msgs').appendChild(u)
+  t.value = ''
+  const base = frames.find((f) => f.id === sel) || frames.find((f) => f.id === 'b')
+  vary(base)
+}
+document.getElementById('prompt').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); document.getElementById('send').click() } })
+document.getElementById('target').onclick = (e) => {
+  const el = e.currentTarget
+  const canvas = el.classList.toggle('canvas')
+  el.innerHTML = canvas ? '<i class="codicon codicon-layout" style="font-size:11px"></i> Artifacts' : '<i class="codicon codicon-browser" style="font-size:11px"></i> Site'
+  document.querySelector('.hint').textContent = canvas ? 'In Artifacts, the AI only sketches frames. Your site changes when you press Build this.' : 'The AI changes your real site and saves a version.'
+}
+
+/* build dialog */
+const scrim = document.getElementById('scrim')
+function openBuild() {
+  const f = frames.find((x) => x.id === sel)
+  if (!f) return
+  document.getElementById('dlg-title').textContent = `Build “${f.name}” into your site`
+  document.getElementById('dlg-notes').value =
+    f.kind === 'section' ? `Add this ${f.name.split(' ·')[0].toLowerCase()} section to the Home page, using our real products and prices.`
+    : `Replace the top of the Home page with this, and use its colors and fonts across the site.`
+  const linked = frames.filter((x) => x.group && x.group === (f.id === 'b' ? 'b' : f.group) && x.id !== f.id)
+  const notes = [f, ...linked].flatMap((x) => (x.notes || []).map((n) => ({ ...n, frame: x.name })))
+  const row = (checked, title, detail) => `<label class="brief-row"><input type="checkbox" ${checked ? 'checked' : ''}><span>${title}${detail ? `<small>${detail}</small>` : ''}</span></label>`
+  document.getElementById('dlg-brief').innerHTML = [
+    row(true, `This frame: ${f.name}`, 'Its HTML and a picture of it'),
+    ...linked.map((x) => row(true, `Linked: ${x.name}`, x.kind === 'phone' ? 'Used for small screens' : 'Same style, built alongside')),
+    ...notes.map((n) => row(true, `<span class="kind-${n.kind}-fg">${KIND[n.kind].label}</span> · ${n.text}`, `On ${n.on}, ${n.frame}`)),
+    row(true, 'Colors and fonts', 'Saved to the project’s design notes, so later pages match'),
+    row(true, 'The chat that led here', '“Show me 3 directions…”, “I like B…”')
+  ].join('')
+  document.getElementById('dlg-file').textContent = `Saved for the AI as .forge/canvas/briefs/${f.id}.md`
+  const th = document.getElementById('dlg-thumb')
+  th.innerHTML = ''
+  const ifr = document.createElement('iframe')
+  ifr.setAttribute('sandbox', '')
+  ifr.srcdoc = DESIGNS[f.design] ? DESIGNS[f.design](f.hue) : ''
+  th.appendChild(ifr)
+  scrim.hidden = false
+}
+document.getElementById('dlg-cancel').onclick = () => (scrim.hidden = true)
+scrim.addEventListener('mousedown', (e) => { if (e.target === scrim) scrim.hidden = true })
+document.getElementById('dlg-go').onclick = () => {
+  scrim.hidden = true
+  const f = frames.find((x) => x.id === sel)
+  f.building = true
+  render()
+  const u = document.createElement('div')
+  u.className = 'msg user'
+  const ask = document.getElementById('dlg-notes').value.trim()
+  const n = document.querySelectorAll('#dlg-brief input:checked').length
+  u.innerHTML = `<i class="codicon codicon-rocket" style="font-size:12px"></i> Build “${f.name}”: ${ask}<div style="font-size:11px;color:var(--fg-muted);margin-top:4px"><i class="codicon codicon-file" style="font-size:11px"></i> Brief with ${n} items · notes, linked frames, colors and fonts</div>`
+  document.getElementById('msgs').appendChild(u)
+  say('Reading the brief, then building it into your real site: the hero, the headline animation, the order-hours rule and the Friday-only sticker…', true)
+  setTimeout(() => {
+    f.building = false
+    f.built = 13
+    render()
+    say(`Done. Your Home page now uses ${f.name}: the new hero with the lines fading up, the order button that only works 7am–2pm, the sticker on Fridays only, and the phone layout with the slide-up menu. Colors and fonts are saved to the design notes. Saved as version 13; you can undo it in History.`)
+    const t = document.createElement('div')
+    t.className = 'toast'
+    t.innerHTML = `<i class="codicon codicon-pass-filled"></i> ${f.name} is on your site · version 13 <a style="color:var(--link);cursor:pointer;margin-left:6px">Open Preview</a>`
+    document.body.appendChild(t)
+    setTimeout(() => t.remove(), 4200)
+  }, 2200)
+}
+
+render()
+requestAnimationFrame(fitAll)
+window.addEventListener('resize', () => applyView())
+</script>
+</body>
+</html>

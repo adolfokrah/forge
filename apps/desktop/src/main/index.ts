@@ -8,6 +8,9 @@ import { registerProjectHandlers } from './ipc/project-handlers'
 import { registerChatHandlers } from './ipc/chat-handlers'
 import { registerFileHandlers } from './ipc/file-handlers'
 import { registerHistoryHandlers } from './ipc/history-handlers'
+import { registerArtifactsHandlers } from './ipc/artifacts-handlers'
+import { unwatchArtifacts } from './services/artifacts/artifacts'
+import { stopArtifactsServer } from './services/artifacts/server'
 import { registerSettingsHandlers } from './ipc/settings-handlers'
 import { registerSetupHandlers } from './ipc/setup-handlers'
 import { registerGitHubHandlers } from './ipc/github-handlers'
@@ -156,6 +159,7 @@ function registerHandlers(): void {
   registerChatHandlers()
   registerFileHandlers()
   registerHistoryHandlers()
+  registerArtifactsHandlers()
   registerSettingsHandlers()
   registerSetupHandlers()
   registerGitHubHandlers()
@@ -209,6 +213,8 @@ app.on('before-quit', () => {
   cancelAll()
   stopAllPreviews()
   unwatchAll()
+  unwatchArtifacts()
+  void stopArtifactsServer()
   closeDb()
 })
 
