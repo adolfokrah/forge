@@ -884,7 +884,8 @@ function FinalCta() {
         </div>
         <OtherPlatforms className="mt-5" />
         <p className="mt-8 max-w-[52ch] text-[13px] text-faint text-pretty">
-          Windows code signing: free code signing provided by SignPath.io, certificate by SignPath Foundation.{' '}
+          Windows installers aren’t signed yet, so Windows may warn you the first time: choose More info, then Run
+          anyway.{' '}
           <a href="/code-signing" className="text-muted underline underline-offset-4 hover:text-paper">
             Code signing policy
           </a>

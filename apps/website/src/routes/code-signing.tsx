@@ -26,12 +26,11 @@ const SECTIONS: DocSection[] = [
     body: (
       <>
         <p>
-          Free code signing provided by {link('https://signpath.io', 'SignPath.io')}, certificate by{' '}
-          {link('https://signpath.org', 'SignPath Foundation')}.
+          The macOS app is signed with HOGANAM LTD’s Apple Developer ID and notarized by Apple.
         </p>
         <p>
-          This covers Forge’s Windows installers. Until SignPath Foundation has approved the project, Windows installers
-          are unsigned. The macOS app is signed with HOGANAM LTD’s Apple Developer ID and notarized by Apple.
+          Windows installers aren’t signed yet, so Windows may say “Windows protected your PC” the first time you open
+          one. Choose More info, then Run anyway. Linux packages aren’t signed either.
         </p>
       </>
     )
@@ -42,7 +41,7 @@ const SECTIONS: DocSection[] = [
       <p>
         Every installer is built by GitHub Actions from a tagged commit in the public {link(SOURCE_URL, 'repository')},
         using only Forge’s own source code. Nothing is built or signed on a personal computer, and every release is
-        approved by hand before it’s signed.
+        approved by hand before it’s published.
       </p>
     )
   },
