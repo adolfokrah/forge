@@ -242,6 +242,7 @@ export type IpcChannelMap = {
   }
   'chats:delete': { args: [projectId: string, chatId: string]; return: IpcResult<null> }
   'artifacts:list': { args: [projectId: string]; return: IpcResult<Artifacts> }
+  'artifacts:capture': { args: [rect: FrameRect]; return: IpcResult<Uint8Array> }
   'artifacts:update': {
     args: [projectId: string, id: string, patch: ArtifactPatch]
     return: IpcResult<null>

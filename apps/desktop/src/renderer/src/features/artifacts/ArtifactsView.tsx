@@ -9,6 +9,7 @@ import { useCurrentModel } from '@renderer/queries/models'
 import { useChat } from '@renderer/stores/chat'
 import { useUi } from '@renderer/stores/ui'
 import { useChatTarget } from '@renderer/features/chat/composerOptions'
+import { addElement } from '@renderer/features/attachments/useAttachments'
 
 // Artifacts: a board where the AI sketches frames (standalone pages) to try ideas before
 // anything is built. Frames come from the chat in Artifacts mode; the person moves them,
@@ -97,9 +98,8 @@ export function ArtifactsView({
   const setDraft = useUi((s) => s.setDraft)
   const setTarget = useChatTarget((s) => s.setTarget)
   const model = useCurrentModel()
-  // Inside the selected frame: a picked element (asks what to change) and retyped text.
+  // Inside the selected frame: picked elements go to the chat as chips; retyped text waits here.
   const frameEls = useRef(new Map<string, HTMLIFrameElement>())
-  const [picked, setPicked] = useState<Picked | null>(null)
   const [edits, setEdits] = useState<TextEdit[]>([])
   const [reloads, setReloads] = useState<Record<string, number>>({})
   // Each frame's page height, as its page reports it: frames show the whole page.
@@ -308,11 +308,51 @@ export function ArtifactsView({
     }))
   }, [shown])
 
-  /* ---------- frame actions ---------- */
-  const askAbout = (f: ArtifactFrame): void => {
+  /**
+   * Puts a frame, or an element picked in one, into the chat box as a chip (with a
+   * picture of it), like selecting on the Preview. The person then says what to change.
+   */
+  const viewNow = useRef(view)
+  useEffect(() => {
+    viewNow.current = view
+  })
+  const [hint, setHint] = useState<string | null>(null)
+  const chipFor = async (
+    frameId: string,
+    rect: Rect | null,
+    info: { selector: string; tag: string; text: string; html: string }
+  ): Promise<void> => {
+    const el = frameEls.current.get(frameId)
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    const z = viewNow.current.z
+    const box = rect
+      ? { x: r.left + rect.x * z, y: r.top + rect.y * z, w: rect.w * z, h: rect.h * z }
+      : { x: r.left, y: r.top, w: r.width, h: r.height }
+    // Only what's on screen can be pictured.
+    const x0 = Math.max(0, box.x),
+      y0 = Math.max(0, box.y)
+    const x1 = Math.min(window.innerWidth, box.x + box.w),
+      y1 = Math.min(window.innerHeight, box.y + box.h)
+    const image =
+      x1 - x0 >= 2 && y1 - y0 >= 2
+        ? await unwrap(
+            window.forge.artifacts.capture({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 })
+          ).catch(() => null)
+        : null
+    await addElement(projectId, { ...info, image: image ?? new Uint8Array(), frame: frameId })
     setTarget(projectId, 'artifacts')
-    setDraft(`About the “${f.name}” frame: `)
+    setHint(
+      rect
+        ? 'Added to your message. Now say what to change.'
+        : 'Frame added to your message. Ask about it in the chat.'
+    )
+    setTimeout(() => setHint(null), 2500)
   }
+
+  /* ---------- frame actions ---------- */
+  const askAbout = (f: ArtifactFrame): void =>
+    void chipFor(f.id, null, { selector: 'body', tag: 'frame', text: f.name, html: '' })
   const duplicate = async (f: ArtifactFrame): Promise<void> => {
     const id = await unwrap(window.forge.artifacts.duplicate(projectId, f.id)).catch((e: Error) => {
       setError(e.message)
@@ -416,15 +456,12 @@ export function ArtifactsView({
       if (!sel) return
       // Only the selected frame's own page is listened to.
       if (e.source !== frameEls.current.get(sel)?.contentWindow) return
-      if (d.type === 'escape') return setPicked(null)
       if (d.type === 'pick' && typeof d.selector === 'string' && d.rect)
-        setPicked({
-          frame: sel,
+        void chipFor(sel, d.rect, {
           selector: d.selector.slice(0, 500),
-          tag: String(d.tag ?? '').slice(0, 20),
+          tag: String(d.tag ?? '').slice(0, 20) || 'div',
           text: String(d.text ?? '').slice(0, 300),
-          html: String(d.html ?? '').slice(0, 4000),
-          rect: d.rect
+          html: String(d.html ?? '').slice(0, 4000)
         })
       if (d.type === 'text' && typeof d.selector === 'string') {
         const edit = {
@@ -433,7 +470,6 @@ export function ArtifactsView({
           before: String(d.before ?? '').slice(0, 1000),
           after: String(d.after ?? '').slice(0, 1000)
         }
-        setPicked(null)
         setEdits((list) => [
           ...list.filter((x) => !(x.frame === edit.frame && x.selector === edit.selector)),
           edit
@@ -442,7 +478,7 @@ export function ArtifactsView({
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [sel])
+  }, [sel]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Sends a request about the board to the AI (Artifacts mode), or leaves it in the chat box while a reply runs. */
   const chatIdNow = useChat((s) => s.currentChat[projectId])
@@ -458,14 +494,6 @@ export function ArtifactsView({
       return
     }
     void useChat.getState().send(projectId, text, model.id, undefined, { target: 'artifacts' })
-  }
-  const askChange = (p: Picked, request: string): void => {
-    const f = frames.find((x) => x.id === p.frame)
-    if (!f) return
-    setPicked(null)
-    sendToAI(
-      `In the “${f.name}” frame (\`.forge/artifacts/frames/${f.id}.html\`), change this element (\`${p.selector}\`):\n\n\`\`\`html\n${p.html}\n\`\`\`\n\n${request.trim()}`
-    )
   }
   const sendEdits = (): void => {
     const byFrame = new Map<string, TextEdit[]>()
@@ -486,7 +514,6 @@ export function ArtifactsView({
       Object.fromEntries([...Object.entries(r), ...[...ids].map((id) => [id, (r[id] ?? 0) + 1])])
     )
   }
-  const pickedFrame = picked ? shown.find((f) => f.id === picked.frame) : null
   const cursor = space || tool === 'hand' ? 'grab' : tool === 'note' ? 'crosshair' : 'default'
 
   return (
@@ -660,16 +687,7 @@ export function ArtifactsView({
           </div>
         )}
 
-        {picked && pickedFrame && (
-          <ChangePopover
-            key={picked.selector}
-            picked={picked}
-            left={Math.max(8, view.x + (pickedFrame.x + picked.rect.x) * view.z)}
-            top={view.y + (pickedFrame.y + picked.rect.y + picked.rect.h) * view.z + 8}
-            onCancel={() => setPicked(null)}
-            onSend={(t) => askChange(picked, t)}
-          />
-        )}
+        {hint && <div className="art-hint">{hint}</div>}
 
         {edits.length > 0 && (
           <div className="art-edits" onMouseDown={(e) => e.stopPropagation()}>
@@ -796,58 +814,6 @@ export function ArtifactsView({
           }}
         />
       )}
-    </div>
-  )
-}
-
-/* ---------- asking for a change to one element ---------- */
-
-function ChangePopover({
-  picked,
-  left,
-  top,
-  onCancel,
-  onSend
-}: {
-  picked: Picked
-  left: number
-  top: number
-  onCancel: () => void
-  onSend: (text: string) => void
-}): React.JSX.Element {
-  const [text, setText] = useState('')
-  const what = picked.text
-    ? `“${picked.text.slice(0, 60)}${picked.text.length > 60 ? '…' : ''}”`
-    : `this ${picked.tag}`
-  return (
-    <div
-      className="art-pop art-change"
-      style={{ left, top }}
-      onMouseDown={(e) => e.stopPropagation()}
-    >
-      <small>Change {what}</small>
-      <textarea
-        autoFocus
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey && text.trim()) {
-            e.preventDefault()
-            onSend(text)
-          }
-          if (e.key === 'Escape') onCancel()
-        }}
-        placeholder="e.g. make it bigger, rounder corners, say “Order now”"
-      />
-      <div className="row">
-        <span className="hint">Double-click text to retype it yourself</span>
-        <Button variant="secondary" onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button disabled={!text.trim()} onClick={() => onSend(text)}>
-          Send
-        </Button>
-      </div>
     </div>
   )
 }

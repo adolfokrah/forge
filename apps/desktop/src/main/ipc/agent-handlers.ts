@@ -26,6 +26,10 @@ const Attachment = z.discriminatedUnion('kind', [
     tag: z.string().min(1).max(40),
     text: z.string().max(2000),
     html: z.string().max(4000),
+    frame: z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9-]{0,80}$/)
+      .optional(),
     image: z
       .instanceof(Uint8Array)
       .refine((d) => d.byteLength <= MAX_ATTACHMENT_BYTES, 'Image is too big')

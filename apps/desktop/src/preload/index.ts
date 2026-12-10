@@ -222,6 +222,7 @@ const forge = {
   },
   artifacts: {
     list: (projectId: string) => invoke('artifacts:list', projectId),
+    capture: (rect: FrameRect) => invoke('artifacts:capture', rect),
     update: (projectId: string, id: string, patch: ArtifactPatch) =>
       invoke('artifacts:update', projectId, id, patch),
     remove: (projectId: string, id: string) => invoke('artifacts:delete', projectId, id),

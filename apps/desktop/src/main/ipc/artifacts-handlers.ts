@@ -2,6 +2,7 @@ import { ipcMain } from 'electron'
 import { z } from 'zod'
 import { err, toResult } from '../lib/result'
 import { getProject } from '../services/projects/store'
+import { capture } from '../services/preview/inspect'
 import {
   FRAME_ID,
   deleteArtifact,
@@ -33,7 +34,27 @@ const Patch = z
   })
   .strict()
 
+const Rect = z.object({
+  x: z.number().min(0).max(20000),
+  y: z.number().min(0).max(20000),
+  width: z.number().min(1).max(20000),
+  height: z.number().min(1).max(20000)
+})
+
 export function registerArtifactsHandlers(): void {
+  // A picture of part of Forge's own window (a frame, or an element in one) for a chat chip.
+  ipcMain.handle('artifacts:capture', (e, rect: unknown) => {
+    const r = Rect.safeParse(rect)
+    if (!r.success) return err('Nothing to capture.', 'INVALID_RECT')
+    return toResult('ARTIFACTS_CAPTURE_FAILED', () =>
+      capture(e.sender, {
+        x: Math.round(r.data.x),
+        y: Math.round(r.data.y),
+        width: Math.round(r.data.width),
+        height: Math.round(r.data.height)
+      })
+    )
+  })
   ipcMain.handle('artifacts:list', (_e, projectId: unknown) => {
     const p = Id.safeParse(projectId)
     if (!p.success) return err('Unknown project.', 'INVALID_ID')

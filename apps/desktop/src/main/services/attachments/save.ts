@@ -20,7 +20,15 @@ const EXT: Record<AttachmentMime, string> = {
 
 export type SavedAttachment =
   | { kind: 'file'; name: string; path: string }
-  | { kind: 'element'; path: string; selector: string; tag: string; text: string; html: string }
+  | {
+      kind: 'element'
+      path: string
+      selector: string
+      tag: string
+      text: string
+      html: string
+      frame?: string
+    }
   | { kind: 'link'; url: string; screenshot: string | null; figma: boolean }
   | {
       kind: 'figma'
@@ -72,7 +80,8 @@ export async function saveAttachments(
           selector: a.selector,
           tag: a.tag,
           text: a.text,
-          html: a.html
+          html: a.html,
+          ...(a.frame ? { frame: a.frame } : {})
         }
       }
       if (a.kind === 'figma') {
@@ -119,6 +128,20 @@ export function promptWithAttachments(text: string, saved: SavedAttachment[]): s
   if (!saved.length) return text
   const lines = saved.map((a) => {
     if (a.kind === 'file') return `- ${a.name}: ${a.path} (open it with the Read tool)`
+    if (a.kind === 'element' && a.frame)
+      return [
+        a.selector === 'body'
+          ? `- The Artifacts frame \`.forge/artifacts/frames/${a.frame}.html\` (a sketch, not the site). Their message is about this frame.`
+          : `- An element the user picked in the Artifacts frame \`.forge/artifacts/frames/${a.frame}.html\` (a sketch, not the site). Their message is about this element: change the frame file, not the site, unless they ask to build it.`,
+        a.selector === 'body' ? null : `  Selector in the frame: ${a.selector}`,
+        a.text && a.selector !== 'body'
+          ? `  Its text: "${a.text.replace(/\s+/g, ' ').slice(0, 200)}"`
+          : null,
+        `  Screenshot: ${a.path} (open it with the Read tool)`,
+        a.selector === 'body' ? null : '  Its HTML: ' + a.html.replace(/\n/g, ' ').slice(0, 1500)
+      ]
+        .filter(Boolean)
+        .join('\n')
     if (a.kind === 'element')
       return [
         `- An element the user picked on the live page. Their message is about this element.`,

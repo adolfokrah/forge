@@ -178,6 +178,8 @@ export type AttachmentInput =
       text: string
       html: string
       image: Uint8Array
+      /** Picked in an Artifacts frame (its id) rather than on the live site. */
+      frame?: string
     }
 
 /** A chat in a project. Each chat is its own agent session. */
@@ -232,6 +234,8 @@ export interface PickedElement {
   text: string
   html: string
   image: Uint8Array
+  /** Picked in an Artifacts frame (its id) rather than on the live site. */
+  frame?: string
 }
 
 /** A secret or setting in the project's .env.local. */
