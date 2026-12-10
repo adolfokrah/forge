@@ -50,7 +50,9 @@ const Manifest = z.object({
       url: z.string().url(),
       placeholder: z.string().optional(),
       /** The service works without a key too (a key only raises its limits). */
-      optional: z.boolean().optional()
+      optional: z.boolean().optional(),
+      /** The same key is also the site's key with this name, unless a separate one is saved. */
+      siteSecret: z.string().optional()
     })
     .nullable()
     .default(null),

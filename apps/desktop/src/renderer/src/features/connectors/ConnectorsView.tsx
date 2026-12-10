@@ -116,20 +116,27 @@ function Setup({
   const [token, setToken] = useState('')
   const [values, setValues] = useState<Record<string, string>>({})
   const [replacing, setReplacing] = useState<Record<string, boolean>>({})
+  const [signInInstead, setSignInInstead] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const account = useConnectorAccount(projectId)
   const oauth = useConnectorOAuth(projectId)
   const secrets = useConnectorSecrets(projectId)
   if (!c.added || (!c.account && !c.oauth && !c.secrets.length)) return null
+  /** One key for the AI and the site (Resend): the site key is the account key unless replaced. */
+  const siteSecret = c.account?.siteSecret
 
   const saveAccount = async (value: string | null): Promise<void> => {
     setBusy(true)
     setError(null)
     try {
       await account.mutateAsync({ id: c.id, token: value })
+      // One key for both: it's also the site's key, unless the site already has its own.
+      const site = c.account?.siteSecret
+      if (value && site && c.secretsUnset.includes(site))
+        onChange(await secrets.mutateAsync({ id: c.id, values: { [site]: value } }))
+      else onChange()
       setToken('')
-      onChange()
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -182,7 +189,7 @@ function Setup({
           </a>
         </div>
       )}
-      {c.oauth && !c.accountConnected && (
+      {c.oauth && !c.accountConnected && (!siteSecret || signInInstead) && (
         <div className="cx-setup-row">
           <Button onClick={() => void signIn(true)} disabled={busy}>
             {busy ? (
@@ -247,10 +254,38 @@ function Setup({
               >
                 Get a key
               </a>
+              {siteSecret && c.oauth && !signInInstead && (
+                <>
+                  {' · '}
+                  <a className="link" onClick={() => setSignInInstead(true)}>
+                    Sign in with {c.name} instead
+                  </a>
+                </>
+              )}
             </small>
           </form>
         ))}
       {c.secrets.map((s) => {
+        // The account key covers the site too (Resend). Before it's added, the key field above
+        // is all that's needed; once saved, say so and offer a separate, safer key. Signed in
+        // instead (no key to reuse), the site's key is asked for as usual.
+        if (s.name === siteSecret && !replacing[s.name]) {
+          if (!c.accountConnected && c.secretsUnset.includes(s.name)) return null
+          if (c.accountConnected && !c.secretsUnset.includes(s.name))
+            return (
+              <div key={s.name} className="cx-setup-row done">
+                <Icon name="pass-filled" className="ok" />
+                <span>Your site can send emails</span>
+                <a
+                  className="link"
+                  title="A key that can only send emails is safer on a live site"
+                  onClick={() => setReplacing((r) => ({ ...r, [s.name]: true }))}
+                >
+                  Use a separate sending-only key
+                </a>
+              </div>
+            )
+        }
         if (!c.secretsUnset.includes(s.name) && !replacing[s.name])
           return (
             <div key={s.name} className="cx-setup-row done">

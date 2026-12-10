@@ -402,6 +402,8 @@ export interface ConnectorInfo {
     placeholder?: string
     /** Works without a key; a key only raises the service's limits. */
     optional?: boolean
+    /** The same key is also the site's key with this name, unless a separate one is saved. */
+    siteSecret?: string
   } | null
   /** Keys the site itself needs, written to the project's .env.local. */
   secrets: ConnectorSecret[]
