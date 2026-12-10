@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import type { AgentStep, SetupStep, StepState } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { cn } from '@renderer/lib/cn'
@@ -6,6 +6,25 @@ import { unwrap } from '@renderer/lib/query'
 import { useQuery } from '@tanstack/react-query'
 import { ModelPicker } from '@renderer/components/ModelPicker'
 import { IconButton } from '@renderer/components/ui/Button'
+import { Bubble, BubbleContent } from '@renderer/components/ui/bubble'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupTextarea
+} from '@renderer/components/ui/input-group'
+import {
+  Message as MessageRow,
+  MessageContent,
+  MessageHeader
+} from '@renderer/components/ui/message'
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport
+} from '@renderer/components/ui/message-scroller'
 import { ChatHistory } from './ChatHistory'
 import { Markdown } from './Markdown'
 import { SkillMenu } from './SkillMenu'
@@ -237,45 +256,47 @@ const MessageView = memo(function MessageView({
 }): React.JSX.Element {
   if (msg.role === 'user') {
     return (
-      <div className="msg">
-        <div className="msg-head">
+      <MessageRow className="msg">
+        <MessageHeader className="msg-head">
           <span className="avatar user">
             <Icon name="account" size={12} />
           </span>
           You
-        </div>
-        <div className="msg-body">
-          <div className="user-bubble">
-            {msg.attachments.length > 0 && (
-              <div className="sent-attachments">
-                {msg.attachments.map((a, i) =>
-                  a.kind === 'file' && a.preview ? (
-                    <img key={i} src={a.preview} alt={a.name} title={a.name} />
-                  ) : (
-                    <span key={i} className="ctx-chip" title={a.kind === 'file' ? a.name : a.url}>
-                      <Icon name={a.kind === 'file' ? 'file-pdf' : 'globe'} size={12} />
-                      {a.kind === 'file' ? a.name : a.url.replace(/^https?:\/\/(www\.)?/, '')}
-                    </span>
-                  )
-                )}
-              </div>
-            )}
-            <UserText text={msg.text} />
-          </div>
-        </div>
-      </div>
+        </MessageHeader>
+        <MessageContent className="msg-body">
+          <Bubble variant="muted" className="max-w-full">
+            <BubbleContent className="user-bubble">
+              {msg.attachments.length > 0 && (
+                <div className="sent-attachments">
+                  {msg.attachments.map((a, i) =>
+                    a.kind === 'file' && a.preview ? (
+                      <img key={i} src={a.preview} alt={a.name} title={a.name} />
+                    ) : (
+                      <span key={i} className="ctx-chip" title={a.kind === 'file' ? a.name : a.url}>
+                        <Icon name={a.kind === 'file' ? 'file-pdf' : 'globe'} size={12} />
+                        {a.kind === 'file' ? a.name : a.url.replace(/^https?:\/\/(www\.)?/, '')}
+                      </span>
+                    )
+                  )}
+                </div>
+              )}
+              <UserText text={msg.text} />
+            </BubbleContent>
+          </Bubble>
+        </MessageContent>
+      </MessageRow>
     )
   }
   const working = msg.status === 'working'
   return (
-    <div className="msg">
-      <div className="msg-head">
+    <MessageRow className="msg">
+      <MessageHeader className="msg-head">
         <span className="avatar agent">
           <Icon name="sparkle" size={12} />
         </span>
         Forge
-      </div>
-      <div className="msg-body">
+      </MessageHeader>
+      <MessageContent className="msg-body">
         {msg.parts.map((p, i) => (
           <PartView
             key={i}
@@ -303,8 +324,8 @@ const MessageView = memo(function MessageView({
             <span>{msg.error}</span>
           </div>
         )}
-      </div>
-    </div>
+      </MessageContent>
+    </MessageRow>
   )
 })
 
@@ -337,33 +358,32 @@ export function ChatPane({ projectId }: { projectId: string }): React.JSX.Elemen
   )
 }
 
+// shadcn/ui's Message Scroller: follows the reply while you're at the bottom (scrolling
+// up to read stays put), your message settles near the top as the reply streams in under
+// it, and messages off screen aren't drawn.
 function MessageList({ projectId }: { projectId: string }): React.JSX.Element {
   const chatId = useChat((s) => s.currentChat[projectId] ?? '')
   const messages = useChat((s) => s.messages[chatId] ?? NO_MESSAGES)
-  const scroller = useRef<HTMLDivElement>(null)
-  // Follows the reply while the person is at the bottom; scrolling up to read stays put.
-  const atBottom = useRef(true)
-  useLayoutEffect(() => {
-    const el = scroller.current
-    if (el && atBottom.current) el.scrollTop = el.scrollHeight
-  }, [messages])
-  useEffect(() => {
-    atBottom.current = true
-  }, [chatId])
   return (
-    <div
-      className="chat-scroll"
-      ref={scroller}
-      onScroll={(e) => {
-        const el = e.currentTarget
-        atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
-      }}
-    >
-      <SetupCard projectId={projectId} />
-      {messages.map((m, i) => (
-        <MessageView key={i} msg={m} projectId={projectId} />
-      ))}
-    </div>
+    <MessageScrollerProvider key={chatId} autoScroll defaultScrollPosition="end">
+      <MessageScroller className="chat-scroller">
+        <MessageScrollerViewport className="chat-scroll">
+          <MessageScrollerContent className="chat-list">
+            <SetupCard projectId={projectId} />
+            {messages.map((m, i) => (
+              <MessageScrollerItem
+                key={i}
+                messageId={`${chatId}-${i}`}
+                scrollAnchor={m.role === 'user'}
+              >
+                <MessageView msg={m} projectId={projectId} />
+              </MessageScrollerItem>
+            ))}
+          </MessageScrollerContent>
+        </MessageScrollerViewport>
+        <MessageScrollerButton title="Jump to the latest" />
+      </MessageScroller>
+    </MessageScrollerProvider>
   )
 }
 
@@ -483,7 +503,7 @@ function Composer({ projectId }: { projectId: string }): React.JSX.Element {
           ))}
         </div>
       )}
-      <div className="prompt-box" {...dropHandlers((f) => void att.addFiles(f))}>
+      <InputGroup className="prompt-box" {...dropHandlers((f) => void att.addFiles(f))}>
         {query !== null && (
           <SkillMenu
             items={skillItems}
@@ -495,9 +515,12 @@ function Composer({ projectId }: { projectId: string }): React.JSX.Element {
             }}
           />
         )}
-        <AttachmentTray drafts={att.drafts} error={att.error} onRemove={att.remove} />
-        <textarea
-          rows={2}
+        {(att.drafts.length > 0 || att.error) && (
+          <InputGroupAddon align="block-start" className="p-0">
+            <AttachmentTray drafts={att.drafts} error={att.error} onRemove={att.remove} />
+          </InputGroupAddon>
+        )}
+        <InputGroupTextarea
           placeholder={
             working
               ? 'Queue another message… (sends when Forge finishes)'
@@ -536,7 +559,7 @@ function Composer({ projectId }: { projectId: string }): React.JSX.Element {
             }
           }}
         />
-        <div className="prompt-toolbar">
+        <InputGroupAddon align="block-end" className="prompt-toolbar cursor-default">
           <AttachButton
             scope={projectId}
             onFiles={(f) => void att.addFiles(f)}
@@ -588,8 +611,8 @@ function Composer({ projectId }: { projectId: string }): React.JSX.Element {
               <Icon name="arrow-up" />
             </button>
           )}
-        </div>
-      </div>
+        </InputGroupAddon>
+      </InputGroup>
     </div>
   )
 }

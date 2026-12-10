@@ -21,6 +21,24 @@
   --color-error: var(--error);
   --font-ui: var(--font-ui);
   --font-mono: var(--font-mono);
+  /* shadcn/ui's colour names, on Forge's tokens, so its components look like Forge. */
+  --color-background: var(--sideBar-bg);
+  --color-foreground: var(--fg);
+  --color-card: var(--widget-bg);
+  --color-muted: var(--input-bg);
+  --color-muted-foreground: var(--fg-muted);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--accent-fg);
+  --color-secondary: var(--button2-bg);
+  --color-secondary-foreground: var(--fg);
+  --color-input: var(--input-border);
+  --color-ring: var(--focus);
+  --color-destructive: var(--error);
+}
+
+/* shadcn/ui's scroll-fade: the content fades out at the bottom edge instead of being cut. */
+@utility scroll-fade-b {
+  mask-image: linear-gradient(to bottom, black calc(100% - 24px), transparent);
 }
 
 /* Electron window chrome. macOS: the real traffic lights sit at the left of the
@@ -4129,4 +4147,47 @@ button.tool-row {
   pointer-events: none;
   border: 1px solid var(--focus-border, #0078d4);
   background: rgba(0, 120, 212, 0.08);
+}
+
+/* The chat on shadcn/ui's Message Scroller, Message, Bubble and Input Group, keeping
+   Forge's look: these rules sit outside Tailwind's layers, so they win over the
+   components' own utility classes. */
+.chat-scroller {
+  flex: 1;
+  min-height: 0;
+}
+.chat .chat-scroll {
+  display: block;
+  padding: 0;
+}
+.chat .chat-list {
+  padding: 8px 16px 28px;
+  gap: 18px;
+}
+.chat .msg-head {
+  padding: 0;
+  font-size: inherit;
+}
+.chat .msg-body {
+  width: auto;
+}
+.chat .user-bubble {
+  width: auto;
+  font-size: inherit;
+  line-height: inherit;
+}
+.chat [data-slot='message-scroller-button'] {
+  z-index: 5;
+}
+.composer .prompt-box {
+  height: auto;
+  box-shadow: none;
+}
+.composer .prompt-box textarea {
+  max-height: 240px;
+}
+.composer .prompt-toolbar {
+  justify-content: flex-start;
+  font-weight: normal;
+  color: inherit;
 }
