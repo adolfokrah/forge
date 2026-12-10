@@ -12,6 +12,28 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.1.7',
+    date: '2026-12-10',
+    title: 'A preview that stays put, and safer Claude',
+    summary:
+      'Fixes the preview going blank after a moment, and keeps Claude’s commands away from your keys and personal files.',
+    sections: [
+      {
+        heading: 'Fixed',
+        items: [
+          'The preview no longer shows your site for a moment and then goes blank.'
+        ]
+      },
+      {
+        heading: 'Improved',
+        items: [
+          'With Claude models, commands the AI runs can no longer read your keys, logins, personal folders or other projects (on Mac and Linux), as with ChatGPT models.',
+          'Projects kept in Documents or on the Desktop work with these protections.'
+        ]
+      }
+    ]
+  },
+  {
     version: '0.1.6',
     date: '2026-12-10',
     title: 'Your own email, safer AI and a steadier preview',
