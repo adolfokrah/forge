@@ -196,7 +196,12 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
               </div>
             )}
             <div className="fill" />
-            <div className="tabs-actions">
+            {/* Publishing and GitHub are about the live site: only next to its Preview.
+                Kept mounted (hidden) so a publish in progress carries on. */}
+            <div
+              className="tabs-actions"
+              style={tab === 'preview' ? undefined : { display: 'none' }}
+            >
               <PublishButton projectId={projectId} />
               <GitHubBar projectId={projectId} />
             </div>
