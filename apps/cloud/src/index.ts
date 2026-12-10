@@ -13,6 +13,7 @@ import {
   portalUrl
 } from './billing'
 import { FILES, LATEST_PAGE, latestFile, latestVersion, releaseFile } from './downloads'
+import { downloadsQueries, githubCounts, recordDownload, updatePayload } from './download-stats'
 import { cf, CF, graphql, HttpError } from './cf'
 import { commitName, freeName, getSite, isBillable, ownerKey, putSite, releaseName, reserveName, siteKey, sitesOf, type SiteRecord } from './sites'
 import {
@@ -63,6 +64,10 @@ export interface Env extends AlertEnv {
    * person uses). Without it, only the token's kind is checked.
    */
   GITHUB_CLIENT_SECRET?: string
+  /** Download counts (download-stats.ts). */
+  FORGE_DOWNLOADS?: AnalyticsEngineDataset
+  /** GitHub ids (comma-separated) of the people who may see the download counts. */
+  ADMIN_GITHUB_IDS?: string
 }
 
 /** The Forge Desktop GitHub App, which signs people in (apps/desktop/src/main/services/github/auth.ts). */
@@ -108,6 +113,7 @@ app.get('/download/:target', async (c) => {
   const item = FILES[c.req.param('target')]
   if (!item) return c.json({ error: 'Unknown download.' }, 404)
   const version = await latestVersion()
+  recordDownload(c.env.FORGE_DOWNLOADS, c.req.raw, { kind: 'install', target: c.req.param('target'), version })
   // GitHub unreachable: its releases page still lists every installer.
   return c.redirect(version ? releaseFile(version, item.file(version)) : LATEST_PAGE, 302)
 })
@@ -118,6 +124,9 @@ app.get('/updates/:file', (c) => {
   const file = c.req.param('file')
   if (!/^[A-Za-z0-9._-]{1,120}$/.test(file) || file.startsWith('.'))
     return c.json({ error: 'Unknown file.' }, 404)
+  // Only the installer itself counts as an update, not the small files the updater checks first.
+  const payload = updatePayload(file)
+  if (payload) recordDownload(c.env.FORGE_DOWNLOADS, c.req.raw, { kind: 'update', ...payload })
   return c.redirect(latestFile(file), 302)
 })
 
@@ -187,6 +196,37 @@ app.use('/v1/*', async (c, next) => {
   }
   c.set('user', user)
   await next()
+})
+
+/* ---------- download counts (Forge's own admins only) ---------- */
+
+app.get('/v1/admin/downloads', async (c) => {
+  const admins = (c.env.ADMIN_GITHUB_IDS ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+  // Anyone else sees the same as for a route that doesn't exist.
+  if (!admins.includes(String(c.get('user').id))) return c.json({ error: 'Not found.' }, 404)
+  const days = Math.min(Math.max(Number(c.req.query('days')) || 30, 1), 90)
+  const github = await githubCounts(c.env.SITES).catch(() => [])
+  const rows = await Promise.all(
+    Object.entries(downloadsQueries(days)).map(async ([k, sql]) => {
+      const res = await fetch(`${CF}/accounts/${c.env.ACCOUNT_ID}/analytics_engine/sql`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${c.env.CF_API_TOKEN}` },
+        body: sql
+      })
+      if (!res.ok) return [k, null] as const
+      const body = (await res.json()) as { data?: { key: string; kind: string; count: string | number }[] }
+      return [k, (body.data ?? []).map((r) => ({ key: String(r.key), kind: String(r.kind), count: Number(r.count) }))] as const
+    })
+  )
+  const by = Object.fromEntries(rows)
+  const total = (kind: string) => (by['daily'] ?? []).filter((r) => r.kind === kind).reduce((n, r) => n + r.count, 0)
+  return c.json({
+    days,
+    // Downloads through Forge's own links: the website's buttons and installed copies updating.
+    forge: by['daily'] ? { installs: total('install'), updates: total('update'), ...by } : null,
+    // GitHub's own counts per release file, all time (includes downloads straight from GitHub).
+    github: { total: github.reduce((n, a) => n + a.downloads, 0), files: github }
+  })
 })
 
 /* ---------- hosting plan ---------- */
