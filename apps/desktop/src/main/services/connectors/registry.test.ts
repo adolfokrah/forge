@@ -40,6 +40,8 @@ describe('connectors', () => {
       'atlassian',
       'cashiar',
       'context7',
+      'datadog',
+      'datadog-eu',
       'linear',
       'neon',
       'notion',
@@ -113,7 +115,17 @@ describe('connectors', () => {
     // Anything that changes data must ask first in Always ask, so it can't be pre-allowed.
     const writes =
       /^(create|update|delete|edit|add|transition|move|assign|set|remove|archive|show|send|cancel|resolve|publish|verify|replay|rotate|reply|forward|duplicate|link|unlink|approve|analyze|submit|batch|share|enable|connect|disconnect|onboarding)|^execute(Write|Destructive)|comment(?!s$)/i
-    for (const id of ['linear', 'atlassian', 'anedai', 'sentry', 'resend', 'notion', 'posthog']) {
+    for (const id of [
+      'linear',
+      'atlassian',
+      'anedai',
+      'sentry',
+      'resend',
+      'notion',
+      'posthog',
+      'datadog',
+      'datadog-eu'
+    ]) {
       const m = all.find((c) => c.id === id)!
       expect(m.oauth).toBe(true)
       expect(m.mcp?.url).toMatch(/^https:\/\//)
@@ -142,6 +154,33 @@ describe('connectors', () => {
     for (const s of posthog.mcp!.scopes!)
       expect(s).not.toMatch(/^(billing|organization|user):write|admin/)
     expect(all.find((c) => c.id === 'linear')!.mcp!.always).toContain('list_comments')
+    // Datadog: one connector per site (US1 and EU1), each on its own MCP host, with the
+    // toolsets a site needs; reads run freely, anything that creates or runs asks.
+    for (const [id, host] of [
+      ['datadog', 'mcp.datadoghq.com'],
+      ['datadog-eu', 'mcp.datadoghq.eu']
+    ]) {
+      const dd = all.find((c) => c.id === id)!
+      const url = new URL(dd.mcp!.url)
+      expect(url.host + url.pathname).toBe(`${host}/v1/mcp`)
+      expect(url.searchParams.get('toolsets')!.split(',')).toEqual(
+        expect.arrayContaining(['core', 'error-tracking', 'rum'])
+      )
+      expect(dd.mcp!.always).toEqual(
+        expect.arrayContaining(['search_datadog_logs', 'search_datadog_error_tracking_issues'])
+      )
+      for (const t of dd.mcp!.always)
+        expect(t).not.toMatch(
+          /(^|_)(create|update|delete|edit|append|replace|upsert|run|recover|write)(_|$)/
+        )
+      for (const w of [
+        'create_datadog_monitor',
+        'run_datadog_synthetic_test',
+        'execute_code',
+        'execute_code_write'
+      ])
+        expect(dd.mcp!.always).not.toContain(w)
+    }
   })
 
   it('Context7 works without a key, and uses one when it is added', async () => {
