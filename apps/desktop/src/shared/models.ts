@@ -680,4 +680,41 @@ export interface AppSettings {
   saveVersions: boolean
   /** Start a project's preview as soon as it opens. Off: it waits for a Start button. */
   autoStartPreview: boolean
+  /** Send one anonymous heartbeat a day (install id, version, OS, AI set up). */
+  usageStats: boolean
+}
+
+/** One counted thing in the admin stats: a day, a version, a country… and how many. */
+export interface CountRow {
+  key: string
+  count: number
+}
+
+/** Forge's own admin stats (Forge Cloud GET /v1/admin/stats): totals only. */
+export interface AdminStats {
+  days: number
+  downloads: {
+    forge: {
+      installs: number
+      updates: number
+      daily: (CountRow & { kind: string })[] | null
+      targets: (CountRow & { kind: string })[] | null
+      versions: (CountRow & { kind: string })[] | null
+      countries: (CountRow & { kind: string })[] | null
+    } | null
+    github: { total: number; files: { release: string; name: string; downloads: number }[] }
+  }
+  usage: {
+    active: { today: number | null; week: number | null; month: number | null }
+    daily: CountRow[] | null
+    newInstalls: CountRow[] | null
+    versions: CountRow[] | null
+    os: CountRow[] | null
+    agents: CountRow[] | null
+    countries: CountRow[] | null
+    aiReadyPercent: number | null
+    publishedPercent: number | null
+  } | null
+  publishers: number | null
+  money: { proCustomers: number; mrr: number; revenueThisMonth: number; currency: string } | null
 }

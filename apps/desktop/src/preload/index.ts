@@ -45,6 +45,8 @@ const forge = {
     open: (projectId: string) => invoke('hosting:open', projectId),
     analytics: (projectId: string, days: number) => invoke('hosting:analytics', projectId, days),
     plan: (fresh = false) => invoke('hosting:plan', fresh),
+    isAdmin: () => invoke('admin:is-admin'),
+    adminStats: (days: number) => invoke('admin:stats', days),
     billing: (kind: 'upgrade' | 'manage') => invoke('hosting:billing', kind),
     usage: () => invoke('hosting:usage'),
     setCap: (cents: number | null) => invoke('hosting:cap', cents),

@@ -5,6 +5,7 @@ import { useModels } from '@renderer/stores/models'
 import { useModelOptions } from '@renderer/queries/models'
 import { useOpenFolder } from '@renderer/queries/projects'
 import { useChat } from '@renderer/stores/chat'
+import { useIsAdmin } from '@renderer/queries/admin'
 import { COMPUTER, FILE_MANAGER, OS_NAME } from '../../lib/osWords'
 
 // Everything the command palette can do. Settings > Keyboard shortcuts lists the ones with keys.
@@ -27,6 +28,8 @@ export function useCommands(): Command[] {
   const { options } = useModelOptions()
   const newChat = useChat((s) => s.newChat)
   const inProject = ui.page === 'project' && !!currentId
+  // Only Forge's admins see this; Forge Cloud refuses the stats to anyone else.
+  const admin = useIsAdmin()
 
   return useMemo(() => {
     const list: Command[] = [
@@ -194,6 +197,13 @@ export function useCommands(): Command[] {
       },
       { id: 'home', icon: 'home', label: 'Go: Home (All Projects)', run: () => ui.go('home') }
     )
+    if (admin)
+      list.push({
+        id: 'admin-stats',
+        icon: 'graph-line',
+        label: 'Admin: Stats',
+        run: () => ui.openAppSettings('admin')
+      })
     return list
-  }, [ui, currentId, inProject, openFolder, options, select, newChat])
+  }, [ui, currentId, inProject, openFolder, options, select, newChat, admin])
 }

@@ -14,6 +14,17 @@ import {
 } from './billing'
 import { FILES, LATEST_PAGE, latestFile, latestVersion, releaseFile } from './downloads'
 import { downloadsQueries, githubCounts, recordDownload, updatePayload } from './download-stats'
+import {
+  Heartbeat,
+  isAdmin,
+  moneyStats,
+  newInstallsByDay,
+  percentYes,
+  publisherCount,
+  recordHeartbeat,
+  usageQueries,
+  type Row as CountRow
+} from './usage-stats'
 import { cf, CF, graphql, HttpError } from './cf'
 import { checkNewSite, domainCount, notePeakSites, planUsage } from './limits'
 import {
@@ -88,8 +99,10 @@ export interface Env extends AlertEnv {
   GITHUB_CLIENT_SECRET?: string
   /** Download counts (download-stats.ts). */
   FORGE_DOWNLOADS?: AnalyticsEngineDataset
-  /** GitHub ids (comma-separated) of the people who may see the download counts. */
+  /** GitHub ids (comma-separated) of Forge's admins, who may see the download and usage counts. */
   ADMIN_GITHUB_IDS?: string
+  /** Anonymous daily heartbeats from installed copies (usage-stats.ts). */
+  FORGE_USAGE?: AnalyticsEngineDataset
 }
 
 /** The Forge Desktop GitHub App, which signs people in (apps/desktop/src/main/services/github/auth.ts). */
@@ -193,6 +206,21 @@ async function issuedToForge(env: Env, token: string): Promise<boolean> {
   return body.app?.client_id === GITHUB_CLIENT_ID
 }
 
+/* ---------- anonymous usage heartbeat (no sign-in) ---------- */
+
+// Registered before the sign-in check below, so installed copies can send it without one.
+app.post('/v1/heartbeat', async (c) => {
+  const body = Heartbeat.safeParse(await c.req.json().catch(() => null))
+  if (!body.success) return c.json({ error: 'Bad heartbeat.' }, 400)
+  const cf = (c.req.raw as Request & { cf?: { country?: string } }).cf
+  await recordHeartbeat(c.env, body.data, {
+    ip: c.req.header('cf-connecting-ip') ?? '',
+    country: cf?.country ?? 'XX'
+  })
+  // The same answer whether it was counted or over a limit.
+  return c.body(null, 204)
+})
+
 app.use('/v1/*', async (c, next) => {
   const token = c.req.header('Authorization')?.match(/^Bearer\s+(\S+)$/)?.[1]
   if (!token) throw new HttpError(401, 'Connect GitHub in Forge to publish.')
@@ -231,47 +259,100 @@ app.use('/v1/*', async (c, next) => {
   await next()
 })
 
-/* ---------- download counts (Forge's own admins only) ---------- */
+/* ---------- download and usage counts (Forge's own admins only) ---------- */
 
-app.get('/v1/admin/downloads', async (c) => {
-  const admins = (c.env.ADMIN_GITHUB_IDS ?? '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
-  // Anyone else sees the same as for a route that doesn't exist.
-  if (!admins.includes(String(c.get('user').id))) return c.json({ error: 'Not found.' }, 404)
-  const days = Math.min(Math.max(Number(c.req.query('days')) || 30, 1), 90)
-  const github = await githubCounts(c.env.SITES).catch(() => [])
+/** Runs Analytics Engine SQL queries by name; a query that fails comes back as null. */
+async function aeRows<T extends Record<string, unknown>>(
+  env: Env,
+  queries: Record<string, string>
+): Promise<Record<string, T[] | null>> {
   const rows = await Promise.all(
-    Object.entries(downloadsQueries(days)).map(async ([k, sql]) => {
-      const res = await fetch(`${CF}/accounts/${c.env.ACCOUNT_ID}/analytics_engine/sql`, {
+    Object.entries(queries).map(async ([k, sql]) => {
+      const res = await fetch(`${CF}/accounts/${env.ACCOUNT_ID}/analytics_engine/sql`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${c.env.CF_API_TOKEN}` },
+        headers: { Authorization: `Bearer ${env.CF_API_TOKEN}` },
         body: sql
-      })
-      if (!res.ok) return [k, null] as const
-      const body = (await res.json()) as {
-        data?: { key: string; kind: string; count: string | number }[]
-      }
-      return [
-        k,
-        (body.data ?? []).map((r) => ({
-          key: String(r.key),
-          kind: String(r.kind),
-          count: Number(r.count)
-        }))
-      ] as const
+      }).catch(() => null)
+      if (!res?.ok) return [k, null] as const
+      const body = (await res.json()) as { data?: T[] }
+      return [k, body.data ?? []] as const
     })
   )
-  const by = Object.fromEntries(rows)
+  return Object.fromEntries(rows)
+}
+
+async function downloadCounts(env: Env, days: number) {
+  const [github, raw] = await Promise.all([
+    githubCounts(env.SITES).catch(() => []),
+    aeRows<{ key: string; kind: string; count: string | number }>(env, downloadsQueries(days))
+  ])
+  const by = Object.fromEntries(
+    Object.entries(raw).map(([k, rows]) => [
+      k,
+      rows
+        ? rows.map((r) => ({ key: String(r.key), kind: String(r.kind), count: Number(r.count) }))
+        : null
+    ])
+  )
   const total = (kind: string) =>
     (by['daily'] ?? []).filter((r) => r.kind === kind).reduce((n, r) => n + r.count, 0)
-  return c.json({
+  return {
     days,
     // Downloads through Forge's own links: the website's buttons and installed copies updating.
     forge: by['daily'] ? { installs: total('install'), updates: total('update'), ...by } : null,
     // GitHub's own counts per release file, all time (includes downloads straight from GitHub).
     github: { total: github.reduce((n, a) => n + a.downloads, 0), files: github }
+  }
+}
+
+const adminDays = (q: string | undefined): number => Math.min(Math.max(Number(q) || 30, 1), 90)
+
+// Anyone who isn't an admin sees the same as for a route that doesn't exist.
+const notFound = { error: 'Not found.' }
+
+/** 204 for Forge's admins, 404 for everyone else (the app only shows Admin to admins). */
+app.get('/v1/admin/me', (c) =>
+  isAdmin(c.env, c.get('user').id) ? c.body(null, 204) : c.json(notFound, 404)
+)
+
+app.get('/v1/admin/downloads', async (c) => {
+  if (!isAdmin(c.env, c.get('user').id)) return c.json(notFound, 404)
+  return c.json(await downloadCounts(c.env, adminDays(c.req.query('days'))))
+})
+
+/** Everything the app's Admin page shows, in one call. Totals only, read-only. */
+app.get('/v1/admin/stats', async (c) => {
+  if (!isAdmin(c.env, c.get('user').id)) return c.json(notFound, 404)
+  const days = adminDays(c.req.query('days'))
+  const [downloads, raw, publishers, money] = await Promise.all([
+    downloadCounts(c.env, days),
+    aeRows<{ key: string; count: string | number }>(c.env, usageQueries(days)),
+    publisherCount(c.env).catch(() => null),
+    moneyStats(c.env).catch(() => null)
+  ])
+  const rows = (k: string): CountRow[] | null =>
+    raw[k] ? raw[k]!.map((r) => ({ key: String(r.key), count: Number(r.count) })) : null
+  const one = (k: string): number | null => (rows(k) ? (rows(k)![0]?.count ?? 0) : null)
+  // First-seen times stay as Analytics Engine's timestamp text.
+  const firstSeen = raw['firstSeen']
+  return c.json({
+    days,
+    downloads,
+    usage: raw['daily']
+      ? {
+          active: { today: one('today'), week: one('week'), month: one('month') },
+          daily: rows('daily'),
+          newInstalls: firstSeen ? newInstallsByDay(firstSeen, days) : null,
+          versions: rows('versions'),
+          os: rows('os'),
+          agents: rows('agents'),
+          countries: rows('countries'),
+          aiReadyPercent: percentYes(rows('aiReady') ?? []),
+          publishedPercent: percentYes(rows('published') ?? [])
+        }
+      : null,
+    publishers,
+    money
   })
 })
 
