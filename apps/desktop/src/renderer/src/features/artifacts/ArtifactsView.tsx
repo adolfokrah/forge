@@ -9,7 +9,13 @@ import { useCurrentModel } from '@renderer/queries/models'
 import { useChat } from '@renderer/stores/chat'
 import { useUi } from '@renderer/stores/ui'
 import { useChatTarget } from '@renderer/features/chat/composerOptions'
-import { addElement } from '@renderer/features/attachments/useAttachments'
+import {
+  addElement,
+  thumbnail,
+  toInputs,
+  toSent,
+  type Draft
+} from '@renderer/features/attachments/useAttachments'
 
 // Artifacts: a board where the AI sketches frames (standalone pages) to try ideas before
 // anything is built. Frames come from the chat in Artifacts mode; the person moves them,
@@ -31,6 +37,8 @@ interface Picked {
   text: string
   html: string
   rect: Rect
+  /** A picture of it, taken when it was clicked (while it's outlined). */
+  image: Uint8Array | null
 }
 interface TextEdit {
   frame: string
@@ -317,13 +325,11 @@ export function ArtifactsView({
     viewNow.current = view
   })
   const [hint, setHint] = useState<string | null>(null)
-  const chipFor = async (
-    frameId: string,
-    rect: Rect | null,
-    info: { selector: string; tag: string; text: string; html: string }
-  ): Promise<void> => {
+  const [picked, setPicked] = useState<Picked | null>(null)
+  /** A picture of a frame (rect null) or of a spot in it, as it is on screen now. */
+  const pictureOf = async (frameId: string, rect: Rect | null): Promise<Uint8Array | null> => {
     const el = frameEls.current.get(frameId)
-    if (!el) return
+    if (!el) return null
     const r = el.getBoundingClientRect()
     const z = viewNow.current.z
     const box = rect
@@ -332,27 +338,50 @@ export function ArtifactsView({
     // Only what's on screen can be pictured.
     const x0 = Math.max(0, box.x),
       y0 = Math.max(0, box.y)
-    const x1 = Math.min(window.innerWidth, box.x + box.w),
-      y1 = Math.min(window.innerHeight, box.y + box.h)
-    const image =
-      x1 - x0 >= 2 && y1 - y0 >= 2
-        ? await unwrap(
-            window.forge.artifacts.capture({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 })
-          ).catch(() => null)
-        : null
-    await addElement(projectId, { ...info, image: image ?? new Uint8Array(), frame: frameId })
+    const x1 = Math.min(window.innerWidth, box.x + box.w)
+    const y1 = Math.min(window.innerHeight, box.y + box.h)
+    if (x1 - x0 < 2 || y1 - y0 < 2) return null
+    return unwrap(
+      window.forge.artifacts.capture({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 })
+    ).catch(() => null)
+  }
+  /** The chip for a frame or an element in one: what the chat shows with the message. */
+  const draftFor = async (
+    frameId: string,
+    info: { selector: string; tag: string; text: string; html: string },
+    image: Uint8Array | null
+  ): Promise<Draft> => {
+    const bytes = image ?? new Uint8Array()
+    const preview = image
+      ? await thumbnail(new Blob([bytes as BlobPart], { type: 'image/png' }))
+      : null
+    return {
+      id: crypto.randomUUID(),
+      kind: 'element',
+      preview,
+      ...info,
+      image: bytes,
+      frame: frameId
+    }
+  }
+  /** Puts a whole frame in the chat box as a chip; the person asks about it there. */
+  const frameChip = async (f: ArtifactFrame): Promise<void> => {
+    const image = await pictureOf(f.id, null)
+    await addElement(projectId, {
+      selector: 'body',
+      tag: 'frame',
+      text: f.name,
+      html: '',
+      image: image ?? new Uint8Array(),
+      frame: f.id
+    })
     setTarget(projectId, 'artifacts')
-    setHint(
-      rect
-        ? 'Added to your message. Now say what to change.'
-        : 'Frame added to your message. Ask about it in the chat.'
-    )
+    setHint('Frame added to your message. Ask about it in the chat.')
     setTimeout(() => setHint(null), 2500)
   }
 
   /* ---------- frame actions ---------- */
-  const askAbout = (f: ArtifactFrame): void =>
-    void chipFor(f.id, null, { selector: 'body', tag: 'frame', text: f.name, html: '' })
+  const askAbout = (f: ArtifactFrame): void => void frameChip(f)
   const duplicate = async (f: ArtifactFrame): Promise<void> => {
     const id = await unwrap(window.forge.artifacts.duplicate(projectId, f.id)).catch((e: Error) => {
       setError(e.message)
@@ -456,13 +485,18 @@ export function ArtifactsView({
       if (!sel) return
       // Only the selected frame's own page is listened to.
       if (e.source !== frameEls.current.get(sel)?.contentWindow) return
-      if (d.type === 'pick' && typeof d.selector === 'string' && d.rect)
-        void chipFor(sel, d.rect, {
+      if (d.type === 'pick' && typeof d.selector === 'string' && d.rect) {
+        const frame = sel,
+          rect = d.rect
+        const info = {
           selector: d.selector.slice(0, 500),
           tag: String(d.tag ?? '').slice(0, 20) || 'div',
           text: String(d.text ?? '').slice(0, 300),
           html: String(d.html ?? '').slice(0, 4000)
-        })
+        }
+        void pictureOf(frame, rect).then((image) => setPicked({ frame, rect, image, ...info }))
+      }
+      if (d.type === 'escape') setPicked(null)
       if (d.type === 'text' && typeof d.selector === 'string') {
         const edit = {
           frame: sel,
@@ -478,7 +512,7 @@ export function ArtifactsView({
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [sel]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sel])
 
   /** Sends a request about the board to the AI (Artifacts mode), or leaves it in the chat box while a reply runs. */
   const chatIdNow = useChat((s) => s.currentChat[projectId])
@@ -494,6 +528,28 @@ export function ArtifactsView({
       return
     }
     void useChat.getState().send(projectId, text, model.id, undefined, { target: 'artifacts' })
+  }
+  /** Sends "change this" with the picked element as a chip (picture + where it is), not pasted HTML. */
+  const askChange = async (p: Picked, request: string): Promise<void> => {
+    setPicked(null)
+    const draft = await draftFor(p.frame, p, p.image)
+    setTarget(projectId, 'artifacts')
+    if (!model || replying) {
+      // A reply is running: the chip and the words wait in the chat box.
+      await addElement(projectId, { ...p, image: p.image ?? new Uint8Array() })
+      setDraft(request)
+      if (replying) setError('Forge is still replying, so your request is waiting in the chat box.')
+      return
+    }
+    void useChat
+      .getState()
+      .send(
+        projectId,
+        request.trim(),
+        model.id,
+        { inputs: toInputs([draft]), shown: toSent([draft]) },
+        { target: 'artifacts' }
+      )
   }
   const sendEdits = (): void => {
     const byFrame = new Map<string, TextEdit[]>()
@@ -688,6 +744,21 @@ export function ArtifactsView({
         )}
 
         {hint && <div className="art-hint">{hint}</div>}
+        {picked &&
+          (() => {
+            const f = shown.find((x) => x.id === picked.frame)
+            if (!f) return null
+            return (
+              <ChangePopover
+                key={picked.selector + picked.rect.y}
+                picked={picked}
+                left={Math.max(8, view.x + (f.x + picked.rect.x) * view.z)}
+                top={view.y + (f.y + picked.rect.y + picked.rect.h) * view.z + 8}
+                onCancel={() => setPicked(null)}
+                onSend={(t) => void askChange(picked, t)}
+              />
+            )
+          })()}
 
         {edits.length > 0 && (
           <div className="art-edits" onMouseDown={(e) => e.stopPropagation()}>
@@ -814,6 +885,58 @@ export function ArtifactsView({
           }}
         />
       )}
+    </div>
+  )
+}
+
+/* ---------- asking for a change to one element ---------- */
+
+function ChangePopover({
+  picked,
+  left,
+  top,
+  onCancel,
+  onSend
+}: {
+  picked: Picked
+  left: number
+  top: number
+  onCancel: () => void
+  onSend: (text: string) => void
+}): React.JSX.Element {
+  const [text, setText] = useState('')
+  const what = picked.text
+    ? `“${picked.text.slice(0, 60)}${picked.text.length > 60 ? '…' : ''}”`
+    : `this ${picked.tag}`
+  return (
+    <div
+      className="art-pop art-change"
+      style={{ left, top }}
+      onMouseDown={(e) => e.stopPropagation()}
+    >
+      <small>Change {what}</small>
+      <textarea
+        autoFocus
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey && text.trim()) {
+            e.preventDefault()
+            onSend(text)
+          }
+          if (e.key === 'Escape') onCancel()
+        }}
+        placeholder="e.g. make it bigger, rounder corners, say “Order now”"
+      />
+      <div className="row">
+        <span className="hint">Double-click text to retype it yourself</span>
+        <Button variant="secondary" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button disabled={!text.trim()} onClick={() => onSend(text)}>
+          Send
+        </Button>
+      </div>
     </div>
   )
 }
