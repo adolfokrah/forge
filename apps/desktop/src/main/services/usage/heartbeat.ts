@@ -11,7 +11,8 @@ import { FORGE_CLOUD } from '../hosting/publish'
 // and a site has been published. "Send anonymous usage stats" in Settings turns it off.
 
 const INSTALL_ID = 'usage:install-id'
-const FIRST_DELAY = 30_000
+// Long enough to read the Welcome screen, which says this and has the switch.
+const FIRST_DELAY = 10 * 60 * 1000
 const EVERY = 24 * 60 * 60 * 1000
 
 export interface HeartbeatBody {

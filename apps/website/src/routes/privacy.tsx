@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { DocPage, type DocSection } from '../components/DocPage'
 
 export const Route = createFileRoute('/privacy')({
   head: () => ({
@@ -12,7 +13,7 @@ export const Route = createFileRoute('/privacy')({
 
 const ISSUES_URL = 'https://github.com/adolfokrah/forge/issues'
 
-const SECTIONS: { title: string; body: React.ReactNode }[] = [
+const SECTIONS: DocSection[] = [
   {
     title: 'The Forge app',
     body: (
@@ -83,36 +84,5 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
 ]
 
 function Privacy() {
-  return (
-    <>
-      <header className="sticky top-0 z-20 border-b border-line/60 bg-ink/85 px-5 backdrop-blur sm:px-8">
-        <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between">
-          <a href="/" className="flex items-center gap-2.5" aria-label="Forge home">
-            <img src="/logo.png" alt="" width={24} height={24} className="size-6" />
-            <span className="text-[17px] font-semibold tracking-tight">Forge</span>
-          </a>
-          <a href="/" className="text-sm text-muted transition-colors hover:text-paper">
-            ← Back to Forge
-          </a>
-        </nav>
-      </header>
-
-      <main className="px-5 pt-20 pb-36 sm:px-8 sm:pt-28">
-        <div className="mx-auto max-w-3xl">
-          <h1 className="text-5xl leading-[1.02] font-light tracking-[-0.04em] sm:text-7xl">Privacy</h1>
-          <p className="mt-5 max-w-[52ch] text-lg text-muted text-pretty">
-            What Forge and Forge hosting send and keep.
-          </p>
-          <div className="mt-16 space-y-12">
-            {SECTIONS.map((s) => (
-              <section key={s.title}>
-                <h2 className="text-2xl font-normal tracking-tight">{s.title}</h2>
-                <div className="mt-4 space-y-4 leading-relaxed text-muted text-pretty">{s.body}</div>
-              </section>
-            ))}
-          </div>
-        </div>
-      </main>
-    </>
-  )
+  return <DocPage title="Privacy" lede="What Forge and Forge hosting send and keep." sections={SECTIONS} />
 }
