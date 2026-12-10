@@ -209,6 +209,10 @@ export type IpcChannelMap = {
     args: [projectId: string, id: string, values: Record<string, string>]
     return: IpcResult<ConnectorInfo[]>
   }
+  'connectors:make-site-key': {
+    args: [projectId: string, id: string]
+    return: IpcResult<ConnectorInfo[]>
+  }
   'connectors:open-link': { args: [id: string, url: string]; return: IpcResult<null> }
   'figma:choose': { args: []; return: IpcResult<string | null> }
   'figma:screens': {

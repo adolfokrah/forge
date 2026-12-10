@@ -8,6 +8,7 @@ import { FORGE_PLUGIN_DIR } from '../agents/instructions'
 import { readEnv, writeEnv } from '../settings/project-settings'
 import { secretProblem } from '@shared/connector-secrets'
 import { loadOAuth, oauthToken } from './mcp-oauth'
+import { callTool } from './mcp-client'
 
 // Connectors ship with Forge in resources/connectors/<id>/: connector.json (what
 // the Connectors tab shows and what the AI gets), icon.svg, and a Claude plugin
@@ -64,7 +65,19 @@ const Manifest = z.object({
       url: z.string().url(),
       always: z.array(z.string()).default([]),
       /** Sign-in scopes to ask for, when the service offers more than Forge should have. */
-      scopes: z.array(z.string()).optional()
+      scopes: z.array(z.string()).optional(),
+      /**
+       * After signing in, Forge asks the service for the site's own key with this tool (a
+       * sending-only Resend key, say) and saves it as `secret`; `token` finds it in the answer.
+       */
+      siteKey: z
+        .object({
+          secret: z.string(),
+          tool: z.string(),
+          args: z.record(z.string(), z.unknown()).default({}),
+          token: z.string()
+        })
+        .optional()
     })
     .nullable()
     .default(null),
@@ -226,8 +239,29 @@ export async function listConnectors(projectId: string, dir: string): Promise<Co
     added: added.has(m.id),
     oauth: m.oauth,
     oauthAccount: m.oauth ? (loadOAuth(m.id)?.account ?? null) : null,
+    siteKeySecret: (m.oauth && m.mcp?.siteKey?.secret) || null,
+    signedIn: m.oauth && !!loadOAuth(m.id),
     accountConnected: (!!m.account && !!accountToken(m.id)) || (m.oauth && !!loadOAuth(m.id)),
     secretsMissing: m.secrets.filter((s) => !s.optional && !env.has(s.name)).map((s) => s.name),
     secretsUnset: m.secrets.filter((s) => !env.has(s.name)).map((s) => s.name)
   }))
+}
+
+/**
+ * Right after signing in: asks the service for the site's own key (Resend: a sending-only
+ * key named after the project) and saves it in the project's .env.local. The key never
+ * passes through the AI. Returns the key's name in the service.
+ */
+export async function makeSiteKey(id: string, dir: string, projectName: string): Promise<string> {
+  const m = (await manifests()).find((c) => c.id === id)
+  const site = m?.mcp?.siteKey
+  if (!m?.mcp || !site) throw new Error('This connector can’t make a key for the site.')
+  const token = await oauthToken(id)
+  if (!token) throw new Error(`Connect with ${m.name} first.`)
+  const name = `Forge – ${projectName}`.slice(0, 50)
+  const text = await callTool(m.mcp.url, token, site.tool, { ...site.args, name })
+  const key = new RegExp(site.token).exec(text)?.[1]
+  if (!key) throw new Error(`${m.name} didn’t send back a key.`)
+  await setProjectSecrets(dir, id, { [site.secret]: key })
+  return name
 }

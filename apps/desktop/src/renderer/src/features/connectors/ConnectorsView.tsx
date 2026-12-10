@@ -7,6 +7,7 @@ import {
   useConnectorAccount,
   useConnectorOAuth,
   useConnectorSecrets,
+  useMakeSiteKey,
   useConnectorToggle
 } from '@renderer/queries/connectors'
 import type { ConnectorInfo } from '@shared/models'
@@ -116,12 +117,13 @@ function Setup({
   const [token, setToken] = useState('')
   const [values, setValues] = useState<Record<string, string>>({})
   const [replacing, setReplacing] = useState<Record<string, boolean>>({})
-  const [signInInstead, setSignInInstead] = useState(false)
+  const [pasteInstead, setPasteInstead] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const account = useConnectorAccount(projectId)
   const oauth = useConnectorOAuth(projectId)
   const secrets = useConnectorSecrets(projectId)
+  const siteKey = useMakeSiteKey(projectId)
   if (!c.added || (!c.account && !c.oauth && !c.secrets.length)) return null
   /** One key for the AI and the site (Resend): the site key is the account key unless replaced. */
   const siteSecret = c.account?.siteSecret
@@ -149,6 +151,18 @@ function Setup({
     try {
       await oauth.mutateAsync({ id: c.id, connect })
       if (!connect && c.account) await account.mutateAsync({ id: c.id, token: null })
+      // Signed in: the service makes the site its own key (Resend: sending-only).
+      if (connect && c.siteKeySecret && c.secretsUnset.includes(c.siteKeySecret)) {
+        try {
+          onChange(await siteKey.mutateAsync(c.id))
+        } catch (e) {
+          setError(
+            `Connected, but ${c.name} couldn’t make a key for your site (${(e as Error).message}). Paste one below.`
+          )
+          onChange()
+        }
+        return
+      }
       onChange()
     } catch (e) {
       setError((e as Error).message)
@@ -189,7 +203,7 @@ function Setup({
           </a>
         </div>
       )}
-      {c.oauth && !c.accountConnected && (!siteSecret || signInInstead) && (
+      {c.oauth && !c.accountConnected && (
         <div className="cx-setup-row">
           <Button onClick={() => void signIn(true)} disabled={busy}>
             {busy ? (
@@ -202,12 +216,25 @@ function Setup({
           <small className="muted">
             Opens {c.name} in your browser. Approve Forge there and come back; Forge keeps the
             sign-in in your {COMPUTER === 'Mac' ? 'Keychain' : 'secure storage'}.
-            {c.account ? ' Or paste a key below.' : ''}
+            {c.siteKeySecret
+              ? ' Forge also makes your site its own key that can only send emails.'
+              : c.account
+                ? ' Or paste a key below.'
+                : ''}
+            {c.siteKeySecret && c.account && !pasteInstead && (
+              <>
+                {' '}
+                <a className="link" onClick={() => setPasteInstead(true)}>
+                  Paste an API key instead
+                </a>
+              </>
+            )}
           </small>
         </div>
       )}
       {c.account &&
         !(c.oauth && c.accountConnected) &&
+        !(c.siteKeySecret && !c.accountConnected && !pasteInstead) &&
         (c.accountConnected ? (
           <div className="cx-setup-row done">
             <Icon name="pass-filled" className="ok" />
@@ -254,14 +281,6 @@ function Setup({
               >
                 Get a key
               </a>
-              {siteSecret && c.oauth && !signInInstead && (
-                <>
-                  {' · '}
-                  <a className="link" onClick={() => setSignInInstead(true)}>
-                    Sign in with {c.name} instead
-                  </a>
-                </>
-              )}
             </small>
           </form>
         ))}
@@ -275,13 +294,18 @@ function Setup({
             return (
               <div key={s.name} className="cx-setup-row done">
                 <Icon name="pass-filled" className="ok" />
-                <span>Your site can send emails</span>
+                <span>
+                  Your site can send emails
+                  {c.signedIn && c.siteKeySecret === s.name && (
+                    <span className="muted"> · with its own sending-only key</span>
+                  )}
+                </span>
                 <a
                   className="link"
                   title="A key that can only send emails is safer on a live site"
                   onClick={() => setReplacing((r) => ({ ...r, [s.name]: true }))}
                 >
-                  Use a separate sending-only key
+                  {c.signedIn ? 'Replace' : 'Use a separate sending-only key'}
                 </a>
               </div>
             )

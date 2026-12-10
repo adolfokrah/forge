@@ -20,8 +20,8 @@
   "features": [
     {
       "icon": "link-external",
-      "title": "One key",
-      "text": "Paste one Resend API key: the AI uses it to check domains and sent emails, and your site uses it to send. Swap in a sending-only key for the site any time."
+      "title": "Connect with Resend",
+      "text": "Sign in once: the AI can check your domains and sent emails, and Forge gives your site its own key that can only send emails. Or paste an API key instead."
     },
     {
       "icon": "mail",
@@ -101,7 +101,13 @@
       "get-webhook",
       "list-logs",
       "get-usage"
-    ]
+    ],
+    "siteKey": {
+      "secret": "RESEND_API_KEY",
+      "tool": "create-api-key",
+      "args": { "permission": "sending_access" },
+      "token": "Token: (re_[A-Za-z0-9_]+)"
+    }
   },
   "oauth": true,
   "links": [
