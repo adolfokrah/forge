@@ -171,9 +171,14 @@ app.whenReady().then(async () => {
   if (process.platform === 'darwin') app.dock?.setIcon(icon)
 
   if (!is.dev) {
+    // Forge's own pages only (loaded from the app's files). The site in the preview is
+    // the person's own, served by its dev server: Forge's policy there blocked its inline
+    // scripts and other sites' images, so pages flashed and then went blank.
     session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
       callback({
-        responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': [CSP] }
+        responseHeaders: details.url.startsWith('file:')
+          ? { ...details.responseHeaders, 'Content-Security-Policy': [CSP] }
+          : details.responseHeaders
       })
     })
   }
