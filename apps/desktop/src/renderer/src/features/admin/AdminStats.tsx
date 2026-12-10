@@ -100,7 +100,7 @@ export function AdminStats(): React.JSX.Element {
           label: 'Active installs',
           value: num(data.usage?.active.range ?? null),
           sub: data.updateChecks
-            ? `~${num(data.updateChecks.rangeAvg)} incl. older versions`
+            ? `${num(data.updateChecks.today)} networks checked for updates today`
             : undefined,
           title:
             'Installs that sent the daily anonymous heartbeat in the range. The line below: networks checking for updates per day (any version; counts networks, not installs).'
@@ -216,10 +216,10 @@ export function AdminStats(): React.JSX.Element {
           </Widget>
 
           <div className="dd-row dd-row-3">
-            <Widget title="Versions" sub="active installs, 30 days">
+            <Widget title="Versions" sub={`active installs, ${range}`}>
               <TopList rows={top(data.usage?.versions)} empty="No heartbeats yet." />
             </Widget>
-            <Widget title="Systems" sub="active installs, 30 days">
+            <Widget title="Systems" sub={`active installs, ${range}`}>
               <TopList
                 rows={top(data.usage?.os)}
                 empty="No heartbeats yet."

@@ -118,7 +118,8 @@ export function TimeSeries({
               </g>
             ))}
             {labels.map((l, i) =>
-              i % every === 0 || i === n - 1 ? (
+              // Every few days, and the last day (never crowding the one before it).
+              (i % every === 0 && n - 1 - i >= every) || i === n - 1 ? (
                 <text
                   key={i}
                   className="dd-axis"
