@@ -1,0 +1,105 @@
+{
+  "id": "notion",
+  "name": "Notion",
+  "publisher": "Notion",
+  "tagline": "Build from your Notion pages",
+  "category": "Work & planning",
+  "description": "Use your Notion workspace as the brief. The AI reads specs, page copy, product lists and plans from Notion and builds the site from them, and can write back a summary when you ask.",
+  "canBuild": [
+    "A site built from a spec or brief in Notion",
+    "Pages using the copy your team wrote in Notion",
+    "A product or menu page from a Notion database",
+    "A blog or docs section that reads from Notion (as a CMS)"
+  ],
+  "tryAsking": [
+    "Build the landing page from my Notion brief",
+    "Use the copy in the \"Homepage\" Notion page",
+    "Make a products page from my Notion database",
+    "Add a note to the Notion spec saying what changed"
+  ],
+  "features": [
+    {
+      "icon": "link-external",
+      "title": "Connect with Notion",
+      "text": "Sign in once in your browser and pick the pages Forge may see; Forge keeps the sign-in on this computer."
+    },
+    {
+      "icon": "book",
+      "title": "Your docs become the brief",
+      "text": "The AI reads pages and databases you point it at, then builds from them."
+    },
+    {
+      "icon": "eye",
+      "title": "Reads freely, asks before changing",
+      "text": "Searching and reading never needs a card. Creating or editing pages, databases and comments asks first in Always ask."
+    }
+  ],
+  "actions": [
+    {
+      "text": "Search and read your Notion pages, databases and comments",
+      "mode": "always"
+    },
+    {
+      "text": "Create or edit pages and databases",
+      "mode": "asks"
+    },
+    {
+      "text": "Comment, move, duplicate or delete pages",
+      "mode": "asks"
+    }
+  ],
+  "secrets": [
+    {
+      "name": "NOTION_API_KEY",
+      "label": "Notion integration token (only for a Notion-powered site)",
+      "help": "Only needed if the site itself reads from Notion, like a blog or CMS. In Notion, create an internal integration, copy its secret and share the pages with it. It stays on your site's server and is never shown to visitors.",
+      "url": "https://www.notion.so/profile/integrations",
+      "placeholder": "ntn_...",
+      "pattern": "^(ntn_[0-9A-Za-z]{20,}|secret_[0-9A-Za-z]{40,})$",
+      "patternHint": "A Notion integration token starts with ntn_ (older ones with secret_).",
+      "optional": true
+    }
+  ],
+  "mcp": {
+    "url": "https://mcp.notion.com/mcp",
+    "always": [
+      "notion-search",
+      "notion-ai-search",
+      "notion-fetch",
+      "notion-list-pages",
+      "notion-list-page-backlinks",
+      "notion-query-data-sources",
+      "notion-query-meeting-notes",
+      "notion-get-comments",
+      "notion-get-suggested-edit",
+      "notion-view-version",
+      "notion-get-version-changes",
+      "notion-get-file-download-urls",
+      "notion-download-attachment",
+      "notion-get-self",
+      "notion-get-users",
+      "notion-get-teams",
+      "notion-get-groups",
+      "notion-get-tool-access",
+      "notion-get-async-task",
+      "notion-get-enabled-skills",
+      "notion-download-skill",
+      "notion-memory-search"
+    ]
+  },
+  "oauth": true,
+  "links": [
+    {
+      "label": "Notion",
+      "url": "https://www.notion.so"
+    },
+    {
+      "label": "Notion MCP docs",
+      "url": "https://developers.notion.com/guides/mcp/overview"
+    },
+    {
+      "label": "Notion API",
+      "url": "https://developers.notion.com/reference/intro"
+    }
+  ]
+}

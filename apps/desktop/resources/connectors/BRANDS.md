@@ -9,6 +9,7 @@ Connector icons show the official marks of the services they connect, only to id
 - **Anedai**: Anedai's own app icon (app.anedai.com/apple-touch-icon.png), embedded in the SVG. Anedai is a trademark of its owner.
 - **Sentry**: mark from Simple Icons (CC0 1.0, https://simpleicons.org) on Sentry's purple (#362D59). Sentry is a trademark of Functional Software, Inc.
 - **Resend**: mark from Simple Icons (CC0 1.0) on black, per https://resend.com/brand. Resend is a trademark of Resend, Inc.
+- **Notion**: mark from Simple Icons (CC0 1.0, https://simpleicons.org), black on white as Notion's own logo. Notion is a trademark of Notion Labs, Inc.
 - **Context7**: Context7's own icon (context7.com/context7-icon.svg). Context7 is a product of Upstash, Inc.
 - **Neon** and **Cashiar**: as supplied by those services.
 
