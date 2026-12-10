@@ -5,7 +5,7 @@ export interface ConnectorSecret {
   name: string
   label: string
   help: string
-  url: string
+  url?: string
   placeholder?: string
   /** What a valid value looks like (a regular expression), e.g. ^sk_(test|live)_. */
   pattern?: string
@@ -13,6 +13,8 @@ export interface ConnectorSecret {
   patternHint?: string
   /** Not needed to start building (e.g. a webhook secret that comes after publishing). */
   optional?: boolean
+  /** Not a secret (an address or a host name): shown as typed instead of as dots. */
+  plain?: boolean
 }
 
 /** Why a value can't be saved for this key, or null when it looks right. */

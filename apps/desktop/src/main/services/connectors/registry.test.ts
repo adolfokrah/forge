@@ -49,6 +49,7 @@ describe('connectors', () => {
       'posthog',
       'resend',
       'sentry',
+      'smtp',
       'stripe'
     ])
     for (const m of all) {
