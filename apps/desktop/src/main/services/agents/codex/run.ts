@@ -334,12 +334,15 @@ export function runCodex(opts: {
         },
         developerInstructions: opts.instructions
       }
-      const thread = threadId
-        ? await server.request<{ thread: { id: string } }>('thread/resume', {
-            threadId,
-            ...threadParams
-          })
-        : await server.request<{ thread: { id: string } }>('thread/start', threadParams)
+      // A saved thread can be gone (cleared data, another ChatGPT account or Codex
+      // folder): start a fresh one rather than failing the reply.
+      const resumed = threadId
+        ? await server
+            .request<{ thread: { id: string } }>('thread/resume', { threadId, ...threadParams })
+            .catch(() => null)
+        : null
+      const thread =
+        resumed ?? (await server.request<{ thread: { id: string } }>('thread/start', threadParams))
       threadId = thread.thread.id
       opts.onEvent({ type: 'session', sessionId: threadId })
 

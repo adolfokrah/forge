@@ -90,3 +90,22 @@ describe('model picker', () => {
     ])
   })
 })
+
+describe('resuming a saved Claude conversation', async () => {
+  const { hasSavedSession } = await import('./claude/sessions')
+  const { mkdtemp, mkdir, writeFile } = await import('fs/promises')
+  const { tmpdir } = await import('os')
+  const { join } = await import('path')
+
+  it('resumes only a conversation Claude still has', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-claude-'))
+    await mkdir(join(dir, 'projects', '-Users-me-site'), { recursive: true })
+    const id = '0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b'
+    await writeFile(join(dir, 'projects', '-Users-me-site', `${id}.jsonl`), '{}\n')
+    expect(hasSavedSession(id, { CLAUDE_CONFIG_DIR: dir })).toBe(true)
+    expect(
+      hasSavedSession('11111111-2222-3333-4444-555555555555', { CLAUDE_CONFIG_DIR: dir })
+    ).toBe(false)
+    expect(hasSavedSession('../../etc/passwd', { CLAUDE_CONFIG_DIR: dir })).toBe(false)
+  })
+})

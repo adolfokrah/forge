@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { TitleBar } from '@renderer/components/layout/TitleBar'
 import { StatusBar } from '@renderer/components/layout/StatusBar'
 import { Onboarding } from '@renderer/pages/Onboarding'
@@ -31,7 +31,11 @@ export default function App(): React.JSX.Element {
   const { tools } = useSetupTools()
   useGitHubAccount()
   useQueryEvents()
+  // Only at launch: opening Setup again later (from the palette) stays on Setup.
+  const atLaunch = useRef(true)
   useEffect(() => {
+    if (!atLaunch.current || !tools || !agents) return
+    atLaunch.current = false
     if (page === 'onboarding' && wasOnboarded() && setupComplete(tools, !!defaultAgent(agents)))
       go('home')
   }, [page, tools, agents, go])
