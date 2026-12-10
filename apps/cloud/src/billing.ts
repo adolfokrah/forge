@@ -164,7 +164,7 @@ const FEATURES: Record<Plan, string[]> = {
   ],
   pro: [
     'Everything in Free',
-    'Host 3 sites, and more for $3.00 a month each',
+    'Host up to 3 sites. Each additional site is $3.00 a month',
     'Your own domain, like www.bakery.com (2 included)',
     'Server code up to 10 MB per site, for bigger apps',
     '2 million server requests and 10 million ms of server time a month, then $1.00 per extra million requests and $0.05 per extra million ms, shown on your invoice',
