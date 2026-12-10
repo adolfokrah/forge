@@ -12,6 +12,31 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.1.5',
+    date: '2026-12-10',
+    title: 'Clear billing and a Datadog connector',
+    summary:
+      'Forge tells you before anything costs money, shows what your plan includes, and adds Datadog.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          'Datadog connector (US and EU): the AI can read logs, errors, monitors and traces from your live site, and asks before changing anything.',
+          'Billing › Plan shows how many sites and custom domains you use out of what Pro includes.',
+          'Anonymous usage stats, once a day: a random install ID, Forge version, system and whether an AI is set up. Turn it off in Settings › Forge › Privacy.'
+        ]
+      },
+      {
+        heading: 'Improved',
+        items: [
+          'Publishing a fourth site on Pro asks first: each additional site is $3 a month, added to your next invoice.',
+          'The custom domain dialog shows how many of your 2 domains are used.',
+          'This month’s usage estimate includes additional sites.'
+        ]
+      }
+    ]
+  },
+  {
     version: '0.1.4',
     date: '2026-12-10',
     title: 'Nothing to install, more connectors',

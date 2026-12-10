@@ -1,6 +1,6 @@
 {
   "name": "forge",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Build websites and apps by chatting, using your own Claude Code or Codex.",
   "main": "./out/main/index.js",
   "author": {
