@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type {
   ArtifactFrame,
   ArtifactNote,
@@ -137,7 +137,15 @@ export function ArtifactsView({
     setTool('frame')
   }
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null)
-  const [sel, setSel] = useState<string | null>(null)
+  // Selected frames. One: clicks go inside it (pick an element, retype text). Several
+  // (Shift-click, or a box dragged on the board): they move, build and delete together.
+  const [selIds, setSelIds] = useState<string[]>([])
+  const sel = selIds.length === 1 ? selIds[0] : null
+  const setSel = useCallback((id: string | null) => setSelIds(id ? [id] : []), [])
+  const toggleSel = (id: string): void =>
+    setSelIds((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
+  // The box being dragged on the board to select frames (board pixels).
+  const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
   // Where frames are while being dragged (saved when the drag ends).
   const [moving, setMoving] = useState<Record<string, { x: number; y: number }>>({})
   // While anything is dragged, frames ignore the mouse so the release always reaches the board.
@@ -196,6 +204,7 @@ export function ArtifactsView({
   })
   const shown = frames.map(at)
   const selected = shown.find((f) => f.id === sel) ?? null
+  const many = shown.filter((f) => selIds.includes(f.id))
 
   /* ---------- view: fit, zoom, pan ---------- */
   const fit = (list = shown): void => {
@@ -271,6 +280,7 @@ export function ArtifactsView({
       if (e.key === 'Escape') {
         setTool('select')
         setGhost(null)
+        setSelIds((s) => (s.length > 1 ? [] : s))
       }
       if (e.key === '!' || (e.shiftKey && e.key === '1')) fit()
     }
@@ -299,9 +309,16 @@ export function ArtifactsView({
     return () => clearTimeout(t)
   }, [view, active, projectId])
 
-  /* ---------- dragging: the board, a frame, or a whole group ---------- */
+  /** A point on screen, in board pixels. */
+  const toBoard = (e: { clientX: number; clientY: number }): { x: number; y: number } => {
+    const r = board.current!.getBoundingClientRect()
+    return { x: (e.clientX - r.left - view.x) / view.z, y: (e.clientY - r.top - view.y) / view.z }
+  }
+
+  /* ---------- dragging: the board, a frame, several frames, or a selection box ---------- */
   const drag = useRef<
     | { kind: 'pan'; x: number; y: number; vx: number; vy: number }
+    | { kind: 'box'; x: number; y: number; base: string[] }
     | {
         kind: 'move'
         ids: string[]
@@ -320,6 +337,22 @@ export function ArtifactsView({
         setView((v) => ({ ...v, x: d.vx + e.clientX - d.x, y: d.vy + e.clientY - d.y }))
         return
       }
+      if (d.kind === 'box') {
+        const at = toBoard(e)
+        const b = {
+          x: Math.min(d.x, at.x),
+          y: Math.min(d.y, at.y),
+          w: Math.abs(at.x - d.x),
+          h: Math.abs(at.y - d.y)
+        }
+        setBox(b)
+        // Every frame the box touches, added to what was selected with Shift.
+        const inBox = shown
+          .filter((f) => f.x < b.x + b.w && f.x + f.w > b.x && f.y < b.y + b.h && f.y + f.h > b.y)
+          .map((f) => f.id)
+        setSelIds([...new Set([...d.base, ...inBox])])
+        return
+      }
       if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 4) return
       d.moved = true
       const dx = (e.clientX - d.x) / view.z,
@@ -332,6 +365,7 @@ export function ArtifactsView({
       const d = drag.current
       drag.current = null
       setDragging(false)
+      setBox(null)
       if (d?.kind !== 'move' || !d.moved) return
       const moved = moving
       // Keep the new places on screen right away, then save them one after another.
@@ -358,7 +392,7 @@ export function ArtifactsView({
       window.removeEventListener('mouseup', up)
       window.removeEventListener('blur', up)
     }
-  }, [view.z, moving, projectId])
+  }, [view, moving, projectId, shown]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const startMove = (ids: string[], e: React.MouseEvent): void => {
     e.preventDefault()
@@ -378,10 +412,6 @@ export function ArtifactsView({
     }
   }
 
-  const toBoard = (e: { clientX: number; clientY: number }): { x: number; y: number } => {
-    const r = board.current!.getBoundingClientRect()
-    return { x: (e.clientX - r.left - view.x) / view.z, y: (e.clientY - r.top - view.y) / view.z }
-  }
   /** The frame tool: drop a frame where the outline is (or the nearest free spot). */
   const drop = (e: React.MouseEvent): void => {
     e.stopPropagation()
@@ -394,8 +424,16 @@ export function ArtifactsView({
     if (tool === 'frame' && !space) return drop(e)
     if (e.target !== e.currentTarget && !(e.target as HTMLElement).classList.contains('art-world'))
       return
-    if (tool === 'select' && !space) setSel(null)
     setNote(null)
+    // With the Select tool, dragging on empty board draws a box that selects frames
+    // (Shift adds to the selection); the hand tool, Space or scrolling moves the board.
+    if (tool === 'select' && !space) {
+      const keep = e.shiftKey || e.metaKey ? selIds : []
+      setSelIds(keep)
+      drag.current = { kind: 'box', ...toBoard(e), base: keep }
+      setDragging(true)
+      return
+    }
     drag.current = { kind: 'pan', x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }
     setDragging(true)
   }
@@ -415,6 +453,8 @@ export function ArtifactsView({
       })
       return
     }
+    // Shift- or Cmd-click adds the frame to the selection (or takes it out).
+    if (e.shiftKey || e.metaKey) return toggleSel(f.id)
     // A click on a frame only selects it: from then on clicks go inside it (pick an
     // element, retype text). Frames move by dragging their name.
     setSel(f.id)
@@ -509,7 +549,7 @@ export function ArtifactsView({
     queryClient.setQueryData<Artifacts>(['artifacts', projectId], (old) =>
       old ? { ...old, frames: old.frames.filter((f) => !list.includes(f)) } : old
     )
-    if (list.some((f) => f.id === sel)) setSel(null)
+    setSelIds((s) => s.filter((id) => !list.some((f) => f.id === id)))
     clearTimeout(undoTimer.current)
     setUndo({ ids: list.map((f) => f.id), label })
     undoTimer.current = setTimeout(() => setUndo(null), 6000)
@@ -530,16 +570,18 @@ export function ArtifactsView({
     }
     void queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
   }
-  // Delete / Backspace deletes the selected frame (Undo brings it back).
+  // Delete / Backspace deletes the selected frames (Undo brings them back).
   useEffect(() => {
     if (!active) return
     const onKey = (e: KeyboardEvent): void => {
       if (!(e.key === 'Delete' || e.key === 'Backspace')) return
       if ((e.target as HTMLElement).closest('input, textarea, [contenteditable]')) return
-      const f = frames.find((x) => x.id === sel)
-      if (!f) return
+      const list = frames.filter((x) => selIds.includes(x.id))
+      if (!list.length) return
       e.preventDefault()
-      void remove(f)
+      void (list.length === 1
+        ? remove(list[0])
+        : removeFrames(list, `Deleted ${list.length} frames`))
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -761,7 +803,7 @@ export function ArtifactsView({
               className={cn(
                 'art-frame',
                 f.size === 'phone' && 'phone',
-                f.id === sel && 'sel',
+                selIds.includes(f.id) && 'sel',
                 f.id === sel && live && 'live'
               )}
               style={{ left: f.x, top: f.y, width: f.w }}
@@ -774,6 +816,9 @@ export function ArtifactsView({
                 onMouseDown={(e) => {
                   if (space || tool !== 'select') return
                   e.stopPropagation()
+                  if (e.shiftKey || e.metaKey) return toggleSel(f.id)
+                  // Dragging one of several selected frames moves them all.
+                  if (selIds.length > 1 && selIds.includes(f.id)) return startMove(selIds, e)
                   setSel(f.id)
                   startMove([f.id], e)
                 }}
@@ -869,6 +914,42 @@ export function ArtifactsView({
         <span className="art-note">
           <Icon name="lock" size={12} /> Sketches only · your site is unchanged
         </span>
+
+        {box && (
+          <div
+            className="art-box"
+            style={{
+              left: view.x + box.x * view.z,
+              top: view.y + box.y * view.z,
+              width: box.w * view.z,
+              height: box.h * view.z
+            }}
+          />
+        )}
+
+        {many.length > 1 && !box && !many.some((f) => moving[f.id]) && (
+          <div
+            className="art-actions"
+            style={{
+              left: Math.max(8, view.x + Math.max(...many.map((f) => f.x + f.w)) * view.z),
+              top: Math.max(8, view.y + Math.min(...many.map((f) => f.y)) * view.z - 34)
+            }}
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            <Button onClick={() => void openBuild(many.map((f) => f.id))}>
+              <Icon name="rocket" size={14} /> Build {many.length} frames
+            </Button>
+            <span className="sep" />
+            <button
+              type="button"
+              className="icon-btn"
+              title="Delete these frames (Delete key)"
+              onClick={() => void removeFrames(many, `Deleted ${many.length} frames`)}
+            >
+              <Icon name="trash" />
+            </button>
+          </div>
+        )}
 
         {selected && !moving[selected.id] && (
           <div
@@ -973,7 +1054,40 @@ export function ArtifactsView({
       </div>
 
       <aside className="art-inspector">
-        {selected ? (
+        {many.length > 1 ? (
+          <>
+            <h3>
+              <Icon name="layout" />
+              {many.length} frames selected
+            </h3>
+            <div className="art-notes">
+              {many.map((f) => (
+                <div key={f.id} className="art-note-item">
+                  <Icon name={f.size === 'phone' ? 'device-mobile' : 'browser'} size={12} />
+                  <span className="grow">
+                    {f.name}
+                    <small>{SIZE_LABEL[f.size]}</small>
+                  </span>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    title="Leave out"
+                    onClick={() => toggleSel(f.id)}
+                  >
+                    <Icon name="close" size={12} />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <Button onClick={() => void openBuild(many.map((f) => f.id))}>
+              <Icon name="rocket" size={14} /> Build these into my site
+            </Button>
+            <div className="muted small">
+              Shift-click a frame to add it or leave it out. The AI builds them together, with their
+              notes.
+            </div>
+          </>
+        ) : selected ? (
           <>
             <h3>
               <Icon name={selected.size === 'phone' ? 'device-mobile' : 'browser'} />

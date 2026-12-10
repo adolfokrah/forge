@@ -4123,3 +4123,10 @@ button.tool-row {
     background-position: -200% 0;
   }
 }
+.art-box {
+  position: absolute;
+  z-index: 14;
+  pointer-events: none;
+  border: 1px solid var(--focus-border, #0078d4);
+  background: rgba(0, 120, 212, 0.08);
+}
