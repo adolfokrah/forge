@@ -12,6 +12,42 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.1.4',
+    date: '2026-12-10',
+    title: 'Nothing to install, more connectors',
+    summary:
+      'Forge now sets up Claude and ChatGPT for you, adds five connectors, and has a new Settings page with Billing of its own.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          'Forge downloads its own tested copy of Claude and Codex the first time you need them, so there’s nothing to install. Sign in with your own Claude or ChatGPT plan, or use an API key.',
+          'Connectors for Context7 (up-to-date library docs), Sentry (errors from your live site), Resend (email), Notion and PostHog (analytics, feature flags and experiments).',
+          'If the browser sign-in doesn’t finish, you can sign in to Claude or ChatGPT in a terminal instead.',
+          'Billing has its own pages in Settings: your plan, this month’s usage and your invoices.'
+        ]
+      },
+      {
+        heading: 'Improved',
+        items: [
+          'Settings shows your website’s settings and Forge’s on separate pages, with search at the top of the sidebar.',
+          'Switching between Claude and GPT in a chat gives the new one a recap of the conversation so far.',
+          'Skills you add to a project reach the AI again.',
+          'Pro includes 3 sites and 2 custom domains; extra sites are $3 a month each. Plans cover hosting only: the AI runs on your own plan.',
+          'A cleaner status bar.'
+        ]
+      },
+      {
+        heading: 'Fixed',
+        items: [
+          'Models are available as soon as you sign in, without restarting Forge.',
+          'A chat whose earlier conversation can’t be found starts a fresh one instead of failing.',
+          'Upgrading shows what went wrong if Stripe can’t open, and your plan updates as soon as you’ve paid.'
+        ]
+      }
+    ]
+  },
+  {
     version: '0.1.3',
     date: '2026-12-09',
     title: 'Neon, connectors and one Settings page',
