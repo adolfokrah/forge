@@ -28,7 +28,10 @@ import {
 // pins notes (animations, rules, comments) and presses Build this on the one they want.
 // The site doesn't change until then. Frame files live in .forge/artifacts (main process).
 
-type Tool = 'select' | 'hand' | 'note' | 'frame'
+type Tool = 'select' | 'hand' | 'note' | 'frame' | 'draw'
+/** A line drawn over a frame, in the frame's own pixels. */
+type Stroke = { color: string; size: number; pts: [number, number][] }
+const INKS = ['#111111', '#e5484d', '#0b72e7']
 interface Rect {
   x: number
   y: number
@@ -276,6 +279,7 @@ export function ArtifactsView({
       if (e.key === 'v') setTool('select')
       if (e.key === 'h') setTool('hand')
       if (e.key === 'n') setTool('note')
+      if (e.key === 'd') setTool('draw')
       if (e.key === 'f') setTool('frame')
       if (e.key === 'Escape') {
         setTool('select')
@@ -438,10 +442,118 @@ export function ArtifactsView({
     setDragging(true)
   }
 
+  /* ---------- drawing on a frame, for the AI to turn into a design ---------- */
+  // `sent`: the frame's version when it went to the AI; the drawing clears once the
+  // redesigned frame arrives (a new version).
+  const [sketch, setSketch] = useState<{
+    frame: string
+    strokes: Stroke[]
+    sent?: number
+  } | null>(null)
+  const [ink, setInk] = useState(INKS[0])
+  const drawing = useRef(false)
+  const framePoint = (
+    f: ArtifactFrame,
+    e: { clientX: number; clientY: number }
+  ): [number, number] => {
+    const r = board.current!.getBoundingClientRect()
+    return [
+      Math.round((e.clientX - r.left - view.x) / view.z - f.x),
+      Math.round((e.clientY - r.top - view.y) / view.z - f.y)
+    ]
+  }
+  const startStroke = (f: ArtifactFrame, e: React.MouseEvent): void => {
+    e.preventDefault()
+    drawing.current = true
+    // Lines keep the same width on screen whatever the zoom.
+    const stroke: Stroke = { color: ink, size: Math.max(2, 3 / view.z), pts: [framePoint(f, e)] }
+    setSel(f.id)
+    setSketch((s) => ({
+      frame: f.id,
+      strokes: s?.frame === f.id ? [...s.strokes, stroke] : [stroke]
+    }))
+  }
+  // The redesigned frame arrived: the drawing has done its job.
+  useEffect(() => {
+    if (sketch?.sent === undefined) return
+    const f = frames.find((x) => x.id === sketch.frame)
+    if (!f || (f.version !== sketch.sent && !f.drafting && !f.updating)) {
+      const t = setTimeout(() => setSketch(null), 0)
+      return () => clearTimeout(t)
+    }
+    return undefined
+  }, [frames, sketch])
+  useEffect(() => {
+    if (!sketch || sketch.sent !== undefined) return
+    const f = shown.find((x) => x.id === sketch.frame)
+    const move = (e: MouseEvent): void => {
+      if (!drawing.current || !f) return
+      const pt = framePoint(f, e)
+      setSketch((s) => {
+        if (!s?.strokes.length) return s
+        const last = s.strokes[s.strokes.length - 1]
+        return { ...s, strokes: [...s.strokes.slice(0, -1), { ...last, pts: [...last.pts, pt] }] }
+      })
+    }
+    const up = (): void => {
+      drawing.current = false
+    }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+    return () => {
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseup', up)
+    }
+  })
+  /**
+   * Turn into design: the frame is brought fully into view, pictured with the drawing on
+   * it, and sent to the AI as a chip with what to do.
+   */
+  const designFromSketch = async (): Promise<void> => {
+    const f = shown.find((x) => x.id === sketch?.frame)
+    if (!f || !sketch?.strokes.length) return
+    fit([f])
+    await new Promise((r) => setTimeout(r, 350))
+    const image = await pictureOf(f.id, null)
+    const draft = await draftFor(
+      f.id,
+      { selector: 'body', tag: 'drawing', text: `Sketch on ${f.name}`, html: '' },
+      image
+    )
+    // The drawing stays on the frame until the AI has redesigned it.
+    setSketch({ ...sketch, sent: f.version })
+    setTool('select')
+    const request = `Turn my sketch into a high-fidelity design. The picture shows the "${f.name}" frame with my drawing on top of it. Read boxes as images or cards, scribbles and lines as text, arrows as movement or flow, and any words I wrote as content or instructions. Rewrite .forge/artifacts/frames/${f.id}.html as a polished, finished design that follows the sketch's layout and keeps the frame's look. No sketch marks in the result.`
+    setTarget(projectId, 'artifacts')
+    if (!model || replying) {
+      await addElement(projectId, {
+        selector: 'body',
+        tag: 'drawing',
+        text: `Sketch on ${f.name}`,
+        html: '',
+        image: image ?? new Uint8Array(),
+        frame: f.id
+      })
+      setDraft(request)
+      if (replying) setError('Forge is still replying, so your request is waiting in the chat box.')
+      return
+    }
+    void useChat
+      .getState()
+      .send(
+        projectId,
+        request,
+        model.id,
+        { inputs: toInputs([draft]), shown: toSent([draft]) },
+        { target: 'artifacts' }
+      )
+  }
+
   const onFrameDown = (f: ArtifactFrame, e: React.MouseEvent): void => {
     if (space || tool === 'hand') return
     if (tool === 'frame') return drop(e)
     e.stopPropagation()
+    if (tool === 'draw' && sketch?.sent === undefined) return startStroke(f, e)
     if (tool === 'note') {
       const r = board.current!.getBoundingClientRect()
       setNote({
@@ -779,7 +891,7 @@ export function ArtifactsView({
   const cursor =
     space || tool === 'hand'
       ? 'grab'
-      : tool === 'note' || tool === 'frame'
+      : tool === 'note' || tool === 'frame' || tool === 'draw'
         ? 'crosshair'
         : 'default'
 
@@ -831,6 +943,26 @@ export function ArtifactsView({
                 {f.build?.state === 'built' && <span className="pill built">Built</span>}
               </div>
               <div className="art-frame-body" style={{ height: f.h }}>
+                {sketch?.frame === f.id && (
+                  <svg
+                    className="art-sketch"
+                    viewBox={`0 0 ${f.w} ${f.h}`}
+                    width={f.w}
+                    height={f.h}
+                  >
+                    {sketch.strokes.map((st, i) => (
+                      <polyline
+                        key={i}
+                        points={st.pts.map((p) => p.join(',')).join(' ')}
+                        fill="none"
+                        stroke={st.color}
+                        strokeWidth={st.size}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    ))}
+                  </svg>
+                )}
                 {data && (
                   <iframe
                     key={`${reloads[f.id] ?? 0}${f.drafting ? '-live' : ''}`}
@@ -1015,6 +1147,55 @@ export function ArtifactsView({
               />
             )
           })()}
+
+        {sketch?.sent !== undefined && (
+          <div className="art-edits art-draw" onMouseDown={(e) => e.stopPropagation()}>
+            <Icon name="loading" spin size={14} />
+            Turning your sketch into a design…
+            <Button variant="secondary" onClick={() => setSketch(null)}>
+              Hide sketch
+            </Button>
+          </div>
+        )}
+        {(tool === 'draw' || sketch) && sketch?.sent === undefined && (
+          <div className="art-edits art-draw" onMouseDown={(e) => e.stopPropagation()}>
+            <Icon name="edit" size={14} />
+            {sketch
+              ? `Drawing on “${shown.find((f) => f.id === sketch.frame)?.name ?? ''}”`
+              : 'Draw on a frame: boxes, scribbles, arrows, words'}
+            <span className="art-inks">
+              {INKS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={cn(c === ink && 'on')}
+                  style={{ background: c }}
+                  title="Ink"
+                  onClick={() => setInk(c)}
+                />
+              ))}
+            </span>
+            <Button
+              variant="secondary"
+              disabled={!sketch?.strokes.length}
+              onClick={() => setSketch((s) => (s ? { ...s, strokes: s.strokes.slice(0, -1) } : s))}
+            >
+              Undo
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setSketch(null)
+                setTool('select')
+              }}
+            >
+              {sketch?.strokes.length ? 'Discard' : 'Done'}
+            </Button>
+            <Button disabled={!sketch?.strokes.length} onClick={() => void designFromSketch()}>
+              <Icon name="sparkle" size={14} /> Turn into design
+            </Button>
+          </div>
+        )}
 
         {edits.length > 0 && (
           <div className="art-edits" onMouseDown={(e) => e.stopPropagation()}>
@@ -1324,6 +1505,14 @@ function Dock({
           </div>
         )}
       </div>
+      <button
+        type="button"
+        className={cn('icon-btn', tool === 'draw' && 'on')}
+        title="Draw on a frame, then turn it into a design (D)"
+        onClick={() => setTool('draw')}
+      >
+        <Icon name="edit" />
+      </button>
       <button
         type="button"
         className={cn('icon-btn', tool === 'note' && 'on')}

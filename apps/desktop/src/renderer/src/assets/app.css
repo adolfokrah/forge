@@ -4225,3 +4225,30 @@ button.tool-row {
 .page-card:hover .page-card-foot > :last-child {
   color: var(--fg);
 }
+/* Drawing on a frame (the Draw tool) */
+.art-sketch {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: visible;
+}
+.art-edits.art-draw {
+  gap: 10px;
+}
+.art-inks {
+  display: inline-flex;
+  gap: 6px;
+  padding: 0 4px;
+}
+.art-inks button {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--widget-bg);
+  box-shadow: 0 0 0 1px var(--border);
+  cursor: pointer;
+}
+.art-inks button.on {
+  box-shadow: 0 0 0 2px var(--focus);
+}
