@@ -883,6 +883,12 @@ function FinalCta() {
           <DownloadButton />
         </div>
         <OtherPlatforms className="mt-5" />
+        <p className="mt-8 max-w-[52ch] text-[13px] text-faint text-pretty">
+          Windows code signing: free code signing provided by SignPath.io, certificate by SignPath Foundation.{' '}
+          <a href="/code-signing" className="text-muted underline underline-offset-4 hover:text-paper">
+            Code signing policy
+          </a>
+        </p>
       </div>
     </section>
   )
@@ -922,6 +928,9 @@ function Footer() {
           </a>
           <a href="/privacy" className="text-muted transition-colors hover:text-paper">
             Privacy
+          </a>
+          <a href="/code-signing" className="text-muted transition-colors hover:text-paper">
+            Code signing
           </a>
         </div>
       </div>

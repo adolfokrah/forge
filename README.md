@@ -84,6 +84,23 @@ and Forge never sees, stores or relays your Claude or ChatGPT credentials. An AP
 Forge is kept in your system's keychain (Anthropic) or by Codex itself (OpenAI), and goes only to
 that program.
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by
+[SignPath Foundation](https://signpath.org). This covers the Windows installers; until SignPath
+Foundation approves the project they're unsigned. The macOS app is signed with HOGANAM LTD's
+Apple Developer ID and notarized by Apple.
+
+Installers are built by GitHub Actions (`.github/workflows/release.yml`) from tagged commits in
+this repository, from Forge's own source only, and every release is approved by hand before
+it's signed.
+
+- Committers and reviewers: [@adolfokrah](https://github.com/adolfokrah)
+- Approvers: [@adolfokrah](https://github.com/adolfokrah)
+
+Privacy: see [forge-app.site/privacy](https://forge-app.site/privacy). Anonymous usage stats can
+be switched off on Forge's Welcome screen or in Settings › Forge › Privacy.
+
 ## License
 
 [MIT](LICENSE)

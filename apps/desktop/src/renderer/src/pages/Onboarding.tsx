@@ -6,6 +6,7 @@ import { useAgentList, defaultAgent } from '@renderer/queries/agents'
 import { AccessActions } from '@renderer/features/settings/AgentAccess'
 import { needsAccessText, readyText } from '@renderer/features/settings/agent-access-text'
 import { useSetupTools } from '@renderer/queries/setup'
+import { useAppSettings, useSetAppSettings } from '@renderer/queries/settings'
 import { useSetup, setupComplete, ONBOARDED } from '@renderer/stores/setup'
 import { useUi } from '@renderer/stores/ui'
 import { COMPUTER } from '../lib/osWords'
@@ -160,6 +161,8 @@ export function Onboarding(): React.JSX.Element {
   const go = useUi((s) => s.go)
   const ready = defaultAgent(agents)
   const complete = setupComplete(tools, !!ready)
+  const settings = useAppSettings()
+  const saveSettings = useSetAppSettings()
 
   const recheck = (): void => {
     if (checking) return
@@ -230,6 +233,22 @@ export function Onboarding(): React.JSX.Element {
           <div>
             Forge uses your own Claude and Codex accounts. Your projects stay on this {COMPUTER}, in
             the Forge folder. Tools Forge installs go there too, and never need your password.
+          </div>
+        </div>
+
+        {/* Said up front, before anything is sent (the first heartbeat waits ten minutes). */}
+        <div className="setting">
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={settings.usageStats}
+              onChange={(e) => saveSettings({ usageStats: e.target.checked })}
+            />
+            Send anonymous usage stats
+          </label>
+          <div className="desc">
+            Once a day: a random install ID, Forge version, OS and whether an AI is set up. No
+            names, projects or code. Change it any time in Settings › Forge › Privacy.
           </div>
         </div>
 
