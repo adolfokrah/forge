@@ -1,4 +1,5 @@
 import type { WebContents, WebFrameMain } from 'electron'
+import { scrollToSection } from './page-shot'
 import type { PickedElement } from '@shared/models'
 
 // Annotation tools for the live preview. The preview is a cross-origin iframe,
@@ -257,4 +258,13 @@ export async function goToPage(
   await frame.executeJavaScript(
     `(() => { const u = new URL(${JSON.stringify(path)}, location.origin); if (u.origin === location.origin) location.assign(u.href) })()`
   )
+  // A section (/#pricing): once the page has drawn, scroll to it (sites that draw after
+  // loading miss the browser's own jump).
+  const section = decodeURIComponent(new URL(path, 'http://x').hash.slice(1))
+  if (!section) return
+  for (const wait of [300, 900, 1800]) {
+    await new Promise((r) => setTimeout(r, wait))
+    const now = previewFrame(contents, previewUrl)
+    if (now && (await now.executeJavaScript(scrollToSection(section)).catch(() => false))) return
+  }
 }

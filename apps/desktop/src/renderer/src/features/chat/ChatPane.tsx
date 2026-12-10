@@ -152,6 +152,13 @@ function Steps({ steps, open }: { steps: AgentStep[]; open: boolean }): React.JS
 }
 
 /** "See it in the Preview": opens the page the AI just built on. */
+/** "Home page", "/menu", or "Home page · pricing" for a section. */
+function pageLabel(path: string): string {
+  const [page, section] = path.split('#')
+  const name = !page || page === '/' ? 'Home page' : page
+  return section ? `${name} · ${decodeURIComponent(section).replace(/[-_]+/g, ' ')}` : name
+}
+
 /** A short name for a card's saved picture: the same reply and page give the same name. */
 function shotKey(...parts: string[]): string {
   let a = 0x811c9dc5,
@@ -209,7 +216,7 @@ function PreviewCard({
       <span className="page-card-foot">
         <Icon name="browser" size={14} />
         <span className="page-card-text">
-          <b>{path === '/' ? 'Home page' : path}</b>
+          <b>{pageLabel(path)}</b>
           <span className="muted">Open in the Preview</span>
         </span>
         <Icon name="arrow-right" size={14} />

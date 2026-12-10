@@ -483,7 +483,7 @@ export async function writeBrief(
     '- Do every note: animations, rules (validation, opening hours, conditions) and comments.',
     '- Keep the frame’s colors, fonts and spacing; add them to the project’s design notes (AGENTS.md) so later pages match.',
     '- Only change what the person asked for. Do not edit anything in .forge/artifacts.',
-    '- When it’s built, end your reply with the page it shows on, alone on its own line, like `[preview:/]` (one line for each page you built, at most 4).'
+    '- When it’s built, end your reply with the page it shows on, alone on its own line, like `[preview:/]`, or `[preview:/#pricing]` for one section (the section needs that id); one line for each page or section you built, at most 4.'
   ].join('\n')
   const name = `${chosen[0].id}-${Date.now()}`
   await writeProjectFile(dir, `${BRIEFS_DIR}/${name}.md`, md + '\n')

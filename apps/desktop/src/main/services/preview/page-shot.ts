@@ -2,10 +2,18 @@ import { app, BrowserWindow } from 'electron'
 import { mkdir, readFile, writeFile } from 'fs/promises'
 import { join } from 'path'
 
-// A picture of one page of the running site, for the card the chat shows after a build.
+// A picture of one page of the running site (or one section of it, /#pricing), for the
+// card the chat shows after a build.
 // It's taken once, when the card first shows, and saved: the card keeps showing the page
 // as it was built, not as the site is now. The page loads in a hidden window (no Forge
 // access, can't leave the site or open windows) at desktop size and its top is captured.
+
+/**
+ * Page script: scrolls the section `id` to near the top, with a little of what's above it
+ * showing (no smooth scrolling). True when the section is on the page.
+ */
+export const scrollToSection = (id: string): string =>
+  `(() => { const el = document.getElementById(${JSON.stringify(id)}); if (!el) return false; document.documentElement.style.scrollBehavior = 'auto'; el.scrollIntoView({ block: 'start' }); window.scrollBy(0, -64); return true })()`
 
 const W = 1280
 const H = 800
@@ -66,8 +74,17 @@ async function shoot(siteUrl: string, path: string): Promise<Buffer> {
         setTimeout(() => reject(new Error('The page took too long.')), 15_000)
       )
     ])
+    // No scrollbars in the picture.
+    await wc
+      .insertCSS('html{scrollbar-width:none}::-webkit-scrollbar{display:none}')
+      .catch(() => undefined)
     // Fonts, images and first animations settle.
     await new Promise((r) => setTimeout(r, 1200))
+    // A section (/#pricing): scrolled into view, and its scroll-in animations settle.
+    // Not on the page: the top of the page.
+    const section = decodeURIComponent(url.hash.slice(1))
+    if (section && (await wc.executeJavaScript(scrollToSection(section)).catch(() => false)))
+      await new Promise((r) => setTimeout(r, 900))
     const img = await wc.capturePage({ x: 0, y: 0, width: W, height: H })
     return img.resize({ width: 960 }).toJPEG(82)
   } finally {
