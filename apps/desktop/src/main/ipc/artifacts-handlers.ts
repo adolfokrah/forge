@@ -29,6 +29,8 @@ const Patch = z
     x: z.number().finite().optional(),
     y: z.number().finite().optional(),
     h: z.number().min(100).max(20000).optional(),
+    w: z.number().min(320).max(2560).optional(),
+    fixed: z.boolean().optional(),
     notes: z.array(Note).max(100).optional(),
     build: z
       .object({ state: z.enum(['building', 'built']), at: z.string().max(40) })

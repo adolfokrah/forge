@@ -30,7 +30,9 @@ import {
 
 type Tool = 'select' | 'hand' | 'note' | 'frame' | 'draw'
 /** A line drawn over a frame, in the frame's own pixels. */
-type Stroke = { color: string; size: number; pts: [number, number][] }
+type Stroke =
+  | { kind?: 'line'; color: string; size: number; pts: [number, number][] }
+  | { kind: 'text'; color: string; size: number; pts: [[number, number]]; text: string }
 const INKS = ['#111111', '#e5484d', '#0b72e7']
 interface Rect {
   x: number
@@ -202,10 +204,14 @@ export function ArtifactsView({
     )
   }
 
+  // A frame being resized by its handles (board pixels), saved when the drag ends.
+  const [sizing, setSizing] = useState<{ id: string; w: number; h: number } | null>(null)
   const at = (f: ArtifactFrame): ArtifactFrame => ({
     ...f,
-    ...(heights[f.id] ? { h: heights[f.id] } : {}),
-    ...moving[f.id]
+    // A frame sized by hand keeps its height; others fit their page.
+    ...(heights[f.id] && !f.fixed ? { h: heights[f.id] } : {}),
+    ...moving[f.id],
+    ...(sizing?.id === f.id ? { w: sizing.w, h: sizing.h } : {})
   })
   const shown = frames.map(at)
   const selected = shown.find((f) => f.id === sel) ?? null
@@ -326,6 +332,15 @@ export function ArtifactsView({
     | { kind: 'pan'; x: number; y: number; vx: number; vy: number }
     | { kind: 'box'; x: number; y: number; base: string[] }
     | {
+        kind: 'size'
+        id: string
+        edge: 'r' | 'b' | 'rb'
+        x: number
+        y: number
+        w: number
+        h: number
+      }
+    | {
         kind: 'move'
         ids: string[]
         x: number
@@ -341,6 +356,16 @@ export function ArtifactsView({
       if (!d) return
       if (d.kind === 'pan') {
         setView((v) => ({ ...v, x: d.vx + e.clientX - d.x, y: d.vy + e.clientY - d.y }))
+        return
+      }
+      if (d.kind === 'size') {
+        const dx = (e.clientX - d.x) / view.z,
+          dy = (e.clientY - d.y) / view.z
+        setSizing({
+          id: d.id,
+          w: d.edge === 'b' ? d.w : Math.round(Math.min(2560, Math.max(320, d.w + dx))),
+          h: d.edge === 'r' ? d.h : Math.round(Math.min(20000, Math.max(160, d.h + dy)))
+        })
         return
       }
       if (d.kind === 'box') {
@@ -372,6 +397,29 @@ export function ArtifactsView({
       drag.current = null
       setDragging(false)
       setBox(null)
+      if (d?.kind === 'size') {
+        const s = sizing
+        if (!s) return
+        // Keep the new size on screen, then save it: it now keeps this height.
+        queryClient.setQueryData<Artifacts>(['artifacts', projectId], (old) =>
+          old
+            ? {
+                ...old,
+                frames: old.frames.map((f) =>
+                  f.id === s.id ? { ...f, w: s.w, h: s.h, fixed: true } : f
+                )
+              }
+            : old
+        )
+        setSizing(null)
+        void window.forge.artifacts
+          .update(projectId, s.id, { w: s.w, h: s.h, fixed: true })
+          .then((res) => {
+            if (!res.success) setError(res.error.message)
+            return queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+          })
+        return
+      }
       if (d?.kind !== 'move' || !d.moved) return
       const moved = moving
       // Keep the new places on screen right away, then save them one after another.
@@ -453,6 +501,8 @@ export function ArtifactsView({
     sent?: number
   } | null>(null)
   const [ink, setInk] = useState(INKS[0])
+  // What the person wants the sketch to become (optional): goes first in the message.
+  const [sketchAsk, setSketchAsk] = useState('')
   const drawing = useRef(false)
   const framePoint = (
     f: ArtifactFrame,
@@ -464,8 +514,47 @@ export function ArtifactsView({
       Math.round((e.clientY - r.top - view.y) / view.z - f.y)
     ]
   }
+  // The draw tool's pen, or its text: click on the frame and type a label.
+  const [pen, setPen] = useState<'line' | 'text'>('line')
+  const [typing, setTyping] = useState<{
+    frame: string
+    x: number
+    y: number
+    value: string
+  } | null>(null)
+  // The label being typed, also in a ref: a click elsewhere both blurs the box and starts
+  // the next label, and only one of them may save it.
+  const typingRef = useRef<typeof typing>(null)
+  const startTyping = (t: NonNullable<typeof typing>): void => {
+    typingRef.current = t
+    setTyping(t)
+  }
+  const addText = (): void => {
+    const t = typingRef.current
+    typingRef.current = null
+    setTyping((cur) => (cur === t ? null : cur))
+    if (!t?.value.trim()) return
+    const label: Stroke = {
+      kind: 'text',
+      color: ink,
+      size: Math.max(14, 18 / view.z),
+      pts: [[t.x, t.y]],
+      text: t.value.trim()
+    }
+    setSketch((s) => ({
+      frame: t.frame,
+      strokes: s?.frame === t.frame ? [...s.strokes, label] : [label]
+    }))
+  }
   const startStroke = (f: ArtifactFrame, e: React.MouseEvent): void => {
     e.preventDefault()
+    if (pen === 'text') {
+      addText()
+      const [x, y] = framePoint(f, e)
+      setSel(f.id)
+      startTyping({ frame: f.id, x, y, value: '' })
+      return
+    }
     drawing.current = true
     // Lines keep the same width on screen whatever the zoom.
     const stroke: Stroke = { color: ink, size: Math.max(2, 3 / view.z), pts: [framePoint(f, e)] }
@@ -494,6 +583,7 @@ export function ArtifactsView({
       setSketch((s) => {
         if (!s?.strokes.length) return s
         const last = s.strokes[s.strokes.length - 1]
+        if (last.kind === 'text') return s
         return { ...s, strokes: [...s.strokes.slice(0, -1), { ...last, pts: [...last.pts, pt] }] }
       })
     }
@@ -525,7 +615,9 @@ export function ArtifactsView({
     // The drawing stays on the frame until the AI has redesigned it.
     setSketch({ ...sketch, sent: f.version })
     setTool('select')
-    const request = `Turn my sketch into a high-fidelity design. The picture shows the "${f.name}" frame with my drawing on top of it. Read boxes as images or cards, scribbles and lines as text, arrows as movement or flow, and any words I wrote as content or instructions. Rewrite .forge/artifacts/frames/${f.id}.html as a polished, finished design that follows the sketch's layout and keeps the frame's look. No sketch marks in the result.`
+    const ask = sketchAsk.trim()
+    setSketchAsk('')
+    const request = `${ask ? `${ask}\n\n` : ''}Turn my sketch into a high-fidelity design. The picture shows the "${f.name}" frame with my drawing on top of it. Read boxes as images or cards, scribbles and lines as text, arrows as movement or flow, and any words I wrote as content or instructions. Rewrite .forge/artifacts/frames/${f.id}.html as a polished, finished design that follows the sketch's layout and keeps the frame's look. No sketch marks in the result.`
     setTarget(projectId, 'artifacts')
     if (!model || replying) {
       await addElement(projectId, {
@@ -787,7 +879,7 @@ export function ArtifactsView({
           if (el.contentWindow === e.source) {
             const h = Math.min(8000, Math.max(200, Math.round(d.h)))
             setHeights((all) => (all[id] === h ? all : { ...all, [id]: h }))
-            saveHeight(id, h)
+            if (!frames.find((f) => f.id === id)?.fixed) saveHeight(id, h)
           }
         return
       }
@@ -972,18 +1064,57 @@ export function ArtifactsView({
                     width={f.w}
                     height={f.h}
                   >
-                    {sketch.strokes.map((st, i) => (
-                      <polyline
-                        key={i}
-                        points={st.pts.map((p) => p.join(',')).join(' ')}
-                        fill="none"
-                        stroke={st.color}
-                        strokeWidth={st.size}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    ))}
+                    {sketch.strokes.map((st, i) =>
+                      st.kind === 'text' ? (
+                        <text
+                          key={i}
+                          x={st.pts[0][0]}
+                          y={st.pts[0][1]}
+                          fill={st.color}
+                          fontSize={st.size}
+                          fontFamily="'Comic Sans MS', 'Marker Felt', 'Segoe Print', sans-serif"
+                          dominantBaseline="hanging"
+                        >
+                          {st.text}
+                        </text>
+                      ) : (
+                        <polyline
+                          key={i}
+                          points={st.pts.map((p) => p.join(',')).join(' ')}
+                          fill="none"
+                          stroke={st.color}
+                          strokeWidth={st.size}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      )
+                    )}
                   </svg>
+                )}
+                {typing?.frame === f.id && (
+                  <input
+                    className="art-sketch-type"
+                    autoFocus
+                    placeholder="Type, then Enter"
+                    value={typing.value}
+                    style={{
+                      left: typing.x,
+                      top: typing.y,
+                      color: ink,
+                      fontSize: Math.max(14, 18 / view.z)
+                    }}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onChange={(e) => startTyping({ ...typing, value: e.target.value })}
+                    onKeyDown={(e) => {
+                      e.stopPropagation()
+                      if (e.key === 'Enter') addText()
+                      if (e.key === 'Escape') {
+                        typingRef.current = null
+                        setTyping(null)
+                      }
+                    }}
+                    onBlur={addText}
+                  />
                 )}
                 {data && (
                   <iframe
@@ -1005,6 +1136,56 @@ export function ArtifactsView({
                   />
                 )}
               </div>
+              {selIds.length === 1 && sel === f.id && tool === 'select' && (
+                <>
+                  {(['r', 'b', 'rb'] as const).map((edge) => (
+                    <span
+                      key={edge}
+                      className={`art-size art-size-${edge}`}
+                      style={{ '--k': k } as React.CSSProperties}
+                      title={
+                        edge === 'b'
+                          ? 'Drag to change the height. Double-click to fit the page again.'
+                          : edge === 'r'
+                            ? 'Drag to change the width'
+                            : 'Drag to resize'
+                      }
+                      onMouseDown={(e) => {
+                        e.stopPropagation()
+                        e.preventDefault()
+                        setDragging(true)
+                        drag.current = {
+                          kind: 'size',
+                          id: f.id,
+                          edge,
+                          x: e.clientX,
+                          y: e.clientY,
+                          w: f.w,
+                          h: f.h
+                        }
+                      }}
+                      onDoubleClick={(e) => {
+                        if (edge !== 'b' || !f.fixed) return
+                        e.stopPropagation()
+                        // Back to fitting its page.
+                        void window.forge.artifacts
+                          .update(projectId, f.id, {
+                            fixed: false,
+                            ...(heights[f.id] ? { h: heights[f.id] } : {})
+                          })
+                          .then(() =>
+                            queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+                          )
+                      }}
+                    />
+                  ))}
+                  {sizing?.id === f.id && (
+                    <span className="art-size-label" style={{ '--k': k } as React.CSSProperties}>
+                      {sizing.w} × {sizing.h}
+                    </span>
+                  )}
+                </>
+              )}
               {f.notes.map((n) => (
                 <div
                   key={n.id}
@@ -1185,6 +1366,34 @@ export function ArtifactsView({
             {sketch
               ? `Drawing on “${shown.find((f) => f.id === sketch.frame)?.name ?? ''}”`
               : 'Draw on a frame: boxes, scribbles, arrows, words'}
+            <input
+              className="input art-draw-ask"
+              placeholder="What should it become? (optional)"
+              value={sketchAsk}
+              onChange={(e) => setSketchAsk(e.target.value)}
+              onKeyDown={(e) => {
+                e.stopPropagation()
+                if (e.key === 'Enter' && sketch?.strokes.length) void designFromSketch()
+              }}
+            />
+            <span className="art-pens">
+              <button
+                type="button"
+                className={cn('icon-btn', pen === 'line' && 'on')}
+                title="Pen: draw boxes, lines, arrows"
+                onClick={() => setPen('line')}
+              >
+                <Icon name="edit" size={14} />
+              </button>
+              <button
+                type="button"
+                className={cn('icon-btn', pen === 'text' && 'on')}
+                title="Text: click on the frame and type a label"
+                onClick={() => setPen('text')}
+              >
+                <Icon name="text-size" size={14} />
+              </button>
+            </span>
             <span className="art-inks">
               {INKS.map((c) => (
                 <button

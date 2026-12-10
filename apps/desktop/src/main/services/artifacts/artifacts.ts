@@ -50,6 +50,10 @@ interface BoardEntry {
   y: number
   /** Real height as measured on the board, once known. */
   h?: number
+  /** Width the person dragged it to (otherwise its size's width). */
+  w?: number
+  /** Sized by hand: keeps its height instead of fitting its page. */
+  fixed?: boolean
   notes: ArtifactNote[]
   build: ArtifactFrame['build']
 }
@@ -270,8 +274,9 @@ function toFrame(
     group: meta.group ?? 'Ideas',
     x: at.x,
     y: at.y,
-    w: SIZES[size].w,
+    w: at.w ?? SIZES[size].w,
     h: at.h ?? meta.height ?? SIZES[size].h,
+    ...(at.fixed ? { fixed: true } : {}),
     notes: at.notes ?? [],
     build: at.build ?? null,
     version
@@ -301,6 +306,8 @@ async function updateNow(dir: string, id: string, patch: ArtifactPatch): Promise
     ...at,
     ...(patch.x !== undefined ? { x: Math.round(patch.x) } : {}),
     ...(patch.y !== undefined ? { y: Math.round(patch.y) } : {}),
+    ...(patch.w !== undefined ? { w: Math.round(patch.w) } : {}),
+    ...(patch.fixed !== undefined ? { fixed: patch.fixed } : {}),
     ...(patch.notes ? { notes: patch.notes } : {}),
     ...(patch.build !== undefined ? { build: patch.build } : {})
   }

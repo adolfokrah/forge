@@ -805,6 +805,8 @@ export interface ArtifactFrame {
   drafting?: boolean
   /** The AI is changing it right now. */
   updating?: boolean
+  /** Sized by hand: keeps its height instead of fitting its page. */
+  fixed?: boolean
 }
 
 export interface Artifacts {
@@ -819,6 +821,10 @@ export interface ArtifactPatch {
   y?: number
   /** The frame's real height, measured on the board (frames below move down to make room). */
   h?: number
+  /** A width the person dragged it to. */
+  w?: number
+  /** Sized by hand (keeps its height) or back to fitting its page. */
+  fixed?: boolean
   notes?: ArtifactNote[]
   build?: ArtifactFrame['build']
 }
