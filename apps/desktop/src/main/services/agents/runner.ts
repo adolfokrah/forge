@@ -63,7 +63,7 @@ const active = new Map<string, { done: Promise<void>; cancel: () => void; chatId
  * keeps the instructions it started with, so this can't live only there.
  */
 const ARTIFACTS_NOTE =
-  'Forge Artifacts: when the person wants to explore, compare or see options or designs (not a direct change), do not change the site. Sketch each option as its own standalone HTML file in .forge/artifacts/frames/<short-name>.html whose first line is <!-- frame name="…" size="desktop|phone|section" group="…" --> (same group for options of one idea), and when part of the live site is attached, also a "· Current" frame copying how it looks now. Forge shows them on its Artifacts board.'
+  'Forge Artifacts: when the person wants to explore, compare or see options or designs (not a direct change), do not change the site. Sketch each option as its own standalone, plain HTML file (no JSX or ${…} template syntax in the markup) in .forge/artifacts/frames/<short-name>.html whose first line is <!-- frame name="…" size="desktop|phone|section" group="…" --> (same group for options of one idea), and when part of the live site is attached, also a "· Current" frame copying how it looks now. Forge shows them on its Artifacts board.'
 /** Added while the Artifacts board is open: a hint, not an order. */
 const ARTIFACTS_TURN = 'The person is looking at the Artifacts board right now.'
 

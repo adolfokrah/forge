@@ -226,6 +226,7 @@ const forge = {
     update: (projectId: string, id: string, patch: ArtifactPatch) =>
       invoke('artifacts:update', projectId, id, patch),
     remove: (projectId: string, id: string) => invoke('artifacts:delete', projectId, id),
+    restore: (projectId: string, id: string) => invoke('artifacts:restore', projectId, id),
     duplicate: (projectId: string, id: string) => invoke('artifacts:duplicate', projectId, id),
     create: (projectId: string, size: ArtifactSize) => invoke('artifacts:new', projectId, size),
     brief: (projectId: string, ids: string[], ask: string) =>

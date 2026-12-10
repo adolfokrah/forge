@@ -9,6 +9,7 @@ import {
   duplicateArtifact,
   listArtifacts,
   newArtifact,
+  restoreArtifact,
   updateArtifact,
   writeBrief
 } from '../services/artifacts/artifacts'
@@ -26,6 +27,7 @@ const Patch = z
   .object({
     x: z.number().finite().optional(),
     y: z.number().finite().optional(),
+    h: z.number().min(100).max(20000).optional(),
     notes: z.array(Note).max(100).optional(),
     build: z
       .object({ state: z.enum(['building', 'built']), at: z.string().max(40) })
@@ -75,6 +77,14 @@ export function registerArtifactsHandlers(): void {
     if (!a.success) return err('Unknown frame.', 'INVALID_ARTIFACT')
     return toResult('ARTIFACTS_DELETE_FAILED', async () => {
       await deleteArtifact((await getProject(a.data[0])).path, a.data[1])
+      return null
+    })
+  })
+  ipcMain.handle('artifacts:restore', (_e, projectId: unknown, id: unknown) => {
+    const a = z.tuple([Id, Frame]).safeParse([projectId, id])
+    if (!a.success) return err('Unknown frame.', 'INVALID_ARTIFACT')
+    return toResult('ARTIFACTS_RESTORE_FAILED', async () => {
+      await restoreArtifact((await getProject(a.data[0])).path, a.data[1])
       return null
     })
   })

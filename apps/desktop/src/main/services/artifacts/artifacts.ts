@@ -46,6 +46,8 @@ export const FRAME_ID = /^[a-z0-9][a-z0-9-]{0,80}$/
 interface BoardEntry {
   x: number
   y: number
+  /** Real height as measured on the board, once known. */
+  h?: number
   notes: ArtifactNote[]
   build: ArtifactFrame['build']
 }
@@ -76,6 +78,17 @@ export function frameMeta(html: string): {
 }
 
 const title = (id: string): string => id.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())
+
+/**
+ * Board changes one at a time per project: two saves at once (dragging a group, or a save
+ * while new frames are placed) would each overwrite the other's change.
+ */
+const queues = new Map<string, Promise<unknown>>()
+function serial<T>(dir: string, fn: () => Promise<T>): Promise<T> {
+  const next = (queues.get(dir) ?? Promise.resolve()).catch(() => undefined).then(fn)
+  queues.set(dir, next)
+  return next
+}
 
 async function readBoard(dir: string): Promise<Board> {
   const raw = await readProjectFile(dir, BOARD)
@@ -115,6 +128,10 @@ export function place(
 export async function listArtifacts(projectId: string, dir: string): Promise<Artifacts> {
   serveFrames(projectId, dir)
   watchFrames(projectId, dir)
+  return serial(dir, () => listNow(projectId, dir))
+}
+
+async function listNow(projectId: string, dir: string): Promise<Artifacts> {
   const board = await readBoard(dir)
   const frames: ArtifactFrame[] = []
   const fresh: { id: string; meta: ReturnType<typeof frameMeta>; version: number }[] = []
@@ -167,7 +184,7 @@ function toFrame(
     x: at.x,
     y: at.y,
     w: SIZES[size].w,
-    h: meta.height ?? SIZES[size].h,
+    h: at.h ?? meta.height ?? SIZES[size].h,
     notes: at.notes ?? [],
     build: at.build ?? null,
     version
@@ -175,10 +192,24 @@ function toFrame(
 }
 
 /** Moves a frame, changes its notes or records that it was built. */
-export async function updateArtifact(dir: string, id: string, patch: ArtifactPatch): Promise<void> {
+export function updateArtifact(dir: string, id: string, patch: ArtifactPatch): Promise<void> {
+  return serial(dir, () => updateNow(dir, id, patch))
+}
+
+async function updateNow(dir: string, id: string, patch: ArtifactPatch): Promise<void> {
   const board = await readBoard(dir)
   const at = board[id]
   if (!at) throw new Error('That frame is gone.')
+  // Grown (or shrunk) to its real height: whatever sat below it moves by the same amount.
+  if (patch.h !== undefined) {
+    const h = Math.round(patch.h)
+    const before = at.h ?? (await frameHeight(dir, id))
+    const delta = h - before
+    if (delta)
+      for (const [other, e] of Object.entries(board))
+        if (other !== id && e.y >= at.y + before - 1) e.y += delta
+    at.h = h
+  }
   board[id] = {
     ...at,
     ...(patch.x !== undefined ? { x: Math.round(patch.x) } : {}),
@@ -189,12 +220,51 @@ export async function updateArtifact(dir: string, id: string, patch: ArtifactPat
   await writeBoard(dir, board)
 }
 
-export async function deleteArtifact(dir: string, id: string): Promise<void> {
+/** A frame's height before it was measured: from its first line, or its size. */
+async function frameHeight(dir: string, id: string): Promise<number> {
+  const meta = frameMeta((await readProjectFile(dir, `${FRAMES_DIR}/${id}.html`)) ?? '')
+  return meta.height ?? SIZES[meta.size ?? 'desktop'].h
+}
+
+const TRASH_DIR = `${ARTIFACTS_DIR}/trash`
+
+/**
+ * Deletes a frame at once, keeping a copy in .forge/artifacts/trash so the board's Undo
+ * can bring it back (with its place and notes).
+ */
+export function deleteArtifact(dir: string, id: string): Promise<void> {
   if (!FRAME_ID.test(id)) throw new Error('Unknown frame.')
-  await removeFromProject(dir, `${FRAMES_DIR}/${id}.html`)
-  const board = await readBoard(dir)
-  delete board[id]
-  await writeBoard(dir, board)
+  return serial(dir, async () => {
+    const html = await readProjectFile(dir, `${FRAMES_DIR}/${id}.html`)
+    const board = await readBoard(dir)
+    if (html !== null) {
+      await writeProjectFile(dir, `${TRASH_DIR}/${id}.html`, html)
+      await writeProjectFile(dir, `${TRASH_DIR}/${id}.json`, JSON.stringify(board[id] ?? null))
+    }
+    await removeFromProject(dir, `${FRAMES_DIR}/${id}.html`)
+    delete board[id]
+    await writeBoard(dir, board)
+  })
+}
+
+/** Undo: puts a deleted frame back where it was. */
+export function restoreArtifact(dir: string, id: string): Promise<void> {
+  if (!FRAME_ID.test(id)) throw new Error('Unknown frame.')
+  return serial(dir, async () => {
+    const html = await readProjectFile(dir, `${TRASH_DIR}/${id}.html`)
+    if (html === null) throw new Error('That frame can’t be brought back any more.')
+    const entry = JSON.parse(
+      (await readProjectFile(dir, `${TRASH_DIR}/${id}.json`)) ?? 'null'
+    ) as BoardEntry | null
+    await writeProjectFile(dir, `${FRAMES_DIR}/${id}.html`, html)
+    if (entry) {
+      const board = await readBoard(dir)
+      board[id] = entry
+      await writeBoard(dir, board)
+    }
+    await removeFromProject(dir, `${TRASH_DIR}/${id}.html`)
+    await removeFromProject(dir, `${TRASH_DIR}/${id}.json`)
+  })
 }
 
 /** A copy of a frame (with its notes), placed next to it. Returns the new id. */
@@ -234,7 +304,7 @@ export async function newArtifact(dir: string, size: ArtifactSize): Promise<stri
     `${FRAMES_DIR}/${id}.html`,
     `<!-- frame name="${name}" size="${size}" group="Ideas" -->
 <!doctype html><html><head><meta charset="utf-8"><style>
-body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;font:16px system-ui;color:#888;background:#fafafa}
+body{margin:0;min-height:${SIZES[size].h}px;display:flex;align-items:center;justify-content:center;font:16px system-ui;color:#888;background:#fafafa}
 </style></head><body>Describe what goes here in the chat.</body></html>
 `
   )

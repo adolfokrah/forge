@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ArtifactFrame, ArtifactNote, ArtifactNoteKind, ArtifactSize } from '@shared/models'
+import type {
+  ArtifactFrame,
+  ArtifactNote,
+  ArtifactNoteKind,
+  Artifacts,
+  ArtifactSize
+} from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
 import { cn } from '@renderer/lib/cn'
@@ -126,6 +132,21 @@ export function ArtifactsView({
   const [reloads, setReloads] = useState<Record<string, number>>({})
   // Each frame's page height, as its page reports it: frames show the whole page.
   const [heights, setHeights] = useState<Record<string, number>>({})
+  // Saved too (once it settles), so frames below move down and nothing overlaps.
+  const heightTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  const saveHeight = (id: string, h: number): void => {
+    clearTimeout(heightTimers.current.get(id))
+    heightTimers.current.set(
+      id,
+      setTimeout(() => {
+        const f = frames.find((x) => x.id === id)
+        if (!f || Math.abs(f.h - h) <= 4) return
+        void window.forge.artifacts
+          .update(projectId, id, { h })
+          .then(() => queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] }))
+      }, 800)
+    )
+  }
 
   const at = (f: ArtifactFrame): ArtifactFrame => ({
     ...f,
@@ -253,11 +274,20 @@ export function ArtifactsView({
       setDragging(false)
       if (d?.kind !== 'move' || !d.moved) return
       const moved = moving
-      void Promise.all(
-        Object.entries(moved).map(([id, p]) => window.forge.artifacts.update(projectId, id, p))
+      // Keep the new places on screen right away, then save them one after another.
+      queryClient.setQueryData<Artifacts>(['artifacts', projectId], (old) =>
+        old
+          ? { ...old, frames: old.frames.map((f) => (moved[f.id] ? { ...f, ...moved[f.id] } : f)) }
+          : old
       )
-        .then(() => queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] }))
-        .then(() => setMoving({}))
+      setMoving({})
+      void (async () => {
+        for (const [id, p] of Object.entries(moved)) {
+          const res = await window.forge.artifacts.update(projectId, id, p)
+          if (!res.success) setError(res.error.message)
+        }
+        await queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+      })()
     }
     window.addEventListener('mousemove', move)
     window.addEventListener('mouseup', up)
@@ -312,23 +342,9 @@ export function ArtifactsView({
       return
     }
     // A click on a frame only selects it: from then on clicks go inside it (pick an
-    // element, retype text). Frames move by their name, groups by their title.
+    // element, retype text). Frames move by dragging their name.
     setSel(f.id)
   }
-
-  /* ---------- groups ---------- */
-  const groups = useMemo(() => {
-    const by = new Map<string, ArtifactFrame[]>()
-    for (const f of shown) by.set(f.group, [...(by.get(f.group) ?? []), f])
-    return [...by.entries()].map(([name, list]) => ({
-      name,
-      list,
-      x: Math.min(...list.map((f) => f.x)) - 60,
-      y: Math.min(...list.map((f) => f.y)) - 60,
-      w: Math.max(...list.map((f) => f.x + f.w)) - Math.min(...list.map((f) => f.x)) + 120,
-      h: Math.max(...list.map((f) => f.y + f.h)) - Math.min(...list.map((f) => f.y)) + 120
-    }))
-  }, [shown])
 
   /**
    * Puts a frame, or an element picked in one, into the chat box as a chip (with a
@@ -410,20 +426,50 @@ export function ArtifactsView({
     await queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
     if (id) setSel(id)
   }
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
-  const remove = async (f: ArtifactFrame): Promise<void> => {
-    if (confirmDelete !== f.id) {
-      setConfirmDelete(f.id)
-      setTimeout(() => setConfirmDelete(null), 3000)
-      return
-    }
-    setConfirmDelete(null)
-    await unwrap(window.forge.artifacts.remove(projectId, f.id)).catch((e: Error) =>
-      setError(e.message)
+  // Deleting happens at once; Undo brings the frames back for a few seconds after.
+  const [undo, setUndo] = useState<{ ids: string[]; label: string } | null>(null)
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const removeFrames = async (list: ArtifactFrame[], label: string): Promise<void> => {
+    if (!list.length) return
+    // Gone from the board right away.
+    queryClient.setQueryData<Artifacts>(['artifacts', projectId], (old) =>
+      old ? { ...old, frames: old.frames.filter((f) => !list.includes(f)) } : old
     )
-    setSel(null)
+    if (list.some((f) => f.id === sel)) setSel(null)
+    clearTimeout(undoTimer.current)
+    setUndo({ ids: list.map((f) => f.id), label })
+    undoTimer.current = setTimeout(() => setUndo(null), 6000)
+    for (const f of list) {
+      const res = await window.forge.artifacts.remove(projectId, f.id)
+      if (!res.success) setError(res.error.message)
+    }
     void queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
   }
+  const remove = (f: ArtifactFrame): Promise<void> => removeFrames([f], `Deleted “${f.name}”`)
+  const restore = async (): Promise<void> => {
+    if (!undo) return
+    const ids = undo.ids
+    setUndo(null)
+    for (const id of ids) {
+      const res = await window.forge.artifacts.restore(projectId, id)
+      if (!res.success) setError(res.error.message)
+    }
+    void queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+  }
+  // Delete / Backspace deletes the selected frame (Undo brings it back).
+  useEffect(() => {
+    if (!active) return
+    const onKey = (e: KeyboardEvent): void => {
+      if (!(e.key === 'Delete' || e.key === 'Backspace')) return
+      if ((e.target as HTMLElement).closest('input, textarea, [contenteditable]')) return
+      const f = frames.find((x) => x.id === sel)
+      if (!f) return
+      e.preventDefault()
+      void remove(f)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
   const addFrame = async (size: ArtifactSize): Promise<void> => {
     const id = await unwrap(window.forge.artifacts.create(projectId, size)).catch((e: Error) => {
       setError(e.message)
@@ -499,6 +545,7 @@ export function ArtifactsView({
           if (el.contentWindow === e.source) {
             const h = Math.min(8000, Math.max(200, Math.round(d.h)))
             setHeights((all) => (all[id] === h ? all : { ...all, [id]: h }))
+            saveHeight(id, h)
           }
         return
       }
@@ -532,7 +579,7 @@ export function ArtifactsView({
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [sel])
+  }, [sel]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Sends a request about the board to the AI (Artifacts mode), or leaves it in the chat box while a reply runs. */
   const chatIdNow = useChat((s) => s.currentChat[projectId])
@@ -604,30 +651,6 @@ export function ArtifactsView({
           className="art-world"
           style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}
         >
-          {groups.map((g) => (
-            <div
-              key={g.name}
-              className="art-group"
-              style={{ left: g.x, top: g.y, width: g.w, height: g.h }}
-            >
-              <div
-                className="art-group-label"
-                title="Drag to move the group"
-                style={{ fontSize: 14 * k, top: -30 * k }}
-                onMouseDown={(e) => {
-                  if (tool !== 'select' || space) return
-                  e.stopPropagation()
-                  startMove(
-                    g.list.map((f) => f.id),
-                    e
-                  )
-                }}
-              >
-                <b>{g.name}</b>
-                <span>{g.list.length === 1 ? '1 frame' : `${g.list.length} frames`}</span>
-              </div>
-            </div>
-          ))}
           {shown.map((f) => (
             <div
               key={f.id}
@@ -754,8 +777,8 @@ export function ArtifactsView({
             </button>
             <button
               type="button"
-              className={cn('icon-btn', confirmDelete === selected.id && 'danger')}
-              title={confirmDelete === selected.id ? 'Click again to delete' : 'Delete'}
+              className="icon-btn"
+              title="Delete (Delete key)"
               onClick={() => void remove(selected)}
             >
               <Icon name="trash" />
@@ -764,6 +787,14 @@ export function ArtifactsView({
         )}
 
         {hint && <div className="art-hint">{hint}</div>}
+        {undo && (
+          <div className="art-undo" onMouseDown={(e) => e.stopPropagation()}>
+            {undo.label}
+            <Button variant="secondary" onClick={() => void restore()}>
+              Undo
+            </Button>
+          </div>
+        )}
         {picked &&
           (() => {
             const f = shown.find((x) => x.id === picked.frame)

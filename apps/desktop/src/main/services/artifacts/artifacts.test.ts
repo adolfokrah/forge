@@ -104,6 +104,49 @@ describe('Artifacts frames', () => {
   })
 })
 
+describe('delete and undo', () => {
+  it('brings a deleted frame back with its place and notes', async () => {
+    await frame('hero', '<!-- frame name="Hero" -->')
+    await a.listArtifacts('p1', dir)
+    await a.updateArtifact(dir, 'hero', {
+      x: 321,
+      notes: [{ id: 'n', kind: 'comment', x: 1, y: 2, text: 'keep' }]
+    })
+    await a.deleteArtifact(dir, 'hero')
+    expect((await a.listArtifacts('p1', dir)).frames).toEqual([])
+    await a.restoreArtifact(dir, 'hero')
+    const back = (await a.listArtifacts('p1', dir)).frames[0]
+    expect(back).toMatchObject({ id: 'hero', x: 321 })
+    expect(back.notes[0].text).toBe('keep')
+  })
+})
+
+describe('real heights', () => {
+  it('move whatever sits below a frame that grew, and save one change at a time', async () => {
+    await frame('top', '<!-- frame name="Top" group="A" -->')
+    await frame('below', '<!-- frame name="Below" group="B" -->')
+    await frame('side', '<!-- frame name="Side" group="A" -->')
+    await a.listArtifacts('p1', dir)
+    await a.updateArtifact(dir, 'top', { x: 0, y: 0 })
+    await a.updateArtifact(dir, 'side', { x: 1400, y: 0 })
+    await a.updateArtifact(dir, 'below', { x: 0, y: 1060 })
+    const first = Object.fromEntries(
+      (await a.listArtifacts('p1', dir)).frames.map((f) => [f.id, f])
+    )
+    // Several saves at once all land.
+    await Promise.all([
+      a.updateArtifact(dir, 'top', { h: 1500 }),
+      a.updateArtifact(dir, 'side', { x: 5000 })
+    ])
+    const after = Object.fromEntries(
+      (await a.listArtifacts('p1', dir)).frames.map((f) => [f.id, f])
+    )
+    expect(after.top.h).toBe(1500)
+    expect(after.below.y).toBe(first.below.y + 700)
+    expect(after.side).toMatchObject({ x: 5000, y: first.side.y })
+  })
+})
+
 describe('what a brief includes', () => {
   it('sends the phone version along, but not other options or the current site', async () => {
     await frame('a', '<!-- frame name="Hero · A" group="Hero" -->')

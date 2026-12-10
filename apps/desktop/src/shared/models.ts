@@ -813,6 +813,8 @@ export interface Artifacts {
 export interface ArtifactPatch {
   x?: number
   y?: number
+  /** The frame's real height, measured on the board (frames below move down to make room). */
+  h?: number
   notes?: ArtifactNote[]
   build?: ArtifactFrame['build']
 }

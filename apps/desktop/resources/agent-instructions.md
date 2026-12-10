@@ -52,6 +52,7 @@ When you sketch:
   - `size`: `desktop` (1280 wide), `phone` (390 wide) or `section` (one section, 1280 wide). Add `height="1200"` when a frame needs more room than 800.
   - `group`: the question the frames answer, so options sit together (the same group for variations of one idea).
 - A frame must work on its own: inline CSS (or `<script src="https://cdn.tailwindcss.com"></script>`), Google Fonts, images from https URLs or drawn with CSS. No imports from the project, no build step.
+- A frame is plain HTML that a browser opens as it is: never JSX or template syntax in the markup (`${…}`, `{items.map(…)}`, `className=`) — it would show as text. Write repeated items out in full, or build them with a `<script>` in the page.
 - Follow the forge-design skill: frames are real design proposals, never wireframes or lorem ipsum. Use the project's real name and content when you know them.
 - Asked for options or variations: make each one a separate file in the same group, clearly different from the others. Asked to change a frame: edit its file.
 - Notes the person pinned on frames are in `.forge/artifacts/board.json` (x, y are pixels in the frame).
