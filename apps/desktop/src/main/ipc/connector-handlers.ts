@@ -25,7 +25,8 @@ import {
   manifests,
   removeConnector,
   setAccountToken,
-  setProjectSecrets
+  setProjectSecrets,
+  makeSiteKey
 } from '../services/connectors/registry'
 
 const Id = z.string().uuid()
@@ -261,6 +262,19 @@ export function registerConnectorHandlers(): void {
   )
 
   // Only links a connector lists (its site, docs, where to get keys) open from here.
+  // After signing in: the service makes the site's own key (never shown to the AI).
+  ipcMain.handle('connectors:make-site-key', (_e, projectId: unknown, id: unknown) => {
+    const a = z.tuple([Id, ConnectorId]).safeParse([projectId, id])
+    if (!a.success) return err('Unknown connector.', 'INVALID_ID')
+    return toResult('CONNECTORS_SITE_KEY_FAILED', async () => {
+      const project = await getProject(a.data[0])
+      await makeSiteKey(a.data[1], project.path, project.name)
+      stopPreview(project.id)
+      void prepareProject(project)
+      return listConnectors(project.id, project.path)
+    })
+  })
+
   ipcMain.handle('connectors:open-link', (_e, id: unknown, url: unknown) => {
     const a = z.tuple([ConnectorId, z.string().url()]).safeParse([id, url])
     if (!a.success) return err('Unknown link.', 'INVALID_URL')

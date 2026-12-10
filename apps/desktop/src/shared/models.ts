@@ -413,6 +413,10 @@ export interface ConnectorInfo {
   oauth: boolean
   /** Who connected through that sign-in, when the service says. */
   oauthAccount: string | null
+  /** The site key Forge makes itself after signing in (Resend: RESEND_API_KEY), if any. */
+  siteKeySecret: string | null
+  /** Connected through that sign-in (not a pasted key). */
+  signedIn: boolean
   /** State for the open project. */
   added: boolean
   accountConnected: boolean

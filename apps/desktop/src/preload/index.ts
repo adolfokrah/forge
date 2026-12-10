@@ -103,6 +103,8 @@ const forge = {
     oauthDisconnect: (id: string) => invoke('connectors:oauth-disconnect', id),
     setSecrets: (projectId: string, id: string, values: Record<string, string>) =>
       invoke('connectors:set-secrets', projectId, id, values),
+    makeSiteKey: (projectId: string, id: string) =>
+      invoke('connectors:make-site-key', projectId, id),
     openLink: (id: string, url: string) => invoke('connectors:open-link', id, url)
   },
   figma: {

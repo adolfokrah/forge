@@ -66,6 +66,16 @@ export function useConnectorOAuth(
   })
 }
 
+/** After signing in, asks the service for the site's own key (Resend: sending-only). */
+export function useMakeSiteKey(
+  projectId: string
+): UseMutationResult<ConnectorInfo[], Error, string> {
+  return useMutation({
+    mutationFn: (id: string) => unwrap(window.forge.connectors.makeSiteKey(projectId, id)),
+    onSuccess: (next) => changed(projectId, next)
+  })
+}
+
 /** Saves a connector's secrets into the project's .env.local. */
 export function useConnectorSecrets(
   projectId: string
