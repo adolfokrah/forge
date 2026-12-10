@@ -43,6 +43,8 @@ import { agentProgram } from './locations'
 import { claudeOptions, listModels } from './models'
 import { detectAgents } from './registry'
 import { runClaude } from './claude/run'
+import { hasSavedSession } from './claude/sessions'
+import { chatRecap } from './recap'
 import { runCodex } from './codex/run'
 import { join } from 'path'
 import { saveAttachments, promptWithAttachments } from '../attachments/save'
@@ -201,6 +203,10 @@ export async function sendMessage({
     (agent === 'claude' ? await projectNotes(project.path) : '')
   // Slash commands must stay first and alone on their line, so they get no note.
   const sent = /^\//.test(prompt) ? prompt : `${prompt}\n\n${connectors.reminder}`
+  // A fresh AI conversation in a chat that already has messages (switched between Claude
+  // and GPT, or the saved one is gone) gets a recap of the chat so far. Slash commands
+  // must stay first, so they don't.
+  const recap = /^\//.test(prompt) ? null : chatRecap(chat.messages, text)
 
   // Questions, permission requests and plans wait for the person's answer in chat.
   const askUser: AskUser = (prompt) => {
@@ -239,7 +245,10 @@ export async function sendMessage({
           binary,
           env,
           cwd: project.path,
-          prompt: sent,
+          prompt:
+            recap && !(chat.sessions.claude && hasSavedSession(chat.sessions.claude, env))
+              ? recap + sent
+              : sent,
           model: model.id,
           sessionId: chat.sessions.claude,
           instructions,
@@ -258,6 +267,7 @@ export async function sendMessage({
           images,
           model: model.id,
           threadId: chat.sessions.codex,
+          recap,
           instructions,
           connectors,
           effort,

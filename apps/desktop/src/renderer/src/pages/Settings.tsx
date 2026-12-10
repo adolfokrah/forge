@@ -231,6 +231,8 @@ function AgentCard({
 }): React.JSX.Element {
   const { install } = useSetup()
   const progress = useSetup((s) => s.progress[agent.id])
+  const login = useSetup((s) => s.progress[agent.id === 'claude' ? 'claude-login' : 'codex-login'])
+  const signingIn = login?.state === 'waiting' || login?.state === 'failed'
   const installing = progress?.state === 'running'
   const status = !agent.installed
     ? 'Not set up. Forge downloads it from its maker once.'
@@ -251,7 +253,13 @@ function AgentCard({
             </span>
           )}
         </div>
-        <div className="sub">{installing ? progress.message : status}</div>
+        <div className="sub">
+          {installing
+            ? progress.message
+            : signingIn && agent.installed && agent.loggedIn === false
+              ? login.message
+              : status}
+        </div>
       </div>
       {!agent.installed ? (
         <Button
@@ -263,7 +271,7 @@ function AgentCard({
           Set up
         </Button>
       ) : agent.loggedIn === false ? (
-        <AccessActions agent={agent} />
+        <AccessActions agent={agent} waiting={login?.state === 'waiting'} />
       ) : (
         <div className="agent-actions">
           <RemoveKey agent={agent} />

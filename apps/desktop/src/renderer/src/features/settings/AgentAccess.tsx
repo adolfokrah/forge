@@ -12,12 +12,17 @@ type Ready = Extract<AgentStatus, { installed: true }>
 /** Account sign-in, or "Use an API key" with an inline key field. */
 export function AccessActions({
   agent,
-  disabled
+  disabled,
+  waiting
 }: {
   agent: Ready
   disabled?: boolean
+  /** A sign-in is under way: the terminal option stays available to finish it another way. */
+  waiting?: boolean
 }): React.JSX.Element {
-  const { setApiKey, signIn } = useSetup()
+  const { setApiKey, signIn, signInInTerminal } = useSetup()
+  // Shown when Forge couldn't open a terminal: the program's own login, to run by hand.
+  const [command, setCommand] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const [key, setKey] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -62,12 +67,38 @@ export function AccessActions({
 
   return (
     <div className="agent-actions">
-      <Button variant="secondary" disabled={disabled} onClick={() => void signIn(agent.id)}>
+      <Button
+        variant="secondary"
+        disabled={disabled || waiting}
+        onClick={() => void signIn(agent.id)}
+      >
         {agent.id === 'claude' ? 'Sign in with your Claude account' : 'Sign in with ChatGPT'}
       </Button>
-      <Button variant="ghost" disabled={disabled} onClick={() => setOpen(true)}>
+      <Button variant="ghost" disabled={disabled || waiting} onClick={() => setOpen(true)}>
         Use an API key
       </Button>
+      {/* When the browser can't hand the sign-in back: the program's own login in a
+          terminal, typed straight into Claude Code or Codex, never through Forge. */}
+      <Button
+        variant="ghost"
+        disabled={disabled}
+        title="For when the browser sign-in doesn’t come back to Forge"
+        onClick={() => void signInInTerminal(agent.id).then(setCommand)}
+      >
+        Sign in in a terminal
+      </Button>
+      {command && (
+        <div className="agent-command">
+          <small className="muted">Forge couldn’t open a terminal. Run this in one:</small>
+          <code>{command}</code>
+          <Button
+            variant="ghost"
+            onClick={() => void navigator.clipboard.writeText(command).catch(() => {})}
+          >
+            Copy
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

@@ -22,6 +22,11 @@ interface SetupState {
   install: (target: Installable) => Promise<void>
   /** The AI's own account sign-in (Claude account or ChatGPT), in the browser. */
   signIn: (agent: 'claude' | 'codex') => Promise<void>
+  /**
+   * The program's own login in the computer's terminal, for when the browser can't call
+   * it back. Resolves to the command to copy when no terminal could be opened, else null.
+   */
+  signInInTerminal: (agent: 'claude' | 'codex') => Promise<string | null>
   /** Adds (or with null, removes) an API key; resolves to an error message, or null. */
   setApiKey: (agent: 'claude' | 'codex', key: string | null) => Promise<string | null>
 }
@@ -39,6 +44,11 @@ export const useSetup = create<SetupState>((set) => ({
   },
   signIn: async (agent) => {
     await window.forge.setup.signIn(agent)
+  },
+  signInInTerminal: async (agent) => {
+    const res = await window.forge.setup.signInInTerminal(agent)
+    if (!res.success) return null
+    return res.data.opened ? null : res.data.command
   },
   setApiKey: async (agent, key) => {
     const res = await window.forge.setup.setApiKey(agent, key)

@@ -141,6 +141,8 @@ export function runCodex(opts: {
   images: string[]
   model: string
   threadId?: string
+  /** Put before the first message when the conversation starts fresh (see recap.ts). */
+  recap?: string | null
   effort?: Effort
   planFirst?: boolean
   permissions: PermissionLevel
@@ -345,6 +347,8 @@ export function runCodex(opts: {
         resumed ?? (await server.request<{ thread: { id: string } }>('thread/start', threadParams))
       threadId = thread.thread.id
       opts.onEvent({ type: 'session', sessionId: threadId })
+      // A new thread hasn't seen the chat so far.
+      const prompt = !resumed && opts.recap ? opts.recap + opts.prompt : opts.prompt
 
       const runTurn = async (
         text: string,
@@ -395,11 +399,11 @@ export function runCodex(opts: {
       ): Promise<{ ok: boolean; message: string | null }> => Promise.race([t, exited])
 
       if (!opts.planFirst) {
-        const r = await turnOrExit(runTurn(opts.prompt, opts.images, false))
+        const r = await turnOrExit(runTurn(prompt, opts.images, false))
         finish(r.ok, r.message)
       } else {
         // Plan, show it for approval, then build (or revise with the feedback).
-        let r = await turnOrExit(runTurn(PLAN_ONLY + opts.prompt, opts.images, true))
+        let r = await turnOrExit(runTurn(PLAN_ONLY + prompt, opts.images, true))
         while (r.ok && !cancelled) {
           const a = await opts.ask({ kind: 'plan', plan: turnText.trim() }).answer
           if (!a || a.kind !== 'plan') break

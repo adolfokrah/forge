@@ -166,11 +166,15 @@ export async function resolveIn(
 }
 
 /** Forge's own copy of an agent, if it has been set up on this computer. */
-export async function managedAgent(agent: AgentId): Promise<ManagedAgent | null> {
+export async function managedAgent(
+  agent: AgentId,
+  /** Where the copies live (another folder only for the smoke check, agents.smoke.ts). */
+  dir = AGENTS_DIR
+): Promise<ManagedAgent | null> {
   const platform = currentPlatform()
   if (!platform) return null
   const pin = pinFor(agent, platform)
-  const found = await resolveIn(agent, join(AGENTS_DIR, pin.folder))
+  const found = await resolveIn(agent, join(dir, pin.folder))
   return found ? { ...found, version: pin.version.replace(/-.*$/, '') } : null
 }
 
@@ -181,38 +185,41 @@ async function unpack(archive: string, into: string): Promise<void> {
   if (res.code !== 0) throw new Error('Forge couldn’t unpack the download.')
 }
 
-const installing = new Map<AgentId, Promise<ManagedAgent>>()
+const installing = new Map<string, Promise<ManagedAgent>>()
 
 /** Downloads and sets up Forge's copy of an agent (once; later calls share the same run). */
 export function installManaged(
   agent: AgentId,
   onProgress: (p: InstallProgress) => void = () => {},
-  fetchImpl: Fetch = fetch
+  fetchImpl: Fetch = fetch,
+  dir = AGENTS_DIR
 ): Promise<ManagedAgent> {
-  const running = installing.get(agent)
+  const key = `${dir}\0${agent}`
+  const running = installing.get(key)
   if (running) return running
-  const job = doInstall(agent, onProgress, fetchImpl).finally(() => installing.delete(agent))
-  installing.set(agent, job)
+  const job = doInstall(agent, onProgress, fetchImpl, dir).finally(() => installing.delete(key))
+  installing.set(key, job)
   return job
 }
 
 async function doInstall(
   agent: AgentId,
   onProgress: (p: InstallProgress) => void,
-  fetchImpl: Fetch
+  fetchImpl: Fetch,
+  dir: string
 ): Promise<ManagedAgent> {
-  const already = await managedAgent(agent)
+  const already = await managedAgent(agent, dir)
   if (already) return already
   const platform = currentPlatform()
   if (!platform) throw new Error('This computer’s processor isn’t supported yet.')
   const pin = pinFor(agent, platform)
   const name = agent === 'claude' ? 'Claude' : 'Codex'
 
-  await mkdir(AGENTS_DIR, { recursive: true })
+  await mkdir(dir, { recursive: true })
   const id = randomBytes(6).toString('hex')
-  const archive = join(AGENTS_DIR, `.download-${id}.tgz`)
-  const staging = join(AGENTS_DIR, `.staging-${id}`)
-  const final = join(AGENTS_DIR, pin.folder)
+  const archive = join(dir, `.download-${id}.tgz`)
+  const staging = join(dir, `.staging-${id}`)
+  const final = join(dir, pin.folder)
   try {
     onProgress({ percent: 0, message: `Downloading ${name}…` })
     const { tarball, integrity } = await registryEntry(pin, fetchImpl)
@@ -233,7 +240,7 @@ async function doInstall(
     if (!IS_WIN) await chmod(found.bin, 0o755)
     await rm(final, { recursive: true, force: true })
     await rename(staging, final)
-    const ready = await managedAgent(agent)
+    const ready = await managedAgent(agent, dir)
     if (!ready) throw new Error(`${name} didn’t set up correctly. Please try again.`)
     return ready
   } finally {

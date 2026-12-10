@@ -10,6 +10,8 @@ import type { AgentId } from '@shared/models'
 
 /** Claude Code ships inside the Agent SDK's per-platform packages; 0.3.337 carries Claude Code 2.1.337. */
 export const CLAUDE_SDK_VERSION = '0.3.337'
+/** The Claude Code version inside it (checked by the smoke run, agents.smoke.ts). */
+export const CLAUDE_CODE_VERSION = '2.1.337'
 export const CODEX_VERSION = '0.175.0'
 
 export type Platform =

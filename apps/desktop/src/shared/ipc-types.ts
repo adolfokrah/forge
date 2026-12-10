@@ -94,6 +94,10 @@ export type IpcChannelMap = {
   'setup:tools': { args: []; return: IpcResult<ToolStatus[]> }
   'setup:install': { args: [target: Installable]; return: IpcResult<null> }
   'setup:sign-in': { args: [agent: 'claude' | 'codex']; return: IpcResult<null> }
+  'setup:sign-in-terminal': {
+    args: [agent: 'claude' | 'codex']
+    return: IpcResult<{ opened: boolean; command: string }>
+  }
   'setup:api-key': {
     args: [agent: 'claude' | 'codex', key: string | null]
     return: IpcResult<null>

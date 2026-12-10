@@ -10,6 +10,8 @@ import { emit } from '../../lib/events'
 import { run } from '../../lib/process'
 import { RUNTIME_DIR, getUserEnv, resetUserEnv, which } from '../agents/shell-env'
 import { installManaged } from '../agents/managed'
+import { openLoginTerminal } from '../agents/terminal-login'
+import { parseAuthStatus } from '../agents/claude/detect'
 
 // Build tools Forge needs (git for versions, Node.js for previews) and guided
 // installs for people who have never opened a terminal. Nothing here needs an
@@ -204,10 +206,12 @@ function runWithProgress(
   file: string,
   args: string[],
   env: NodeJS.ProcessEnv,
-  timeoutMs = 600_000
+  timeoutMs = 600_000,
+  onStart: (proc: ReturnType<typeof spawn>) => void = () => {}
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const proc = spawn(file, args, { env, stdio: 'pipe' })
+    onStart(proc)
     const timer = setTimeout(() => proc.kill(), timeoutMs)
     for (const s of [proc.stdout, proc.stderr]) {
       createInterface({ input: s }).on('line', (line) => {
@@ -256,6 +260,9 @@ export async function install(target: Installable): Promise<void> {
  * opens the browser and receives the answer through its own local callback. Forge only
  * starts it and shows its progress; it never reads, relays or types a code or token.
  */
+/** The browser sign-in each AI is waiting on, so a terminal sign-in can end it. */
+const browserSignIns = new Map<'claude' | 'codex', ReturnType<typeof spawn>>()
+
 export async function signIn(
   agent: 'claude' | 'codex',
   binary: string,
@@ -270,9 +277,83 @@ export async function signIn(
   })
   try {
     const args = agent === 'claude' ? ['auth', 'login', '--claudeai'] : ['login']
-    await runWithProgress(target, binary, args, env, 15 * 60_000)
+    await runWithProgress(target, binary, args, env, 15 * 60_000, (proc) =>
+      browserSignIns.set(agent, proc)
+    )
     progress({ target, state: 'done', percent: null, message: 'Signed in.' })
   } catch (e) {
-    progress({ target, state: 'failed', percent: null, message: (e as Error).message })
+    // Ended because the terminal sign-in finished first: that one reports.
+    if (browserSignIns.get(agent)?.killed) return
+    progress({
+      target,
+      state: 'failed',
+      percent: null,
+      message: `${(e as Error).message} You can also sign in in a terminal.`
+    })
+  } finally {
+    browserSignIns.delete(agent)
   }
+}
+
+/** Whether the program says it is signed in. */
+async function signedIn(
+  agent: 'claude' | 'codex',
+  binary: string,
+  env: NodeJS.ProcessEnv
+): Promise<boolean> {
+  if (agent === 'claude') {
+    const res = await run(binary, ['auth', 'status', '--json'], { env, timeoutMs: 15_000 })
+    return parseAuthStatus(res.stdout).loggedIn === true
+  }
+  const res = await run(binary, ['login', 'status'], { env, timeoutMs: 15_000 })
+  return res.code === 0
+}
+
+const watching = new Set<'claude' | 'codex'>()
+
+/**
+ * "Sign in in a terminal" (terminal-login.ts): opens the computer's own terminal running
+ * the program's login, then checks every few seconds (for up to 15 minutes) until the
+ * program says it is signed in. Forge never sees what's typed there.
+ */
+export async function signInInTerminal(
+  agent: 'claude' | 'codex',
+  binary: string,
+  env: NodeJS.ProcessEnv
+): Promise<{ opened: boolean; command: string }> {
+  const target = agent === 'claude' ? 'claude-login' : 'codex-login'
+  const result = await openLoginTerminal(agent, binary, env)
+  progress({
+    target,
+    state: 'waiting',
+    percent: null,
+    message: result.opened
+      ? 'Finish signing in in the terminal window…'
+      : 'Run the command below in a terminal, then come back.'
+  })
+  if (watching.has(agent)) return result
+  watching.add(agent)
+  void (async () => {
+    const end = Date.now() + 15 * 60_000
+    try {
+      while (Date.now() < end) {
+        await new Promise((r) => setTimeout(r, 4000))
+        if (await signedIn(agent, binary, env).catch(() => false)) {
+          const browser = browserSignIns.get(agent)
+          if (browser && !browser.killed) browser.kill()
+          progress({ target, state: 'done', percent: null, message: 'Signed in.' })
+          return
+        }
+      }
+      progress({
+        target,
+        state: 'failed',
+        percent: null,
+        message: 'Forge didn’t see a sign-in. Try again when you’re ready.'
+      })
+    } finally {
+      watching.delete(agent)
+    }
+  })()
+  return result
 }

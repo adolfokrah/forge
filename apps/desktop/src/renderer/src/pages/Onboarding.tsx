@@ -119,7 +119,13 @@ function AgentRow({
     )
   } else if (agent.loggedIn === false) {
     detail = needsAccessText(agent.id)
-    action = <AccessActions agent={agent} disabled={busy} />
+    action = (
+      <AccessActions
+        agent={agent}
+        disabled={installing?.state === 'running'}
+        waiting={login?.state === 'waiting'}
+      />
+    )
   } else {
     detail = readyText(agent)
     if (isDefault) action = <span className="badge accent">Default</span>
