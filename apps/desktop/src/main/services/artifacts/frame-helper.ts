@@ -1,11 +1,11 @@
 // Added to each frame page when the board shows it (never saved into the file). While the
-// board says the frame is selected, hovering outlines elements, a click picks one (the
-// board asks what to change about it) and a double-click on text lets the person retype
-// it (the board sends the change to the AI). It only talks to the board through
+// board says the frame is selected, hovering outlines elements, a click highlights one, a
+// double-click sends it to the chat box as a chip, and E or Enter lets the person retype
+// highlighted text (the board sends the change to the AI). It only talks to the board through
 // postMessage and only sends what's on the page.
 
 export const FRAME_HELPER = String.raw`<script>(() => {
-  let on = false, hover = null, editing = null
+  let on = false, hover = null, editing = null, picked = null
   const send = (m) => parent.postMessage(Object.assign({ forge: 'artifacts' }, m), '*')
   const path = (el) => {
     const parts = []
@@ -21,8 +21,17 @@ export const FRAME_HELPER = String.raw`<script>(() => {
     if (hover === el) return
     if (hover) hover.style.outline = hover.dataset.forgeOutline || ''
     hover = el
-    if (el) { el.dataset.forgeOutline = el.style.outline; el.style.outline = '2px solid #0078d4'; el.style.outlineOffset = '-1px' }
+    if (el) { el.dataset.forgeOutline = el.style.outline; el.style.outline = '1.5px dashed #0078d4'; el.style.outlineOffset = '-1px' }
   }
+  // Click highlights an element; double-click sends it to the chat box; E or Enter
+  // retypes highlighted text.
+  const pick = (el) => {
+    if (picked === el) return
+    if (picked) delete picked.dataset.forgePicked
+    picked = el
+    if (el) el.dataset.forgePicked = ''
+  }
+  const info = (el) => ({ selector: path(el), tag: el.tagName.toLowerCase(), text: (el.innerText || '').trim().slice(0, 300), html: el.outerHTML.slice(0, 4000), rect: box(el) })
   const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height } }
   const usable = (el) => el && el !== document.documentElement && el !== document.body
   // The board shows the whole page, like a design tool's frame: no scrollbars, and it's
@@ -32,6 +41,7 @@ export const FRAME_HELPER = String.raw`<script>(() => {
   // board shows the whole page and nothing scrolls. Show them at rest, the way they look
   // once scrolled into view, by running them on time instead (they jump to their end).
   style.textContent = 'html,body{scrollbar-width:none;overflow:hidden!important}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}' +
+    '[data-forge-picked]{outline:2px solid #0078d4!important;outline-offset:-1px!important;box-shadow:inset 0 0 0 9999px rgba(0,120,212,.07)!important}' +
     '@supports (animation-timeline: view()){*,*::before,*::after{animation-timeline:auto!important;animation-range:normal!important}}'
   ;(document.head || document.documentElement).appendChild(style)
   let lastH = 0, lastVh = innerHeight
@@ -92,7 +102,7 @@ export const FRAME_HELPER = String.raw`<script>(() => {
   for (const t of [300, 1000, 2500]) setTimeout(size, t)
   addEventListener('message', (e) => {
     if (e.source !== parent || !e.data || e.data.forge !== 'artifacts') return
-    if (e.data.type === 'edit') { on = !!e.data.on; if (!on) mark(null); document.documentElement.style.cursor = on ? 'pointer' : '' }
+    if (e.data.type === 'edit') { on = !!e.data.on; if (!on) { mark(null); pick(null) } document.documentElement.style.cursor = on ? 'pointer' : '' }
   })
   addEventListener('mouseover', (e) => { if (on && !editing && usable(e.target)) mark(e.target) }, true)
   addEventListener('mouseleave', () => mark(null))
@@ -100,15 +110,17 @@ export const FRAME_HELPER = String.raw`<script>(() => {
     if (!on) return
     e.preventDefault(); e.stopPropagation()
     if (editing || !usable(e.target)) return
-    const el = e.target
-    send({ type: 'pick', selector: path(el), tag: el.tagName.toLowerCase(), text: (el.innerText || '').trim().slice(0, 300), html: el.outerHTML.slice(0, 4000), rect: box(el) })
+    pick(e.target)
   }, true)
   addEventListener('dblclick', (e) => {
-    if (!on || !usable(e.target)) return
-    const el = e.target
-    // Only text the person can see as one piece (a heading, a button label, a paragraph).
-    if (!(el.innerText || '').trim() || [...el.children].some((c) => (c.innerText || '').trim() && getComputedStyle(c).display !== 'inline')) return
+    if (!on || editing || !usable(e.target)) return
     e.preventDefault(); e.stopPropagation()
+    pick(e.target)
+    send(Object.assign({ type: 'pick' }, info(e.target)))
+  }, true)
+  // Only text the person can see as one piece (a heading, a button label, a paragraph).
+  const retypable = (el) => (el.innerText || '').trim() && ![...el.children].some((c) => (c.innerText || '').trim() && getComputedStyle(c).display !== 'inline')
+  const retype = (el) => {
     mark(null)
     editing = el
     const before = el.innerText
@@ -128,8 +140,12 @@ export const FRAME_HELPER = String.raw`<script>(() => {
       if (k.key === 'Enter' && !k.shiftKey) { k.preventDefault(); el.blur() }
       if (k.key === 'Escape') { done(false); el.blur() }
     })
-  }, true)
-  addEventListener('keydown', (e) => { if (on && !editing && e.key === 'Escape') send({ type: 'escape' }) })
+  }
+  addEventListener('keydown', (e) => {
+    if (!on || editing || !picked) return
+    if ((e.key === 'e' || e.key === 'E' || e.key === 'Enter') && retypable(picked)) { e.preventDefault(); retype(picked) }
+  })
+  addEventListener('keydown', (e) => { if (on && !editing && e.key === 'Escape') { pick(null); send({ type: 'escape' }) } })
   // The page doesn't scroll on the board: scrolling and pinching move the board instead.
   addEventListener('wheel', (e) => {
     if (!on) return

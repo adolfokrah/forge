@@ -727,6 +727,10 @@ export function ArtifactsView({
     if (e.shiftKey || e.metaKey) return toggleSel(f.id)
     // A click on a frame only selects it: from then on clicks go inside it (pick an
     // element, retype text). Frames move by dragging their name.
+    if (sel !== f.id) {
+      setHint('Click to highlight · double-click to add it to the chat · E to retype text')
+      setTimeout(() => setHint(null), 4000)
+    }
     setSel(f.id)
   }
 
@@ -967,7 +971,13 @@ export function ArtifactsView({
           text: String(d.text ?? '').slice(0, 300),
           html: String(d.html ?? '').slice(0, 4000)
         }
-        void pictureOf(frame, rect).then((image) => setPicked({ frame, rect, image, ...info }))
+        // Double-clicked: into the chat box as a chip, like the Preview's Select.
+        void pictureOf(frame, rect).then(async (image) => {
+          await addElement(projectId, { ...info, image: image ?? new Uint8Array(), frame })
+          setTarget(projectId, 'artifacts')
+          setHint('Added to your message. Say what to change in the chat.')
+          setTimeout(() => setHint(null), 2500)
+        })
       }
       if (d.type === 'escape') setPicked(null)
       // Scrolling or pinching over the selected frame moves the board, as anywhere else.
@@ -1743,7 +1753,7 @@ function ChangePopover({
         placeholder="e.g. make it bigger, rounder corners, say “Order now”"
       />
       <div className="art-row">
-        <span className="hint">Double-click text to retype it yourself</span>
+        <span className="hint">Press E to retype highlighted text yourself</span>
         <Button variant="secondary" onClick={onCancel}>
           Cancel
         </Button>
