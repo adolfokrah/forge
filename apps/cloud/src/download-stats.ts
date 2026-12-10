@@ -111,12 +111,13 @@ export function recordDownload(
 
 /**
  * Analytics Engine SQL for the admin view, over the last `days` days. Rows alike (kind,
- * installer, version, country, referrer) within one minute count once: before downloads
- * were counted per device (2026-12-10), one update could leave two rows a second apart.
+ * installer, version, country) within one minute count once, whatever site linked to
+ * them: one update could leave two rows a second apart (before per-device counting), and
+ * a browser can ask for the installer twice (the second time with no referrer).
  */
 export function downloadsQueries(days: number): Record<string, string> {
   const d = Math.min(Math.max(Math.floor(days) || 30, 1), 90)
-  const rows = `(SELECT blob1, blob2, blob3, blob4, blob5, toStartOfMinute(timestamp) AS minute FROM ${DOWNLOADS_DATASET} WHERE timestamp > NOW() - INTERVAL '${d}' DAY GROUP BY blob1, blob2, blob3, blob4, blob5, minute)`
+  const rows = `(SELECT blob1, blob2, blob3, blob4, argMax(blob5, timestamp) AS blob5, toStartOfMinute(timestamp) AS minute FROM ${DOWNLOADS_DATASET} WHERE timestamp > NOW() - INTERVAL '${d}' DAY GROUP BY blob1, blob2, blob3, blob4, minute)`
   const by = (col: string) =>
     `SELECT ${col} AS key, blob1 AS kind, count() AS count FROM ${rows} GROUP BY key, kind ORDER BY count DESC LIMIT 200`
   return {
@@ -135,6 +136,7 @@ export interface GitHubAssetCount {
 }
 
 const GITHUB_CACHE_KEY = 'github-download-counts'
+const GITHUB_LAST_KEY = 'github-download-counts:last'
 
 /**
  * Download counts GitHub keeps for each release file: this also counts people who
@@ -145,8 +147,10 @@ export async function githubCounts(kv: KVNamespace): Promise<GitHubAssetCount[]>
   if (hit) return hit
   const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=100`, {
     headers: { 'User-Agent': 'forge-cloud', Accept: 'application/vnd.github+json' }
-  })
-  if (!res.ok) return []
+  }).catch(() => null)
+  // GitHub limits anonymous calls per address, and Workers share addresses: when it says
+  // no, show the last counts it gave rather than none.
+  if (!res?.ok) return (await kv.get<GitHubAssetCount[]>(GITHUB_LAST_KEY, 'json')) ?? []
   const releases = (await res.json()) as {
     tag_name: string
     draft: boolean
@@ -160,5 +164,6 @@ export async function githubCounts(kv: KVNamespace): Promise<GitHubAssetCount[]>
         .map((a) => ({ release: r.tag_name, name: a.name, downloads: a.download_count }))
     )
   await kv.put(GITHUB_CACHE_KEY, JSON.stringify(out), { expirationTtl: 600 })
+  await kv.put(GITHUB_LAST_KEY, JSON.stringify(out))
   return out
 }

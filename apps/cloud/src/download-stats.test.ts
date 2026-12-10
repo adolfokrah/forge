@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import worker, { type Env } from './index'
 import { fakeDO, fakeKV } from './fake-kv'
 import { NameLock } from './name-lock'
-import { updatePayload } from './download-stats'
+import { githubCounts, updatePayload } from './download-stats'
 
 // Download counting: the redirects stay the same and each real download adds one row.
 
@@ -192,7 +192,22 @@ describe('admin view', () => {
       files: [{ release: 'v0.1.3', name: 'Forge-0.1.3-arm64.dmg', downloads: 40 }]
     })
     for (const q of sql) expect(q).toContain("INTERVAL '7' DAY")
-    // Rows alike within a minute count once (older updates left two rows a second apart).
-    for (const q of sql) expect(q).toContain('toStartOfMinute(timestamp)')
+    // Rows alike within a minute count once, whatever site linked to them.
+    for (const q of sql) {
+      expect(q).toContain('toStartOfMinute(timestamp)')
+      expect(q).toContain('GROUP BY blob1, blob2, blob3, blob4, minute')
+    }
+  })
+})
+
+describe('GitHub counts', () => {
+  it('shows the last counts when GitHub says no', async () => {
+    const kv = fakeKV({})
+    expect(await githubCounts(kv)).toHaveLength(1)
+    await kv.delete('github-download-counts')
+    vi.stubGlobal('fetch', async () => new Response('rate limited', { status: 403 }))
+    expect(await githubCounts(kv)).toEqual([
+      { release: 'v0.1.3', name: 'Forge-0.1.3-arm64.dmg', downloads: 40 }
+    ])
   })
 })
