@@ -52,6 +52,20 @@ interface View {
   z: number
 }
 
+/**
+ * Frames that go with the chosen ones: in the same group but a different size (the phone
+ * version of a page, say). Other options of the same size are alternatives, and
+ * "· Current" is how the site looks now, so neither is sent.
+ */
+function companions(chosen: ArtifactFrame[], frames: ArtifactFrame[]): ArtifactFrame[] {
+  return frames.filter(
+    (f) =>
+      !chosen.includes(f) &&
+      !/·\s*current\s*$/i.test(f.name) &&
+      chosen.some((c) => c.group === f.group && c.size !== f.size)
+  )
+}
+
 const KIND: Record<ArtifactNoteKind, { label: string; icon: string }> = {
   animation: { label: 'Animation', icon: 'play-circle' },
   rule: { label: 'Rule', icon: 'shield' },
@@ -928,7 +942,7 @@ function ChangePopover({
         }}
         placeholder="e.g. make it bigger, rounder corners, say “Order now”"
       />
-      <div className="row">
+      <div className="art-row">
         <span className="hint">Double-click text to retype it yourself</span>
         <Button variant="secondary" onClick={onCancel}>
           Cancel
@@ -1077,7 +1091,7 @@ function NotePopover({
         placeholder="How should this move, what should it check, or anything else the AI should know"
       />
       <small>Pinned to this spot. The AI gets it when you build.</small>
-      <div className="row">
+      <div className="art-row">
         <Button variant="secondary" onClick={onCancel}>
           Cancel
         </Button>
@@ -1107,8 +1121,7 @@ function BuildDialog({
   onStarted: (ids: string[]) => void
 }): React.JSX.Element {
   const chosen = frames.filter((f) => ids.includes(f.id))
-  const groups = new Set(chosen.map((f) => f.group))
-  const linked = frames.filter((f) => groups.has(f.group) && !ids.includes(f.id))
+  const linked = companions(chosen, frames)
   const first = chosen[0]
   const [ask, setAsk] = useState(
     first?.size === 'section'
@@ -1198,7 +1211,7 @@ function BuildDialog({
             <div className="section-label">What the AI gets</div>
             <div className="art-brief">
               {chosen.map((f) => (
-                <div key={f.id} className="row">
+                <div key={f.id} className="art-row">
                   <Icon name="browser" size={14} />
                   <span>
                     {f.name}
@@ -1207,18 +1220,16 @@ function BuildDialog({
                 </div>
               ))}
               {linked.map((f) => (
-                <div key={f.id} className="row">
+                <div key={f.id} className="art-row">
                   <Icon name={f.size === 'phone' ? 'device-mobile' : 'link'} size={14} />
                   <span>
                     {f.name}
-                    <small>
-                      Same group, for reference{f.size === 'phone' ? ': small screens' : ''}
-                    </small>
+                    <small>{f.size === 'phone' ? 'The phone version' : 'Goes with it'}</small>
                   </span>
                 </div>
               ))}
               {notes.map((n) => (
-                <div key={n.id} className="row">
+                <div key={n.id} className="art-row">
                   <span className={cn('dot', `kind-${n.kind}`)}>
                     <Icon name={KIND[n.kind].icon} size={10} />
                   </span>
@@ -1230,7 +1241,7 @@ function BuildDialog({
                   </span>
                 </div>
               ))}
-              <div className="row">
+              <div className="art-row">
                 <Icon name="symbol-color" size={14} />
                 <span>
                   Colors and fonts

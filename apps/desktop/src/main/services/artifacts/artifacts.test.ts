@@ -98,9 +98,23 @@ describe('Artifacts frames', () => {
     const md = await readFile(join(dir, path), 'utf-8')
     expect(md).toContain('Replace the Home hero')
     expect(md).toContain('.forge/artifacts/frames/hero.html')
-    expect(md).toContain('Linked frames')
+    expect(md).toContain('Goes with it')
     expect(md).toContain('Hero phone')
     expect(md).toContain('**Rule** at (60, 500): Orders only 7am–2pm')
+  })
+})
+
+describe('what a brief includes', () => {
+  it('sends the phone version along, but not other options or the current site', async () => {
+    await frame('a', '<!-- frame name="Hero · A" group="Hero" -->')
+    await frame('b', '<!-- frame name="Hero · B" group="Hero" -->')
+    await frame('now', '<!-- frame name="Hero · Current" group="Hero" -->')
+    await frame('a-phone', '<!-- frame name="Hero · A phone" size="phone" group="Hero" -->')
+    const { frames } = await a.listArtifacts('p1', dir)
+    const md = await readFile(join(dir, await a.writeBrief(dir, ['a'], 'Build A', frames)), 'utf-8')
+    expect(md).toContain('Hero · A phone')
+    expect(md).not.toContain('Hero · B')
+    expect(md).not.toContain('Hero · Current')
   })
 })
 

@@ -254,8 +254,14 @@ export async function writeBrief(
 ): Promise<string> {
   const chosen = frames.filter((f) => ids.includes(f.id))
   if (!chosen.length) throw new Error('Pick a frame to build.')
-  const groups = new Set(chosen.map((f) => f.group))
-  const linked = frames.filter((f) => groups.has(f.group) && !ids.includes(f.id))
+  // Companions: same group, another size (the phone version). Other options of the same
+  // size are alternatives and "· Current" is the site as it is: neither is sent.
+  const linked = frames.filter(
+    (f) =>
+      !ids.includes(f.id) &&
+      !/·\s*current\s*$/i.test(f.name) &&
+      chosen.some((c) => c.group === f.group && c.size !== f.size)
+  )
   const describe = (f: ArtifactFrame): string =>
     [
       `### ${f.name}`,
@@ -283,7 +289,7 @@ export async function writeBrief(
     ...(linked.length
       ? [
           '',
-          `## Linked frames (same group, for reference: phone versions, sections in the same style)`,
+          `## Goes with it (other sizes of the same design, e.g. the phone version)`,
           '',
           ...linked.map(describe)
         ]
