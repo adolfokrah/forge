@@ -110,6 +110,9 @@ html:not([data-platform='darwin']) .titlebar {
   align-items: flex-start;
   color: var(--error);
   font-size: var(--fs-sm);
+  /* A second line can carry the reason a tool gave (publish build errors). */
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 .setup-list {
   display: flex;

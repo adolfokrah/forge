@@ -5,7 +5,7 @@ import { join } from 'path'
 
 vi.mock('electron', () => ({ BrowserWindow: { getAllWindows: () => [] } }))
 vi.mock('../../lib/db', () => ({ getDb: () => ({}) }))
-const { build, manifestFor, suggestName } = await import('./publish')
+const { build, failure, manifestFor, suggestName } = await import('./publish')
 
 describe('publishing', () => {
   it('suggests an address from the project name', () => {
@@ -223,5 +223,19 @@ describe('publishing only what is inside the project', async () => {
     expect(await findLeaks([{ path: '/gone.js', file: join(dir, 'gone.js') }], {})).toEqual([
       '/gone.js (Forge couldn’t read it to check it)'
     ])
+  })
+})
+
+describe('publish errors', () => {
+  it('say why, using the line where the tool reported the problem', () => {
+    const e = failure('Forge couldn’t bundle the site’s server code. More in Logs.', [
+      ' ⛅️ wrangler 4.50.0',
+      '\u001b[31m✘ [ERROR]\u001b[0m Could not resolve "node:fs"',
+      '    src/server.ts:1:20:'
+    ])
+    expect(e.message).toBe(
+      'Forge couldn’t bundle the site’s server code. More in Logs.\n✘ [ERROR] Could not resolve "node:fs"'
+    )
+    expect(failure('Failed.', []).message).toBe('Failed.')
   })
 })
