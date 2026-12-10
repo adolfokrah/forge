@@ -21,8 +21,9 @@ export const useComposerOptions = create<{
 )
 
 /**
- * Where the next message goes, per project: the site, or the Artifacts board (the AI only
- * sketches frames there). Follows the open tab; the composer can switch it too.
+ * Which part of the project the person is looking at (Artifacts or the site), per project.
+ * Sent with each message as a hint only: the AI decides from what they ask whether to
+ * sketch frames in Artifacts or change the site.
  */
 export const useChatTarget = create<{
   target: Record<string, 'site' | 'artifacts'>

@@ -289,7 +289,6 @@ export function ChatPane({ projectId }: { projectId: string }): React.JSX.Elemen
   }
   const { effort, planFirst, setEffort, setPlanFirst } = useComposerOptions()
   const target = useChatTarget((s) => s.target[projectId] ?? 'site')
-  const setTarget = useChatTarget((s) => s.setTarget)
   // "Try asking" in Connectors puts its example here.
   const draft = useUi((s) => s.draft)
   const seenDraft = useRef(draft.n)
@@ -473,20 +472,7 @@ export function ChatPane({ projectId }: { projectId: string }): React.JSX.Elemen
               <Icon name="checklist" size={14} />
               {planFirst && 'Plan first'}
             </button>
-            <button
-              type="button"
-              className={cn('composer-opt', target === 'artifacts' && 'on artifacts')}
-              aria-pressed={target === 'artifacts'}
-              title={
-                target === 'artifacts'
-                  ? 'Artifacts: the AI sketches frames on the board and leaves your site alone. Click to change the site instead.'
-                  : 'Click to sketch in Artifacts instead: frames on a board, your site unchanged'
-              }
-              onClick={() => setTarget(projectId, target === 'artifacts' ? 'site' : 'artifacts')}
-            >
-              <Icon name="layout" size={14} />
-              {target === 'artifacts' && 'Artifacts'}
-            </button>
+
             <span className="spacer" />
             <ModelPicker up />
             {working && text.trim() && (

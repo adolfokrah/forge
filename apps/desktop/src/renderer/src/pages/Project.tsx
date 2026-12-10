@@ -22,6 +22,7 @@ import { useNeonRefresh } from '@renderer/lib/query'
 import { AnalyticsView } from '@renderer/features/hosting/AnalyticsView'
 import { newestVersion, newVersionCount, useVersions } from '@renderer/queries/history'
 import { ArtifactsView } from '@renderer/features/artifacts/ArtifactsView'
+import { useArtifacts } from '@renderer/queries/artifacts'
 import { useChatTarget } from '@renderer/features/chat/composerOptions'
 
 // Monaco is large; load it the first time someone opens the Code tab.
@@ -70,6 +71,18 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
   // Artifacts too: the board keeps where you were looking.
   const [artifactsOpened, setArtifactsOpened] = useState(false)
   const setTarget = useChatTarget((s) => s.setTarget)
+  // Artifacts' badge: frames the AI sketched since the person last looked at the board.
+  const frameCount = useArtifacts(projectId)?.frames.length
+  const [framesSeen, setFramesSeen] = useState<number | null>(null)
+  useEffect(() => {
+    if (frameCount === undefined) return
+    if (framesSeen === null || tab === 'artifacts' || frameCount < framesSeen) {
+      const t = setTimeout(() => setFramesSeen(frameCount), 0)
+      return () => clearTimeout(t)
+    }
+    return undefined
+  }, [frameCount, framesSeen, tab])
+  const newFrames = framesSeen === null || frameCount === undefined ? 0 : frameCount - framesSeen
   // Settings opens like a VS Code editor tab: it appears when opened and can be closed.
   const [connectorsOpen, setConnectorsOpen] = useState(false)
   const [connectorFocus, setConnectorFocus] = useState<string | null>(null)
@@ -142,6 +155,11 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
               >
                 <Icon name={t.icon} />
                 {t.label}
+                {t.id === 'artifacts' && newFrames > 0 && (
+                  <span className="badge" title={`${newFrames} new frames since you last looked`}>
+                    {newFrames}
+                  </span>
+                )}
                 {t.id === 'history' && newCount > 0 && (
                   <span className="badge" title={`${newCount} new since you last looked`}>
                     {newCount}

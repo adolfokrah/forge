@@ -3503,7 +3503,6 @@ button.tool-row {
 .art-brief .row { display: flex; gap: 9px; align-items: flex-start; padding: 7px 10px; border-top: 1px solid var(--border); font-size: 12px; line-height: 1.45; }
 .art-brief .row:first-child { border-top: 0; }
 .art-brief .dot { width: 16px; height: 16px; border-radius: 50% 50% 50% 3px; margin-top: 1px; }
-.composer-opt.on.artifacts { color: #d8b4fe; border-color: #6b4aa0; background: rgba(140, 90, 220, 0.12); }
 .art-frame.live .art-frame-body iframe { pointer-events: auto; }
 .art-frame-head { cursor: move; }
 .art-change { width: 340px; }
