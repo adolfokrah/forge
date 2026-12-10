@@ -59,12 +59,15 @@ function lastDays(rows: CountRow[], days: number): number {
 const top = (rows: CountRow[] | null | undefined): { key: string; visits: number }[] =>
   (rows ?? []).filter((r) => r.key).map((r) => ({ key: r.key, visits: r.count }))
 
-/** Download rows split by kind come back per key; this adds the kinds together. */
-const merged = (rows: (CountRow & { kind: string })[] | null | undefined): CountRow[] => {
-  const by = new Map<string, number>()
-  for (const r of rows ?? []) by.set(r.key, (by.get(r.key) ?? 0) + r.count)
-  return [...by.entries()].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count)
-}
+/** Download rows of one kind (website installs, or updates), biggest first. */
+const ofKind = (
+  rows: (CountRow & { kind: string })[] | null | undefined,
+  kind: 'install' | 'update'
+): CountRow[] =>
+  (rows ?? [])
+    .filter((r) => r.kind === kind)
+    .map(({ key, count }) => ({ key, count }))
+    .sort((a, b) => b.count - a.count)
 
 export function AdminStats(): React.JSX.Element {
   const [days, setDays] = useState(30)
@@ -90,8 +93,8 @@ export function AdminStats(): React.JSX.Element {
         {
           label: 'Downloads',
           value: num(data.downloads.forge?.installs ?? null),
-          sub: `GitHub’s file count: ${num(data.downloads.github.total)} (all time)`,
-          title: `Installer downloads from Forge’s website in the last ${range}, once per network a day. GitHub’s file count covers every version since the first and includes these, updates, and anything that fetches release files (bots, scanners), so it isn’t a number of people.`
+          sub: `${num(data.downloads.forge?.updates ?? null)} updates · GitHub’s file count: ${num(data.downloads.github.total)} (all time)`,
+          title: `Installer downloads from Forge’s website in the last ${range}, once per network a day (Countries counts these too). Updates: installed copies updating, once per computer and version. GitHub’s file count covers every version since the first and includes these, updates, and anything that fetches release files (bots, scanners), so it isn’t a number of people.`
         },
         {
           label: 'Active installs',
@@ -225,7 +228,7 @@ export function AdminStats(): React.JSX.Element {
             </Widget>
             <Widget title="Countries" sub={`downloads, ${days} days`}>
               <TopList
-                rows={top(merged(data.downloads.forge?.countries))}
+                rows={top(ofKind(data.downloads.forge?.countries, 'install'))}
                 empty="No downloads yet."
               />
             </Widget>
