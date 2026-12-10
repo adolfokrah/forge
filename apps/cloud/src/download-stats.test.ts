@@ -192,5 +192,7 @@ describe('admin view', () => {
       files: [{ release: 'v0.1.3', name: 'Forge-0.1.3-arm64.dmg', downloads: 40 }]
     })
     for (const q of sql) expect(q).toContain("INTERVAL '7' DAY")
+    // Rows alike within a minute count once (older updates left two rows a second apart).
+    for (const q of sql) expect(q).toContain('toStartOfMinute(timestamp)')
   })
 })

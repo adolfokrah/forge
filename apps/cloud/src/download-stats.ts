@@ -109,14 +109,18 @@ export function recordDownload(
   }
 }
 
-/** Analytics Engine SQL for the admin view, over the last `days` days. */
+/**
+ * Analytics Engine SQL for the admin view, over the last `days` days. Rows alike (kind,
+ * installer, version, country, referrer) within one minute count once: before downloads
+ * were counted per device (2026-12-10), one update could leave two rows a second apart.
+ */
 export function downloadsQueries(days: number): Record<string, string> {
   const d = Math.min(Math.max(Math.floor(days) || 30, 1), 90)
-  const where = `WHERE timestamp > NOW() - INTERVAL '${d}' DAY`
+  const rows = `(SELECT blob1, blob2, blob3, blob4, blob5, toStartOfMinute(timestamp) AS minute FROM ${DOWNLOADS_DATASET} WHERE timestamp > NOW() - INTERVAL '${d}' DAY GROUP BY blob1, blob2, blob3, blob4, blob5, minute)`
   const by = (col: string) =>
-    `SELECT ${col} AS key, blob1 AS kind, SUM(_sample_interval) AS count FROM ${DOWNLOADS_DATASET} ${where} GROUP BY key, kind ORDER BY count DESC LIMIT 200`
+    `SELECT ${col} AS key, blob1 AS kind, count() AS count FROM ${rows} GROUP BY key, kind ORDER BY count DESC LIMIT 200`
   return {
-    daily: `SELECT toStartOfDay(timestamp) AS key, blob1 AS kind, SUM(_sample_interval) AS count FROM ${DOWNLOADS_DATASET} ${where} GROUP BY key, kind ORDER BY key`,
+    daily: `SELECT toStartOfDay(minute) AS key, blob1 AS kind, count() AS count FROM ${rows} GROUP BY key, kind ORDER BY key`,
     targets: by('blob2'),
     versions: by('blob3'),
     countries: by('blob4'),

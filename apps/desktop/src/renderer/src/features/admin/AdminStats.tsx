@@ -90,8 +90,8 @@ export function AdminStats(): React.JSX.Element {
         {
           label: 'Downloads',
           value: num(data.downloads.forge?.installs ?? null),
-          sub: `+ ${num(data.downloads.github.total)} from GitHub (all time)`,
-          title: `Installer downloads from Forge’s website in the last ${range}.`
+          sub: `GitHub’s file count: ${num(data.downloads.github.total)} (all time)`,
+          title: `Installer downloads from Forge’s website in the last ${range}, once per network a day. GitHub’s file count covers every version since the first and includes these, updates, and anything that fetches release files (bots, scanners), so it isn’t a number of people.`
         },
         {
           label: 'Active installs',
