@@ -41,11 +41,22 @@ describe('Artifacts frames', () => {
     expect(a.frameMeta('<!-- frame size="huge" -->').size).toBeUndefined()
   })
 
-  it('places a frame next to its group, or in a new row', () => {
+  it('places a frame next to its group, near where the board looks, or in a new row', () => {
+    const size = { w: 1280, h: 800 }
     const placed = [{ x: 0, y: 0, w: 1280, h: 800, group: 'Hero' }]
-    expect(a.place(placed, 'Hero')).toEqual({ x: 1400, y: 0 })
-    expect(a.place(placed, 'Menu')).toEqual({ x: 0, y: 1060 })
-    expect(a.place([], 'Hero')).toEqual({ x: 0, y: 0 })
+    expect(a.place(placed, 'Hero', size)).toEqual({ x: 1400, y: 0 })
+    expect(a.place(placed, 'Menu', size)).toEqual({ x: 0, y: 1060 })
+    expect(a.place([], 'Hero', size)).toEqual({ x: 0, y: 0 })
+    // Near the board's centre, in free space.
+    expect(a.place(placed, 'Menu', size, { x: 5000, y: 5000 })).toEqual({ x: 4360, y: 4600 })
+  })
+
+  it('drops a frame where asked, or at the nearest free spot', () => {
+    const placed = [{ x: 0, y: 0, w: 1280, h: 800 }]
+    expect(a.freeSpot(placed, 390, 800, { x: 2000, y: 0 })).toEqual({ x: 2000, y: 0 })
+    const moved = a.freeSpot(placed, 390, 800, { x: 100, y: 100 })
+    const clear = moved.x >= 1280 || moved.y >= 800 || moved.x + 390 <= 0 || moved.y + 800 <= 0
+    expect(clear).toBe(true)
   })
 
   it('lists frames, places new ones once and forgets deleted ones', async () => {

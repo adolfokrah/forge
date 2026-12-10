@@ -228,7 +228,11 @@ const forge = {
     remove: (projectId: string, id: string) => invoke('artifacts:delete', projectId, id),
     restore: (projectId: string, id: string) => invoke('artifacts:restore', projectId, id),
     duplicate: (projectId: string, id: string) => invoke('artifacts:duplicate', projectId, id),
-    create: (projectId: string, size: ArtifactSize) => invoke('artifacts:new', projectId, size),
+    create: (projectId: string, size: ArtifactSize, at?: { x: number; y: number }) =>
+      invoke('artifacts:new', projectId, size, at),
+    /** Where the board is looking (its centre), for placing the AI's new frames. */
+    looking: (projectId: string, at: { x: number; y: number }) =>
+      ipcRenderer.send('artifacts:looking', projectId, at),
     brief: (projectId: string, ids: string[], ask: string) =>
       invoke('artifacts:brief', projectId, ids, ask),
     onChanged: (cb: (p: IpcEventMap['artifacts:changed']) => void) => on('artifacts:changed', cb)

@@ -250,7 +250,10 @@ export type IpcChannelMap = {
   'artifacts:delete': { args: [projectId: string, id: string]; return: IpcResult<null> }
   'artifacts:restore': { args: [projectId: string, id: string]; return: IpcResult<null> }
   'artifacts:duplicate': { args: [projectId: string, id: string]; return: IpcResult<string> }
-  'artifacts:new': { args: [projectId: string, size: ArtifactSize]; return: IpcResult<string> }
+  'artifacts:new': {
+    args: [projectId: string, size: ArtifactSize, at?: { x: number; y: number }]
+    return: IpcResult<string>
+  }
   'artifacts:brief': {
     args: [projectId: string, ids: string[], ask: string]
     return: IpcResult<string>

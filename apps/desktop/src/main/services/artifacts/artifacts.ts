@@ -33,6 +33,7 @@ const BRIEFS_DIR = `${ARTIFACTS_DIR}/briefs`
 
 const SIZES: Record<ArtifactSize, { w: number; h: number }> = {
   desktop: { w: 1280, h: 800 },
+  tablet: { w: 768, h: 1024 },
   phone: { w: 390, h: 800 },
   section: { w: 1280, h: 560 }
 }
@@ -65,7 +66,7 @@ export function frameMeta(html: string): {
   const attrs = Object.fromEntries(
     [...m[1].matchAll(/([a-z]+)\s*=\s*"([^"]*)"/gi)].map((a) => [a[1].toLowerCase(), a[2].trim()])
   )
-  const size = ['desktop', 'phone', 'section'].includes(attrs.size)
+  const size = ['desktop', 'tablet', 'phone', 'section'].includes(attrs.size)
     ? (attrs.size as ArtifactSize)
     : undefined
   const height = Number(attrs.height)
@@ -106,22 +107,70 @@ async function writeBoard(dir: string, board: Board): Promise<void> {
   await writeProjectFile(dir, BOARD, JSON.stringify({ frames: board }, null, 2))
 }
 
+type Box = Pick<ArtifactFrame, 'x' | 'y' | 'w' | 'h'>
+
 /**
- * Where a new frame goes: next to the others in its group, or in a new row below
- * everything when its group is new. Exported for tests.
+ * The free spot nearest to `want` for a w×h frame: where it is if nothing's there,
+ * otherwise just beside or below whatever is in the way. Exported for tests.
+ */
+export function freeSpot(
+  placed: Box[],
+  w: number,
+  h: number,
+  want: { x: number; y: number }
+): { x: number; y: number } {
+  const clear = (x: number, y: number): boolean =>
+    placed.every(
+      (f) =>
+        x + w + GAP / 2 <= f.x ||
+        x >= f.x + f.w + GAP / 2 ||
+        y + h + GAP / 2 <= f.y ||
+        y >= f.y + f.h + GAP / 2
+    )
+  if (clear(want.x, want.y)) return { x: Math.round(want.x), y: Math.round(want.y) }
+  const options: { x: number; y: number }[] = []
+  for (const f of placed)
+    options.push(
+      { x: f.x + f.w + GAP, y: want.y },
+      { x: want.x, y: f.y + f.h + GAP },
+      { x: f.x - w - GAP, y: want.y },
+      { x: f.x + f.w + GAP, y: f.y },
+      { x: f.x, y: f.y + f.h + GAP }
+    )
+  const free = options.filter((o) => clear(o.x, o.y))
+  free.sort(
+    (a, b) => Math.hypot(a.x - want.x, a.y - want.y) - Math.hypot(b.x - want.x, b.y - want.y)
+  )
+  const best = free[0] ?? { x: want.x, y: Math.max(...placed.map((f) => f.y + f.h)) + GROUP_GAP }
+  return { x: Math.round(best.x), y: Math.round(best.y) }
+}
+
+/**
+ * Where a frame the AI made goes: beside the others in its group, or near where the
+ * person is looking (`near`, the board's centre) for a new group; always in free space.
+ * Exported for tests.
  */
 export function place(
-  placed: Pick<ArtifactFrame, 'x' | 'y' | 'w' | 'h' | 'group'>[],
-  group: string
+  placed: (Box & Pick<ArtifactFrame, 'group'>)[],
+  group: string,
+  size: { w: number; h: number },
+  near?: { x: number; y: number }
 ): { x: number; y: number } {
   const same = placed.filter((f) => f.group === group)
-  if (same.length)
-    return {
-      x: Math.max(...same.map((f) => f.x + f.w)) + GAP,
-      y: Math.min(...same.map((f) => f.y))
-    }
-  if (!placed.length) return { x: 0, y: 0 }
-  return { x: 0, y: Math.max(...placed.map((f) => f.y + f.h)) + GROUP_GAP }
+  const want = same.length
+    ? { x: Math.max(...same.map((f) => f.x + f.w)) + GAP, y: Math.min(...same.map((f) => f.y)) }
+    : near
+      ? { x: near.x - size.w / 2, y: near.y - size.h / 2 }
+      : placed.length
+        ? { x: 0, y: Math.max(...placed.map((f) => f.y + f.h)) + GROUP_GAP }
+        : { x: 0, y: 0 }
+  return freeSpot(placed, size.w, size.h, want)
+}
+
+/** Where each project's board is looking (its centre), so the AI's new frames land nearby. */
+const looking = new Map<string, { x: number; y: number }>()
+export function lookingAt(projectId: string, at: { x: number; y: number }): void {
+  looking.set(projectId, at)
 }
 
 /** The board: every frame file, where it sits and its notes. New frames are placed and saved. */
@@ -154,7 +203,17 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
   // New frames, oldest first, land next to their group (or in a new row).
   let changed = false
   for (const f of fresh.sort((a, b) => a.version - b.version)) {
-    const at: BoardEntry = { ...place(frames, f.meta.group ?? 'Ideas'), notes: [], build: null }
+    const size = SIZES[f.meta.size ?? 'desktop']
+    const at: BoardEntry = {
+      ...place(
+        frames,
+        f.meta.group ?? 'Ideas',
+        { w: size.w, h: f.meta.height ?? size.h },
+        looking.get(projectId)
+      ),
+      notes: [],
+      build: null
+    }
     board[f.id] = at
     frames.push(toFrame(f.id, f.meta, at, f.version))
     changed = true
@@ -293,21 +352,46 @@ export async function duplicateArtifact(dir: string, id: string): Promise<string
 }
 
 /** An empty frame the person describes in the chat. Returns its id. */
-export async function newArtifact(dir: string, size: ArtifactSize): Promise<string> {
+export async function newArtifact(
+  dir: string,
+  size: ArtifactSize,
+  at?: { x: number; y: number }
+): Promise<string> {
   await mkdirInProject(dir, FRAMES_DIR)
   let id = `new-${size}`
   for (let n = 2; (await readProjectFile(dir, `${FRAMES_DIR}/${id}.html`)) !== null; n++)
     id = `new-${size}-${n}`
-  const name = size === 'phone' ? 'New phone page' : size === 'section' ? 'New section' : 'New page'
+  const name =
+    size === 'phone'
+      ? 'New phone page'
+      : size === 'tablet'
+        ? 'New tablet page'
+        : size === 'section'
+          ? 'New section'
+          : 'New page'
   await writeProjectFile(
     dir,
     `${FRAMES_DIR}/${id}.html`,
-    `<!-- frame name="${name}" size="${size}" group="Ideas" -->
+    // Its own group: a frame the person placed isn't one of the AI's options.
+    `<!-- frame name="${name}" size="${size}" group="${id}" -->
 <!doctype html><html><head><meta charset="utf-8"><style>
 body{margin:0;min-height:${SIZES[size].h}px;display:flex;align-items:center;justify-content:center;font:16px system-ui;color:#888;background:#fafafa}
 </style></head><body>Describe what goes here in the chat.</body></html>
 `
   )
+  // Dropped on the board: right there, or the nearest free spot if something's there.
+  if (at)
+    await serial(dir, async () => {
+      const board = await readBoard(dir)
+      const placed: Box[] = []
+      for (const [other, e] of Object.entries(board)) {
+        const meta = frameMeta((await readProjectFile(dir, `${FRAMES_DIR}/${other}.html`)) ?? '')
+        const sz = SIZES[meta.size ?? 'desktop']
+        placed.push({ x: e.x, y: e.y, w: sz.w, h: e.h ?? meta.height ?? sz.h })
+      }
+      board[id] = { ...freeSpot(placed, SIZES[size].w, SIZES[size].h, at), notes: [], build: null }
+      await writeBoard(dir, board)
+    })
   return id
 }
 

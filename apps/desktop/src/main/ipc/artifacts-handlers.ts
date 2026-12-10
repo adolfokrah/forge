@@ -9,6 +9,7 @@ import {
   duplicateArtifact,
   listArtifacts,
   newArtifact,
+  lookingAt,
   restoreArtifact,
   updateArtifact,
   writeBrief
@@ -95,12 +96,20 @@ export function registerArtifactsHandlers(): void {
       duplicateArtifact((await getProject(a.data[0])).path, a.data[1])
     )
   })
-  ipcMain.handle('artifacts:new', (_e, projectId: unknown, size: unknown) => {
-    const a = z.tuple([Id, z.enum(['desktop', 'phone', 'section'])]).safeParse([projectId, size])
+  const Point = z.object({ x: z.number().finite(), y: z.number().finite() })
+  ipcMain.handle('artifacts:new', (_e, projectId: unknown, size: unknown, at: unknown) => {
+    const a = z
+      .tuple([Id, z.enum(['desktop', 'tablet', 'phone', 'section']), Point.optional()])
+      .safeParse([projectId, size, at])
     if (!a.success) return err('Unknown frame size.', 'INVALID_ARTIFACT')
     return toResult('ARTIFACTS_NEW_FAILED', async () =>
-      newArtifact((await getProject(a.data[0])).path, a.data[1])
+      newArtifact((await getProject(a.data[0])).path, a.data[1], a.data[2])
     )
+  })
+  // Where the board is looking, so frames the AI makes land nearby.
+  ipcMain.on('artifacts:looking', (_e, projectId: unknown, at: unknown) => {
+    const a = z.tuple([Id, Point]).safeParse([projectId, at])
+    if (a.success) lookingAt(a.data[0], a.data[1])
   })
   ipcMain.handle('artifacts:brief', (_e, projectId: unknown, ids: unknown, ask: unknown) => {
     const a = z

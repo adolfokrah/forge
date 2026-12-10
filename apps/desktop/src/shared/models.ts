@@ -773,7 +773,7 @@ export interface AdminStats {
 
 /* ---------- Artifacts: sketches on a board, before anything is built ---------- */
 
-export type ArtifactSize = 'desktop' | 'phone' | 'section'
+export type ArtifactSize = 'desktop' | 'tablet' | 'phone' | 'section'
 export type ArtifactNoteKind = 'animation' | 'rule' | 'comment'
 
 /** A note pinned to a spot on a frame (x, y in the frame's own pixels). */

@@ -130,6 +130,12 @@ export const FRAME_HELPER = String.raw`<script>(() => {
     })
   }, true)
   addEventListener('keydown', (e) => { if (on && !editing && e.key === 'Escape') send({ type: 'escape' }) })
+  // The page doesn't scroll on the board: scrolling and pinching move the board instead.
+  addEventListener('wheel', (e) => {
+    if (!on) return
+    e.preventDefault()
+    send({ type: 'wheel', dx: e.deltaX, dy: e.deltaY, zoom: e.ctrlKey || e.metaKey, x: e.clientX, y: e.clientY })
+  }, { passive: false })
 })()</script>`
 
 /** The frame page with the helper added just before </body> (or at the end). */

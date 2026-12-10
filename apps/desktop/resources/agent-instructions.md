@@ -49,7 +49,7 @@ When you sketch:
 - Do not change the project's code, packages or settings, and do not start or check the preview. Only write files in `.forge/artifacts/frames/`.
 - Each frame is one standalone HTML file: `.forge/artifacts/frames/<short-name>.html` (lower-case letters, digits and dashes, like `hero-warm.html`). Its first line says what it is:
   `<!-- frame name="Hero · Warm" size="desktop" group="Homepage hero" -->`
-  - `size`: `desktop` (1280 wide), `phone` (390 wide) or `section` (one section, 1280 wide). Add `height="1200"` when a frame needs more room than 800.
+  - `size`: `desktop` (1280 wide), `tablet` (768 wide), `phone` (390 wide) or `section` (one section, 1280 wide). Add `height="1200"` when a frame needs more room than 800.
   - `group`: the question the frames answer, so options sit together (the same group for variations of one idea).
 - A frame must work on its own: inline CSS (or `<script src="https://cdn.tailwindcss.com"></script>`), Google Fonts, images from https URLs or drawn with CSS. No imports from the project, no build step.
 - A frame is plain HTML that a browser opens as it is: never JSX or template syntax in the markup (`${…}`, `{items.map(…)}`, `className=`) — it would show as text. Write repeated items out in full, or build them with a `<script>` in the page.

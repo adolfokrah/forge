@@ -28,7 +28,7 @@ import {
 // pins notes (animations, rules, comments) and presses Build this on the one they want.
 // The site doesn't change until then. Frame files live in .forge/artifacts (main process).
 
-type Tool = 'select' | 'hand' | 'note'
+type Tool = 'select' | 'hand' | 'note' | 'frame'
 interface Rect {
   x: number
   y: number
@@ -79,9 +79,18 @@ const KIND: Record<ArtifactNoteKind, { label: string; icon: string }> = {
 }
 const SIZE_LABEL: Record<ArtifactSize, string> = {
   desktop: 'Desktop 1280',
+  tablet: 'Tablet 768',
   phone: 'Phone 390',
   section: 'Section'
 }
+/** A new frame's size before anything is in it (same as the main process's). */
+const NEW_SIZE: Record<ArtifactSize, { w: number; h: number }> = {
+  desktop: { w: 1280, h: 800 },
+  tablet: { w: 768, h: 1024 },
+  phone: { w: 390, h: 800 },
+  section: { w: 1280, h: 560 }
+}
+const FRAME_SIZE_KEY = 'forge.artifacts.frameSize'
 const EXAMPLES = [
   'Show me 3 directions for the homepage hero',
   'Sketch the pricing page, one light and one dark',
@@ -109,6 +118,25 @@ export function ArtifactsView({
   const board = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<View>({ x: 60, y: 80, z: 0.35 })
   const [tool, setTool] = useState<Tool>('select')
+  // The frame tool: which size it drops (remembered), and where its outline is (board pixels).
+  const [frameSize, setFrameSize] = useState<ArtifactSize>(() => {
+    try {
+      const v = localStorage.getItem(FRAME_SIZE_KEY)
+      return v && v in NEW_SIZE ? (v as ArtifactSize) : 'desktop'
+    } catch {
+      return 'desktop'
+    }
+  })
+  const chooseSize = (s: ArtifactSize): void => {
+    setFrameSize(s)
+    try {
+      localStorage.setItem(FRAME_SIZE_KEY, s)
+    } catch {
+      // Not remembered this time.
+    }
+    setTool('frame')
+  }
+  const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null)
   const [sel, setSel] = useState<string | null>(null)
   // Where frames are while being dragged (saved when the drag ends).
   const [moving, setMoving] = useState<Record<string, { x: number; y: number }>>({})
@@ -226,6 +254,11 @@ export function ArtifactsView({
       if (e.key === 'v') setTool('select')
       if (e.key === 'h') setTool('hand')
       if (e.key === 'n') setTool('note')
+      if (e.key === 'f') setTool('frame')
+      if (e.key === 'Escape') {
+        setTool('select')
+        setGhost(null)
+      }
       if (e.key === '!' || (e.shiftKey && e.key === '1')) fit()
     }
     const up = (e: KeyboardEvent): void => {
@@ -238,6 +271,20 @@ export function ArtifactsView({
       window.removeEventListener('keyup', up)
     }
   })
+
+  // Tell Forge where the board is looking, so frames the AI makes land in view.
+  useEffect(() => {
+    if (!active) return
+    const t = setTimeout(() => {
+      const r = board.current?.getBoundingClientRect()
+      if (r)
+        window.forge.artifacts.looking(projectId, {
+          x: (r.width / 2 - view.x) / view.z,
+          y: (r.height / 2 - view.y) / view.z
+        })
+    }, 400)
+    return () => clearTimeout(t)
+  }, [view, active, projectId])
 
   /* ---------- dragging: the board, a frame, or a whole group ---------- */
   const drag = useRef<
@@ -318,7 +365,20 @@ export function ArtifactsView({
     }
   }
 
+  const toBoard = (e: { clientX: number; clientY: number }): { x: number; y: number } => {
+    const r = board.current!.getBoundingClientRect()
+    return { x: (e.clientX - r.left - view.x) / view.z, y: (e.clientY - r.top - view.y) / view.z }
+  }
+  /** The frame tool: drop a frame where the outline is (or the nearest free spot). */
+  const drop = (e: React.MouseEvent): void => {
+    e.stopPropagation()
+    const at = toBoard(e)
+    setGhost(null)
+    setTool('select')
+    void addFrame(frameSize, at)
+  }
   const onBoardDown = (e: React.MouseEvent): void => {
+    if (tool === 'frame' && !space) return drop(e)
     if (e.target !== e.currentTarget && !(e.target as HTMLElement).classList.contains('art-world'))
       return
     if (tool === 'select' && !space) setSel(null)
@@ -329,6 +389,7 @@ export function ArtifactsView({
 
   const onFrameDown = (f: ArtifactFrame, e: React.MouseEvent): void => {
     if (space || tool === 'hand') return
+    if (tool === 'frame') return drop(e)
     e.stopPropagation()
     if (tool === 'note') {
       const r = board.current!.getBoundingClientRect()
@@ -470,17 +531,19 @@ export function ArtifactsView({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
-  const addFrame = async (size: ArtifactSize): Promise<void> => {
-    const id = await unwrap(window.forge.artifacts.create(projectId, size)).catch((e: Error) => {
-      setError(e.message)
-      return null
-    })
+  const addFrame = async (size: ArtifactSize, at?: { x: number; y: number }): Promise<void> => {
+    const id = await unwrap(window.forge.artifacts.create(projectId, size, at)).catch(
+      (e: Error) => {
+        setError(e.message)
+        return null
+      }
+    )
     await queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
     if (!id) return
     setSel(id)
     setTarget(projectId, 'artifacts')
     setDraft(
-      `In the new ${size === 'phone' ? 'phone page' : size === 'section' ? 'section' : 'page'} frame (${id}), sketch `
+      `In the new ${size === 'phone' ? 'phone page' : size === 'tablet' ? 'tablet page' : size === 'section' ? 'section' : 'page'} frame (${id}), sketch `
     )
   }
   const addNote = async (kind: ArtifactNoteKind, text: string): Promise<void> => {
@@ -564,6 +627,17 @@ export function ArtifactsView({
         void pictureOf(frame, rect).then((image) => setPicked({ frame, rect, image, ...info }))
       }
       if (d.type === 'escape') setPicked(null)
+      // Scrolling or pinching over the selected frame moves the board, as anywhere else.
+      if (d.type === 'wheel') {
+        const w = d as unknown as { dx: number; dy: number; zoom: boolean; x: number; y: number }
+        const fr = frameEls.current.get(sel)?.getBoundingClientRect()
+        const br = board.current?.getBoundingClientRect()
+        if (!fr || !br) return
+        const z = viewNow.current.z
+        if (w.zoom)
+          zoomAt(Math.exp(-w.dy * 0.01), fr.left - br.left + w.x * z, fr.top - br.top + w.y * z)
+        else setView((v) => ({ ...v, x: v.x - w.dx, y: v.y - w.dy }))
+      }
       if (d.type === 'text' && typeof d.selector === 'string') {
         const edit = {
           frame: sel,
@@ -637,7 +711,12 @@ export function ArtifactsView({
       Object.fromEntries([...Object.entries(r), ...[...ids].map((id) => [id, (r[id] ?? 0) + 1])])
     )
   }
-  const cursor = space || tool === 'hand' ? 'grab' : tool === 'note' ? 'crosshair' : 'default'
+  const cursor =
+    space || tool === 'hand'
+      ? 'grab'
+      : tool === 'note' || tool === 'frame'
+        ? 'crosshair'
+        : 'default'
 
   return (
     <div className="art">
@@ -646,6 +725,8 @@ export function ArtifactsView({
         className={cn('art-board', dragging && 'dragging')}
         style={{ cursor }}
         onMouseDown={onBoardDown}
+        onMouseMove={(e) => tool === 'frame' && setGhost(toBoard(e))}
+        onMouseLeave={() => setGhost(null)}
       >
         <div
           className="art-world"
@@ -716,6 +797,20 @@ export function ArtifactsView({
             </div>
           ))}
         </div>
+
+        {tool === 'frame' && ghost && (
+          <div
+            className="art-ghost"
+            style={{
+              left: view.x + ghost.x * view.z,
+              top: view.y + ghost.y * view.z,
+              width: NEW_SIZE[frameSize].w * view.z,
+              height: NEW_SIZE[frameSize].h * view.z
+            }}
+          >
+            <span>{SIZE_LABEL[frameSize]}</span>
+          </div>
+        )}
 
         {!frames.length && data && (
           <div className="art-empty">
@@ -838,7 +933,8 @@ export function ArtifactsView({
           onZoomIn={() => zoomAt(1.25)}
           onZoomOut={() => zoomAt(0.8)}
           onFit={() => fit()}
-          onAdd={(s) => void addFrame(s)}
+          frameSize={frameSize}
+          onFrameSize={chooseSize}
         />
         {error && (
           <div className="art-error msg-error" onClick={() => setError(null)}>
@@ -1002,7 +1098,8 @@ function Dock({
   onZoomIn,
   onZoomOut,
   onFit,
-  onAdd
+  frameSize,
+  onFrameSize
 }: {
   tool: Tool
   setTool: (t: Tool) => void
@@ -1010,7 +1107,8 @@ function Dock({
   onZoomIn: () => void
   onZoomOut: () => void
   onFit: () => void
-  onAdd: (s: ArtifactSize) => void
+  frameSize: ArtifactSize
+  onFrameSize: (s: ArtifactSize) => void
 }): React.JSX.Element {
   const [menu, setMenu] = useState(false)
   return (
@@ -1032,7 +1130,18 @@ function Dock({
         <Icon name="move" />
       </button>
       <div className="art-menu-wrap">
-        <button type="button" className="icon-btn" title="New frame" onClick={() => setMenu(!menu)}>
+        <button
+          type="button"
+          className={cn('icon-btn', tool === 'frame' && 'on')}
+          title={`New frame: ${SIZE_LABEL[frameSize]} (F). Then click on the board to place it.`}
+          onClick={() => {
+            if (tool === 'frame') setMenu(!menu)
+            else {
+              setTool('frame')
+              setMenu(true)
+            }
+          }}
+        >
           <svg
             width="18"
             height="18"
@@ -1049,17 +1158,19 @@ function Dock({
           <div className="art-menu">
             {(
               [
-                ['desktop', 'device-desktop', 'Desktop page', '1280'],
-                ['phone', 'device-mobile', 'Phone page', '390'],
+                ['desktop', 'device-desktop', 'Desktop', '1280'],
+                ['tablet', 'device-mobile', 'Tablet', '768'],
+                ['phone', 'device-mobile', 'Phone', '390'],
                 ['section', 'split-vertical', 'Section only', '1280']
               ] as const
             ).map(([s, icon, label, hint]) => (
               <button
                 key={s}
                 type="button"
+                className={cn(s === frameSize && 'on')}
                 onClick={() => {
                   setMenu(false)
-                  onAdd(s)
+                  onFrameSize(s)
                 }}
               >
                 <Icon name={icon} />
