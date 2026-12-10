@@ -11,16 +11,14 @@ import { useProjects } from '@renderer/stores/projects'
 import { useChat } from '@renderer/stores/chat'
 import { useGitHubStatus } from '@renderer/queries/github'
 import { useHostingStatus } from '@renderer/queries/hosting'
-import { useConnectorList } from '@renderer/queries/connectors'
 import { defaultAgent, useAgentList } from '@renderer/queries/agents'
 
 const IDLE: UpdateStatus = { state: 'idle' }
 
-/** The open project at a glance, like the prototype: GitHub, live site, the AI, connectors. */
+/** The open project at a glance: GitHub, the live site, and the AI while it writes. */
 function ProjectItems({ projectId }: { projectId: string }): React.JSX.Element {
   const { status: gh } = useGitHubStatus(projectId)
   const site = useHostingStatus(projectId)?.site
-  const connectors = (useConnectorList(projectId) ?? []).filter((c) => c.added)
   const { agents } = useAgentList()
   const agent = defaultAgent(agents)
   const writing = useChat((st) => {
@@ -42,18 +40,6 @@ function ProjectItems({ projectId }: { projectId: string }): React.JSX.Element {
         <span className="sb-item">
           <Icon name="loading" spin size={14} />
           {name} is writing…
-        </span>
-      )}
-      {connectors.length > 0 && (
-        <span className="sb-item" title="Connectors in this project">
-          <Icon name="plug" size={14} />
-          {connectors.map((c) => c.name).join(', ')}
-        </span>
-      )}
-      {agent && !writing && (
-        <span className="sb-item">
-          <Icon name="pass-filled" className="ok" size={14} />
-          {name} ready
         </span>
       )}
     </>
