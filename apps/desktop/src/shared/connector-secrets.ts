@@ -29,6 +29,10 @@ export function secretProblem(
     /^(sk|rk|re)_|^whsec_|^sntry[su]_|^ntn_|^secret_|^phx_/.test(v)
   )
     return `That's a secret key. ${s.label} is shown to every visitor, so it needs the public key instead.`
+  // Some services' secret keys have no telltale prefix (Datadog's API and application keys
+  // are plain hex), so a VITE_ key named after one is refused whatever its value.
+  if (s.name && /^VITE_DD_(API|APP|APPLICATION)_KEY$/.test(s.name))
+    return `${s.label} is a secret key. Keep it in server code (DD_API_KEY), never in a VITE_ key.`
   if (s.pattern && !new RegExp(s.pattern).test(v))
     return s.patternHint ?? `That doesn't look like a ${s.label}.`
   return null

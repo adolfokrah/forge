@@ -47,3 +47,22 @@ describe('connector keys', () => {
     ).toBeNull()
   })
 })
+
+describe('Datadog keys', () => {
+  it('takes the public client token in the browser, never the API or application key', () => {
+    const client = {
+      name: 'VITE_DD_CLIENT_TOKEN',
+      label: 'Datadog client token',
+      pattern: '^pub[0-9a-f]{32}$',
+      patternHint: 'A client token starts with pub.'
+    }
+    expect(secretProblem(client, 'pub' + '0123456789abcdef'.repeat(2))).toBeNull()
+    expect(secretProblem(client, '0123456789abcdef'.repeat(2))).toBe(
+      'A client token starts with pub.'
+    )
+    for (const name of ['VITE_DD_API_KEY', 'VITE_DD_APP_KEY', 'VITE_DD_APPLICATION_KEY'])
+      expect(secretProblem({ name, label: 'Datadog key' }, '0123456789abcdef'.repeat(2))).toMatch(
+        /server code/
+      )
+  })
+})

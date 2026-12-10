@@ -1,0 +1,134 @@
+{
+  "id": "datadog",
+  "name": "Datadog",
+  "publisher": "Datadog",
+  "tagline": "See your live site's errors, logs and monitors",
+  "category": "Monitor",
+  "description": "Watch your published site with Datadog. Forge adds Datadog to the site (real-user monitoring and browser logs), and the AI can read errors, logs, traces and monitors to find what broke and fix it. For Datadog accounts on US1 (app.datadoghq.com); EU accounts use Datadog (EU). Your Datadog admin must turn on MCP access in Organization Settings first.",
+  "canBuild": [
+    "Real-user monitoring and browser logs for the site",
+    "A fix for the error your visitors hit most",
+    "A check of what broke after the last publish",
+    "A monitor that alerts you when errors spike"
+  ],
+  "tryAsking": [
+    "Add Datadog to this site",
+    "What errors did the site have today?",
+    "Why is the checkout page slow?",
+    "Which monitors are alerting right now?"
+  ],
+  "features": [
+    {
+      "icon": "link-external",
+      "title": "Connect with Datadog",
+      "text": "Sign in once in your browser; Forge keeps the sign-in on this computer."
+    },
+    {
+      "icon": "bug",
+      "title": "From error to fix",
+      "text": "The AI reads real errors, logs and traces from your live site, finds the code and fixes it."
+    },
+    {
+      "icon": "eye",
+      "title": "Reads freely, asks before changing",
+      "text": "Searching logs, errors, traces and monitors never needs a card. Creating monitors, notebooks or dashboards, or running a synthetic test, asks first in Always ask."
+    }
+  ],
+  "actions": [
+    {
+      "text": "Read your Datadog logs, errors, traces, metrics, monitors, incidents and dashboards",
+      "mode": "always"
+    },
+    {
+      "text": "Create a monitor, dashboard or notebook, or run a synthetic test",
+      "mode": "asks"
+    }
+  ],
+  "secrets": [
+    {
+      "name": "VITE_DD_APPLICATION_ID",
+      "label": "Datadog RUM application ID",
+      "help": "In Datadog, open Digital Experience, then Manage Applications, create (or open) a browser application, and copy its Application ID.",
+      "url": "https://app.datadoghq.com/rum/list",
+      "placeholder": "00000000-0000-0000-0000-000000000000",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "patternHint": "An application ID looks like 1a2b3c4d-1a2b-1a2b-1a2b-1a2b3c4d5e6f.",
+      "optional": true
+    },
+    {
+      "name": "VITE_DD_CLIENT_TOKEN",
+      "label": "Datadog client token",
+      "help": "From the same browser application (or Organization Settings, then Client Tokens). It starts with pub and is safe in the browser. Never use an API or application key here.",
+      "url": "https://app.datadoghq.com/organization-settings/client-tokens",
+      "placeholder": "pub...",
+      "pattern": "^pub[0-9a-f]{32}$",
+      "patternHint": "A client token starts with pub followed by 32 letters and numbers.",
+      "optional": true
+    }
+  ],
+  "mcp": {
+    "url": "https://mcp.datadoghq.com/v1/mcp?toolsets=core,alerting,apm,error-tracking,rum,synthetics,dashboards",
+    "always": [
+      "search_datadog_events",
+      "get_datadog_incident",
+      "get_datadog_metric",
+      "get_datadog_metric_context",
+      "search_datadog_monitors",
+      "get_datadog_trace",
+      "search_datadog_dashboards",
+      "get_datadog_notebook",
+      "get_datadog_notebook_v2",
+      "get_datadog_notebook_sections",
+      "search_datadog_notebooks",
+      "search_datadog_hosts",
+      "search_datadog_incidents",
+      "search_datadog_metrics",
+      "search_datadog_spans",
+      "aggregate_spans",
+      "search_datadog_logs",
+      "search_datadog_rum_events",
+      "aggregate_rum_events",
+      "validate_datadog_monitor",
+      "get_datadog_monitor_templates",
+      "search_datadog_monitor_groups",
+      "search_datadog_slos",
+      "get_monitor_coverage",
+      "apm_get_service_health",
+      "apm_investigate_errors",
+      "apm_latency_bottleneck_summary",
+      "apm_query_trace",
+      "apm_search_recommendations",
+      "apm_get_recommendation",
+      "apm_discover_span_tags",
+      "apm_get_config",
+      "search_apm_sampling_rules",
+      "check_adaptive_sampling_service_eligibility",
+      "get_adaptive_sampling_target",
+      "search_apm_retention_filters",
+      "search_apm_service_remapping_rules",
+      "apm_get_primary_tag_keys",
+      "search_datadog_error_tracking_issues",
+      "get_datadog_error_tracking_issue",
+      "search_datadog_synthetic_tests",
+      "get_datadog_synthetic_test",
+      "get_datadog_dashboard",
+      "get_widget_reference",
+      "validate_dashboard_widget"
+    ]
+  },
+  "oauth": true,
+  "links": [
+    {
+      "label": "Datadog",
+      "url": "https://app.datadoghq.com"
+    },
+    {
+      "label": "Datadog MCP server",
+      "url": "https://docs.datadoghq.com/bits_ai/mcp_server/"
+    },
+    {
+      "label": "Browser RUM",
+      "url": "https://docs.datadoghq.com/real_user_monitoring/browser/"
+    }
+  ]
+}
