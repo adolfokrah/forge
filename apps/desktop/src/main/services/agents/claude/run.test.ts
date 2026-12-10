@@ -62,7 +62,8 @@ describe('connector keys never reach the AI environment', () => {
       model: 'opus',
       instructions: '',
       connectors: {
-        pluginDirs: [],
+        // The project's own skills arrive as a plugin folder Forge built (project-skills.ts).
+        pluginDirs: ['/tmp/forge-skills-abc'],
         skillRoots: [],
         mcp: [
           { name: 'neon', url: 'https://x', token: 'napi_secret', envVar: 'FORGE_MCP_NEON_TOKEN' }
@@ -81,6 +82,7 @@ describe('connector keys never reach the AI environment', () => {
     // The project's own Claude settings, hooks and MCP servers come from the repo: never loaded.
     expect(args[args.indexOf('--setting-sources') + 1]).toBe('user')
     expect(args).toContain('--strict-mcp-config')
+    expect(args[args.indexOf('/tmp/forge-skills-abc') - 1]).toBe('--plugin-dir')
     const file = args[args.indexOf('--mcp-config') + 1]
     expect(existsSync(file)).toBe(true)
     procs[0].emit('exit', 0, null)

@@ -55,7 +55,12 @@ const Manifest = z.object({
   requires: z.array(z.string()).default([]),
   needsServer: z.boolean().default(false),
   mcp: z
-    .object({ url: z.string().url(), always: z.array(z.string()).default([]) })
+    .object({
+      url: z.string().url(),
+      always: z.array(z.string()).default([]),
+      /** Sign-in scopes to ask for, when the service offers more than Forge should have. */
+      scopes: z.array(z.string()).optional()
+    })
     .nullable()
     .default(null),
   /** "Connect with <name>": sign in through the MCP server's own OAuth (mcp-oauth.ts). */

@@ -128,6 +128,24 @@ describe('MCP sign-in', () => {
     ).toEqual(['mcp:read', 'mcp:write', 'offline_access', 'openid', 'email'])
   })
 
+  it("asks only for a connector's own scopes when it names them", async () => {
+    const o = await import('./mcp-oauth')
+    const server = {
+      issuer: 'https://auth.example.com',
+      issInResponse: false,
+      authorizationEndpoint: 'https://auth.example.com/a',
+      tokenEndpoint: 'https://auth.example.com/t',
+      scopes: ['openid', 'email', 'insight:read', 'billing:write']
+    }
+    expect(
+      o.scopesFor(
+        { resource: 'r', authorizationServer: 'a', scopes: ['insight:read', 'billing:write'] },
+        server,
+        ['insight:read', 'not-offered:read']
+      )
+    ).toEqual(['insight:read', 'openid', 'email'])
+  })
+
   it('registers as a public client with the loopback address', async () => {
     const seen: { url: string; init?: RequestInit }[] = []
     const server = await o.serverMeta(

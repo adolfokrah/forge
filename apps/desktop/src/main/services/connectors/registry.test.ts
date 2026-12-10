@@ -44,6 +44,7 @@ describe('connectors', () => {
       'neon',
       'notion',
       'paystack',
+      'posthog',
       'resend',
       'sentry',
       'stripe'
@@ -112,7 +113,7 @@ describe('connectors', () => {
     // Anything that changes data must ask first in Always ask, so it can't be pre-allowed.
     const writes =
       /^(create|update|delete|edit|add|transition|move|assign|set|remove|archive|show|send|cancel|resolve|publish|verify|replay|rotate|reply|forward|duplicate|link|unlink|approve|analyze|submit|batch|share|enable|connect|disconnect|onboarding)|^execute(Write|Destructive)|comment(?!s$)/i
-    for (const id of ['linear', 'atlassian', 'anedai', 'sentry', 'resend', 'notion']) {
+    for (const id of ['linear', 'atlassian', 'anedai', 'sentry', 'resend', 'notion', 'posthog']) {
       const m = all.find((c) => c.id === id)!
       expect(m.oauth).toBe(true)
       expect(m.mcp?.url).toMatch(/^https:\/\//)
@@ -126,6 +127,20 @@ describe('connectors', () => {
     expect(notion.mcp!.always).toEqual(expect.arrayContaining(['notion-search', 'notion-fetch']))
     for (const w of ['notion-create-pages', 'notion-update-page', 'notion-create-comment'])
       expect(notion.mcp!.always).not.toContain(w)
+    const posthog = all.find((c) => c.id === 'posthog')!
+    expect(new URL(posthog.mcp!.url).origin + new URL(posthog.mcp!.url).pathname).toBe(
+      'https://mcp.posthog.com/mcp'
+    )
+    expect(posthog.mcp!.always).toEqual(expect.arrayContaining(['query-trends', 'insight-get']))
+    // PostHog names writes <thing>-create/-update/-delete; none may run without asking.
+    for (const t of posthog.mcp!.always)
+      expect(t).not.toMatch(
+        /(^|-)(create|update|delete|enable|disable|launch|archive|restore|ship|set|end|reset)(-|$)/
+      )
+    // Only what Forge needs: no billing, organization or user changes.
+    expect(posthog.mcp!.scopes).toContain('feature_flag:write')
+    for (const s of posthog.mcp!.scopes!)
+      expect(s).not.toMatch(/^(billing|organization|user):write|admin/)
     expect(all.find((c) => c.id === 'linear')!.mcp!.always).toContain('list_comments')
   })
 

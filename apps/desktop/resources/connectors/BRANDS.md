@@ -10,6 +10,7 @@ Connector icons show the official marks of the services they connect, only to id
 - **Sentry**: mark from Simple Icons (CC0 1.0, https://simpleicons.org) on Sentry's purple (#362D59). Sentry is a trademark of Functional Software, Inc.
 - **Resend**: mark from Simple Icons (CC0 1.0) on black, per https://resend.com/brand. Resend is a trademark of Resend, Inc.
 - **Notion**: mark from Simple Icons (CC0 1.0, https://simpleicons.org), black on white as Notion's own logo. Notion is a trademark of Notion Labs, Inc.
+- **PostHog**: mark from Simple Icons (CC0 1.0, https://simpleicons.org) in PostHog yellow on dark, per https://posthog.com/handbook/company/brand-assets. PostHog is a trademark of PostHog Inc.
 - **Context7**: Context7's own icon (context7.com/context7-icon.svg). Context7 is a product of Upstash, Inc.
 - **Neon** and **Cashiar**: as supplied by those services.
 
