@@ -7,7 +7,6 @@ const FORGE_SECTIONS = [
   'Hosting & domains',
   'Appearance',
   'Projects',
-  'Defaults for new projects',
   'Keyboard shortcuts'
 ]
 
