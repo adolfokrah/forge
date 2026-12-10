@@ -1,13 +1,14 @@
 import type { AgentStatus } from '@shared/models'
 import { run } from '../../../lib/process'
-import { findAgentBinary } from '../locations'
+import { agentProgram } from '../locations'
 import { parseVersion } from '../claude/detect'
 
 // `codex login status` prints e.g. "Logged in using ChatGPT" (verified on 0.159).
 // Anything unclear reports `null` (unknown), never "signed out".
-export async function detectCodex(env: NodeJS.ProcessEnv): Promise<AgentStatus> {
-  const path = await findAgentBinary('codex', env)
-  if (!path) return { id: 'codex', installed: false }
+export async function detectCodex(userEnv: NodeJS.ProcessEnv): Promise<AgentStatus> {
+  const prog = await agentProgram('codex', userEnv)
+  if (!prog) return { id: 'codex', installed: false }
+  const { bin: path, env } = prog
 
   const [ver, login] = await Promise.all([
     run(path, ['--version'], { env }),
@@ -26,6 +27,10 @@ export async function detectCodex(env: NodeJS.ProcessEnv): Promise<AgentStatus> 
     version: parseVersion(ver.stdout),
     loggedIn,
     account: null,
-    plan: null
+    plan: null,
+    managed: prog.managed,
+    // "Logged in using an API key" vs "Logged in using ChatGPT".
+    billing: /api key/.test(text) ? 'api-key' : loggedIn ? 'plan' : undefined,
+    apiKey: /api key/.test(text)
   }
 }

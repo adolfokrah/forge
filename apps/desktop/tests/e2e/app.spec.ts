@@ -10,8 +10,8 @@ test('setup checks the computer, then later launches go straight to Home', async
   })
   await expect(win.getByText('Git', { exact: true })).toBeVisible({ timeout: 15_000 })
   await expect(win.getByText('Node.js', { exact: true })).toBeVisible()
-  await expect(win.getByText('Claude Code', { exact: true })).toBeVisible({ timeout: 15_000 })
-  await expect(win.getByText('Codex', { exact: true })).toBeVisible()
+  await expect(win.getByText('Claude', { exact: true })).toBeVisible({ timeout: 15_000 })
+  await expect(win.getByText('ChatGPT (Codex)', { exact: true })).toBeVisible()
   if (process.env.FORGE_SCREENSHOT) await win.screenshot({ path: process.env.FORGE_SCREENSHOT })
 
   // When everything is ready, Continue goes to Home and is remembered.

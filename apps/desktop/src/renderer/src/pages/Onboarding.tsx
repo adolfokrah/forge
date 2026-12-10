@@ -3,6 +3,8 @@ import logo from '@renderer/assets/logo.png'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
 import { useAgentList, defaultAgent } from '@renderer/queries/agents'
+import { AccessActions } from '@renderer/features/settings/AgentAccess'
+import { needsAccessText, readyText } from '@renderer/features/settings/agent-access-text'
 import { useSetupTools } from '@renderer/queries/setup'
 import { useSetup, setupComplete, ONBOARDED } from '@renderer/stores/setup'
 import { useUi } from '@renderer/stores/ui'
@@ -83,25 +85,24 @@ function ToolRow({ tool }: { tool: ToolStatus }): React.JSX.Element {
 
 const AGENT_COPY = {
   claude: {
-    name: 'Claude Code',
-    missing: `Uses your Claude account to build. Not on this ${COMPUTER} yet.`
+    name: 'Claude',
+    missing: 'Builds with Claude. Forge downloads it from Anthropic once (about 190 MB).'
   },
   codex: {
-    name: 'Codex',
-    missing: 'Optional. Uses your ChatGPT account to build with GPT models.'
+    name: 'ChatGPT (Codex)',
+    missing:
+      'Optional. Builds with GPT models. Forge downloads Codex from OpenAI once (about 150 MB).'
   }
 } as const
 
 function AgentRow({
   agent,
-  isDefault,
-  nodeOk
+  isDefault
 }: {
   agent: AgentStatus
   isDefault: boolean
-  nodeOk: boolean
 }): React.JSX.Element {
-  const { progress, install, signIn } = useSetup()
+  const { progress, install } = useSetup()
   const copy = AGENT_COPY[agent.id]
   const installing = progress[agent.id]
   const login = progress[agent.id === 'claude' ? 'claude-login' : 'codex-login']
@@ -111,26 +112,16 @@ function AgentRow({
   let action: React.JSX.Element = <span />
   if (!agent.installed) {
     detail = copy.missing
-    const needsNode = agent.id === 'codex' && !nodeOk
     action = (
-      <Button
-        variant="secondary"
-        disabled={busy || needsNode}
-        title={needsNode ? 'Install Node.js first' : undefined}
-        onClick={() => void install(agent.id)}
-      >
-        Install for me
+      <Button variant="secondary" disabled={busy} onClick={() => void install(agent.id)}>
+        Set up
       </Button>
     )
   } else if (agent.loggedIn === false) {
-    detail = `Installed. Sign in with your ${agent.id === 'claude' ? 'Claude' : 'ChatGPT'} account to use it.`
-    action = (
-      <Button variant="secondary" disabled={busy} onClick={() => void signIn(agent.id)}>
-        Sign in
-      </Button>
-    )
+    detail = needsAccessText(agent.id)
+    action = <AccessActions agent={agent} disabled={busy} />
   } else {
-    detail = agent.account ? `Ready · signed in as ${agent.account}` : 'Ready'
+    detail = readyText(agent)
     if (isDefault) action = <span className="badge accent">Default</span>
   }
 
@@ -152,7 +143,7 @@ function AgentRow({
 function missingList(tools: ToolStatus[] | null, agentReady: boolean): string[] {
   const out: string[] = []
   for (const t of tools ?? []) if (!t.ok) out.push(t.id === 'git' ? 'Git' : 'Node.js')
-  if (!agentReady) out.push('Claude Code or Codex (installed and signed in)')
+  if (!agentReady) out.push('Claude or ChatGPT (set up and signed in)')
   return out
 }
 
@@ -163,7 +154,6 @@ export function Onboarding(): React.JSX.Element {
   const go = useUi((s) => s.go)
   const ready = defaultAgent(agents)
   const complete = setupComplete(tools, !!ready)
-  const nodeOk = !!tools?.find((t) => t.id === 'node')?.ok
 
   const recheck = (): void => {
     if (checking) return
@@ -214,14 +204,12 @@ export function Onboarding(): React.JSX.Element {
               <div className="check-item">
                 <Icon name="loading" spin />
                 <div>
-                  <div className="name">Looking for Claude Code and Codex…</div>
+                  <div className="name">Checking Claude and ChatGPT…</div>
                 </div>
                 <span />
               </div>
             ) : (
-              agents.map((a) => (
-                <AgentRow key={a.id} agent={a} isDefault={a.id === ready?.id} nodeOk={nodeOk} />
-              ))
+              agents.map((a) => <AgentRow key={a.id} agent={a} isDefault={a.id === ready?.id} />)
             )}
           </div>
           {error && (

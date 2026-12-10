@@ -43,8 +43,9 @@ This is a pnpm workspace with three apps:
 
 ## Develop
 
-You need Node.js 22 or newer, pnpm 10 and Git. To try the AI features, also install and sign in to
-[Claude Code](https://docs.claude.com/en/docs/claude-code) or [Codex](https://github.com/openai/codex).
+You need Node.js 22 or newer, pnpm 10 and Git. For the AI features, Forge downloads its own pinned
+copies of Claude Code and Codex the first time you set them up (in development it also uses the
+`claude` and `codex` already on your PATH).
 
 ```bash
 pnpm install
@@ -57,6 +58,31 @@ pnpm website:dev    # the website
 ```
 
 Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md).
+
+### Claude Code and Codex versions
+
+Forge runs exact versions of both, set in `apps/desktop/src/main/services/agents/pins.ts`. On
+first use it downloads the official npm packages (`@anthropic-ai/claude-agent-sdk-<platform>`,
+which contains Claude Code, and `@openai/codex@<version>-<platform>`) into `~/Forge/runtime/agents`,
+checks each against the registry's sha512 and runs it unmodified. They are not in the installer.
+
+To move the Codex pin, change `CODEX_VERSION`, open Forge once (or set `CODEX_BIN` to the new
+binary), then run `pnpm --filter forge codex:drift`. It lists every app-server protocol change
+since the saved snapshot in `apps/desktop/scripts/codex-protocol/`; check `codex/run.ts` and
+`codex/app-server.ts` against it, then save with `pnpm --filter forge codex:drift --write`.
+To move the Claude pin, change `CLAUDE_SDK_VERSION` and check that the flags in
+`claude/run.ts` still exist (`claude --help`).
+
+## Notice: Claude Code and Codex
+
+Forge runs Claude Code (by Anthropic) and Codex (by OpenAI), downloaded unmodified from npm on
+your computer. Your use of Claude Code is subject to
+[Anthropic's terms](https://code.claude.com/docs/en/legal-and-compliance), and your use of Codex
+to OpenAI's terms. All usage is billed to your own Claude or ChatGPT plan, or your own API key;
+Forge doesn't pay for, resell or route it. Signing in happens in each program's own browser flow,
+and Forge never sees, stores or relays your Claude or ChatGPT credentials. An API key you add in
+Forge is kept in your system's keychain (Anthropic) or by Codex itself (OpenAI), and goes only to
+that program.
 
 ## License
 

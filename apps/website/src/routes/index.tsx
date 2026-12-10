@@ -523,7 +523,7 @@ const features = [
   ],
   [
     'Your own AI plan',
-    'Forge uses the Claude Code or Codex already signed in on your computer. No second AI subscription.'
+    'Forge works with Claude and ChatGPT (Codex) through your own setup or API key. No second AI subscription.'
   ],
   [
     'Real code you own',

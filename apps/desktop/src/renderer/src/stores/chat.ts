@@ -29,6 +29,8 @@ export type AssistantMessage = {
   parts: Part[]
   status: 'working' | 'done' | 'failed'
   error: string | null
+  /** No word from the AI for a while; it may still be working. */
+  quiet?: boolean
 }
 
 export type Message =
@@ -118,9 +120,12 @@ export function applyEvent(msg: AssistantMessage, e: AgentEvent): AssistantMessa
           p.kind === 'prompt' && p.prompt.id === e.id ? { ...p, answer: e.answer } : p
         )
       }
+    case 'quiet':
+      return { ...msg, quiet: e.quiet }
     case 'done':
       return {
         ...msg,
+        quiet: false,
         status: e.ok ? 'done' : 'failed',
         error: e.ok ? null : e.message,
         // Anything still waiting can no longer be answered.

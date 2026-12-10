@@ -69,7 +69,7 @@ describe('model picker', () => {
     const missing = claudeOptions({ id: 'claude', installed: false })
     expect(missing[0]).toMatchObject({
       available: false,
-      note: 'Install Claude Code to use these models'
+      note: 'Set up Claude in Settings › AI to use these models'
     })
   })
 

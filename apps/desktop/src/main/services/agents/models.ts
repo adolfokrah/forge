@@ -1,5 +1,6 @@
 import type { AgentStatus, ModelOption } from '@shared/models'
 import { getUserEnv } from './shell-env'
+import { agentProgram } from './locations'
 import { withAppServer } from './codex/app-server'
 
 // Claude Code has no "list models" command, so its picker entries are fixed.
@@ -17,13 +18,14 @@ interface CodexModel {
 }
 
 function unavailableNote(agent: AgentStatus | undefined, product: string): string | null {
-  if (!agent?.installed) return `Install ${product} to use these models`
-  if (agent.loggedIn === false) return `Sign in to ${product} to use these models`
+  if (!agent?.installed) return `Set up ${product} in Settings › AI to use these models`
+  if (agent.loggedIn === false)
+    return `Give Forge access to ${product} in Settings › AI to use these models`
   return null
 }
 
 export function claudeOptions(agent: AgentStatus | undefined): ModelOption[] {
-  const note = unavailableNote(agent, 'Claude Code')
+  const note = unavailableNote(agent, 'Claude')
   return CLAUDE_MODELS.map(([id, label]) => ({
     id,
     label,
@@ -55,8 +57,9 @@ async function listGpt(agent: AgentStatus | undefined): Promise<ModelOption[]> {
   if (note || !agent?.installed) return placeholder
 
   try {
-    const env = await getUserEnv()
-    const res = await withAppServer(agent.path, env, (s) =>
+    const prog = await agentProgram('codex', await getUserEnv())
+    if (!prog) return placeholder
+    const res = await withAppServer(prog.bin, prog.env, (s) =>
       s.request<{ data: CodexModel[] }>('model/list', {})
     )
     const options = gptOptions(res.data)

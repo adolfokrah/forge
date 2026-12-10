@@ -20,7 +20,10 @@ export function wasOnboarded(): boolean {
 interface SetupState {
   progress: Partial<Record<Target, SetupProgress>>
   install: (target: Installable) => Promise<void>
+  /** The AI's own account sign-in (Claude account or ChatGPT), in the browser. */
   signIn: (agent: 'claude' | 'codex') => Promise<void>
+  /** Adds (or with null, removes) an API key; resolves to an error message, or null. */
+  setApiKey: (agent: 'claude' | 'codex', key: string | null) => Promise<string | null>
 }
 
 export const useSetup = create<SetupState>((set) => ({
@@ -36,6 +39,11 @@ export const useSetup = create<SetupState>((set) => ({
   },
   signIn: async (agent) => {
     await window.forge.setup.signIn(agent)
+  },
+  setApiKey: async (agent, key) => {
+    const res = await window.forge.setup.setApiKey(agent, key)
+    detectAgents()
+    return res.success ? null : res.error.message
   }
 }))
 

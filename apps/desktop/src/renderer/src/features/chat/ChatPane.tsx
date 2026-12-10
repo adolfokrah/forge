@@ -245,7 +245,13 @@ function MessageView({ msg, projectId }: { msg: Message; projectId: string }): R
         {working && (
           <div className="thinking">
             <Icon name="loading" spin />
-            <span className="shimmer">{msg.parts.length ? 'Working…' : 'Thinking…'}</span>
+            <span className="shimmer">
+              {msg.quiet
+                ? 'No word from the AI for 2 minutes. It may still be working; you can stop it.'
+                : msg.parts.length
+                  ? 'Working…'
+                  : 'Thinking…'}
+            </span>
           </div>
         )}
         {msg.status === 'failed' && msg.error && (
