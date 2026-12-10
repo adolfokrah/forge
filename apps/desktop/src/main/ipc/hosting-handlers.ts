@@ -18,6 +18,8 @@ import {
   openBilling,
   openInvoice,
   publish,
+  isAdmin,
+  adminStats,
   publishedSite,
   siteAnalytics,
   suggestName,
@@ -90,6 +92,14 @@ export function registerHostingHandlers(): void {
   ipcMain.handle('hosting:plan', (_e, fresh: unknown) =>
     toResult('HOSTING_PLAN_FAILED', () => hostingPlan(fresh === true))
   )
+
+  // Forge's own admin stats. Forge Cloud decides who is an admin; this only asks.
+  ipcMain.handle('admin:is-admin', () => toResult('ADMIN_FAILED', isAdmin))
+  ipcMain.handle('admin:stats', (_e, days: unknown) => {
+    const d = z.number().int().min(1).max(90).safeParse(days)
+    if (!d.success) return err('Pick 1 to 90 days.', 'INVALID_DAYS')
+    return toResult('ADMIN_FAILED', () => adminStats(d.data))
+  })
 
   ipcMain.handle('hosting:billing', (_e, kind: unknown) => {
     const k = z.enum(['upgrade', 'manage']).safeParse(kind)

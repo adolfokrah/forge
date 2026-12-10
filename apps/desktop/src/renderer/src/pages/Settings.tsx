@@ -18,6 +18,8 @@ import { defaultAgent, detectAgents, useAgentList } from '@renderer/queries/agen
 import { useModelOptions, useCurrentModel } from '@renderer/queries/models'
 import { useGitHubAccount, useGitHubSignOut } from '@renderer/queries/github'
 import { useHostingPlan, useHostingStatus } from '@renderer/queries/hosting'
+import { AdminStats } from '@renderer/features/admin/AdminStats'
+import { useIsAdmin } from '@renderer/queries/admin'
 import { BillingPage } from '@renderer/features/hosting/BillingPage'
 import { useCurrentProject, useProjectList } from '@renderer/queries/projects'
 import { useAppSettings, useProjectsFolder, useSetAppSettings } from '@renderer/queries/settings'
@@ -77,6 +79,13 @@ const SECTIONS: Section[] = [
     body: () => <Projects />
   },
   {
+    id: 'privacy',
+    icon: 'shield',
+    title: 'Privacy',
+    terms: 'anonymous usage stats heartbeat telemetry analytics send',
+    body: () => <Privacy />
+  },
+  {
     id: 'shortcuts',
     icon: 'keyboard',
     title: 'Keyboard shortcuts',
@@ -84,6 +93,15 @@ const SECTIONS: Section[] = [
     body: () => <Shortcuts />
   }
 ]
+
+/** Forge's own numbers: only Forge's admins see it (Forge Cloud refuses everyone else). */
+const ADMIN_SECTION: Section = {
+  id: 'admin',
+  icon: 'graph-line',
+  title: 'Admin',
+  terms: 'stats downloads installs active users revenue customers',
+  body: () => <AdminStats />
+}
 
 /** Forge Pro and payments: one page each, in their own group of the sidebar. */
 const BILLING_SECTIONS: Section[] = [
@@ -110,6 +128,9 @@ const BILLING_SECTIONS: Section[] = [
   }
 ]
 
+/** Sections that are a page of their own (scrolled to the top, not into view). */
+const PAGE_IDS = new Set([...BILLING_SECTIONS, ADMIN_SECTION].map((s) => s.id))
+
 export function SettingsPage(): React.JSX.Element {
   const { settingsSection, beforeSettings } = useUi()
   const project = useCurrentProject()
@@ -130,13 +151,17 @@ export function SettingsPage(): React.JSX.Element {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  const admin = useIsAdmin()
   const inProject = beforeSettings === 'project' && project ? project : null
   // Three pages: Website (the open project's own settings), Forge, and Billing, where
   // Plan, Usage and Invoices are a page each. Opening from a project lands on Website.
-  const all = [...(inProject ? PROJECT_SECTIONS : []), ...SECTIONS, ...BILLING_SECTIONS]
+  // Admin, for Forge's admins, is a page of its own like the Billing pages.
+  const pages = [...BILLING_SECTIONS, ...(admin ? [ADMIN_SECTION] : [])]
+  const all = [...(inProject ? PROJECT_SECTIONS : []), ...SECTIONS, ...pages]
   const current = picked && all.some((s) => s.id === picked) ? picked : all[0].id
   const isProject = PROJECT_SECTIONS.some((s) => s.id === current)
   const billingPage = BILLING_SECTIONS.find((s) => s.id === current)
+  const adminPage = admin && current === ADMIN_SECTION.id
   // Searching shows matches from every page, grouped by page.
   const searching = query.trim().length > 0
   const projectShown = inProject
@@ -148,9 +173,10 @@ export function SettingsPage(): React.JSX.Element {
     : []
   const forgeShown = searching
     ? matchSections(SECTIONS, query)
-    : !isProject && !billingPage
+    : !isProject && !billingPage && !adminPage
       ? SECTIONS
       : []
+  const adminShown = adminPage && !searching ? [ADMIN_SECTION] : []
   const billingShown = searching
     ? matchSections(BILLING_SECTIONS, query)
     : billingPage
@@ -162,7 +188,7 @@ export function SettingsPage(): React.JSX.Element {
     setQuery('')
     // Drawn first (it may be another page), then scrolled to.
     setTimeout(() => {
-      if (BILLING_SECTIONS.some((s) => s.id === id)) main.current?.scrollTo({ top: 0 })
+      if (PAGE_IDS.has(id)) main.current?.scrollTo({ top: 0 })
       else
         main.current
           ?.querySelector(`[data-section="${id}"]`)
@@ -230,6 +256,7 @@ export function SettingsPage(): React.JSX.Element {
         )}
         <div className="settings-group">Forge</div>
         {SECTIONS.map(navRow)}
+        {admin && navRow(ADMIN_SECTION)}
         <div className="settings-group">Billing</div>
         {BILLING_SECTIONS.map(navRow)}
       </nav>
@@ -246,15 +273,17 @@ export function SettingsPage(): React.JSX.Element {
             {sections(forgeShown)}
           </>
         )}
+        {adminShown.length > 0 && sections(adminShown)}
         {billingShown.length > 0 && (
           <>
             {pageTitle('Billing')}
             {sections(billingShown, true)}
           </>
         )}
-        {!projectShown.length && !forgeShown.length && !billingShown.length && (
-          <p className="muted">No settings match “{query.trim()}”.</p>
-        )}
+        {!projectShown.length &&
+          !forgeShown.length &&
+          !billingShown.length &&
+          !adminShown.length && <p className="muted">No settings match “{query.trim()}”.</p>}
       </div>
     </div>
   )
@@ -577,6 +606,30 @@ function Projects(): React.JSX.Element {
         </label>
       </div>
     </>
+  )
+}
+
+/* ---------- Privacy ---------- */
+
+function Privacy(): React.JSX.Element {
+  const settings = useAppSettings()
+  const save = useSetAppSettings()
+  return (
+    <div className="setting">
+      <div className="lbl">Send anonymous usage stats</div>
+      <div className="desc">
+        Once a day: a random install ID, Forge version, OS and whether an AI is set up. No names,
+        projects or code.
+      </div>
+      <label className="checkbox">
+        <input
+          type="checkbox"
+          checked={settings.usageStats}
+          onChange={(e) => save({ usageStats: e.target.checked })}
+        />
+        Help Forge’s makers see how many people use Forge
+      </label>
+    </div>
   )
 }
 

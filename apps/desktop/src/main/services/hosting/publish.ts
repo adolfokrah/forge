@@ -4,6 +4,7 @@ import { access, readdir, readFile, realpath, stat } from 'fs/promises'
 import { extname, isAbsolute, join, relative, resolve, sep } from 'path'
 import { shell } from 'electron'
 import type {
+  AdminStats,
   BillingUsage,
   HostingPlan,
   PublishedSite,
@@ -13,7 +14,7 @@ import type {
 } from '@shared/models'
 import { getDb } from '../../lib/db'
 import { emit } from '../../lib/events'
-import { requireToken } from '../github/auth'
+import { loadToken, requireToken } from '../github/auth'
 import { getUserEnv, which } from '../agents/shell-env'
 import { safeGit } from '../history/safe-git'
 import { findPackageManager } from '../projects/package-manager'
@@ -56,6 +57,21 @@ async function cloud<T>(path: string, init: RequestInit = {}): Promise<T> {
   const body = (await res.json().catch(() => ({}))) as T & { error?: string; code?: string }
   if (!res.ok) throw new CloudError(body.error ?? `Forge hosting said ${res.status}.`, body.code)
   return body
+}
+
+/* ---------- Forge's own admin stats ---------- */
+
+/** Whether the signed-in GitHub account is one of Forge's admins (Forge Cloud decides). */
+export async function isAdmin(): Promise<boolean> {
+  if (!loadToken()) return false
+  const res = await fetch(`${FORGE_CLOUD}/v1/admin/me`, {
+    headers: { Authorization: `Bearer ${requireToken()}` }
+  }).catch(() => null)
+  return res?.status === 204
+}
+
+export async function adminStats(days: number): Promise<AdminStats> {
+  return cloud<AdminStats>(`/v1/admin/stats?days=${days}`)
 }
 
 /* ---------- hosting plan (paid through Stripe on Forge Cloud) ---------- */

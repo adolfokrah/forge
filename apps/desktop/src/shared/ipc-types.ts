@@ -28,6 +28,7 @@ import type {
   GitHubSync,
   BillingUsage,
   HostingPlan,
+  AdminStats,
   UpdateStatus,
   SiteDomain,
   SiteDomains,
@@ -145,6 +146,8 @@ export type IpcChannelMap = {
   'hosting:analytics': { args: [projectId: string, days: number]; return: IpcResult<SiteAnalytics> }
   'hosting:open': { args: [projectId: string]; return: IpcResult<null> }
   'hosting:plan': { args: [fresh: boolean]; return: IpcResult<HostingPlan> }
+  'admin:is-admin': { args: []; return: IpcResult<boolean> }
+  'admin:stats': { args: [days: number]; return: IpcResult<AdminStats> }
   'hosting:billing': { args: [kind: 'upgrade' | 'manage']; return: IpcResult<null> }
   'hosting:usage': { args: []; return: IpcResult<BillingUsage> }
   'hosting:cap': { args: [cents: number | null]; return: IpcResult<null> }

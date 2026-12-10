@@ -920,6 +920,9 @@ function Footer() {
           <a href="/changelog" className="text-muted transition-colors hover:text-paper">
             Changelog
           </a>
+          <a href="/privacy" className="text-muted transition-colors hover:text-paper">
+            Privacy
+          </a>
         </div>
       </div>
       <p className="mx-auto mt-14 max-w-6xl text-[13px] text-faint">

@@ -11,7 +11,8 @@ export const APP_SETTINGS_FALLBACK: AppSettings = {
   newReposPrivate: true,
   codeFontSize: 13,
   saveVersions: true,
-  autoStartPreview: true
+  autoStartPreview: true,
+  usageStats: true
 }
 
 /** Forge-wide settings (the Settings screen). They only change from that screen. */

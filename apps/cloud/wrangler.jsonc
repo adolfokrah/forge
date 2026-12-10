@@ -16,11 +16,15 @@
     // the hosting domain is bought and set up; Forge then says domains are coming soon.
     "SAAS_ZONE_ID": "0bd4eeb34a31c37acb9858b43b682dbf",
     "SAAS_TARGET": "sites.forge-app.site",
-    // Who may see download counts (GET /v1/admin/downloads): GitHub user ids, comma-separated.
+    // Forge's admins (GET /v1/admin/*: download and usage counts): GitHub user ids, comma-separated.
     "ADMIN_GITHUB_IDS": "37264779"
   },
   // Download counts (src/download-stats.ts): one row per installer download or update.
-  "analytics_engine_datasets": [{ "binding": "FORGE_DOWNLOADS", "dataset": "forge_downloads" }],
+  // Anonymous daily heartbeats from installed copies (src/usage-stats.ts).
+  "analytics_engine_datasets": [
+    { "binding": "FORGE_DOWNLOADS", "dataset": "forge_downloads" },
+    { "binding": "FORGE_USAGE", "dataset": "forge_usage" }
+  ],
   // Usage emails (src/alerts.ts), from forge-app.site once it's onboarded in
   // Compute > Email Service > Email Sending.
   "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["alerts@forge-app.site"] }],

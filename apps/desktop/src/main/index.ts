@@ -23,6 +23,7 @@ import { removeOldAgents } from './services/agents/managed'
 import { stopAllPreviews } from './services/preview/dev-server'
 import { stopLeftovers } from './services/preview/leftovers'
 import { startUpdates } from './services/updates/updater'
+import { startHeartbeat } from './services/usage/heartbeat'
 import { cancelAll } from './services/agents/runner'
 import { e2eHome } from './lib/e2e'
 import { setMainWindow } from './lib/main-window'
@@ -191,6 +192,7 @@ app.whenReady().then(async () => {
   if (testHome) await seedForE2E()
   createWindow()
   startUpdates()
+  startHeartbeat()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
