@@ -118,34 +118,43 @@ export function SettingsPage(): React.JSX.Element {
   const main = useRef<HTMLDivElement>(null)
 
   const inProject = beforeSettings === 'project' && project ? project : null
+  // Three pages: Website (the open project's own settings), Forge, and Billing, where
+  // Plan, Usage and Invoices are a page each. Opening from a project lands on Website.
   const all = [...(inProject ? PROJECT_SECTIONS : []), ...SECTIONS, ...BILLING_SECTIONS]
-  const current = picked ?? all[0].id
-  // The project's and Forge's settings are one page; each Billing item is a page of its own.
-  // Searching shows every match together.
+  const current = picked && all.some((s) => s.id === picked) ? picked : all[0].id
+  const isProject = PROJECT_SECTIONS.some((s) => s.id === current)
+  const billingPage = BILLING_SECTIONS.find((s) => s.id === current)
+  // Searching shows matches from every page, grouped by page.
   const searching = query.trim().length > 0
-  const billingPage = !searching ? BILLING_SECTIONS.find((s) => s.id === current) : undefined
-  const projectShown = inProject && !billingPage ? matchSections(PROJECT_SECTIONS, query) : []
-  const forgeShown = billingPage
-    ? [billingPage]
-    : searching
-      ? matchSections([...SECTIONS, ...BILLING_SECTIONS], query)
-      : SECTIONS
+  const projectShown = inProject
+    ? searching
+      ? matchSections(PROJECT_SECTIONS, query)
+      : isProject
+        ? PROJECT_SECTIONS
+        : []
+    : []
+  const forgeShown = searching
+    ? matchSections(SECTIONS, query)
+    : !isProject && !billingPage
+      ? SECTIONS
+      : []
+  const billingShown = searching
+    ? matchSections(BILLING_SECTIONS, query)
+    : billingPage
+      ? [billingPage]
+      : []
 
   const go = (id: string, smooth = true): void => {
     setPicked(id)
-    if (BILLING_SECTIONS.some((s) => s.id === id)) {
-      setQuery('')
-      main.current?.scrollTo({ top: 0 })
-      return
-    }
-    // Back from a Billing page the long page is drawn first, then scrolled to.
-    setTimeout(
-      () =>
+    setQuery('')
+    // Drawn first (it may be another page), then scrolled to.
+    setTimeout(() => {
+      if (BILLING_SECTIONS.some((s) => s.id === id)) main.current?.scrollTo({ top: 0 })
+      else
         main.current
           ?.querySelector(`[data-section="${id}"]`)
-          ?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' }),
-      0
-    )
+          ?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' })
+    }, 0)
   }
 
   // Opened at one section (e.g. "Manage skills" in the chat, or Billing from Publish).
@@ -160,7 +169,7 @@ export function SettingsPage(): React.JSX.Element {
       key={s.id}
       role="button"
       tabIndex={0}
-      className={cn('row', current === s.id && 'selected')}
+      className={cn('row', !searching && current === s.id && 'selected')}
       onClick={() => go(s.id)}
       onKeyDown={(e) => e.key === 'Enter' && go(s.id)}
     >
@@ -169,16 +178,26 @@ export function SettingsPage(): React.JSX.Element {
     </div>
   )
 
+  const sections = (list: Section[], billing = false): React.JSX.Element[] =>
+    list.map((s) => (
+      <div key={s.id} className="set-section" data-section={s.id}>
+        <h3>{billing ? `Billing › ${s.title}` : s.title}</h3>
+        {s.body()}
+      </div>
+    ))
+  const pageTitle = (title: string): React.JSX.Element | null =>
+    searching ? <div className="settings-page-title">{title}</div> : null
+
   return (
     <div className="settings">
       <nav className="settings-nav" aria-label="Settings sections">
         {inProject && (
           <>
-            <div className="settings-group">{inProject.name}</div>
+            <div className="settings-group">Website</div>
             {PROJECT_SECTIONS.map(navRow)}
-            <div className="settings-group">Forge</div>
           </>
         )}
+        <div className="settings-group">Forge</div>
         {SECTIONS.map(navRow)}
         <div className="settings-group">Billing</div>
         {BILLING_SECTIONS.map(navRow)}
@@ -194,15 +213,24 @@ export function SettingsPage(): React.JSX.Element {
           />
         </div>
         {inProject && projectShown.length > 0 && (
-          <ProjectSettingsView projectId={inProject.id} shown={projectShown.map((s) => s.id)} />
+          <>
+            {pageTitle(`Website · ${inProject.name}`)}
+            <ProjectSettingsView projectId={inProject.id} shown={projectShown.map((s) => s.id)} />
+          </>
         )}
-        {forgeShown.map((s) => (
-          <div key={s.id} className="set-section" data-section={s.id}>
-            <h3>{BILLING_SECTIONS.includes(s) ? `Billing › ${s.title}` : s.title}</h3>
-            {s.body()}
-          </div>
-        ))}
-        {!projectShown.length && !forgeShown.length && (
+        {forgeShown.length > 0 && (
+          <>
+            {pageTitle('Forge')}
+            {sections(forgeShown)}
+          </>
+        )}
+        {billingShown.length > 0 && (
+          <>
+            {pageTitle('Billing')}
+            {sections(billingShown, true)}
+          </>
+        )}
+        {!projectShown.length && !forgeShown.length && !billingShown.length && (
           <p className="muted">No settings match “{query.trim()}”.</p>
         )}
       </div>

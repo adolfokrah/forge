@@ -685,7 +685,7 @@ function Gallery() {
 const appIncludes = [
   'Every feature, with unlimited projects',
   'Mac, Windows and Linux',
-  'Runs on your own Claude or ChatGPT plan',
+  'Runs on your own Claude or ChatGPT plan or API key: no AI fees from Forge',
   'Open-source code you can read and change'
 ]
 
@@ -779,6 +779,10 @@ function Pricing() {
               you’d rather not set anything up, Forge can publish it for you. Plain pages and files
               are always free; only server code counts toward the monthly requests, and Forge emails
               you before you reach them. Prices are in USD.
+            </p>
+            <p className="mt-4 max-w-[44ch] leading-relaxed text-muted text-pretty">
+              These plans are for hosting only. The AI isn’t part of them: it runs on your own
+              Claude or ChatGPT plan, or your own API key, and they bill you for it.
             </p>
           </div>
           <div className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:col-span-7">

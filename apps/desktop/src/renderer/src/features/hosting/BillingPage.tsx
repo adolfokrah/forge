@@ -75,7 +75,8 @@ export function BillingPage({ tab }: { tab: BillingTab }): React.JSX.Element {
       <div className="billing-body">
         {tab === 'plan' && (
           <p className="muted" style={{ margin: 0 }}>
-            One plan covers all your published sites.
+            Plans are for hosting your published sites. Forge itself is free; the AI runs on your
+            own Claude or ChatGPT plan or API key, billed by them.
           </p>
         )}
         {reason && tab === 'plan' && (
