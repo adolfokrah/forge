@@ -58,9 +58,14 @@ export type AskUser = (prompt: NewPrompt) => { id: string; answer: Promise<Promp
 
 const active = new Map<string, { done: Promise<void>; cancel: () => void; chatId?: string }>()
 
-/** Added to a message sent while the Artifacts board is open: a hint, not an order. */
-const ARTIFACTS_TURN =
-  '(The person is looking at the Artifacts board. See "Artifacts" in your instructions to decide whether this is a sketch or a change to the site.)'
+/**
+ * With every message: what Artifacts is, in a few words. A resumed Codex conversation
+ * keeps the instructions it started with, so this can't live only there.
+ */
+const ARTIFACTS_NOTE =
+  'Forge Artifacts: when the person wants to explore, compare or see options or designs (not a direct change), do not change the site. Sketch each option as its own standalone HTML file in .forge/artifacts/frames/<short-name>.html whose first line is <!-- frame name="…" size="desktop|phone|section" group="…" --> (same group for options of one idea), and when part of the live site is attached, also a "· Current" frame copying how it looks now. Forge shows them on its Artifacts board.'
+/** Added while the Artifacts board is open: a hint, not an order. */
+const ARTIFACTS_TURN = 'The person is looking at the Artifacts board right now.'
 
 const LIMIT_WORDS = /usage limit|rate limit|limit reached|quota|out of (extra )?usage/i
 
@@ -211,7 +216,7 @@ export async function sendMessage({
   // From the Artifacts board, a hint about where the person is looking (see "Artifacts").
   const sent = /^\//.test(prompt)
     ? prompt
-    : `${prompt}\n\n${target === 'artifacts' ? `${ARTIFACTS_TURN}\n\n` : ''}${connectors.reminder}`
+    : `${prompt}\n\n(${ARTIFACTS_NOTE}${target === 'artifacts' ? ` ${ARTIFACTS_TURN}` : ''})\n\n${connectors.reminder}`
   // A fresh AI conversation in a chat that already has messages (switched between Claude
   // and GPT, or the saved one is gone) gets a recap of the chat so far. Slash commands
   // must stay first, so they don't.

@@ -100,8 +100,14 @@ export function ArtifactsView({
   const [picked, setPicked] = useState<Picked | null>(null)
   const [edits, setEdits] = useState<TextEdit[]>([])
   const [reloads, setReloads] = useState<Record<string, number>>({})
+  // Each frame's page height, as its page reports it: frames show the whole page.
+  const [heights, setHeights] = useState<Record<string, number>>({})
 
-  const at = (f: ArtifactFrame): ArtifactFrame => ({ ...f, ...moving[f.id] })
+  const at = (f: ArtifactFrame): ArtifactFrame => ({
+    ...f,
+    ...(heights[f.id] ? { h: heights[f.id] } : {}),
+    ...moving[f.id]
+  })
   const shown = frames.map(at)
   const selected = shown.find((f) => f.id === sel) ?? null
 
@@ -387,8 +393,18 @@ export function ArtifactsView({
   }) // every render: selection, tool and frames may all have changed
   useEffect(() => {
     const onMessage = (e: MessageEvent): void => {
-      const d = e.data as { forge?: string; type?: string } & Partial<Picked & TextEdit>
-      if (d?.forge !== 'artifacts' || !sel) return
+      const d = e.data as { forge?: string; type?: string; h?: number } & Partial<Picked & TextEdit>
+      if (d?.forge !== 'artifacts') return
+      // Page heights come from every frame (matched by which iframe sent it).
+      if (d.type === 'size' && typeof d.h === 'number') {
+        for (const [id, el] of frameEls.current)
+          if (el.contentWindow === e.source) {
+            const h = Math.min(8000, Math.max(200, Math.round(d.h)))
+            setHeights((all) => (all[id] === h ? all : { ...all, [id]: h }))
+          }
+        return
+      }
+      if (!sel) return
       // Only the selected frame's own page is listened to.
       if (e.source !== frameEls.current.get(sel)?.contentWindow) return
       if (d.type === 'escape') return setPicked(null)

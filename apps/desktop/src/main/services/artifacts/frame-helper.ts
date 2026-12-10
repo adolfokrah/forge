@@ -25,6 +25,18 @@ export const FRAME_HELPER = `<script>(() => {
   }
   const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height } }
   const usable = (el) => el && el !== document.documentElement && el !== document.body
+  // The board shows the whole page: no scrollbars, and it's told how tall the page is.
+  const style = document.createElement('style')
+  style.textContent = 'html{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}'
+  document.head ? document.head.appendChild(style) : document.documentElement.appendChild(style)
+  let lastH = 0
+  const size = () => {
+    const h = Math.ceil(Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0))
+    if (h && Math.abs(h - lastH) > 2) { lastH = h; send({ type: 'size', h }) }
+  }
+  addEventListener('load', size)
+  new ResizeObserver(size).observe(document.documentElement)
+  setTimeout(size, 600)
   addEventListener('message', (e) => {
     if (e.source !== parent || !e.data || e.data.forge !== 'artifacts') return
     if (e.data.type === 'edit') { on = !!e.data.on; if (!on) mark(null); document.documentElement.style.cursor = on ? 'pointer' : '' }
