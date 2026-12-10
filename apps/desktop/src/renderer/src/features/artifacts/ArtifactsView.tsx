@@ -195,8 +195,10 @@ export function ArtifactsView({
     heightTimers.current.set(
       id,
       setTimeout(() => {
-        const f = frames.find((x) => x.id === id)
-        if (!f || Math.abs(f.h - h) <= 4) return
+        // The board as it is now (this timer outlives the render that set it).
+        const now = queryClient.getQueryData<Artifacts>(['artifacts', projectId])
+        const f = now?.frames.find((x) => x.id === id)
+        if (!f || f.fixed || Math.abs(f.h - h) <= 4) return
         void window.forge.artifacts
           .update(projectId, id, { h })
           .then(() => queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] }))
@@ -205,7 +207,13 @@ export function ArtifactsView({
   }
 
   // A frame being resized by its handles (board pixels), saved when the drag ends.
-  const [sizing, setSizing] = useState<{ id: string; w: number; h: number } | null>(null)
+  const [sizing, setSizingState] = useState<{ id: string; w: number; h: number } | null>(null)
+  // Also in a ref: the drag-end handler must see the size as last dragged.
+  const sizingRef = useRef<typeof sizing>(null)
+  const setSizing = (v: typeof sizing): void => {
+    sizingRef.current = v
+    setSizingState(v)
+  }
   const at = (f: ArtifactFrame): ArtifactFrame => ({
     ...f,
     // A frame sized by hand keeps its height; others fit their page.
@@ -398,7 +406,7 @@ export function ArtifactsView({
       setDragging(false)
       setBox(null)
       if (d?.kind === 'size') {
-        const s = sizing
+        const s = sizingRef.current
         if (!s) return
         // Keep the new size on screen, then save it: it now keeps this height.
         queryClient.setQueryData<Artifacts>(['artifacts', projectId], (old) =>
@@ -879,7 +887,7 @@ export function ArtifactsView({
           if (el.contentWindow === e.source) {
             const h = Math.min(8000, Math.max(200, Math.round(d.h)))
             setHeights((all) => (all[id] === h ? all : { ...all, [id]: h }))
-            if (!frames.find((f) => f.id === id)?.fixed) saveHeight(id, h)
+            saveHeight(id, h)
           }
         return
       }
