@@ -12,6 +12,32 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.1.9',
+    date: '2026-12-11',
+    title: 'A welcome tour, Fable, and Artifacts like a design tool',
+    summary:
+      'A short tour of what Forge can do, Claude Fable 5.1 in the model picker, and Artifacts pages, components and a site style that syncs with your site.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          'A welcome tour after setup: AI chat, Artifacts and Connectors, each with a 30-second clip of Forge at work. Anyone who set Forge up before sees it once after updating, and it’s always in the command palette under Help: Welcome Tour.',
+          'Claude Fable 5.1 is in the model picker, next to Opus, Sonnet and Haiku.',
+          'Artifacts pages: keep sketches on pages of their own, and move frames between them with Move to, cut and paste, or by dragging onto a page.',
+          'Components on the board: your site’s buttons, inputs and cards get a sheet each, and both they and your site style sync with the site either way.',
+          'Tidy up lays a page out in neat rows, with Undo.'
+        ]
+      },
+      {
+        heading: 'Improved',
+        items: [
+          'Deleting a page that has frames asks first.',
+          'Style changes on the board carry over to the real site, whatever it’s built with.'
+        ]
+      }
+    ]
+  },
+  {
     version: '0.1.8',
     date: '2026-12-10',
     title: 'Artifacts: sketch ideas before you build them',
