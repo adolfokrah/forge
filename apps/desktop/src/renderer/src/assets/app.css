@@ -4982,3 +4982,108 @@ button.tool-row {
 .art-icon-pick button.on {
   background: var(--selection);
 }
+/* Components: the dock panel, and a selected instance in the side panel */
+.art-components {
+  max-height: min(560px, calc(100% - 120px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.art-comp-list {
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.art-comp-search {
+  width: 100%;
+}
+.art-comp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px;
+  border-radius: 6px;
+  cursor: grab;
+  color: var(--fg);
+}
+.art-comp:hover {
+  background: var(--hover);
+}
+.art-comp .codicon-symbol-class {
+  color: #9747ff;
+  flex: none;
+}
+.art-comp .grow {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.art-comp small {
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+.art-comp .icon-btn {
+  opacity: 0;
+}
+.art-comp:hover .icon-btn {
+  opacity: 1;
+}
+.art-instance,
+.art-element {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.art-instance h3,
+.art-element h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.art-instance h3 .codicon-symbol-class {
+  color: #9747ff;
+}
+.art-instance h3 .grow {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.art-element h3 .icon-btn {
+  margin-left: auto;
+}
+.art-element-text {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+.art-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+.art-field > span {
+  color: var(--fg-muted);
+  text-transform: capitalize;
+}
+.art-instance-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.art-instance-actions .btn,
+.art-element .btn {
+  justify-content: flex-start;
+  gap: 6px;
+}

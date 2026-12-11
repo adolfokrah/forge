@@ -298,6 +298,20 @@ export type IpcChannelMap = {
     ]
     return: IpcResult<{ id?: string; removed?: string[] }>
   }
+  'artifacts:instance': {
+    args: [
+      projectId: string,
+      frame: string,
+      name: string,
+      index: number,
+      change: { op: 'set'; attr: string; value: string | null } | { op: 'detach'; html: string }
+    ]
+    return: IpcResult<null>
+  }
+  'artifacts:read-site-components': {
+    args: [projectId: string]
+    return: IpcResult<{ file: string; page: string; kinds: string[] } | null>
+  }
   'history:list': { args: [projectId: string]; return: IpcResult<Version[]> }
   'changes:list': { args: [projectId: string, base: ChangeBase]; return: IpcResult<ProjectChanges> }
   'changes:base-file': {

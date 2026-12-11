@@ -21,7 +21,19 @@ export const FRAME_HELPER = String.raw`<script>(() => {
     if (hover === el) return
     if (hover) hover.style.outline = hover.dataset.forgeOutline || ''
     hover = el
-    if (el) { el.dataset.forgeOutline = el.style.outline; el.style.outline = '1.5px dashed #0078d4'; el.style.outlineOffset = '-1px' }
+    if (el) { el.dataset.forgeOutline = el.style.outline; el.style.outline = '1.5px dashed ' + (instanceOf(el) ? '#9747ff' : '#0078d4'); el.style.outlineOffset = '-1px' }
+  }
+  // Components (<c-button …>): the outermost one an element is drawn by, the element that
+  // shows it (they're display: contents), and its place among the frame's own instances
+  // (the ones written in the file, not those drawn inside another component).
+  const instanceOf = (el) => { let out = null; for (let n = el; n && n !== document.body; n = n.parentElement) if (n.localName && n.localName.startsWith('c-')) out = n; return out }
+  const shown = (inst) => inst.firstElementChild && inst.children.length === 1 ? inst.firstElementChild : inst.firstElementChild || inst
+  const instanceInfo = (inst) => {
+    const name = inst.localName.slice(2)
+    const own = [...document.getElementsByTagName(inst.localName)].filter((x) => !instanceOf(x.parentElement))
+    const attrs = {}
+    for (const a of inst.attributes) attrs[a.name] = a.value
+    return { type: 'instance', name, index: own.indexOf(inst), attrs, html: inst.innerHTML.slice(0, 200000), rect: box(shown(inst)) }
   }
   // Click highlights an element; double-click sends it to the chat box; E or Enter
   // retypes highlighted text.
@@ -127,16 +139,27 @@ export const FRAME_HELPER = String.raw`<script>(() => {
       send(t && usable(t) ? Object.assign({ type: 'hit', id: e.data.id, image: !!img }, info(t)) : { type: 'hit', id: e.data.id, image: false })
       return
     }
+    // A component's variant or property changed on the board: shown at once.
+    if (e.data.type === 'set-instance' && /^[a-z][a-z0-9-]*$/.test(e.data.name)) {
+      const own = [...document.getElementsByTagName('c-' + e.data.name)].filter((x) => !instanceOf(x.parentElement))
+      const inst = own[e.data.index]
+      if (inst) { if (e.data.value === null) inst.removeAttribute(e.data.attr); else inst.setAttribute(e.data.attr, e.data.value) }
+      return
+    }
     if (e.data.type === 'edit') { on = !!e.data.on; if (!on) { mark(null); pick(null) } document.documentElement.style.cursor = on ? 'pointer' : '' }
   })
-  addEventListener('mouseover', (e) => { if (on && !editing && usable(e.target)) mark(e.target) }, true)
+  addEventListener('mouseover', (e) => { if (on && !editing && usable(e.target)) { const inst = instanceOf(e.target); mark(inst ? shown(inst) : e.target) } }, true)
   addEventListener('mouseleave', () => mark(null))
   addEventListener('click', (e) => {
     if (!on) return
     e.preventDefault(); e.stopPropagation()
     if (editing || !usable(e.target)) return
+    const inst = instanceOf(e.target)
+    // A component: select it as a whole (its variant and properties show on the board).
+    if (inst) { clearTimeout(clickTimer); pick(shown(inst)); send(instanceInfo(inst)); return }
     const el = e.target
     pick(el)
+    send(Object.assign({ type: 'selected' }, info(el)))
     // A single click on text retypes it; wait a moment in case it's a double-click.
     clearTimeout(clickTimer)
     if (retypable(el)) clickTimer = setTimeout(() => { if (picked === el && !editing) retype(el) }, 260)
@@ -145,6 +168,14 @@ export const FRAME_HELPER = String.raw`<script>(() => {
     if (!on || editing || !usable(e.target)) return
     e.preventDefault(); e.stopPropagation()
     clearTimeout(clickTimer)
+    const inst = instanceOf(e.target)
+    if (inst) {
+      const i = instanceInfo(inst)
+      pick(shown(inst))
+      const tag = '<c-' + i.name + Object.entries(i.attrs).map(([k, v]) => ' ' + k + '="' + String(v).replace(/"/g, '&quot;') + '"').join('') + '>'
+      send({ type: 'pick', selector: 'c-' + i.name, tag: 'component', text: i.name, html: tag, rect: i.rect })
+      return
+    }
     pick(e.target)
     send(Object.assign({ type: 'pick' }, info(e.target)))
   }, true)
@@ -186,6 +217,21 @@ export const FRAME_HELPER = String.raw`<script>(() => {
 
 /** The frame page with the helper added just before </body> (or at the end). */
 export function withHelper(html: string): string {
+  // Every frame can use the board's components (<c-button …>): their script goes first,
+  // after <head>, else before <body>, else after the doctype (never before it).
+  if (!/components\.js/i.test(html)) {
+    const head = /<head\b[^>]*>/i.exec(html)
+    const body = /<body\b/i.exec(html)
+    const doctype = /<!doctype[^>]*>/i.exec(html)
+    const at = head
+      ? head.index + head[0].length
+      : body
+        ? body.index
+        : doctype
+          ? doctype.index + doctype[0].length
+          : 0
+    html = html.slice(0, at) + COMPONENTS_TAG + html.slice(at)
+  }
   const i = html.toLowerCase().lastIndexOf('</body>')
   return i < 0 ? html + FRAME_HELPER : html.slice(0, i) + FRAME_HELPER + html.slice(i)
 }
@@ -216,7 +262,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#fff}iframe{display:bl
       doc = f.contentDocument
       doc.open()
       // Relative links (style.css, images) resolve from the frames folder, as in the saved frame.
-      doc.write('<base href="../"><style>html,body{scrollbar-width:none;overflow:hidden}</style>')
+      doc.write('<base href="../"><script src="components.js"></script><style>html,body{scrollbar-width:none;overflow:hidden}</style>')
       written = ''
     }
     doc.write(html.slice(written.length))
@@ -226,3 +272,5 @@ html,body{margin:0;height:100%;overflow:hidden;background:#fff}iframe{display:bl
   setInterval(size, 400)
   parent.postMessage({ forge: 'artifacts', type: 'live-ready' }, '*')
 })()</script></body></html>`
+
+const COMPONENTS_TAG = '<script src="components.js"></script>'

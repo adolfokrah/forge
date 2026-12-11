@@ -3,6 +3,7 @@ import { readFile } from 'fs/promises'
 import { extname } from 'path'
 import { projectPath } from '../files/safe-write'
 import { LIVE_FRAME, withHelper } from './frame-helper'
+import { componentsScript, listComponents, registry } from './components'
 
 // Shows Artifacts frames to the board: a small local server (127.0.0.1 only) that
 // serves the files in a project's .forge/artifacts/frames folder and nothing else. The
@@ -57,6 +58,31 @@ function start(): Promise<{ s: Server; port: number }> {
             'Cache-Control': 'no-store'
           })
           res.end(LIVE_FRAME)
+          return
+        }
+        // /<project>/components.js: the custom elements for the board's components (frames
+        // load it); /<project>/components.json: just their definitions, for live redraws.
+        if (
+          parts.length === 3 &&
+          (parts[2] === 'components.js' || parts[2] === 'components.json')
+        ) {
+          const dir = projects.get(parts[1] ?? '')
+          if (!dir || req.method !== 'GET') {
+            res.writeHead(404).end()
+            return
+          }
+          const { list } = await listComponents(dir)
+          const js = parts[2] === 'components.js'
+          res.writeHead(200, {
+            'Content-Type': js
+              ? 'text/javascript; charset=utf-8'
+              : 'application/json; charset=utf-8',
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+            // Frames are sandboxed (an opaque origin): they may read the definitions.
+            ...(js ? {} : { 'Access-Control-Allow-Origin': '*' })
+          })
+          res.end(js ? componentsScript(list) : JSON.stringify(registry(list)))
           return
         }
         // /<project>/assets/<file>: images saved for frames (.forge/artifacts/frames/assets).

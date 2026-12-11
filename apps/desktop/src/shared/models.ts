@@ -823,6 +823,24 @@ export interface Artifacts {
   pages: { id: string; name: string; route?: string; icon?: string; count: number }[]
   /** Style changes made on the board that aren't on the real site yet. */
   styleChanges: { name: string; before: string; after: string }[]
+  /** Reusable pieces (<c-name> in frames), primitives first. */
+  components: ArtifactComponent[]
+  /** Changes when any component does, so frames redraw their instances. */
+  componentsVersion: number
+}
+
+/** A component on the board (.forge/artifacts/components/<name>.html). */
+export interface ArtifactComponent {
+  name: string
+  title: string
+  kind: 'primitive' | 'composite'
+  /** The project file it mirrors, if any. */
+  source?: string
+  variants: string[]
+  props: string[]
+  defaults: Record<string, string>
+  /** Frames that use it. */
+  usedIn: string[]
 }
 
 /** What the board can change about a frame. */

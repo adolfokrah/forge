@@ -348,7 +348,15 @@ describe('serving frames to the board', () => {
   })
 
   it('adds the helper before </body>, or at the end', () => {
-    expect(withHelper('<body>x</body>')).toMatch(/^<body>x<script>[\s\S]*<\/script><\/body>$/)
-    expect(withHelper('x')).toMatch(/^x<script>/)
+    const C = '<script src="components.js"></script>'
+    expect(withHelper('<body>x</body>')).toMatch(
+      /^<script src="components.js"><\/script><body>x<script>[\s\S]*<\/script><\/body>$/
+    )
+    expect(withHelper('x')).toMatch(/^<script src="components.js"><\/script>x<script>/)
+    // Components load in <head>, and never before the doctype.
+    expect(withHelper('<!doctype html><html><head><title>t</title></head><body></body>')).toContain(
+      `<head>${C}<title>`
+    )
+    expect(withHelper('<!doctype html><p>x</p>')).toMatch(/^<!doctype html><script src/)
   })
 })

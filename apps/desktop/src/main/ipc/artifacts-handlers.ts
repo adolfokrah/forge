@@ -2,7 +2,10 @@ import { ipcMain } from 'electron'
 import { z } from 'zod'
 import { err, toResult } from '../lib/result'
 import { getProject } from '../services/projects/store'
-import { capture } from '../services/preview/inspect'
+import { capture, siteComponents } from '../services/preview/inspect'
+import { previewStatus } from '../services/preview/dev-server'
+import { detachInstance, setInstanceAttr } from '../services/artifacts/components'
+import { writeProjectFile } from '../services/files/safe-write'
 import {
   FRAME_ID,
   deleteArtifact,
@@ -196,6 +199,51 @@ export function registerArtifactsHandlers(): void {
     return toResult('ARTIFACTS_PAGES_FAILED', async () =>
       changePages((await getProject(a.data[0])).path, a.data[1])
     )
+  })
+  // A component instance in a frame: change its variant or a property, or detach it.
+  const CName = z.string().regex(/^[a-z][a-z0-9-]{0,40}$/)
+  ipcMain.handle(
+    'artifacts:instance',
+    (_e, projectId: unknown, frame: unknown, name: unknown, index: unknown, change: unknown) => {
+      const Change = z.discriminatedUnion('op', [
+        z.object({
+          op: z.literal('set'),
+          attr: z.string().regex(/^[a-z][a-z0-9_-]{0,30}$/i),
+          value: z.string().max(2000).nullable()
+        }),
+        z.object({ op: z.literal('detach'), html: z.string().max(200_000) })
+      ])
+      const a = z
+        .tuple([Id, Frame, CName, z.number().int().min(0).max(10_000), Change])
+        .safeParse([projectId, frame, name, index, change])
+      if (!a.success) return err('That component change is not valid.', 'INVALID_INSTANCE')
+      return toResult('ARTIFACTS_INSTANCE_FAILED', async () => {
+        const [pid, f, n, i, c] = a.data
+        const dir = (await getProject(pid)).path
+        if (c.op === 'set') await setInstanceAttr(dir, f, n, i, c.attr, c.value)
+        else await detachInstance(dir, f, n, i, c.html)
+        return null
+      })
+    }
+  )
+  // Reads the site's components as the preview draws them, for the AI to rebuild; saved
+  // in a brief file. Null when the preview isn't showing (the AI then reads the code only).
+  ipcMain.handle('artifacts:read-site-components', (e, projectId: unknown) => {
+    const id = Id.safeParse(projectId)
+    if (!id.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('ARTIFACTS_READ_SITE_FAILED', async () => {
+      const dir = (await getProject(id.data)).path
+      const status = previewStatus(id.data)
+      if (status.state !== 'running') return null
+      const found = await siteComponents(e.sender, status.url)
+      if (!found) return null
+      const file = '.forge/artifacts/briefs/site-components.json'
+      await writeProjectFile(dir, file, JSON.stringify(found, null, 1))
+      const kinds = Object.entries((found.found ?? {}) as Record<string, unknown[]>).map(
+        ([k, v]) => `${k} ×${v.length}`
+      )
+      return { file, page: String(found.page ?? '/'), kinds }
+    })
   })
   // The style changes are on the site now (after an apply or a build that carried them).
   ipcMain.handle('artifacts:style-applied', (_e, projectId: unknown) => {

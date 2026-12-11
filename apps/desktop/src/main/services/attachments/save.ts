@@ -141,6 +141,9 @@ export function promptWithAttachments(text: string, saved: SavedAttachment[]): s
         `- A sketch the user drew over the Artifacts frame \`.forge/artifacts/frames/${a.frame}.html\`: ${a.path} (open it with the Read tool).`,
         "  Turn it into a high-fidelity design in that frame file: boxes are images or cards, scribbles and lines are text, arrows are movement or flow, written words are content or instructions. Follow the layout of the sketch, keep the frame's look (style.css), and leave no sketch marks. Their message may say more."
       ].join('\n')
+    // A board component the user wants used (from the Components panel or a frame).
+    if (a.kind === 'element' && a.frame && a.tag === 'component')
+      return `- The board component \`${a.selector}\` ("${a.text}", file \`.forge/artifacts/components/${a.selector.replace(/^c-/, '')}.html\`)${a.html && a.html !== `<${a.selector}>` ? `, used as \`${a.html.slice(0, 600)}\`` : ''}. In a frame, use it as a tag (\`<${a.selector} …>\`). Their message says where or what to change.`
     // An image from the site the user wants used (dragged or clicked in the Images panel).
     if (a.kind === 'element' && a.frame && a.tag === 'site-image')
       return `- An image to use in the Artifacts frame \`.forge/artifacts/frames/${a.frame}.html\`: \`${a.selector}\` (in a frame, \`public/<path>\` loads as \`__site/<path>\` and \`.forge/artifacts/frames/assets/<name>\` as \`assets/<name>\`). Their message says where.`

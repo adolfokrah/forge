@@ -285,3 +285,51 @@ export function previewPath(contents: WebContents[], previewUrl: string): string
   }
   return null
 }
+
+// Reads the site's building blocks as the browser draws them (any framework): a few of
+// each kind of primitive (buttons, inputs, links, badges, cards, headings) and the header,
+// nav and footer, with their markup, computed look and the :hover/:focus rules for them.
+const SITE_COMPONENTS = `(() => {
+  const K = ['display','color','background-color','background-image','border','border-radius','padding','font-family','font-size','font-weight','line-height','letter-spacing','text-transform','text-decoration','box-shadow','gap','height','width','opacity','transition']
+  const look = (el) => { const s = getComputedStyle(el), o = {}; for (const k of K) { const v = s.getPropertyValue(k); if (v && !/^(none|normal|auto|0px|rgba\\(0, 0, 0, 0\\)|0s ease 0s)$/.test(v)) o[k] = v } return o }
+  const found = {}, classes = new Set()
+  const add = (kind, el, max = 6, size = 1500) => {
+    if (!el.getClientRects().length) return
+    const cls = typeof el.className === 'string' ? el.className.trim() : ''
+    const key = el.tagName + '|' + cls.split(/\\s+/).sort().join('.')
+    const list = found[kind] || (found[kind] = [])
+    if (list.length >= max || list.some((x) => x.key === key)) return
+    cls.split(/\\s+/).filter(Boolean).forEach((c) => classes.add(c))
+    list.push({ key, tag: el.tagName.toLowerCase(), classes: cls.slice(0, 300), text: (el.innerText || el.value || '').trim().slice(0, 80), html: el.outerHTML.slice(0, size), look: look(el) })
+  }
+  const q = (s) => [...document.querySelectorAll(s)]
+  const chrome = (el) => el.closest('header,nav,footer')
+  q('button,[role=button],a[class*=btn],a[class*=button],input[type=submit],input[type=button]').forEach((el) => add('button', el))
+  q('input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=checkbox]):not([type=radio]),textarea,select').forEach((el) => add('input', el))
+  q('input[type=checkbox],[role=checkbox],input[type=radio],[role=radio],[role=switch]').forEach((el) => add('choice', el))
+  q('a[href]').filter((a) => !chrome(a) && !/btn|button/i.test(a.className)).forEach((el) => add('link', el, 3))
+  q('[class*=badge],[class*=tag],[class*=chip],[class*=pill]').forEach((el) => add('badge', el, 4))
+  q('[class*=avatar]').forEach((el) => add('avatar', el, 2))
+  q('[class*=card],article').forEach((el) => add('card', el, 4, 3000))
+  q('h1,h2,h3,h4,p').forEach((el) => add('text', el, 8, 300))
+  q('header,[role=banner]').forEach((el) => add('header', el, 1, 8000))
+  q('nav').filter((n) => !n.closest('header')).forEach((el) => add('nav', el, 1, 5000))
+  q('footer,[role=contentinfo]').forEach((el) => add('footer', el, 1, 8000))
+  const states = []
+  const walk = (rules) => { for (const r of rules) { if (states.length >= 60) return; if (r.cssRules && !r.selectorText) { try { walk(r.cssRules) } catch {} continue } const s = r.selectorText || ''; if (/:(hover|focus|focus-visible|active|disabled)/.test(s) && [...classes].some((c) => s.includes('.' + c))) states.push(r.cssText.slice(0, 400)) } }
+  for (const sh of document.styleSheets) { try { walk(sh.cssRules) } catch {} }
+  return { page: location.pathname, title: document.title, found, states }
+})()`
+
+/** The site's components as the preview draws them (see SITE_COMPONENTS), or null. */
+export async function siteComponents(
+  contents: WebContents,
+  previewUrl: string
+): Promise<Record<string, unknown> | null> {
+  const frame = previewFrame(contents, previewUrl)
+  if (!frame) return null
+  return (await frame.executeJavaScript(SITE_COMPONENTS).catch(() => null)) as Record<
+    string,
+    unknown
+  > | null
+}

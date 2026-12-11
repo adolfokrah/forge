@@ -1,4 +1,11 @@
 import { watch, type FSWatcher } from 'fs'
+import {
+  COMPONENTS_DIR,
+  SHEET_PREFIX,
+  componentsIn,
+  listComponents,
+  syncSheets
+} from './components'
 import { isAbsolute, join, relative } from 'path'
 import { lstat, readFile, stat } from 'fs/promises'
 import { randomUUID } from 'crypto'
@@ -197,6 +204,10 @@ export async function listArtifacts(projectId: string, dir: string): Promise<Art
 }
 
 async function listNow(projectId: string, dir: string): Promise<Artifacts> {
+  // Components: each gets a sheet on the Components page, kept in step with its file.
+  const components = await listComponents(dir)
+  await syncSheets(dir, components.list).catch(() => false)
+  const used = new Map<string, string[]>()
   const board = await readBoard(dir)
   let pages = await readPages(dir)
   // The first page the person made (not the style sheet's page) takes frames without one.
@@ -220,6 +231,8 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
     const html = await readFile(path, 'utf-8').catch(() => '')
     const meta = frameMeta(html)
     if (html) await snapshot(dir, id, html)
+    if (!id.startsWith(SHEET_PREFIX))
+      for (const c of componentsIn(html)) used.set(c, [...(used.get(c) ?? []), id])
     const at = board[id]
     if (!at) {
       fresh.push({ id, meta, version: Math.round(s.mtimeMs) })
@@ -269,8 +282,19 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
     if (named) {
       let p = pages.find((x) => x.name.toLowerCase() === named.toLowerCase())
       if (!p) {
-        p = styleSheet ? STYLE_PAGE : { id: pageId(named, pages), name: named }
-        pages = styleSheet ? [p, ...pages] : [...pages, p]
+        const sheet = named === COMPONENTS_PAGE.name && f.id.startsWith(SHEET_PREFIX)
+        p = styleSheet
+          ? STYLE_PAGE
+          : sheet
+            ? COMPONENTS_PAGE
+            : { id: pageId(named, pages), name: named }
+        // The style page comes first, then Components, then the person's pages.
+        const after = pages.findIndex((x) => x.id === STYLE_PAGE.id) + 1
+        pages = styleSheet
+          ? [p, ...pages]
+          : sheet
+            ? [...pages.slice(0, after), p, ...pages.slice(after)]
+            : [...pages, p]
         await writePages(dir, pages)
       }
       page = p.id
@@ -312,7 +336,18 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
     pages: pages.map((p) => ({ ...p, count: frames.filter((f) => f.page === p.id).length })),
     style: !!styleStat?.isFile(),
     styleVersion: styleStat ? Math.round(styleStat.mtimeMs) : 0,
-    styleChanges: styleStat?.isFile() ? await styleChanges(dir) : []
+    styleChanges: styleStat?.isFile() ? await styleChanges(dir) : [],
+    components: components.list.map((c) => ({
+      name: c.name,
+      title: c.title,
+      kind: c.kind,
+      ...(c.source ? { source: c.source } : {}),
+      variants: c.order,
+      props: c.props,
+      defaults: c.defaults,
+      usedIn: used.get(c.name) ?? []
+    })),
+    componentsVersion: components.version
   }
 }
 
@@ -395,6 +430,15 @@ export function deleteArtifact(dir: string, id: string): Promise<void> {
       await writeProjectFile(dir, `${TRASH_DIR}/${id}.json`, JSON.stringify(board[id] ?? null))
     }
     await removeFromProject(dir, `${FRAMES_DIR}/${id}.html`)
+    // A component's sheet: the component goes too (kept in the trash, back with Undo).
+    if (id.startsWith(SHEET_PREFIX)) {
+      const file = `${COMPONENTS_DIR}/${id.slice(SHEET_PREFIX.length)}.html`
+      const src = await readProjectFile(dir, file)
+      if (src !== null) {
+        await writeProjectFile(dir, `${TRASH_DIR}/${id}.component.html`, src)
+        await removeFromProject(dir, file)
+      }
+    }
     delete board[id]
     await writeBoard(dir, board)
   })
@@ -417,6 +461,15 @@ export function restoreArtifact(dir: string, id: string): Promise<void> {
     }
     await removeFromProject(dir, `${TRASH_DIR}/${id}.html`)
     await removeFromProject(dir, `${TRASH_DIR}/${id}.json`)
+    const component = await readProjectFile(dir, `${TRASH_DIR}/${id}.component.html`)
+    if (component !== null && id.startsWith(SHEET_PREFIX)) {
+      await writeProjectFile(
+        dir,
+        `${COMPONENTS_DIR}/${id.slice(SHEET_PREFIX.length)}.html`,
+        component
+      )
+      await removeFromProject(dir, `${TRASH_DIR}/${id}.component.html`)
+    }
   })
 }
 
@@ -636,10 +689,15 @@ export function draftHtml(projectId: string, id: string): string | null {
 const watchers = new Map<string, FSWatcher>()
 
 function watchFrames(projectId: string, dir: string): void {
-  if (watchers.has(projectId)) return
+  watchFolder(projectId, dir, FRAMES_DIR)
+  watchFolder(`${projectId}:components`, dir, COMPONENTS_DIR, projectId)
+}
+
+function watchFolder(key: string, dir: string, folder: string, projectId = key): void {
+  if (watchers.has(key)) return
   void (async () => {
-    const path = await mkdirInProject(dir, FRAMES_DIR).catch(() => null)
-    if (!path || watchers.has(projectId)) return
+    const path = await mkdirInProject(dir, folder).catch(() => null)
+    if (!path || watchers.has(key)) return
     if ((await lstat(path).catch(() => null))?.isSymbolicLink()) return
     let timer: NodeJS.Timeout | null = null
     try {
@@ -652,9 +710,9 @@ function watchFrames(projectId: string, dir: string): void {
       })
       w.on('error', () => {
         w.close()
-        watchers.delete(projectId)
+        watchers.delete(key)
       })
-      watchers.set(projectId, w)
+      watchers.set(key, w)
     } catch {
       // Watching isn't possible here: the board still updates when it's opened.
     }
@@ -914,6 +972,7 @@ export interface BoardPage {
 const PAGES = `${ARTIFACTS_DIR}/pages.json`
 const PAGE_ONE: BoardPage = { id: 'page-1', name: 'Page 1' }
 const STYLE_PAGE: BoardPage = { id: 'site-style', name: 'Site style' }
+const COMPONENTS_PAGE: BoardPage = { id: 'components', name: 'Components' }
 
 function pageId(name: string, pages: BoardPage[]): string {
   const base =

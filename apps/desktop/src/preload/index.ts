@@ -243,6 +243,16 @@ const forge = {
     /** The board's pages: add, rename, set the site address, reorder, remove. */
     pages: (projectId: string, change: IpcChannelMap['artifacts:pages']['args'][1]) =>
       invoke('artifacts:pages', projectId, change),
+    /** A component in a frame: set its variant or a property, or detach it. */
+    instance: (
+      projectId: string,
+      frame: string,
+      name: string,
+      index: number,
+      change: IpcChannelMap['artifacts:instance']['args'][4]
+    ) => invoke('artifacts:instance', projectId, frame, name, index, change),
+    /** Reads the site's components from the preview into a brief file for the AI. */
+    readSiteComponents: (projectId: string) => invoke('artifacts:read-site-components', projectId),
     /** Where the board is looking (its centre), for placing the AI's new frames. */
     looking: (projectId: string, at: { x: number; y: number }, page?: string) =>
       ipcRenderer.send('artifacts:looking', projectId, at, page),
