@@ -289,6 +289,7 @@ export type IpcChannelMap = {
     return: IpcResult<string>
   }
   'artifacts:style-applied': { args: [projectId: string]; return: IpcResult<null> }
+  'artifacts:components-synced': { args: [projectId: string]; return: IpcResult<null> }
   'artifacts:pages': {
     args: [
       projectId: string,

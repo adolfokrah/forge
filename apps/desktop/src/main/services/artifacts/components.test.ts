@@ -88,3 +88,30 @@ describe('components', () => {
     await expect(c.setInstanceAttr(dir, 'hero', 'button', 0, 'on"click', 'x')).rejects.toThrow()
   })
 })
+
+describe('component changes for the site', () => {
+  it('counts components added, changed or removed since the board and site last matched', async () => {
+    const file = (n: string): string => join(dir, '.forge/artifacts/components', `${n}.html`)
+    await writeFile(file('button'), BUTTON)
+    // The first look takes them as the site's.
+    expect(await c.componentChanges(dir)).toEqual([])
+    await writeFile(file('button'), BUTTON.replace('8px 14px', '10px 18px'))
+    await writeFile(
+      file('badge'),
+      '<!-- component name="Badge" --><template variant="a">{label}</template>'
+    )
+    const changes = await c.componentChanges(dir)
+    expect(changes.map((x) => [x.name, x.change]).sort()).toEqual([
+      ['badge', 'added'],
+      ['button', 'changed']
+    ])
+    expect(changes.find((x) => x.name === 'button')!.source).toBe('src/components/ui/button.tsx')
+    // Synced (pulled or applied): nothing left; then a removal counts.
+    await c.componentsSynced(dir)
+    expect(await c.componentChanges(dir)).toEqual([])
+    await rm(file('badge'))
+    expect((await c.componentChanges(dir)).map((x) => [x.name, x.change])).toEqual([
+      ['badge', 'removed']
+    ])
+  })
+})

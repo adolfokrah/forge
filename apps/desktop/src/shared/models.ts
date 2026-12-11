@@ -823,6 +823,13 @@ export interface Artifacts {
   pages: { id: string; name: string; route?: string; icon?: string; count: number }[]
   /** Style changes made on the board that aren't on the real site yet. */
   styleChanges: { name: string; before: string; after: string }[]
+  /** Components added, changed or removed on the board that aren't on the real site yet. */
+  componentChanges: {
+    name: string
+    title: string
+    change: 'added' | 'changed' | 'removed'
+    source?: string
+  }[]
   /** Reusable pieces (<c-name> in frames), primitives first. */
   components: ArtifactComponent[]
   /** Changes when any component does, so frames redraw their instances. */

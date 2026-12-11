@@ -282,3 +282,61 @@ export async function detachInstance(
   const stop = /\/\s*>$/.test(m[0]) || end < 0 ? m.index + m[0].length : end + close.length
   await writeProjectFile(dir, file, html.slice(0, m.index) + plain + html.slice(stop))
 }
+
+/* ---------- component changes that aren't on the site yet ---------- */
+
+/** Each component file as it was when the board and the site last matched. */
+const COMPONENTS_BASE = '.forge/artifacts/components.base.json'
+
+export interface ComponentChange {
+  name: string
+  title: string
+  change: 'added' | 'changed' | 'removed'
+  source?: string
+}
+
+async function componentFiles(dir: string): Promise<Record<string, string>> {
+  const out: Record<string, string> = {}
+  for (const e of await readProjectDir(dir, COMPONENTS_DIR).catch(() => [])) {
+    if (!e.isFile() || !e.name.endsWith('.html')) continue
+    const html = await readProjectFile(dir, `${COMPONENTS_DIR}/${e.name}`)
+    if (html !== null) out[e.name.slice(0, -5)] = html
+  }
+  return out
+}
+
+/**
+ * Components added, changed or removed on the board since the board and the site last
+ * matched. The first time components are seen, they're taken as the site's (nothing to apply).
+ */
+export async function componentChanges(dir: string): Promise<ComponentChange[]> {
+  const now = await componentFiles(dir)
+  const raw = await readProjectFile(dir, COMPONENTS_BASE)
+  const base = ((): Record<string, string> | null => {
+    try {
+      return raw ? (JSON.parse(raw) as Record<string, string>) : null
+    } catch {
+      return null
+    }
+  })()
+  if (!base) {
+    if (Object.keys(now).length) await writeProjectFile(dir, COMPONENTS_BASE, JSON.stringify(now))
+    return []
+  }
+  const info = (name: string, html: string): Pick<ComponentChange, 'title' | 'source'> => {
+    const c = parseComponent(name, html)
+    return { title: c?.title ?? name, ...(c?.source ? { source: c.source } : {}) }
+  }
+  const out: ComponentChange[] = []
+  for (const [name, html] of Object.entries(now))
+    if (base[name] === undefined) out.push({ name, change: 'added', ...info(name, html) })
+    else if (base[name] !== html) out.push({ name, change: 'changed', ...info(name, html) })
+  for (const [name, html] of Object.entries(base))
+    if (now[name] === undefined) out.push({ name, change: 'removed', ...info(name, html) })
+  return out
+}
+
+/** The board's components and the site match now (pulled from or applied to the site). */
+export async function componentsSynced(dir: string): Promise<void> {
+  await writeProjectFile(dir, COMPONENTS_BASE, JSON.stringify(await componentFiles(dir)))
+}

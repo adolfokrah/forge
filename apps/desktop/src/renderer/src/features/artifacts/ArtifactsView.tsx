@@ -159,7 +159,7 @@ export function ArtifactsView({
   })
   const page =
     (pages.some((p) => p.id === pageSel) ? pageSel : null) ??
-    (pages.find((p) => p.id !== 'site-style') ?? pages[0])?.id ??
+    (pages.find((p) => !SYSTEM_PAGES.includes(p.id)) ?? pages[0])?.id ??
     'page-1'
   const showPage = (id: string): void => {
     setPageSel(id)
@@ -1286,20 +1286,33 @@ export function ArtifactsView({
   const onBuilt = (ids: string[]): void => {
     pending.current = ids
   }
-  // Style changes sent to the site (Apply to site, or a build that carried them): once the
-  // reply finishes well, they're the site's look and the board stops counting them.
-  const applying = useRef(false)
+  // Syncing with the site, either way (from the site, or applied to it, or a build that
+  // carried style changes): once the reply finishes well, the board and the site match, so
+  // the board stops counting changes.
+  const syncing = useRef<{ style?: boolean; components?: boolean } | null>(null)
   useEffect(() => {
-    if (!applying.current || lastStatus === 'working') return
-    applying.current = false
+    const what = syncing.current
+    if (!what || lastStatus === 'working') return
+    syncing.current = null
     if (lastStatus !== 'done') return
-    void window.forge.artifacts
-      .styleApplied(projectId)
-      .then(() => queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] }))
+    void Promise.all([
+      what.style ? window.forge.artifacts.styleApplied(projectId) : null,
+      what.components ? window.forge.artifacts.componentsSynced(projectId) : null
+    ]).then(() => queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] }))
   }, [lastStatus, projectId])
+  /** Board → site: the style changes go into the project's own design tokens. */
   const applyStyle = (): void => {
-    applying.current = true
+    syncing.current = { ...syncing.current, style: true }
     ask('Apply my Artifacts site style to the whole site.')
+  }
+  /** Board → site: added and changed components go into the project's real components. */
+  const applyComponents = (): void => {
+    const list = data?.componentChanges ?? []
+    if (!list.length) return
+    syncing.current = { ...syncing.current, components: true }
+    const line = (c: (typeof list)[number]): string =>
+      `- ${c.title} (\`.forge/artifacts/components/${c.name}.html\`${c.source ? `, the site's \`${c.source}\`` : ''}): ${c.change === 'added' ? 'new on the board' : c.change === 'changed' ? 'changed on the board' : 'removed from the board'}`
+    ask(`Apply my Artifacts components to the site:\n${list.map(line).join('\n')}`)
   }
 
   const k = 1 / view.z
@@ -1486,12 +1499,15 @@ export function ArtifactsView({
       )
   }
   /** The site's style for frames: created (or refreshed) from the project's real styles. */
-  const matchStyle = (): void =>
+  /** Site → board: the site's style for frames, created or refreshed from its real styles. */
+  const matchStyle = (): void => {
+    syncing.current = { ...syncing.current, style: true }
     ask(
       data?.style
         ? 'Update the site style in Artifacts from my site.'
         : "Match my site's style in Artifacts."
     )
+  }
   /** Phone and tablet versions of a frame, in its group, laid out for each width. */
   const makeSizes = (f: ArtifactFrame): void =>
     void askWith([f], 'Make phone and tablet versions of this frame.')
@@ -1644,6 +1660,7 @@ export function ArtifactsView({
   /** Rebuild components from the site: its code, and how the preview draws it. */
   const rebuildComponents = async (): Promise<void> => {
     setTarget(projectId, 'artifacts')
+    syncing.current = { style: syncing.current?.style || !data?.style, components: true }
     const read = await window.forge.artifacts.readSiteComponents(projectId)
     const seen = read.success ? read.data : null
     const text =
@@ -2259,55 +2276,62 @@ export function ArtifactsView({
           <Icon name="lock" size={12} /> Sketches only · your site is unchanged
         </span>
         {data && (
-          <div className="art-pills">
-            <button
-              type="button"
-              className={cn('art-style', data.style && 'on')}
-              title={
+          <div className="art-pills" onMouseDown={(e) => e.stopPropagation()}>
+            <SyncPill
+              icon={data.style ? 'pass-filled' : 'symbol-color'}
+              on={data.style}
+              label={data.style ? 'Site style' : "Match my site's style"}
+              changes={data.styleChanges.length}
+              changesTitle={data.styleChanges
+                .map((c) => `${c.name}: ${c.before || 'new'} → ${c.after}`)
+                .join('\n')}
+              pull={{
+                label: data.style ? 'Update from my site' : "Match my site's style",
+                detail: data.styleChanges.length
+                  ? `Replaces the board's style with the site's, including ${data.styleChanges.length} change${data.styleChanges.length === 1 ? '' : 's'} not on the site yet.`
+                  : "Copies the site's colours, fonts, corners and spacing onto the board.",
+                run: matchStyle
+              }}
+              push={
                 data.style
-                  ? "Frames use your site's style. Click to update it from the site."
-                  : "Frames don't follow your site's style yet. Click to match it."
+                  ? {
+                      label: 'Apply to my site',
+                      detail: data.styleChanges.length
+                        ? `Puts ${data.styleChanges.length} style change${data.styleChanges.length === 1 ? '' : 's'} from the board into the site's own design tokens.`
+                        : 'The board and the site already match.',
+                      run: applyStyle,
+                      disabled: !data.styleChanges.length
+                    }
+                  : null
               }
-              onMouseDown={(e) => e.stopPropagation()}
-              onClick={matchStyle}
-            >
-              <Icon name={data.style ? 'pass-filled' : 'symbol-color'} size={13} />
-              {data.style ? 'Site style · Update' : "Match my site's style"}
-            </button>
-            <button
-              type="button"
-              className={cn('art-style', components.length > 0 && 'on')}
-              title={
+            />
+            <SyncPill
+              icon={components.length ? 'pass-filled' : 'symbol-class'}
+              on={components.length > 0}
+              label={components.length ? `Components · ${components.length}` : 'Make components'}
+              changes={data.componentChanges.length}
+              changesTitle={data.componentChanges.map((c) => `${c.title}: ${c.change}`).join('\n')}
+              pull={{
+                label: components.length ? 'Update from my site' : 'Make components from my site',
+                detail: data.componentChanges.length
+                  ? `Rebuilds them from the site. Components you changed here are kept unless they miss variants.`
+                  : 'Every reusable piece of the site and your frames, built on the site style.',
+                run: () => void rebuildComponents()
+              }}
+              push={
                 components.length
-                  ? "Your site's components, built on its style. Click to rebuild them from the site."
-                  : "Make your site's buttons, inputs, cards and bigger pieces into components."
+                  ? {
+                      label: 'Apply to my site',
+                      detail: data.componentChanges.length
+                        ? `Updates the site's real components to match ${data.componentChanges.length} change${data.componentChanges.length === 1 ? '' : 's'} on the board, and adds new ones.`
+                        : 'The board and the site already match.',
+                      run: applyComponents,
+                      disabled: !data.componentChanges.length
+                    }
+                  : null
               }
-              onMouseDown={(e) => e.stopPropagation()}
-              onClick={() => void rebuildComponents()}
-            >
-              <Icon name={components.length ? 'pass-filled' : 'symbol-class'} size={13} />
-              {components.length
-                ? `Components · ${components.length} · Update`
-                : 'Make components from my site'}
-            </button>
+            />
           </div>
-        )}
-        {data && data.styleChanges.length > 0 && (
-          <button
-            type="button"
-            className="art-style art-style-apply"
-            title={data.styleChanges
-              .map((c) => `${c.name}: ${c.before || 'new'} → ${c.after}`)
-              .join('\n')}
-            onMouseDown={(e) => e.stopPropagation()}
-            onClick={applyStyle}
-          >
-            <Icon name="cloud-upload" size={13} />
-            {data.styleChanges.length === 1
-              ? '1 style change'
-              : `${data.styleChanges.length} style changes`}{' '}
-            · Apply to site
-          </button>
         )}
 
         {box && (
@@ -2848,7 +2872,7 @@ export function ArtifactsView({
           styleChanges={data?.styleChanges.length ?? 0}
           onStarted={(ids, withStyle) => {
             onBuilt(ids)
-            if (withStyle) applying.current = true
+            if (withStyle) syncing.current = { ...syncing.current, style: true }
             setBuilding(null)
           }}
         />
@@ -3127,7 +3151,9 @@ function PageList({
   const [routing, setRouting] = useState<string | null>(null)
   const [dragId, setDragId] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<string | null>(null)
-  const others = pages.filter((p) => p.id !== 'site-style').length
+  const others = pages.filter((p) => !SYSTEM_PAGES.includes(p.id)).length
+  /** Forge's own pages (Site style, Components): fixed name and icon, can't be dragged. */
+  const own = (id: string): boolean => SYSTEM_PAGES.includes(id)
   return (
     <nav
       className="art-pages"
@@ -3151,9 +3177,10 @@ function PageList({
             'art-page',
             p.id === current && 'on',
             p.id === 'site-style' && 'style',
+            p.id === 'components' && 'components',
             dragId === p.id && 'dragging'
           )}
-          draggable={renaming !== p.id && p.id !== 'site-style'}
+          draggable={renaming !== p.id && !own(p.id)}
           onDragStart={(e) => {
             setDragId(p.id)
             e.dataTransfer.effectAllowed = 'move'
@@ -3171,7 +3198,7 @@ function PageList({
             onOrder(ids)
           }}
           onClick={() => onShow(p.id)}
-          onDoubleClick={() => p.id !== 'site-style' && onStartRename(p.id)}
+          onDoubleClick={() => !own(p.id) && onStartRename(p.id)}
           onContextMenu={(e) => {
             e.preventDefault()
             setMenu({ id: p.id, x: e.clientX, y: e.clientY })
@@ -3180,15 +3207,24 @@ function PageList({
           <button
             type="button"
             className="art-page-icon"
-            title={p.id === 'site-style' ? undefined : 'Change icon'}
-            disabled={p.id === 'site-style'}
+            title={own(p.id) ? undefined : 'Change icon'}
+            disabled={own(p.id)}
             onClick={(e) => {
               e.stopPropagation()
               const r = e.currentTarget.getBoundingClientRect()
               setPicking({ id: p.id, x: r.left, y: r.bottom + 4 })
             }}
           >
-            <Icon name={p.id === 'site-style' ? 'symbol-color' : (p.icon ?? 'file')} size={13} />
+            <Icon
+              name={
+                p.id === 'site-style'
+                  ? 'symbol-color'
+                  : p.id === 'components'
+                    ? 'symbol-class'
+                    : (p.icon ?? 'file')
+              }
+              size={13}
+            />
           </button>
           {renaming === p.id ? (
             <input
@@ -3263,7 +3299,7 @@ function PageList({
           style={{ left: menu.x, top: menu.y }}
           onClick={(e) => e.stopPropagation()}
         >
-          {menu.id !== 'site-style' && (
+          {!own(menu.id) && (
             <>
               <button
                 type="button"
@@ -3296,7 +3332,7 @@ function PageList({
               </button>
             </>
           )}
-          {(menu.id === 'site-style' || others > 1) && (
+          {(own(menu.id) || others > 1) && (
             <button
               type="button"
               className="menu-row danger"
@@ -3676,6 +3712,93 @@ function NotePopover({
           Add note
         </Button>
       </div>
+    </div>
+  )
+}
+
+interface SyncAction {
+  label: string
+  detail: string
+  run: () => void
+  disabled?: boolean
+}
+
+/**
+ * The site style or the components, synced either way: from the site onto the board, or
+ * from the board into the site. Shows how many board changes aren't on the site yet.
+ */
+function SyncPill({
+  icon,
+  on,
+  label,
+  changes,
+  changesTitle,
+  pull,
+  push
+}: {
+  icon: string
+  on: boolean
+  label: string
+  changes: number
+  changesTitle: string
+  pull: SyncAction
+  push: SyncAction | null
+}): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e: MouseEvent): void => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    window.addEventListener('mousedown', away)
+    return () => window.removeEventListener('mousedown', away)
+  }, [open])
+  const pick = (a: SyncAction): void => {
+    setOpen(false)
+    a.run()
+  }
+  return (
+    <div className="art-sync" ref={ref}>
+      <button
+        type="button"
+        className={cn('art-style', on && 'on', changes > 0 && 'changed')}
+        title={changes ? `Not on the site yet:\n${changesTitle}` : undefined}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <Icon name={icon} size={13} />
+        {label}
+        {changes > 0 && <span className="art-count">{changes}</span>}
+        <Icon name="chevron-down" size={12} />
+      </button>
+      {open && (
+        <div className="menu art-sync-menu" role="menu">
+          <button type="button" role="menuitem" className="menu-row" onClick={() => pick(pull)}>
+            <Icon name="cloud-download" size={14} />
+            <span className="menu-text">
+              {pull.label}
+              <small>{pull.detail}</small>
+            </span>
+          </button>
+          {push && (
+            <button
+              type="button"
+              role="menuitem"
+              className="menu-row"
+              disabled={push.disabled}
+              onClick={() => pick(push)}
+            >
+              <Icon name="cloud-upload" size={14} />
+              <span className="menu-text">
+                {push.label}
+                <small>{push.detail}</small>
+              </span>
+            </button>
+          )}
+        </div>
+      )}
     </div>
   )
 }

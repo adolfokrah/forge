@@ -4,7 +4,7 @@ import { err, toResult } from '../lib/result'
 import { getProject } from '../services/projects/store'
 import { capture, siteComponents } from '../services/preview/inspect'
 import { previewStatus } from '../services/preview/dev-server'
-import { detachInstance, setInstanceAttr } from '../services/artifacts/components'
+import { componentsSynced, detachInstance, setInstanceAttr } from '../services/artifacts/components'
 import { writeProjectFile } from '../services/files/safe-write'
 import {
   FRAME_ID,
@@ -266,6 +266,15 @@ export function registerArtifactsHandlers(): void {
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('ARTIFACTS_STYLE_FAILED', async () => {
       await styleApplied((await getProject(id.data)).path)
+      return null
+    })
+  })
+  // The board's components and the site match now (pulled from or applied to the site).
+  ipcMain.handle('artifacts:components-synced', (_e, projectId: unknown) => {
+    const id = Id.safeParse(projectId)
+    if (!id.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('ARTIFACTS_COMPONENTS_FAILED', async () => {
+      await componentsSynced((await getProject(id.data)).path)
       return null
     })
   })

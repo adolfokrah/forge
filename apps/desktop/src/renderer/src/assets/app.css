@@ -4389,6 +4389,23 @@ button.tool-row {
 .art-pills .art-style {
   position: static;
 }
+/* Syncing the style or components with the site, either way */
+.art-sync {
+  position: relative;
+}
+.art-style.changed {
+  color: var(--fg);
+  border-color: var(--focus);
+}
+.menu.art-sync-menu {
+  left: 0;
+  right: auto;
+  width: 300px;
+}
+.menu.art-sync-menu .menu-text small {
+  display: block;
+  white-space: normal;
+}
 /* Mixing several frames */
 .art-mix {
   width: 230px;
@@ -4788,6 +4805,10 @@ button.tool-row {
 }
 .art-page.style .codicon {
   color: #b98aff;
+}
+/* Components: purple, like a design tool's components (and the sheets on its page) */
+.art-page.components .codicon {
+  color: #9747ff;
 }
 .art-page .input {
   height: 22px;

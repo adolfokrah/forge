@@ -2,6 +2,7 @@ import { watch, type FSWatcher } from 'fs'
 import {
   COMPONENTS_DIR,
   SHEET_PREFIX,
+  componentChanges,
   componentsIn,
   listComponents,
   syncSheets
@@ -350,6 +351,7 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
     style: !!styleStat?.isFile(),
     styleVersion: styleStat ? Math.round(styleStat.mtimeMs) : 0,
     styleChanges: styleStat?.isFile() ? await styleChanges(dir) : [],
+    componentChanges: await componentChanges(dir).catch(() => []),
     components: components.list.map((c) => ({
       name: c.name,
       title: c.title,
