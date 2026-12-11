@@ -102,6 +102,16 @@ export const FRAME_HELPER = String.raw`<script>(() => {
   for (const t of [300, 1000, 2500]) setTimeout(size, t)
   addEventListener('message', (e) => {
     if (e.source !== parent || !e.data || e.data.forge !== 'artifacts') return
+    // What's under a point (an image being dragged over the frame): the image there, if any.
+    if (e.data.type === 'hit') {
+      let el = document.elementFromPoint(e.data.x, e.data.y), img = null
+      for (let n = el, i = 0; n && n !== document.body && i < 4; n = n.parentElement, i++) {
+        if (/^(IMG|VIDEO|PICTURE|svg)$/i.test(n.tagName) || getComputedStyle(n).backgroundImage !== 'none') { img = n; break }
+      }
+      const t = img || el
+      send(t && usable(t) ? Object.assign({ type: 'hit', id: e.data.id, image: !!img }, info(t)) : { type: 'hit', id: e.data.id, image: false })
+      return
+    }
     if (e.data.type === 'edit') { on = !!e.data.on; if (!on) { mark(null); pick(null) } document.documentElement.style.cursor = on ? 'pointer' : '' }
   })
   addEventListener('mouseover', (e) => { if (on && !editing && usable(e.target)) mark(e.target) }, true)

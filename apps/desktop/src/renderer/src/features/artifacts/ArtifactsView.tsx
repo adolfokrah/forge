@@ -53,6 +53,15 @@ const MOTIONS = [
   'Count up the numbers when they appear',
   'Scroll sideways continuously (marquee)'
 ]
+/** What a frame says is under a point. */
+type Hit = {
+  image: boolean
+  selector?: string
+  tag?: string
+  text?: string
+  html?: string
+  rect?: { x: number; y: number; w: number; h: number }
+}
 /** Sides and corners a frame resizes by, like a design tool's frame. */
 type Edge = 'l' | 'r' | 't' | 'b' | 'lt' | 'rt' | 'lb' | 'rb'
 const EDGES: Edge[] = ['l', 'r', 't', 'b', 'lt', 'rt', 'lb', 'rb']
@@ -307,6 +316,8 @@ export function ArtifactsView({
     const el = board.current
     if (!el) return
     const onWheel = (e: WheelEvent): void => {
+      // Panels over the board (Images, notes) scroll themselves.
+      if ((e.target as HTMLElement).closest('.art-images, .art-pop, .art-edits')) return
       e.preventDefault()
       const r = el.getBoundingClientRect()
       if (e.ctrlKey || e.metaKey)
@@ -988,6 +999,14 @@ export function ArtifactsView({
       if (d?.forge !== 'artifacts') return
       // Page heights come from every frame (matched by which iframe sent it).
       // A frame being written opened its live page: send what has arrived so far.
+      // A frame answering "what's under this point?" (an image dragged over it).
+      if (d.type === 'hit') {
+        const id = (d as { id?: unknown }).id
+        if (typeof id !== 'number') return
+        hits.current.get(id)?.(d as unknown as Hit)
+        hits.current.delete(id)
+        return
+      }
       if (d.type === 'live-ready') {
         for (const [id, el] of frameEls.current)
           if (el.contentWindow === e.source && liveHtml.current.has(id))
@@ -1190,6 +1209,67 @@ export function ArtifactsView({
       ]
     )
 
+  // Dragging an image over a frame: ask the frame what's under the pointer (throttled), so
+  // the board can say whether the drop replaces an image or adds one there.
+  const hits = useRef(new Map<number, (h: Hit | null) => void>())
+  const hitSeq = useRef(0)
+  const hitAt = (f: ArtifactFrame, x: number, y: number): Promise<Hit | null> =>
+    new Promise((resolve) => {
+      const id = ++hitSeq.current
+      hits.current.set(id, resolve)
+      frameEls.current
+        .get(f.id)
+        ?.contentWindow?.postMessage({ forge: 'artifacts', type: 'hit', id, x, y }, '*')
+      setTimeout(() => {
+        if (hits.current.delete(id)) resolve(null)
+      }, 400)
+    })
+  const [dropOn, setDropOn] = useState<{
+    frame: string
+    x: number
+    y: number
+    hit: Hit | null
+  } | null>(null)
+  const lastHit = useRef(0)
+  const dragOver = (f: ArtifactFrame, [x, y]: [number, number], at: number): void => {
+    setDropOn((d) => (d?.frame === f.id ? { ...d, x, y } : { frame: f.id, x, y, hit: null }))
+    if (at - lastHit.current < 120) return
+    lastHit.current = at
+    void hitAt(f, x, y).then((hit) => setDropOn((d) => (d?.frame === f.id ? { ...d, hit } : d)))
+  }
+  /** Dropped: replace the image under the pointer, or use the image at that spot. */
+  const dropAsset = async (
+    a: { path: string; url: string },
+    f: ArtifactFrame,
+    [x, y]: [number, number]
+  ): Promise<void> => {
+    setDropOn(null)
+    const hit = await hitAt(f, x, y)
+    const asset = {
+      selector: a.path,
+      tag: 'site-image',
+      text: a.path.split('/').pop() ?? a.path,
+      html: '',
+      image: new Uint8Array(),
+      frame: f.id
+    }
+    if (!hit?.selector || hit.selector === 'body') return assetInto(a, f)
+    const picture = hit.rect ? await pictureOf(f.id, hit.rect) : null
+    const spot = {
+      selector: hit.selector,
+      tag: hit.tag ?? 'div',
+      text: hit.text ?? '',
+      html: hit.html ?? '',
+      image: picture ?? new Uint8Array(),
+      frame: f.id
+    }
+    void askWith(
+      [],
+      hit.image ? 'Replace this image with the new one.' : 'Use this image here.',
+      false,
+      [spot, asset]
+    )
+  }
   /** The selected frame's saved versions. */
   const versions = useQuery({
     queryKey: ['artifact-versions', projectId, sel, selected?.version],
@@ -1300,22 +1380,18 @@ export function ArtifactsView({
               style={{ left: f.x, top: f.y, width: f.w }}
               onMouseDown={(e) => onFrameDown(f, e)}
               onDragOver={(e) => {
-                if (e.dataTransfer.types.includes('application/x-forge-asset')) e.preventDefault()
+                if (!e.dataTransfer.types.includes('application/x-forge-asset')) return
+                e.preventDefault()
+                dragOver(f, framePoint(f, e), e.timeStamp)
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropOn(null)
               }}
               onDrop={(e) => {
                 const raw = e.dataTransfer.getData('application/x-forge-asset')
                 if (!raw) return
                 e.preventDefault()
-                const [x, y] = framePoint(f, e)
-                const where =
-                  y < f.h / 3
-                    ? 'near the top'
-                    : y > (f.h * 2) / 3
-                      ? 'near the bottom'
-                      : 'in the middle'
-                const side =
-                  x < f.w / 3 ? ', on the left' : x > (f.w * 2) / 3 ? ', on the right' : ''
-                assetInto(JSON.parse(raw), f, `${where}${side} of the frame, where I dropped it`)
+                void dropAsset(JSON.parse(raw), f, framePoint(f, e))
               }}
             >
               <div
@@ -1401,6 +1477,28 @@ export function ArtifactsView({
                         )
                       })()}
                   </svg>
+                )}
+                {dropOn?.frame === f.id && (
+                  <>
+                    <span className="art-drop" />
+                    {dropOn.hit?.image && dropOn.hit.rect && (
+                      <span
+                        className="art-drop-target"
+                        style={{
+                          left: dropOn.hit.rect.x,
+                          top: dropOn.hit.rect.y,
+                          width: dropOn.hit.rect.w,
+                          height: dropOn.hit.rect.h
+                        }}
+                      />
+                    )}
+                    <span
+                      className="art-drop-label"
+                      style={{ left: dropOn.x, top: dropOn.y, transform: `scale(${k})` }}
+                    >
+                      {dropOn.hit?.image ? 'Replace this image' : 'Use this image here'}
+                    </span>
+                  </>
                 )}
                 {typing?.frame === f.id && (
                   <input

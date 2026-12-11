@@ -4569,3 +4569,34 @@ button.tool-row {
 .art-images .section-label {
   display: none;
 }
+/* Dropping an image on a frame: the frame lights up, the image it would replace is outlined */
+.art-drop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  outline: 3px dashed var(--focus, #0078d4);
+  outline-offset: -3px;
+  background: rgb(0 120 212 / 0.06);
+}
+.art-drop-target {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  outline: 4px solid var(--focus, #0078d4);
+  background: rgb(0 120 212 / 0.18);
+}
+.art-drop-label {
+  position: absolute;
+  z-index: 7;
+  pointer-events: none;
+  transform-origin: 0 0;
+  margin: 14px 0 0 14px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--focus, #0078d4);
+  color: #fff;
+  font: 600 12px var(--font-ui);
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.3);
+}
