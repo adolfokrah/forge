@@ -5360,3 +5360,18 @@ button.art-versions-label:hover {
 .preview-tab .close:hover {
   background: var(--hover);
 }
+
+/* The model picker's button stays on one line; a long model name is cut with "…". */
+.model-picker .select {
+  max-width: 240px;
+  white-space: nowrap;
+}
+.model-picker .select-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.model-picker .select > svg,
+.model-picker .select > .codicon {
+  flex: none;
+}

@@ -29,6 +29,13 @@ describe('the model picker lists what each AI reports', () => {
     expect(claudeLabel({ value: 'default', displayName: 'Default (recommended)' })).toBe(
       'Claude · Default'
     )
+    expect(
+      claudeLabel({
+        value: 'default',
+        displayName: 'Default (recommended)',
+        description: 'Opus 5.5 · Best for everyday, complex tasks'
+      })
+    ).toBe('Claude · Default (Opus 5.5)')
   })
 
   it('puts Codex’s default first', () => {

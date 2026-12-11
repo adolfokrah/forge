@@ -27,7 +27,10 @@ export function unavailableNote(agent: AgentStatus | undefined, product: string)
 
 /** A Claude model's name in the picker: "Claude Opus 5.5", or "Claude · Default (Fable 5.1)". */
 export function claudeLabel(m: ClaudeModelInfo): string {
-  if (m.value === 'default') return `Claude · Default${m.description ? ` (${m.description})` : ''}`
+  // Claude describes its default as "Opus 5.5 · Best for everyday, complex tasks": the
+  // model's name is enough for the picker.
+  const name = m.description?.split(' · ')[0].trim()
+  if (m.value === 'default') return `Claude · Default${name ? ` (${name})` : ''}`
   return `Claude ${m.displayName}`
 }
 
