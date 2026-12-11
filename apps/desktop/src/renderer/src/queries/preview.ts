@@ -48,6 +48,11 @@ export function openPreviewPage(projectId: string, path: string): void {
   void window.forge.preview.go(projectId, path)
 }
 
+/** Listens for the preview leaving the site (a checkout) or coming back; returns the unsubscribe. */
+export function onPreviewOutside(cb: Parameters<Preview['onOutside']>[0]): () => void {
+  return window.forge.preview.onOutside(cb)
+}
+
 /** Listens for the AI driving the preview; returns the unsubscribe. */
 export function onPreviewControl(cb: Parameters<Preview['onControl']>[0]): () => void {
   return window.forge.preview.onControl(cb)

@@ -44,6 +44,7 @@ import { saveAttachments, promptWithAttachments } from '../attachments/save'
 import { ensureIgnored } from '../projects/gitignore'
 import type { AskUser } from './ask-user'
 import { active } from './active-runs'
+import { snapshotFrames } from '../artifacts/history'
 import { LIMIT_WORDS, limitMessage } from './limit-message'
 import { projectNotes, withSkill } from './project-prompt'
 import { ARTIFACTS_NOTE, ARTIFACTS_TURN, BROWSER_NOTE, SETUP_NOTE } from './turn-notes'
@@ -308,6 +309,10 @@ export async function sendMessage({
   void handle.done.then(async () => {
     clearInterval(watchdog)
     active.delete(projectId)
+    // One version per frame for the whole reply, however many steps it took.
+    void snapshotFrames(project.path)
+      .then(() => emit('artifacts:changed', { projectId }))
+      .catch(() => undefined)
     browser.revoke()
     ownSkills?.remove()
     // With "Save versions automatically" off, the person saves from History instead.

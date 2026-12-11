@@ -1,6 +1,5 @@
 import type { ArtifactComponent, ArtifactFrame, Artifacts } from '@shared/models'
 import { isStyleFrame } from '../lib/frames'
-import type { useFrameVersions } from '../hooks/useFrameVersions'
 import type { useImages } from '../hooks/useImages'
 import type { useInspectorWidth } from '../hooks/useInspectorWidth'
 import type { useInstance } from '../hooks/useInstance'
@@ -24,7 +23,6 @@ export function Inspector({
   page,
   components,
   instance,
-  versions,
   images,
   panel,
   pageActions,
@@ -43,7 +41,6 @@ export function Inspector({
   page: string
   components: ArtifactComponent[]
   instance: ReturnType<typeof useInstance>
-  versions: ReturnType<typeof useFrameVersions>
   images: ReturnType<typeof useImages>
   panel: ReturnType<typeof useInspectorWidth>
   pageActions: ReturnType<typeof usePageActions>
@@ -100,12 +97,10 @@ export function Inspector({
       ) : selected ? (
         <FramePanel
           selected={selected}
-          versions={versions.versions}
           assets={images.assets}
           base={data?.base ?? ''}
           removeNote={removeNote}
           openBuild={openBuild}
-          restoreAt={versions.restoreAt}
           assetInto={images.assetInto}
         />
       ) : null}

@@ -135,10 +135,11 @@ describe('component sheets', () => {
     expect(new Set(sheets.map((f) => f.y)).size).toBe(2)
   })
 
-  it('draws a sheet with no page behind it, its labels in purple', () => {
+  it('draws a sheet on the site’s own page colour, its labels in purple', () => {
     const sheet = c.sheetHtml(c.parseComponent('button', '<template variant="a">x</template>')!)
-    expect(sheet).toContain('html,body{background:transparent!important}')
-    expect(sheet).toContain('color:#b98aff')
+    expect(sheet).toContain('<link rel="stylesheet" href="style.css">')
+    expect(sheet).not.toContain('transparent')
+    expect(sheet).toContain('color:#9747ff')
     expect(sheet).toContain('page="Components"')
   })
 })

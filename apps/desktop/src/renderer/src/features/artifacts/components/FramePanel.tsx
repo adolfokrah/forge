@@ -4,26 +4,21 @@ import { Icon } from '@renderer/components/ui/Icon'
 import { SIZE_LABEL } from '../lib/constants'
 import { AssetGrid } from './AssetGrid'
 import { FrameNotes } from './FrameNotes'
-import { FrameVersions } from './FrameVersions'
 
-/** The inspector for the selected frame: what it is, its notes, Build, its versions and images. */
+/** The inspector for the selected frame: what it is, its notes, Build and images. */
 export function FramePanel({
   selected,
-  versions,
   assets,
   base,
   removeNote,
   openBuild,
-  restoreAt,
   assetInto
 }: {
   selected: ArtifactFrame
-  versions: { at: number }[] | undefined
   assets: { path: string; url: string; frames: boolean }[] | undefined
   base: string
   removeNote: (f: ArtifactFrame, id: string) => void
   openBuild: (ids: string[]) => Promise<void>
-  restoreAt: (id: string, at: number) => Promise<void>
   assetInto: (a: { path: string; url: string }, f: ArtifactFrame) => void
 }): React.JSX.Element {
   return (
@@ -52,9 +47,6 @@ export function FramePanel({
           ? 'A component sheet. To put components on your site, or update them from it, use the Components button at the top of the board.'
           : 'Frames are quick sketches. Building turns one into real pages in your project and saves a version you can undo.'}
       </div>
-      {(versions?.length ?? 0) > 1 && (
-        <FrameVersions versions={versions!} onRestore={(at) => void restoreAt(selected.id, at)} />
-      )}
       <AssetGrid
         assets={assets ?? []}
         base={base}

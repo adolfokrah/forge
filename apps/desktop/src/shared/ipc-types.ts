@@ -268,7 +268,8 @@ export type IpcChannelMap = {
   'artifacts:duplicate': { args: [projectId: string, id: string]; return: IpcResult<string> }
   'artifacts:versions': {
     args: [projectId: string, id: string]
-    return: IpcResult<{ at: number }[]>
+    /** Newest first, and the one the frame shows now (null: none of them). */
+    return: IpcResult<{ versions: { at: number }[]; current: number | null }>
   }
   'artifacts:restore-version': {
     args: [projectId: string, id: string, at: number]
@@ -400,6 +401,8 @@ export type IpcEventMap = {
   'preview:status': { projectId: string; status: PreviewStatus }
   'preview:log': { projectId: string; line: string }
   'update:status': UpdateStatus
+  /** The preview left the site for another website (a checkout), or came back (null). */
+  'preview:outside': { url: string | null }
   /** The AI driving the preview: show it, switch phone/desktop, or mark it busy. */
   'preview:control':
     | { projectId: string; action: 'show' }

@@ -96,6 +96,25 @@ test('a component sheet has no Build; a sketch does', async () => {
   await app.close()
 })
 
+test('the selected frame steps through its versions on the board, without making new ones', async () => {
+  const { app, win, root } = await openBoard()
+  // An older version of Alpha, from before the AI's last reply.
+  await mkdir(join(root, 'history/alpha'), { recursive: true })
+  await writeFile(
+    join(root, 'history/alpha/1000.html'),
+    frameHtml('Alpha', '').replace('<h1>Alpha</h1>', '<h1>Old Alpha</h1>')
+  )
+  await head(win, 'alpha').click()
+  const step = win.locator('.art-versions-step')
+  await expect(step).toContainText('V2/2')
+  await step.getByTitle('Older version').click()
+  await expect(step).toContainText('V1/2')
+  await expect.poll(() => readFile(join(root, 'frames/alpha.html'), 'utf-8')).toContain('Old Alpha')
+  await step.getByTitle('Newer version').click()
+  await expect(step).toContainText('V2/2')
+  await app.close()
+})
+
 test('Move to takes several selected frames to another page, keeping their layout', async () => {
   const { app, win, root } = await openBoard()
   await head(win, 'alpha').click()

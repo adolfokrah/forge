@@ -1,5 +1,7 @@
 import { ipcMain, session } from 'electron'
 import { is } from '@electron-toolkit/utils'
+import { getMainWindow } from '../lib/main-window'
+import { withoutFrameBlock } from './frame-headers'
 
 // What Forge's window and the sites inside it may do: the content policy, permissions,
 // and which pages may call into the main process.
@@ -13,8 +15,9 @@ const CSP = [
   // Artifacts' image panel shows the project's images from its local frame server.
   "img-src 'self' data: http://127.0.0.1:*",
   'media-src http://127.0.0.1:*',
-  // The live preview is the user's site, served by a local dev server.
-  'frame-src http://127.0.0.1:* http://localhost:*',
+  // The live preview is the user's site, served by a local dev server; it may also go to
+  // https pages (a checkout). window.ts lets only the preview frame do that.
+  'frame-src http://127.0.0.1:* http://localhost:* https:',
   // Monaco runs its language services in web workers.
   "worker-src 'self' blob:",
   "font-src 'self' data:",
@@ -69,16 +72,23 @@ export function onlyFromApp(): void {
     })
 }
 
-/** Sends Forge's content policy with its own pages (production only; see CSP). */
-export function applyContentPolicy(): void {
+/**
+ * Response headers for Forge's window: its content policy on its own pages (production
+ * only; see CSP), and pages loading in its frames (a checkout in the preview) without
+ * their "never show me in a frame" rules (frame-headers.ts).
+ */
+export function applyResponseHeaders(withPolicy: boolean): void {
   // Forge's own pages only (loaded from the app's files). The site in the preview is
   // the person's own, served by its dev server: Forge's policy there blocked its inline
   // scripts and other sites' images, so pages flashed and then went blank.
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    const headers = details.responseHeaders ?? {}
+    if (withPolicy && details.url.startsWith('file:'))
+      return callback({ responseHeaders: { ...headers, 'Content-Security-Policy': [CSP] } })
+    const inForge = details.webContentsId === getMainWindow()?.webContents.id
     callback({
-      responseHeaders: details.url.startsWith('file:')
-        ? { ...details.responseHeaders, 'Content-Security-Policy': [CSP] }
-        : details.responseHeaders
+      responseHeaders:
+        inForge && details.resourceType === 'subFrame' ? withoutFrameBlock(headers) : headers
     })
   })
 }

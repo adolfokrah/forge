@@ -44,13 +44,13 @@ export function useArtifactAssets(
   })
 }
 
-/** The selected frame's saved versions. */
+/** The selected frame's saved versions, and the one it shows now. */
 export function useArtifactVersions(
   projectId: string,
   sel: string | null,
   version: number | undefined,
   active: boolean
-): UseQueryResult<{ at: number }[]> {
+): UseQueryResult<{ versions: { at: number }[]; current: number | null }> {
   return useQuery({
     queryKey: ['artifact-versions', projectId, sel, version],
     queryFn: () => unwrap(window.forge.artifacts.versions(projectId, sel!)),

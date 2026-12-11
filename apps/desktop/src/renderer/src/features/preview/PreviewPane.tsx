@@ -10,6 +10,9 @@ import { useDrawOnPreview } from './hooks/useDrawOnPreview'
 import { useFlashNote } from './hooks/useFlashNote'
 import { usePickParts } from './hooks/usePickParts'
 import { usePreviewPane } from './hooks/usePreviewPane'
+import { PREVIEW_FRAME_NAME } from '@shared/constants'
+import { usePreviewOutside } from './hooks/usePreviewOutside'
+import { PreviewOutsideBar } from './components/PreviewOutsideBar'
 import { usePreviewServer } from './hooks/usePreviewServer'
 
 /** The Preview tab: the running site, with Select, Draw, phone width and the AI's control. */
@@ -23,6 +26,9 @@ export function PreviewPane({
   const { status, url, autoStartPreview, start, openInBrowser, takeOver } =
     usePreviewServer(projectId)
   const { device, setDevice, reloadKey, setReloadKey, frame } = usePreviewPane()
+  // On another website (a checkout's payment page): Reload or Back goes to the site's home.
+  const outside = usePreviewOutside(reloadKey)
+  const backHome = (): void => setReloadKey((k) => k + 1)
   const { note, flash } = useFlashNote()
   // Select: each click adds a part of the page; Done, Enter or the Select icon attaches them.
   const { picking, pickedCount, pick, clear, cancel, finish } = usePickParts(
@@ -45,7 +51,7 @@ export function PreviewPane({
         drawing={drawing}
         note={note}
         device={device}
-        onReload={() => setReloadKey((k) => k + 1)}
+        onReload={backHome}
         onPick={() => void pick()}
         onToggleDrawing={() => setDrawing((d) => !d)}
         onDevice={setDevice}
@@ -66,6 +72,7 @@ export function PreviewPane({
           </button>
         </div>
       )}
+      {url && outside && <PreviewOutsideBar url={outside} onBack={backHome} />}
       {url ? (
         <div className={cn('preview-stage', device === 'mobile' && 'mobile', picking && 'picking')}>
           <iframe
@@ -73,6 +80,7 @@ export function PreviewPane({
             key={reloadKey}
             className="site-frame"
             src={url}
+            name={PREVIEW_FRAME_NAME}
             title="Site preview"
           />
           {picking && (

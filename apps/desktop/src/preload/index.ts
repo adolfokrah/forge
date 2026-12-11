@@ -308,6 +308,7 @@ const forge = {
       invoke('preview:shot', projectId, path, key),
     onStatus: (cb: (p: IpcEventMap['preview:status']) => void) => on('preview:status', cb),
     onControl: (cb: (p: IpcEventMap['preview:control']) => void) => on('preview:control', cb),
+    onOutside: (cb: (p: IpcEventMap['preview:outside']) => void) => on('preview:outside', cb),
     onLog: (cb: (p: IpcEventMap['preview:log']) => void) => on('preview:log', cb)
   }
 }
