@@ -23,7 +23,7 @@ export function Hero(): React.JSX.Element {
             className="blur-in mt-6 max-w-[46ch] text-lg leading-relaxed text-muted text-pretty"
             style={{ '--d': '520ms' } as React.CSSProperties}
           >
-            Forge is a free, open-source app that turns a conversation into a real website. You say
+            Forge is a free app that turns a conversation into a real website. You say
             what you want, it writes the code, and the page changes in front of you.
           </p>
 
