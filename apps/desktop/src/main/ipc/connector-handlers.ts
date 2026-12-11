@@ -1,33 +1,30 @@
-import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
-import { basename } from 'path'
+import { ipcMain } from 'electron'
 import { AccountSearch, AuthUserId, Bucket, Key, Upload } from './storage-args'
 import { authStatus, deleteAuthUser, setUpAuth } from '../services/connectors/auth'
-import { connectOAuth, disconnectOAuth } from '../services/connectors/mcp-oauth'
+import { disconnectOAuth } from '../services/connectors/mcp-oauth'
+import {
+  addProjectConnector,
+  connectWithSignIn,
+  downloadStorageFile,
+  makeConnectorSiteKey,
+  openConnectorLink,
+  removeProjectConnector,
+  saveConnectorSecrets
+} from '../services/connectors/actions'
 import { z } from 'zod'
 import { err, toResult } from '../lib/result'
 import { getProject } from '../services/projects/store'
-import { prepareProject } from '../services/projects/setup'
-import { stopPreview } from '../services/preview/dev-server'
 import { authUsers, dbRows, dbStatus, dbTables } from '../services/connectors/database'
 import {
   deleteFile,
   fileThumbnail,
   listFiles,
-  saveFile,
   setUpStorage,
   storageStatus,
   useCurrentNeonProject,
   uploadFile
 } from '../services/connectors/storage'
-import {
-  addConnector,
-  listConnectors,
-  manifests,
-  removeConnector,
-  setAccountToken,
-  setProjectSecrets,
-  makeSiteKey
-} from '../services/connectors/registry'
+import { listConnectors, setAccountToken } from '../services/connectors/registry'
 
 const Id = z.string().uuid()
 const ConnectorId = z.string().regex(/^[a-z][a-z0-9-]{0,40}$/)
@@ -119,20 +116,7 @@ export function registerConnectorHandlers(): void {
   ipcMain.handle('storage:download', (e, projectId: unknown, bucket: unknown, key: unknown) => {
     const a = z.tuple([Id, Bucket, Key]).safeParse([projectId, bucket, key])
     if (!a.success) return err('Unknown file.', 'INVALID_FILE')
-    return toResult('STORAGE_DOWNLOAD_FAILED', async () => {
-      const win = BrowserWindow.fromWebContents(e.sender)
-      const opts = { defaultPath: basename(a.data[2]) }
-      const pick = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
-      if (pick.canceled || !pick.filePath) return false
-      await saveFile(
-        a.data[0],
-        (await getProject(a.data[0])).path,
-        a.data[1],
-        a.data[2],
-        pick.filePath
-      )
-      return true
-    })
+    return toResult('STORAGE_DOWNLOAD_FAILED', () => downloadStorageFile(e.sender, ...a.data))
   })
   ipcMain.handle('storage:delete', (_e, projectId: unknown, bucket: unknown, key: unknown) => {
     const a = z.tuple([Id, Bucket, Key]).safeParse([projectId, bucket, key])
@@ -185,19 +169,13 @@ export function registerConnectorHandlers(): void {
   ipcMain.handle('connectors:add', (_e, projectId: unknown, id: unknown) => {
     const a = z.tuple([Id, ConnectorId]).safeParse([projectId, id])
     if (!a.success) return err('Unknown connector.', 'INVALID_ID')
-    return toResult('CONNECTORS_ADD_FAILED', async () => {
-      await addConnector(...a.data)
-      return listConnectors(a.data[0], (await getProject(a.data[0])).path)
-    })
+    return toResult('CONNECTORS_ADD_FAILED', () => addProjectConnector(...a.data))
   })
 
   ipcMain.handle('connectors:remove', (_e, projectId: unknown, id: unknown) => {
     const a = z.tuple([Id, ConnectorId]).safeParse([projectId, id])
     if (!a.success) return err('Unknown connector.', 'INVALID_ID')
-    return toResult('CONNECTORS_REMOVE_FAILED', async () => {
-      await removeConnector(...a.data)
-      return listConnectors(a.data[0], (await getProject(a.data[0])).path)
-    })
+    return toResult('CONNECTORS_REMOVE_FAILED', () => removeProjectConnector(...a.data))
   })
 
   // Account keys (e.g. Neon API key) are per Mac, kept in the Keychain.
@@ -213,29 +191,10 @@ export function registerConnectorHandlers(): void {
   })
 
   // "Connect with <service>": the service's own sign-in in the browser; tokens stay here.
-  let signingIn: string | null = null
   ipcMain.handle('connectors:oauth-connect', (_e, id: unknown) => {
     const a = ConnectorId.safeParse(id)
     if (!a.success) return err('Unknown connector.', 'INVALID_ID')
-    return toResult('CONNECTORS_OAUTH_FAILED', async () => {
-      const m = (await manifests()).find((c) => c.id === a.data)
-      if (!m?.oauth || !m.mcp) throw new Error('This connector has no sign-in.')
-      if (signingIn) throw new Error('Finish the other sign-in in your browser first.')
-      signingIn = m.id
-      try {
-        // Only the service's own https sign-in page is opened (mcp-oauth checks the address).
-        const s = await connectOAuth(
-          m.id,
-          m.mcp.url,
-          (url) => shell.openExternal(url),
-          undefined,
-          m.mcp.scopes
-        )
-        return { account: s.account ?? null }
-      } finally {
-        signingIn = null
-      }
-    })
+    return toResult('CONNECTORS_OAUTH_FAILED', () => connectWithSignIn(a.data))
   })
   ipcMain.handle('connectors:oauth-disconnect', (_e, id: unknown) => {
     const a = ConnectorId.safeParse(id)
@@ -251,13 +210,7 @@ export function registerConnectorHandlers(): void {
         .tuple([Id, ConnectorId, z.record(z.string().max(100), z.string().max(8192))])
         .safeParse([projectId, id, values])
       if (!a.success) return err('Those keys could not be saved.', 'INVALID_SECRETS')
-      return toResult('CONNECTORS_SECRETS_FAILED', async () => {
-        const project = await getProject(a.data[0])
-        await setProjectSecrets(project.path, a.data[1], a.data[2])
-        stopPreview(project.id)
-        void prepareProject(project)
-        return listConnectors(project.id, project.path)
-      })
+      return toResult('CONNECTORS_SECRETS_FAILED', () => saveConnectorSecrets(...a.data))
     }
   )
 
@@ -266,28 +219,15 @@ export function registerConnectorHandlers(): void {
   ipcMain.handle('connectors:make-site-key', (_e, projectId: unknown, id: unknown) => {
     const a = z.tuple([Id, ConnectorId]).safeParse([projectId, id])
     if (!a.success) return err('Unknown connector.', 'INVALID_ID')
-    return toResult('CONNECTORS_SITE_KEY_FAILED', async () => {
-      const project = await getProject(a.data[0])
-      await makeSiteKey(a.data[1], project.path, project.name)
-      stopPreview(project.id)
-      void prepareProject(project)
-      return listConnectors(project.id, project.path)
-    })
+    return toResult('CONNECTORS_SITE_KEY_FAILED', () => makeConnectorSiteKey(...a.data))
   })
 
   ipcMain.handle('connectors:open-link', (_e, id: unknown, url: unknown) => {
     const a = z.tuple([ConnectorId, z.string().url()]).safeParse([id, url])
     if (!a.success) return err('Unknown link.', 'INVALID_URL')
-    return toResult('CONNECTORS_LINK_FAILED', async () => {
-      const m = (await manifests()).find((c) => c.id === a.data[0])
-      const known = [
-        ...(m?.links.map((l) => l.url) ?? []),
-        ...(m?.account ? [m.account.url] : []),
-        ...(m?.secrets.flatMap((s) => (s.url ? [s.url] : [])) ?? [])
-      ]
-      if (!known.includes(a.data[1])) throw new Error('Unknown link.')
-      await shell.openExternal(a.data[1])
-      return null
-    })
+    return toResult(
+      'CONNECTORS_LINK_FAILED',
+      async () => (await openConnectorLink(...a.data), null)
+    )
   })
 }

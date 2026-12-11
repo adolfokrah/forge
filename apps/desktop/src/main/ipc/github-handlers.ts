@@ -1,12 +1,9 @@
 import { ipcMain, shell } from 'electron'
-import { readdir } from 'fs/promises'
-import { join } from 'path'
 import { z } from 'zod'
 import { toResult, err } from '../lib/result'
 import type { IpcResult } from '@shared/ipc-types'
-import { getProject, addProject } from '../services/projects/store'
-import { projectsDir } from '../services/projects/paths'
-import { slugify, uniqueSlug } from '../services/projects/naming'
+import { getProject } from '../services/projects/store'
+import { cloneAsProject } from '../services/github/clone-project'
 import { isBusy } from '../services/agents/runner'
 import {
   cancelSignIn,
@@ -17,7 +14,6 @@ import {
 } from '../services/github/auth'
 import {
   abortMerge,
-  cloneRepo,
   finishMerge,
   listOwners,
   listRepos,
@@ -122,15 +118,7 @@ export function registerGitHubHandlers(): void {
       .regex(/^[\w.-]+\/[\w.-]+$/)
       .safeParse(fullName)
     if (!f.success) return err('Unknown repository.', 'INVALID_REPO')
-    return toResult('GITHUB_CLONE_FAILED', async () => {
-      const name = f.data.split('/')[1]
-      const root = projectsDir()
-      const taken = new Set(await readdir(root).catch(() => [] as string[]))
-      const dir = join(root, uniqueSlug(slugify(name), taken))
-      await cloneRepo(f.data, dir)
-      // The AI works out how to install and start it (see agent-instructions.md).
-      return addProject(name, dir, { needsSetup: true })
-    })
+    return toResult('GITHUB_CLONE_FAILED', () => cloneAsProject(f.data))
   })
 
   ipcMain.handle('github:review', (_e, projectId: unknown, opts: unknown) => {

@@ -1,0 +1,29 @@
+// Notes a chat turn adds to the AI's instructions and to the person's message.
+
+/** Added to the instructions: how to use the forge-browser tools. */
+export const BROWSER_NOTE = `
+
+## Using the live preview
+
+You have forge-browser tools that drive the live preview the person sees in Forge: look (screenshot + numbered list of what you can click), click, type, press, scroll, go (open a page like "/pricing"), resize (phone or desktop) and logs (browser errors).
+- After building something people interact with (forms, menus, buttons, links, sign-in), check it: look, use it like a visitor, and fix what doesn't work before you say it is done. Also check the phone size for layout work.
+- Don't check after every small text or style change unless asked.
+- The person watches you use the preview, so act like a careful visitor. Only use test data you make up; never real people's details.
+- If the preview isn't running, say so in one sentence instead of retrying.
+`
+
+/** Added to the instructions for a project just opened from GitHub. */
+export const SETUP_NOTE = `
+
+## This project isn't set up yet
+
+It was just opened from GitHub, so Forge hasn't run anything in it. Before anything else, follow "Projects opened from GitHub". If \`.forge/start.json\` already exists, it came with the repository: read it, check its commands only install packages and start a local dev server, and rewrite it if they do anything else. When you finish, Forge shows the person the commands to allow before it runs them.`
+
+/**
+ * With every message: what Artifacts is, in a few words. A resumed Codex conversation
+ * keeps the instructions it started with, so this can't live only there.
+ */
+export const ARTIFACTS_NOTE =
+  'Forge Artifacts: when the person wants to explore, compare or see options or designs (not a direct change), do not change the site. Sketch each option as its own standalone, plain HTML file (no JSX or ${…} template syntax in the markup) in .forge/artifacts/frames/<short-name>.html whose first line is <!-- frame name="…" size="desktop|tablet|phone|section" group="…" --> (same group for options of one idea), and when part of the live site is attached, also a "· Current" frame copying how it looks now. Each frame links .forge/artifacts/frames/style.css (the site\'s look for sketches; if it is missing and the project has a site, create it from the project\'s real styles first; never redefine its variables or hard-code their colours in a frame, and change the look by editing style.css). Reuse the board\'s components (.forge/artifacts/components/<name>.html, used in frames as <c-name variant="…" prop="…">) instead of writing new buttons and cards; change a component\'s look in its file. Forge shows them on its Artifacts board.'
+/** Added while the Artifacts board is open: a hint, not an order. */
+export const ARTIFACTS_TURN = 'The person is looking at the Artifacts board right now.'

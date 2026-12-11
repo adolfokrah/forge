@@ -1,12 +1,11 @@
-import { join, relative, isAbsolute } from 'path'
-import type { AgentEvent, AgentStep, Effort, PermissionLevel } from '@shared/models'
-import type { AskUser } from '../runner'
+import { join } from 'path'
+import type { AgentEvent, Effort, PermissionLevel } from '@shared/models'
+import type { AskUser } from '../ask-user'
 import { FORGE_PLUGIN_DIR } from '../instructions'
-import { SERVER_NAME as BROWSER_SERVER } from '../../browser/mcp-server'
-import { browserLabel } from '../../browser/labels'
 import type { RunConnectors } from '../../connectors/run-config'
 import { CodexAppServer } from './app-server'
-import { describeFile } from '../claude/parse'
+import { describeCommand, itemOk, stepsForItem, tail, type Item } from './items'
+import { answerElicitation, mcpApproval } from './approvals'
 import { parseCodexRateLimits, recordUsage } from '../../usage/usage'
 import { BUILD_PROFILE, PLAN_PROFILE, permissionProfiles } from './permissions'
 
@@ -18,113 +17,6 @@ export interface CodexRun {
   cancel: () => void
 }
 
-interface Item {
-  type: string
-  id: string
-  text?: string
-  command?: string
-  status?: string
-  exitCode?: number | null
-  changes?: { path: string; kind: unknown; diff: string }[]
-  server?: string
-  tool?: string
-  /** An MCP tool call's arguments. */
-  arguments?: unknown
-  query?: string
-  prompt?: string | null
-  aggregatedOutput?: string | null
-}
-
-const PREVIEW_LINES = 14
-
-function countDiff(diff: string): { added: number; removed: number; preview: string | null } {
-  const lines = diff.split('\n')
-  const isHeader = (l: string): boolean => l.startsWith('+++') || l.startsWith('---')
-  const added = lines.filter((l) => l.startsWith('+') && !isHeader(l))
-  const removed = lines.filter((l) => l.startsWith('-') && !isHeader(l))
-  const preview = added
-    .slice(0, PREVIEW_LINES)
-    .map((l) => l.slice(1))
-    .join('\n')
-  // A brand-new file may come as plain content, not a diff.
-  if (!added.length && !removed.length && diff.trim())
-    return { added: lines.length, removed: 0, preview: lines.slice(0, PREVIEW_LINES).join('\n') }
-  return { added: added.length, removed: removed.length, preview: preview || null }
-}
-
-function describeCommand(cmd: string): string {
-  if (/\b(pnpm|npm|yarn|bun)\s+(add|install|i)\b/.test(cmd)) return 'Added a package'
-  if (/\b(rg|grep|find|ls|cat|sed -n|head|tail)\b/.test(cmd)) return 'Looked through the project'
-  if (/\bgit\b/.test(cmd)) return 'Checked the saved versions'
-  return 'Ran a command'
-}
-
-/** Steps shown for an item Codex starts. Exported for tests. */
-export function stepsForItem(item: Item, cwd: string): AgentStep[] {
-  const rel = (p: string): string => (isAbsolute(p) ? relative(cwd, p) : p)
-  switch (item.type) {
-    case 'commandExecution':
-      return [
-        {
-          id: item.id,
-          label: describeCommand(item.command ?? ''),
-          detail: item.command ?? null,
-          state: 'running'
-        }
-      ]
-    case 'fileChange':
-      return (item.changes ?? []).map((c, i) => {
-        const kind = JSON.stringify(c.kind)
-        const verb = kind.includes('add')
-          ? 'Created'
-          : kind.includes('delete')
-            ? 'Removed'
-            : 'Updated'
-        return {
-          id: i === 0 ? item.id : `${item.id}:${i}`,
-          label: `${verb} ${describeFile(rel(c.path))}`,
-          detail: rel(c.path),
-          state: 'running',
-          ...countDiff(c.diff ?? '')
-        }
-      })
-    case 'mcpToolCall':
-      return [
-        {
-          id: item.id,
-          label:
-            browserLabel(item.server, item.tool ?? '', item.arguments) ??
-            `Used ${item.tool ?? 'a tool'}`,
-          detail: item.server === 'forge-browser' ? null : (item.server ?? null),
-          state: 'running'
-        }
-      ]
-    case 'webSearch':
-      return [
-        { id: item.id, label: 'Searched the web', detail: item.query || null, state: 'running' }
-      ]
-    case 'collabAgentToolCall':
-      return [
-        {
-          id: item.id,
-          label: 'Asked a helper',
-          detail: item.prompt?.slice(0, 400) ?? null,
-          state: 'running'
-        }
-      ]
-    default:
-      return []
-  }
-}
-
-function itemOk(item: Item): boolean {
-  if (item.type === 'commandExecution') return item.exitCode === 0 || item.status === 'completed'
-  return !/fail|declin|error/i.test(item.status ?? '')
-}
-
-const OUTPUT_LINES = 40
-const tail = (s: string): string => s.trimEnd().split('\n').slice(-OUTPUT_LINES).join('\n')
-
 const PLAN_ONLY = [
   'Plan first: do not change any files yet.',
   'Look at the project, then reply with a short, numbered plan in plain words for a non-developer: what you will change and how it will look.',
@@ -134,6 +26,7 @@ const PLAN_ONLY = [
 
 const BUILD_PLAN = 'The plan is approved. Build it now, following the plan.'
 
+/** Runs one chat turn with Codex over `codex app-server`. */
 export function runCodex(opts: {
   binary: string
   env: NodeJS.ProcessEnv
@@ -484,51 +377,4 @@ export function runCodex(opts: {
       else server?.close()
     }
   }
-}
-
-/**
- * When Codex asks before using a connector's tool. Forge's own preview tools never ask
- * (local preview only). "Always ask" shows a card for any tool that can change something
- * (tools the service marks read-only run straight away); the other modes don't ask.
- */
-export function mcpApproval(server: string, level: PermissionLevel): 'approve' | 'writes' {
-  return server === BROWSER_SERVER || level !== 'ask' ? 'approve' : 'writes'
-}
-
-type Elicitation = {
-  serverName?: unknown
-  message?: unknown
-  _meta?: Record<string, unknown> | null
-}
-
-/**
- * A connector wants something from the person. Codex's own "may this tool run?" question
- * becomes a permission card; anything else a server asks for (forms, links to open) is
- * declined, since Forge has nowhere to show it.
- */
-export async function answerElicitation(
-  params: Elicitation,
-  ask: AskUser
-): Promise<{ action: 'accept' | 'decline'; content: null; _meta: Record<string, string> | null }> {
-  const meta = params._meta ?? {}
-  if (meta['codex_approval_kind'] !== 'mcp_tool_call')
-    return { action: 'decline', content: null, _meta: null }
-  const server = typeof params.serverName === 'string' ? params.serverName : 'a connector'
-  const tool = typeof meta['tool_name'] === 'string' ? meta['tool_name'] : 'a tool'
-  const shown = meta['tool_params_display'] ?? meta['tool_params']
-  const a = await ask({
-    kind: 'permission',
-    title: `Use ${tool} (${server})`,
-    detail:
-      [
-        typeof params.message === 'string' ? params.message : null,
-        shown ? JSON.stringify(shown) : null
-      ]
-        .filter(Boolean)
-        .join('\n')
-        .slice(0, 2000) || null
-  }).answer
-  const d = a?.kind === 'permission' ? a.decision : 'deny'
-  if (d === 'deny') return { action: 'decline', content: null, _meta: null }
-  return { action: 'accept', content: null, _meta: d === 'always' ? { persist: 'session' } : null }
 }

@@ -2,8 +2,10 @@ import { randomBytes } from 'crypto'
 import type { AuthStatus } from '@shared/models'
 import { readEnv, writeEnv } from '../settings/project-settings'
 import { NeonApiError, type Fetch } from './neon-api'
-import { accountToken, addedIds } from './registry'
-import { context, neonHost } from './storage'
+import { accountToken } from './account-tokens'
+import { addedIds } from './project-connectors'
+import { context } from './neon-branch'
+import { neonHost } from './storage-logic'
 
 // Sign-in for the site's visitors: Neon Auth (Managed Better Auth) on the project's Neon
 // branch. Forge switches it on with the person's Neon API key (Keychain) and gives the site
@@ -89,6 +91,7 @@ export async function setUpAuth(
 const ACCOUNTS =
   /\b(sign[- ]?(in|up|out)|log[- ]?(in|out)|login|logout|(user|customer|member) accounts?|create an account|my account|members?[- ]only|member area|membership|register|registration|passwords?|auth(entication)?)\b/i
 
+/** True when a message asks for sign-in or user accounts. */
 export const wantsAccounts = (text: string): boolean => ACCOUNTS.test(text)
 
 /**

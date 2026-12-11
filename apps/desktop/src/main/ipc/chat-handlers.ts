@@ -2,8 +2,8 @@ import { ipcMain } from 'electron'
 import { z } from 'zod'
 import { toResult, err } from '../lib/result'
 import { getProject } from '../services/projects/store'
-import { createChat, deleteChat, getChat, listChats, saveMessages } from '../services/chats/store'
-import { removeAttachmentFiles } from '../services/chats/attachments'
+import { createChat, getChat, listChats, saveMessages } from '../services/chats/store'
+import { deleteChatAndFiles } from '../services/chats/delete-chat'
 
 const Id = z.string().uuid()
 // Messages are UI-shaped JSON; cap the size so one chat can't bloat the database.
@@ -49,11 +49,6 @@ export function registerChatHandlers(): void {
   ipcMain.handle('chats:delete', async (_e, projectId: unknown, chatId: unknown) => {
     const a = z.tuple([Id, Id]).safeParse([projectId, chatId])
     if (!a.success) return err('Unknown chat.', 'INVALID_ID')
-    return toResult('CHAT_DELETE_FAILED', async () => {
-      const project = await getProject(a.data[0])
-      await removeAttachmentFiles(project.path, a.data[1])
-      deleteChat(...a.data)
-      return null
-    })
+    return toResult('CHAT_DELETE_FAILED', async () => (await deleteChatAndFiles(...a.data), null))
   })
 }

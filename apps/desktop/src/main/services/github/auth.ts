@@ -32,6 +32,7 @@ export function saveToken(token: string): void {
     .run(KEY, value)
 }
 
+/** The stored GitHub token, or null when signed out or unreadable. */
 export function loadToken(): string | null {
   const row = getDb().prepare('SELECT value FROM kv WHERE key = ?').get(KEY) as
     { value: string } | undefined
@@ -43,11 +44,13 @@ export function loadToken(): string | null {
   }
 }
 
+/** Signs out of GitHub on this Mac. */
 export function clearToken(): void {
   getDb().prepare('DELETE FROM kv WHERE key = ?').run(KEY)
   emit('github:changed', { account: null })
 }
 
+/** The GitHub token; throws when GitHub isn't connected. */
 export function requireToken(): string {
   const t = loadToken()
   if (!t) throw new Error('Connect GitHub first.')
@@ -65,6 +68,7 @@ export class GitHubError extends Error {
   }
 }
 
+/** Calls the GitHub API as the signed-in person. */
 export async function api<T>(
   path: string,
   init: RequestInit = {},
@@ -101,6 +105,7 @@ export async function api<T>(
   return (res.status === 204 ? null : await res.json()) as T
 }
 
+/** The signed-in GitHub account, or null. */
 export async function getAccount(): Promise<GitHubAccount | null> {
   const token = loadToken()
   if (!token) return null
@@ -187,11 +192,13 @@ export async function startSignIn(): Promise<DeviceCode> {
   }
 }
 
+/** Stops a sign-in that is waiting for the person. */
 export function cancelSignIn(): void {
   if (polling) polling.cancelled = true
   polling = null
 }
 
+/** Opens the page for installing Forge Desktop on GitHub. */
 export async function openInstallPage(): Promise<void> {
   await shell.openExternal(INSTALL_URL)
 }

@@ -81,6 +81,7 @@ const authConfig = (r: { base_url: string; jwks_url: string }): AuthConfig => ({
   jwksUrl: r.jwks_url
 })
 
+/** A Neon API client using the person's Neon API key. */
 export function neonApi(token: string, fetchImpl: Fetch = fetch): NeonApi {
   async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
     const res = await fetchImpl(`${BASE}${path}`, {

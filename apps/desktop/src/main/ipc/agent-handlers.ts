@@ -1,7 +1,8 @@
-import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { ipcMain } from 'electron'
 import { listScreens, screenThumbnail } from '../services/figma/figlens'
+import { chooseFigmaFile } from '../services/figma/choose-file'
 import { z } from 'zod'
-import { ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS } from '@shared/constants'
+import { Answer, Send } from './agent-args'
 import { toResult, err } from '../lib/result'
 import { detectAgents } from '../services/agents/registry'
 import { listModels } from '../services/agents/models'
@@ -10,79 +11,6 @@ import { respond } from '../services/agents/prompts'
 import { listCommands } from '../services/agents/commands'
 import type { SendMessageArgs } from '@shared/ipc-types'
 import { getUsage } from '../services/usage/usage'
-
-const Attachment = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.literal('file'),
-    name: z.string().min(1).max(200),
-    mime: z.enum(ATTACHMENT_TYPES as [string, ...string[]]),
-    data: z
-      .instanceof(Uint8Array)
-      .refine((d) => d.byteLength <= MAX_ATTACHMENT_BYTES, 'File is too big')
-  }),
-  z.object({
-    kind: z.literal('element'),
-    selector: z.string().max(2000),
-    tag: z.string().min(1).max(40),
-    text: z.string().max(2000),
-    html: z.string().max(4000),
-    frame: z
-      .string()
-      .regex(/^[a-z0-9][a-z0-9-]{0,80}$/)
-      .optional(),
-    brief: z
-      .string()
-      .regex(/^\.forge\/artifacts\/briefs\/[a-z0-9-]{1,120}\.md$/)
-      .optional(),
-    image: z
-      .instanceof(Uint8Array)
-      .refine((d) => d.byteLength <= MAX_ATTACHMENT_BYTES, 'Image is too big')
-  }),
-  z.object({
-    kind: z.literal('figma'),
-    path: z
-      .string()
-      .max(4096)
-      .regex(/\.fig$/i, 'Only .fig files'),
-    name: z.string().min(1).max(200),
-    screens: z
-      .array(z.object({ id: z.string().regex(/^[\w:;-]{1,100}$/), name: z.string().max(300) }))
-      .min(1, 'Pick at least one screen')
-      .max(MAX_ATTACHMENTS)
-  }),
-  z.object({
-    kind: z.literal('link'),
-    url: z
-      .string()
-      .url()
-      .max(2000)
-      .refine((u) => /^https?:\/\//.test(u), 'Only web links')
-  })
-])
-
-const Send = z.object({
-  projectId: z.string().uuid(),
-  chatId: z.string().uuid(),
-  text: z.string().trim().min(1).max(20_000),
-  modelId: z.string().min(1).max(100),
-  attachments: z.array(Attachment).max(MAX_ATTACHMENTS).default([]),
-  effort: z.enum(['low', 'medium', 'high']).optional(),
-  planFirst: z.boolean().optional(),
-  target: z.enum(['site', 'artifacts']).optional()
-})
-
-const Answer = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.literal('question'),
-    answers: z.record(z.string().max(200), z.array(z.string().max(5000)).max(20))
-  }),
-  z.object({ kind: z.literal('permission'), decision: z.enum(['allow', 'always', 'deny']) }),
-  z.object({
-    kind: z.literal('plan'),
-    approve: z.boolean(),
-    feedback: z.string().max(5000).optional()
-  })
-])
 
 export function registerAgentHandlers(): void {
   ipcMain.handle('agents:detect', () => toResult('AGENT_DETECT_FAILED', detectAgents))
@@ -116,17 +44,8 @@ export function registerAgentHandlers(): void {
   })
 
   ipcMain.handle('figma:choose', async (e) => {
-    const win = BrowserWindow.fromWebContents(e.sender)
-    const opts: Electron.OpenDialogOptions = {
-      title: 'Choose a Figma file',
-      message: 'In Figma: File, Save local copy. Then choose the .fig file here.',
-      filters: [{ name: 'Figma design', extensions: ['fig'] }],
-      properties: ['openFile']
-    }
-    const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
-    return toResult('FIGMA_CHOOSE_FAILED', async () =>
-      res.canceled ? null : (res.filePaths[0] ?? null)
-    )
+    const path = await chooseFigmaFile(e.sender)
+    return toResult('FIGMA_CHOOSE_FAILED', async () => path)
   })
   ipcMain.handle('figma:screens', async (_e, path: unknown) => {
     const p = z.string().max(4096).safeParse(path)
