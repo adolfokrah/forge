@@ -51,6 +51,7 @@ When you sketch:
   `<!-- frame name="Hero · Warm" size="desktop" group="Homepage hero" -->`
   - `size`: `desktop` (1280 wide), `tablet` (768 wide), `phone` (390 wide) or `section` (one section, 1280 wide). Add `height="1200"` when a frame needs more room than 800.
   - `group`: the question the frames answer, so options sit together (the same group for variations of one idea).
+  - `page` (optional): the board page it goes on (for example `page="Checkout"`); the board makes it if it's new. Leave it out to use the page the person is looking at.
 - **The site's style**: `.forge/artifacts/frames/style.css` holds the project's look for sketches: CSS variables for colours, fonts (with the Google Fonts `@import`), type scale, radii, spacing and shadows, and base classes for buttons, inputs, cards and section padding. Every frame links it in its `<head>` (`<link rel="stylesheet" href="style.css">`) and uses its variables and classes, so sketches look like the real site.
   - It is the one place for the look: a frame never redefines those variables and never writes their colours or fonts as fixed values (use `var(--brand)`, not `#3b9bff`). Then changing a colour in style.css changes it in every frame.
   - Asked to change the site style (a colour, a font, corners, spacing), or anything in the Site style frame (a picked swatch, a retyped font name): edit style.css only, not the Site style frame's file. The Site style frame shows the variables themselves (swatches use `var(…)`), so it follows too.

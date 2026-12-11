@@ -47,7 +47,7 @@ import { hasSavedSession } from './claude/sessions'
 import { chatRecap } from './recap'
 import { runCodex } from './codex/run'
 import { otherFolders } from './sandbox-paths'
-import { artifactDraft } from '../artifacts/artifacts'
+import { artifactDraft, boardPageName } from '../artifacts/artifacts'
 import { join } from 'path'
 import { saveAttachments, promptWithAttachments } from '../attachments/save'
 import { ensureIgnored } from '../projects/gitignore'
@@ -215,9 +215,10 @@ export async function sendMessage({
     (agent === 'claude' ? await projectNotes(project.path) : '')
   // Slash commands must stay first and alone on their line, so they get no note.
   // From the Artifacts board, a hint about where the person is looking (see "Artifacts").
+  const pageName = target === 'artifacts' ? await boardPageName(projectId, project.path) : null
   const sent = /^\//.test(prompt)
     ? prompt
-    : `${prompt}\n\n(${ARTIFACTS_NOTE}${target === 'artifacts' ? ` ${ARTIFACTS_TURN}` : ''})\n\n${connectors.reminder}`
+    : `${prompt}\n\n(${ARTIFACTS_NOTE}${target === 'artifacts' ? ` ${ARTIFACTS_TURN}${pageName ? ` It shows the "${pageName}" page: new frames go there unless they name another page.` : ''}` : ''})\n\n${connectors.reminder}`
   // A fresh AI conversation in a chat that already has messages (switched between Claude
   // and GPT, or the saved one is gone) gets a recap of the chat so far. Slash commands
   // must stay first, so they don't.

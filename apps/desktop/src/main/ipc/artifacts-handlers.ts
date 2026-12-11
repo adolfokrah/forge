@@ -14,6 +14,7 @@ import {
   listAssets,
   styleVars,
   styleApplied,
+  changePages,
   setStyleVar,
   lookingAt,
   restoreArtifact,
@@ -37,6 +38,10 @@ const Patch = z
     h: z.number().min(100).max(20000).optional(),
     w: z.number().min(320).max(2560).optional(),
     fixed: z.boolean().optional(),
+    page: z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9-]{0,60}$/)
+      .optional(),
     notes: z.array(Note).max(100).optional(),
     build: z
       .object({ state: z.enum(['building', 'built']), at: z.string().max(40) })
@@ -153,19 +158,43 @@ export function registerArtifactsHandlers(): void {
     )
   })
   const Point = z.object({ x: z.number().finite(), y: z.number().finite() })
-  ipcMain.handle('artifacts:new', (_e, projectId: unknown, size: unknown, at: unknown) => {
-    const a = z
-      .tuple([Id, z.enum(['desktop', 'tablet', 'phone', 'section']), Point.optional()])
-      .safeParse([projectId, size, at])
-    if (!a.success) return err('Unknown frame size.', 'INVALID_ARTIFACT')
-    return toResult('ARTIFACTS_NEW_FAILED', async () =>
-      newArtifact((await getProject(a.data[0])).path, a.data[1], a.data[2])
-    )
-  })
+  const PageId = z.string().regex(/^[a-z0-9][a-z0-9-]{0,60}$/)
+  ipcMain.handle(
+    'artifacts:new',
+    (_e, projectId: unknown, size: unknown, at: unknown, page: unknown) => {
+      const a = z
+        .tuple([
+          Id,
+          z.enum(['desktop', 'tablet', 'phone', 'section']),
+          Point.optional(),
+          PageId.optional()
+        ])
+        .safeParse([projectId, size, at, page])
+      if (!a.success) return err('Unknown frame size.', 'INVALID_ARTIFACT')
+      return toResult('ARTIFACTS_NEW_FAILED', async () =>
+        newArtifact((await getProject(a.data[0])).path, a.data[1], a.data[2], a.data[3])
+      )
+    }
+  )
   // Where the board is looking, so frames the AI makes land nearby.
-  ipcMain.on('artifacts:looking', (_e, projectId: unknown, at: unknown) => {
-    const a = z.tuple([Id, Point]).safeParse([projectId, at])
-    if (a.success) lookingAt(a.data[0], a.data[1])
+  ipcMain.on('artifacts:looking', (_e, projectId: unknown, at: unknown, page: unknown) => {
+    const a = z.tuple([Id, Point, PageId.optional()]).safeParse([projectId, at, page])
+    if (a.success) lookingAt(a.data[0], a.data[1], a.data[2])
+  })
+  // The board's pages: add, rename, set the site address, reorder, remove.
+  ipcMain.handle('artifacts:pages', (_e, projectId: unknown, change: unknown) => {
+    const Change = z.discriminatedUnion('op', [
+      z.object({ op: z.literal('add'), name: z.string().max(60) }),
+      z.object({ op: z.literal('rename'), id: PageId, name: z.string().max(60) }),
+      z.object({ op: z.literal('route'), id: PageId, route: z.string().max(200) }),
+      z.object({ op: z.literal('order'), ids: z.array(PageId).max(100) }),
+      z.object({ op: z.literal('remove'), id: PageId })
+    ])
+    const a = z.tuple([Id, Change]).safeParse([projectId, change])
+    if (!a.success) return err('That page change is not valid.', 'INVALID_PAGE')
+    return toResult('ARTIFACTS_PAGES_FAILED', async () =>
+      changePages((await getProject(a.data[0])).path, a.data[1])
+    )
   })
   // The style changes are on the site now (after an apply or a build that carried them).
   ipcMain.handle('artifacts:style-applied', (_e, projectId: unknown) => {

@@ -4705,3 +4705,130 @@ button.tool-row {
   background: rgb(255 255 255 / 0.25);
   font-size: 11px;
 }
+/* Board pages, like a design tool's: a list on the left */
+.art.with-pages {
+  grid-template-columns: var(--pages-w, 190px) 1fr;
+}
+.art.with-pages.with-panel {
+  grid-template-columns: var(--pages-w, 190px) 1fr var(--panel-w, 280px);
+}
+.art-pages {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 6px;
+  border-right: 1px solid var(--border);
+  background: var(--sideBar-bg, #181818);
+  overflow: auto;
+  font-size: 12.5px;
+  position: relative;
+}
+.art-pages-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 8px 8px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--fg-muted);
+}
+.art-pages-head span {
+  flex: 1;
+}
+.art-page {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  color: var(--fg);
+  user-select: none;
+}
+.art-page:hover {
+  background: var(--hover);
+}
+.art-page.on {
+  background: var(--selection);
+}
+.art-page.dragging {
+  opacity: 0.4;
+}
+.art-page.style .codicon {
+  color: #b98aff;
+}
+.art-page .input {
+  height: 22px;
+  flex: 1;
+  min-width: 0;
+}
+.art-page-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.art-page-name small {
+  color: var(--fg-muted);
+  font-size: 11px;
+  font-family: var(--font-mono);
+}
+.art-page-count {
+  font-size: 11px;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+.art-pages-hint {
+  margin-top: auto;
+  padding: 10px 8px 4px;
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+.art-page-menu {
+  position: fixed;
+  z-index: 80;
+  min-width: 220px;
+}
+.art-pages-open {
+  position: absolute;
+  left: 12px;
+  bottom: 16px;
+  z-index: 22;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--widget-bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.art-move-page {
+  height: 22px;
+  width: 92px;
+  font-size: 11.5px;
+  padding: 0 4px;
+}
+.dragging-frames .art-page:hover,
+.art-board.dragging ~ .art-pages .art-page:hover {
+  outline: 1px dashed var(--focus);
+}
+.art-pages-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -3px;
+  width: 6px;
+  cursor: ew-resize;
+  z-index: 5;
+}
+.art-pages-edge:hover {
+  background: var(--focus, #0078d4);
+  opacity: 0.6;
+}

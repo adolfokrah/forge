@@ -277,7 +277,7 @@ export type IpcChannelMap = {
     return: IpcResult<{ path: string; url: string; frames: boolean }[]>
   }
   'artifacts:new': {
-    args: [projectId: string, size: ArtifactSize, at?: { x: number; y: number }]
+    args: [projectId: string, size: ArtifactSize, at?: { x: number; y: number }, page?: string]
     return: IpcResult<string>
   }
   'artifacts:brief': {
@@ -285,6 +285,18 @@ export type IpcChannelMap = {
     return: IpcResult<string>
   }
   'artifacts:style-applied': { args: [projectId: string]; return: IpcResult<null> }
+  'artifacts:pages': {
+    args: [
+      projectId: string,
+      change:
+        | { op: 'add'; name: string }
+        | { op: 'rename'; id: string; name: string }
+        | { op: 'route'; id: string; route: string }
+        | { op: 'order'; ids: string[] }
+        | { op: 'remove'; id: string }
+    ]
+    return: IpcResult<{ id?: string; removed?: string[] }>
+  }
   'history:list': { args: [projectId: string]; return: IpcResult<Version[]> }
   'changes:list': { args: [projectId: string, base: ChangeBase]; return: IpcResult<ProjectChanges> }
   'changes:base-file': {

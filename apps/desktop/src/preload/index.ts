@@ -238,11 +238,14 @@ const forge = {
       invoke('artifacts:set-style-var', projectId, name, value),
     /** The project's images and videos, and those saved for frames. */
     assets: (projectId: string) => invoke('artifacts:assets', projectId),
-    create: (projectId: string, size: ArtifactSize, at?: { x: number; y: number }) =>
-      invoke('artifacts:new', projectId, size, at),
+    create: (projectId: string, size: ArtifactSize, at?: { x: number; y: number }, page?: string) =>
+      invoke('artifacts:new', projectId, size, at, page),
+    /** The board's pages: add, rename, set the site address, reorder, remove. */
+    pages: (projectId: string, change: IpcChannelMap['artifacts:pages']['args'][1]) =>
+      invoke('artifacts:pages', projectId, change),
     /** Where the board is looking (its centre), for placing the AI's new frames. */
-    looking: (projectId: string, at: { x: number; y: number }) =>
-      ipcRenderer.send('artifacts:looking', projectId, at),
+    looking: (projectId: string, at: { x: number; y: number }, page?: string) =>
+      ipcRenderer.send('artifacts:looking', projectId, at, page),
     brief: (projectId: string, ids: string[], ask: string, applyStyle?: boolean) =>
       invoke('artifacts:brief', projectId, ids, ask, applyStyle),
     /** The style changes are on the site now: they become the new starting point. */

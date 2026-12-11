@@ -144,7 +144,30 @@ export function ArtifactsView({
   active: boolean
 }): React.JSX.Element {
   const data = useArtifacts(projectId, active)
-  const frames = useMemo(() => data?.frames ?? [], [data])
+  const allFrames = useMemo(() => data?.frames ?? [], [data])
+  // Pages of the board, like a design tool's pages: one is shown at a time (remembered).
+  const pages = useMemo(() => data?.pages ?? [], [data])
+  const pageKey = `forge.artifacts.page.${projectId}`
+  const [pageSel, setPageSel] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(pageKey)
+    } catch {
+      return null
+    }
+  })
+  const page =
+    (pages.some((p) => p.id === pageSel) ? pageSel : null) ??
+    (pages.find((p) => p.id !== 'site-style') ?? pages[0])?.id ??
+    'page-1'
+  const showPage = (id: string): void => {
+    setPageSel(id)
+    try {
+      localStorage.setItem(pageKey, id)
+    } catch {
+      // Not remembered this time.
+    }
+  }
+  const frames = useMemo(() => allFrames.filter((f) => f.page === page), [allFrames, page])
   const board = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<View>({ x: 60, y: 80, z: 0.35 })
   const [tool, setTool] = useState<Tool>('select')
@@ -326,17 +349,31 @@ export function ArtifactsView({
   // brought into view (with the rest of their group) as they arrive.
   const known = useRef<Set<string> | null>(null)
   useEffect(() => {
-    if (!active || !frames.length) return
+    if (!active || !allFrames.length) return
     const seen = known.current
-    known.current = new Set(frames.map((f) => f.id))
-    const added = seen ? frames.filter((f) => !seen.has(f.id)) : frames
+    known.current = new Set(allFrames.map((f) => f.id))
+    const added = seen ? allFrames.filter((f) => !seen.has(f.id)) : frames
     if (!added.length) return
+    // New frames on another page: show that page.
+    const onPage = added[0].page
+    const here = allFrames.filter((f) => f.page === onPage)
     const groups = new Set(added.map((f) => f.group))
-    const focus = seen ? frames.filter((f) => groups.has(f.group)) : frames
-    const t = setTimeout(() => fit(focus), 0)
+    const focus = seen ? here.filter((f) => groups.has(f.group)) : here
+    const t = setTimeout(() => {
+      if (seen && onPage !== page) showPage(onPage)
+      fit(focus)
+    }, 0)
     if (seen && added.length === 1) setSel(added[0].id)
     return () => clearTimeout(t)
-  }, [frames, active]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [allFrames, active]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Switching pages: fit what's on the new one.
+  const pageSeen = useRef(page)
+  useEffect(() => {
+    if (pageSeen.current === page) return
+    pageSeen.current = page
+    const t = setTimeout(() => fit(frames), 0)
+    return () => clearTimeout(t)
+  }, [page]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const zoomAt = (factor: number, cx?: number, cy?: number): void => {
     const r = board.current?.getBoundingClientRect()
@@ -402,13 +439,14 @@ export function ArtifactsView({
     const t = setTimeout(() => {
       const r = board.current?.getBoundingClientRect()
       if (r)
-        window.forge.artifacts.looking(projectId, {
-          x: (r.width / 2 - view.x) / view.z,
-          y: (r.height / 2 - view.y) / view.z
-        })
+        window.forge.artifacts.looking(
+          projectId,
+          { x: (r.width / 2 - view.x) / view.z, y: (r.height / 2 - view.y) / view.z },
+          page
+        )
     }, 400)
     return () => clearTimeout(t)
-  }, [view, active, projectId])
+  }, [view, active, projectId, page])
 
   /** A point on screen, in board pixels. */
   const toBoard = (e: { clientX: number; clientY: number }): { x: number; y: number } => {
@@ -416,6 +454,8 @@ export function ArtifactsView({
     return { x: (e.clientX - r.left - view.x) / view.z, y: (e.clientY - r.top - view.y) / view.z }
   }
 
+  // Set below (it needs state declared later); the drag handler calls it on drop.
+  const moveToPageRef = useRef<(ids: string[], to: string) => Promise<void>>(async () => undefined)
   /* ---------- dragging: the board, a frame, several frames, or a selection box ---------- */
   const drag = useRef<
     | { kind: 'pan'; x: number; y: number; vx: number; vy: number }
@@ -507,11 +547,23 @@ export function ArtifactsView({
         Object.fromEntries(d.ids.map((id) => [id, { x: d.from[id].x + dx, y: d.from[id].y + dy }]))
       )
     }
-    const up = (): void => {
+    const up = (e?: MouseEvent): void => {
       const d = drag.current
       drag.current = null
       setDragging(false)
       setBox(null)
+      // Frames dropped on a page in the page list move to that page.
+      const target =
+        d?.kind === 'move' && d.moved && e
+          ? (document
+              .elementFromPoint(e.clientX, e.clientY)
+              ?.closest('[data-page-id]') as HTMLElement | null)
+          : null
+      if (target?.dataset.pageId && target.dataset.pageId !== page && d?.kind === 'move') {
+        setMoving({})
+        void moveToPageRef.current(d.ids, target.dataset.pageId)
+        return
+      }
       if (d?.kind === 'note') {
         const at = noteAtRef.current
         setNoteAt(null)
@@ -566,16 +618,17 @@ export function ArtifactsView({
         await queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
       })()
     }
+    const lost = (): void => up()
     window.addEventListener('mousemove', move)
     window.addEventListener('mouseup', up)
     // Released outside the window (or the window lost focus): the drag ends there.
-    window.addEventListener('blur', up)
+    window.addEventListener('blur', lost)
     return () => {
       window.removeEventListener('mousemove', move)
       window.removeEventListener('mouseup', up)
-      window.removeEventListener('blur', up)
+      window.removeEventListener('blur', lost)
     }
-  }, [view, moving, projectId, shown]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [view, moving, projectId, shown, page]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const startMove = (ids: string[], e: React.MouseEvent): void => {
     e.preventDefault()
@@ -938,6 +991,110 @@ export function ArtifactsView({
   // Deleting happens at once; Undo brings the frames back for a few seconds after.
   const [undo, setUndo] = useState<{ ids: string[]; label: string } | null>(null)
   const undoTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  /* ---------- pages ---------- */
+  const moveToPage = async (ids: string[], to: string): Promise<void> => {
+    queryClient.setQueryData<Artifacts>(['artifacts', projectId], (old) =>
+      old
+        ? { ...old, frames: old.frames.map((f) => (ids.includes(f.id) ? { ...f, page: to } : f)) }
+        : old
+    )
+    setSelIds([])
+    for (const id of ids) {
+      const res = await window.forge.artifacts.update(projectId, id, { page: to })
+      if (!res.success) setError(res.error.message)
+    }
+    await queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+    const name = pages.find((p) => p.id === to)?.name ?? 'that page'
+    setHint(`Moved ${ids.length === 1 ? 'the frame' : `${ids.length} frames`} to ${name}.`)
+    setTimeout(() => setHint(null), 2500)
+  }
+  useEffect(() => {
+    moveToPageRef.current = moveToPage
+  })
+  const pageOp = async (
+    change: Parameters<typeof window.forge.artifacts.pages>[1]
+  ): Promise<{ id?: string; removed?: string[] } | null> => {
+    const res = await window.forge.artifacts.pages(projectId, change)
+    await queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+    if (!res.success) {
+      setError(res.error.message)
+      return null
+    }
+    return res.data
+  }
+  const addPage = async (): Promise<void> => {
+    const made = await pageOp({
+      op: 'add',
+      name: `Page ${pages.filter((p) => p.id !== 'site-style').length + 1}`
+    })
+    if (made?.id) {
+      showPage(made.id)
+      setRenaming(made.id)
+    }
+  }
+  const removePage = async (id: string): Promise<void> => {
+    const p = pages.find((x) => x.id === id)
+    const made = await pageOp({ op: 'remove', id })
+    if (!made) return
+    if (id === page) setPageSel(null)
+    if (made.removed?.length) {
+      clearTimeout(undoTimer.current)
+      setUndo({
+        ids: made.removed,
+        label: `Deleted “${p?.name ?? 'page'}” and its ${made.removed.length} frames`
+      })
+      undoTimer.current = setTimeout(() => setUndo(null), 8000)
+    }
+  }
+  const [renaming, setRenaming] = useState<string | null>(null)
+  // The page list's width (drag its right edge; remembered on this computer).
+  const [pagesW, setPagesW] = useState(() => {
+    try {
+      const v = Number(localStorage.getItem('forge.artifacts.pagesWidth'))
+      return v >= 150 && v <= 360 ? v : 190
+    } catch {
+      return 190
+    }
+  })
+  const startPagesResize = (e: React.MouseEvent): void => {
+    e.preventDefault()
+    const x0 = e.clientX,
+      w0 = pagesW
+    let last = w0
+    const move = (m: MouseEvent): void => {
+      last = Math.round(Math.min(360, Math.max(150, w0 + m.clientX - x0)))
+      setPagesW(last)
+    }
+    const up = (): void => {
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseup', up)
+      try {
+        localStorage.setItem('forge.artifacts.pagesWidth', String(last))
+      } catch {
+        // Not remembered this time.
+      }
+    }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
+  const [pagesOpen, setPagesOpen] = useState(() => {
+    try {
+      return localStorage.getItem('forge.artifacts.pagesOpen') !== '0'
+    } catch {
+      return true
+    }
+  })
+  const togglePages = (): void => {
+    setPagesOpen((o) => {
+      try {
+        localStorage.setItem('forge.artifacts.pagesOpen', o ? '0' : '1')
+      } catch {
+        // Not remembered this time.
+      }
+      return !o
+    })
+  }
+
   const removeFrames = async (list: ArtifactFrame[], label: string): Promise<void> => {
     if (!list.length) return
     // Gone from the board right away.
@@ -990,7 +1147,7 @@ export function ArtifactsView({
     return () => window.removeEventListener('keydown', onKey)
   })
   const addFrame = async (size: ArtifactSize, at?: { x: number; y: number }): Promise<void> => {
-    const id = await unwrap(window.forge.artifacts.create(projectId, size, at)).catch(
+    const id = await unwrap(window.forge.artifacts.create(projectId, size, at, page)).catch(
       (e: Error) => {
         setError(e.message)
         return null
@@ -1412,9 +1569,37 @@ export function ArtifactsView({
 
   return (
     <div
-      className={cn('art', (selected || many.length > 1) && 'with-panel')}
-      style={{ '--panel-w': `${panelW}px` } as React.CSSProperties}
+      className={cn(
+        'art',
+        (selected || many.length > 1) && 'with-panel',
+        pagesOpen && 'with-pages'
+      )}
+      style={{ '--panel-w': `${panelW}px`, '--pages-w': `${pagesW}px` } as React.CSSProperties}
     >
+      {pagesOpen ? (
+        <PageList
+          pages={pages}
+          current={page}
+          renaming={renaming}
+          onShow={showPage}
+          onAdd={() => void addPage()}
+          onRename={(id, name) => {
+            setRenaming(null)
+            if (name.trim()) void pageOp({ op: 'rename', id, name })
+          }}
+          onStartRename={setRenaming}
+          onRoute={(id, route) => void pageOp({ op: 'route', id, route })}
+          onRemove={(id) => void removePage(id)}
+          onOrder={(ids) => void pageOp({ op: 'order', ids })}
+          onClose={togglePages}
+          onResize={startPagesResize}
+        />
+      ) : (
+        <button type="button" className="art-pages-open" title="Show pages" onClick={togglePages}>
+          <Icon name="layers" size={14} />
+          {pages.find((p) => p.id === page)?.name}
+        </button>
+      )}
       <div
         ref={board}
         className={cn('art-board', dragging && 'dragging')}
@@ -1866,6 +2051,24 @@ export function ArtifactsView({
               >
                 <Icon name="device-mobile" />
               </button>
+            )}
+            {!isStyleFrame(selected) && pages.length > 1 && (
+              <select
+                className="input art-move-page"
+                value=""
+                title="Move to page"
+                aria-label="Move to page"
+                onChange={(e) => e.target.value && void moveToPage([selected.id], e.target.value)}
+              >
+                <option value="">Move to…</option>
+                {pages
+                  .filter((p) => p.id !== page && p.id !== 'site-style')
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+              </select>
             )}
             {!isStyleFrame(selected) && (
               <button
@@ -2420,6 +2623,189 @@ function Dock({
         <Icon name="zoom-in" />
       </button>
     </div>
+  )
+}
+
+/* ---------- pages ---------- */
+
+type PageItem = { id: string; name: string; route?: string; count: number }
+
+/** The board's pages, like a design tool's: click to show, drag to reorder, right-click for more. */
+function PageList({
+  pages,
+  current,
+  renaming,
+  onShow,
+  onAdd,
+  onRename,
+  onStartRename,
+  onRoute,
+  onRemove,
+  onOrder,
+  onClose,
+  onResize
+}: {
+  pages: PageItem[]
+  current: string
+  renaming: string | null
+  onShow: (id: string) => void
+  onAdd: () => void
+  onRename: (id: string, name: string) => void
+  onStartRename: (id: string) => void
+  onRoute: (id: string, route: string) => void
+  onRemove: (id: string) => void
+  onOrder: (ids: string[]) => void
+  onClose: () => void
+  onResize: (e: React.MouseEvent) => void
+}): React.JSX.Element {
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null)
+  const [routing, setRouting] = useState<string | null>(null)
+  const [dragId, setDragId] = useState<string | null>(null)
+  const [confirm, setConfirm] = useState<string | null>(null)
+  const others = pages.filter((p) => p.id !== 'site-style').length
+  return (
+    <nav
+      className="art-pages"
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={() => setMenu(null)}
+    >
+      <div className="art-pages-head">
+        <span>Pages</span>
+        <button type="button" className="icon-btn" title="New page" onClick={onAdd}>
+          <Icon name="add" size={14} />
+        </button>
+        <button type="button" className="icon-btn" title="Hide pages" onClick={onClose}>
+          <Icon name="layout-sidebar-left-off" size={14} />
+        </button>
+      </div>
+      {pages.map((p) => (
+        <div
+          key={p.id}
+          data-page-id={p.id}
+          className={cn(
+            'art-page',
+            p.id === current && 'on',
+            p.id === 'site-style' && 'style',
+            dragId === p.id && 'dragging'
+          )}
+          draggable={renaming !== p.id && p.id !== 'site-style'}
+          onDragStart={(e) => {
+            setDragId(p.id)
+            e.dataTransfer.effectAllowed = 'move'
+            e.dataTransfer.setData('application/x-forge-page', p.id)
+          }}
+          onDragEnd={() => setDragId(null)}
+          onDragOver={(e) => {
+            if (e.dataTransfer.types.includes('application/x-forge-page')) e.preventDefault()
+          }}
+          onDrop={(e) => {
+            const from = e.dataTransfer.getData('application/x-forge-page')
+            if (!from || from === p.id) return
+            const ids = pages.map((x) => x.id).filter((id) => id !== from)
+            ids.splice(ids.indexOf(p.id), 0, from)
+            onOrder(ids)
+          }}
+          onClick={() => onShow(p.id)}
+          onDoubleClick={() => p.id !== 'site-style' && onStartRename(p.id)}
+          onContextMenu={(e) => {
+            e.preventDefault()
+            setMenu({ id: p.id, x: e.clientX, y: e.clientY })
+          }}
+        >
+          <Icon name={p.id === 'site-style' ? 'symbol-color' : 'file'} size={13} />
+          {renaming === p.id ? (
+            <input
+              className="input"
+              autoFocus
+              defaultValue={p.name}
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => {
+                e.stopPropagation()
+                if (e.key === 'Enter') onRename(p.id, (e.target as HTMLInputElement).value)
+                if (e.key === 'Escape') onRename(p.id, '')
+              }}
+              onBlur={(e) => onRename(p.id, e.target.value)}
+            />
+          ) : routing === p.id ? (
+            <input
+              className="input"
+              autoFocus
+              placeholder="/pricing"
+              defaultValue={p.route ?? ''}
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => {
+                e.stopPropagation()
+                if (e.key === 'Enter') {
+                  onRoute(p.id, (e.target as HTMLInputElement).value)
+                  setRouting(null)
+                }
+                if (e.key === 'Escape') setRouting(null)
+              }}
+              onBlur={(e) => {
+                onRoute(p.id, e.target.value)
+                setRouting(null)
+              }}
+            />
+          ) : (
+            <span className="art-page-name">
+              {p.name}
+              {p.route && <small>{p.route}</small>}
+            </span>
+          )}
+          <span className="art-page-count">{p.count}</span>
+        </div>
+      ))}
+      <div className="art-pages-hint">Drag frames onto a page to move them there.</div>
+      <span className="art-pages-edge" title="Drag to resize" onMouseDown={onResize} />
+      {menu && (
+        <div
+          className="menu art-page-menu"
+          style={{ left: menu.x, top: menu.y }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {menu.id !== 'site-style' && (
+            <>
+              <button
+                type="button"
+                className="menu-row"
+                onClick={() => (onStartRename(menu.id), setMenu(null))}
+              >
+                <Icon name="edit" size={13} />
+                <span className="menu-text">Rename</span>
+              </button>
+              <button
+                type="button"
+                className="menu-row"
+                onClick={() => (setRouting(menu.id), setMenu(null))}
+              >
+                <Icon name="link" size={13} />
+                <span className="menu-text">
+                  Site address<small>The page on your site it stands for, like /pricing</small>
+                </span>
+              </button>
+            </>
+          )}
+          {(menu.id === 'site-style' || others > 1) && (
+            <button
+              type="button"
+              className="menu-row danger"
+              onClick={() => {
+                const p = pages.find((x) => x.id === menu.id)
+                if (p && p.count > 0 && confirm !== menu.id) return setConfirm(menu.id)
+                setConfirm(null)
+                setMenu(null)
+                onRemove(menu.id)
+              }}
+            >
+              <Icon name="trash" size={13} />
+              <span className="menu-text">
+                {confirm === menu.id ? 'Click again to delete it and its frames' : 'Delete page'}
+              </span>
+            </button>
+          )}
+        </div>
+      )}
+    </nav>
   )
 }
 

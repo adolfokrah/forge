@@ -807,6 +807,8 @@ export interface ArtifactFrame {
   updating?: boolean
   /** Sized by hand: keeps its height instead of fitting its page. */
   fixed?: boolean
+  /** The board page it's on. */
+  page: string
 }
 
 export interface Artifacts {
@@ -817,6 +819,8 @@ export interface Artifacts {
   style: boolean
   /** Changes when style.css does, so every frame reloads with the new look. */
   styleVersion: number
+  /** The board's pages, in order, with how many frames each has. */
+  pages: { id: string; name: string; route?: string; count: number }[]
   /** Style changes made on the board that aren't on the real site yet. */
   styleChanges: { name: string; before: string; after: string }[]
 }
@@ -831,6 +835,8 @@ export interface ArtifactPatch {
   w?: number
   /** Sized by hand (keeps its height) or back to fitting its page. */
   fixed?: boolean
+  /** Move it to another board page. */
+  page?: string
   notes?: ArtifactNote[]
   build?: ArtifactFrame['build']
 }

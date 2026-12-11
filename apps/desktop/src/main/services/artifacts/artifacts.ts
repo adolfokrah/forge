@@ -55,6 +55,8 @@ interface BoardEntry {
   w?: number
   /** Sized by hand: keeps its height instead of fitting its page. */
   fixed?: boolean
+  /** The board page it's on (pages.json); the first page when missing. */
+  page?: string
   notes: ArtifactNote[]
   build: ArtifactFrame['build']
 }
@@ -66,6 +68,7 @@ export function frameMeta(html: string): {
   size?: ArtifactSize
   group?: string
   height?: number
+  page?: string
 } {
   const m = /<!--\s*frame\b([\s\S]*?)-->/i.exec(html.slice(0, 4000))
   if (!m) return {}
@@ -80,6 +83,7 @@ export function frameMeta(html: string): {
     name: attrs.name?.slice(0, 80) || undefined,
     size,
     group: attrs.group?.slice(0, 80) || undefined,
+    page: attrs.page?.slice(0, 60) || undefined,
     height: Number.isFinite(height) && height >= 200 && height <= 6000 ? height : undefined
   }
 }
@@ -175,8 +179,14 @@ export function place(
 
 /** Where each project's board is looking (its centre), so the AI's new frames land nearby. */
 const looking = new Map<string, { x: number; y: number }>()
-export function lookingAt(projectId: string, at: { x: number; y: number }): void {
+const lookingPage = new Map<string, string>()
+export function lookingAt(projectId: string, at: { x: number; y: number }, page?: string): void {
   looking.set(projectId, at)
+  if (page) lookingPage.set(projectId, page)
+}
+/** The page the board is showing (for the AI: "sketch on this page"). */
+export function boardPage(projectId: string): string | null {
+  return lookingPage.get(projectId) ?? null
 }
 
 /** The board: every frame file, where it sits and its notes. New frames are placed and saved. */
@@ -188,6 +198,10 @@ export async function listArtifacts(projectId: string, dir: string): Promise<Art
 
 async function listNow(projectId: string, dir: string): Promise<Artifacts> {
   const board = await readBoard(dir)
+  let pages = await readPages(dir)
+  // The first page the person made (not the style sheet's page) takes frames without one.
+  const firstPage = (pages.find((p) => p.id !== STYLE_PAGE.id) ?? pages[0]).id
+  let movedToStyle = false
   const frames: ArtifactFrame[] = []
   const fresh: {
     id: string
@@ -211,7 +225,16 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
       fresh.push({ id, meta, version: Math.round(s.mtimeMs) })
       continue
     }
-    frames.push(toFrame(id, meta, at, Math.round(s.mtimeMs)))
+    // The style sheet lives on its own page (boards made before pages had it on page 1).
+    if (!at.page && (meta.group === 'Site style' || meta.name === 'Site style')) {
+      if (!pages.some((p) => p.id === STYLE_PAGE.id)) {
+        pages = [STYLE_PAGE, ...pages]
+        await writePages(dir, pages)
+      }
+      at.page = STYLE_PAGE.id
+      movedToStyle = true
+    }
+    frames.push(toFrame(id, meta, at, Math.round(s.mtimeMs), firstPage))
   }
   // Frames the AI is writing right now: on the board as soon as their first line is in.
   const live = drafts.get(projectId)
@@ -229,16 +252,33 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
     if (d.edit || !d.html.includes('-->')) continue
     const meta = frameMeta(d.html)
     const at = board[id]
-    if (at) frames.push({ ...toFrame(id, meta, at, 0), drafting: true })
+    if (at) frames.push({ ...toFrame(id, meta, at, 0, firstPage), drafting: true })
     else fresh.push({ id, meta, version: Number.MAX_SAFE_INTEGER, drafting: true })
   }
   // New frames, oldest first, land next to their group (or in a new row).
-  let changed = false
+  let changed = movedToStyle
   for (const f of fresh.sort((a, b) => a.version - b.version)) {
     const size = SIZES[f.meta.size ?? 'desktop']
+    // Which page: the one its first line names (made if new), the Site style page for the
+    // style sheet, or the page the board is showing.
+    let page = lookingPage.get(projectId)
+    const styleSheet = f.meta.group === 'Site style' || f.meta.name === 'Site style'
+    const named = styleSheet ? STYLE_PAGE.name : f.meta.page
+    if (named) {
+      let p = pages.find((x) => x.name.toLowerCase() === named.toLowerCase())
+      if (!p) {
+        p = styleSheet ? STYLE_PAGE : { id: pageId(named, pages), name: named }
+        pages = styleSheet ? [p, ...pages] : [...pages, p]
+        await writePages(dir, pages)
+      }
+      page = p.id
+    }
+    if (!page || !pages.some((p) => p.id === page)) page = firstPage
+    const onPage = frames.filter((x) => x.page === page)
     const at: BoardEntry = {
+      page,
       ...place(
-        frames,
+        onPage,
         f.meta.group ?? 'Ideas',
         { w: size.w, h: f.meta.height ?? size.h },
         looking.get(projectId)
@@ -248,7 +288,7 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
     }
     board[f.id] = at
     frames.push({
-      ...toFrame(f.id, f.meta, at, f.drafting ? 0 : f.version),
+      ...toFrame(f.id, f.meta, at, f.drafting ? 0 : f.version, firstPage),
       ...(f.drafting ? { drafting: true } : {})
     })
     changed = true
@@ -262,9 +302,12 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
   if (changed) await writeBoard(dir, board)
   const stylePath = await projectPath(dir, `${FRAMES_DIR}/style.css`).catch(() => null)
   const styleStat = stylePath ? await stat(stylePath).catch(() => null) : null
+  // Frames on a page that's gone go to the first page.
+  for (const f of frames) if (!pages.some((p) => p.id === f.page)) f.page = firstPage
   return {
     base: await artifactsBase(projectId),
     frames,
+    pages: pages.map((p) => ({ ...p, count: frames.filter((f) => f.page === p.id).length })),
     style: !!styleStat?.isFile(),
     styleVersion: styleStat ? Math.round(styleStat.mtimeMs) : 0,
     styleChanges: styleStat?.isFile() ? await styleChanges(dir) : []
@@ -275,11 +318,13 @@ function toFrame(
   id: string,
   meta: ReturnType<typeof frameMeta>,
   at: BoardEntry,
-  version: number
+  version: number,
+  firstPage = PAGE_ONE.id
 ): ArtifactFrame {
   const size = meta.size ?? 'desktop'
   return {
     id,
+    page: at.page ?? firstPage,
     name: meta.name ?? title(id),
     size,
     group: meta.group ?? 'Ideas',
@@ -320,7 +365,8 @@ async function updateNow(dir: string, id: string, patch: ArtifactPatch): Promise
     ...(patch.w !== undefined ? { w: Math.round(patch.w) } : {}),
     ...(patch.fixed !== undefined ? { fixed: patch.fixed } : {}),
     ...(patch.notes ? { notes: patch.notes } : {}),
-    ...(patch.build !== undefined ? { build: patch.build } : {})
+    ...(patch.build !== undefined ? { build: patch.build } : {}),
+    ...(patch.page !== undefined ? { page: patch.page } : {})
   }
   await writeBoard(dir, board)
 }
@@ -387,6 +433,7 @@ export async function duplicateArtifact(dir: string, id: string): Promise<string
   const at = board[id]
   if (at) {
     board[copy] = {
+      ...(at.page ? { page: at.page } : {}),
       x: at.x,
       y: at.y + (meta.height ?? SIZES[meta.size ?? 'desktop'].h) + GAP,
       notes: at.notes.map((n) => ({ ...n, id: randomUUID() })),
@@ -401,7 +448,8 @@ export async function duplicateArtifact(dir: string, id: string): Promise<string
 export async function newArtifact(
   dir: string,
   size: ArtifactSize,
-  at?: { x: number; y: number }
+  at?: { x: number; y: number },
+  page?: string
 ): Promise<string> {
   await mkdirInProject(dir, FRAMES_DIR)
   let id = `new-${size}`
@@ -429,13 +477,21 @@ body{margin:0;min-height:${SIZES[size].h}px;display:flex;align-items:center;just
   if (at)
     await serial(dir, async () => {
       const board = await readBoard(dir)
+      const first = (await readPages(dir))[0].id
+      const here = page ?? first
       const placed: Box[] = []
       for (const [other, e] of Object.entries(board)) {
+        if ((e.page ?? first) !== here) continue
         const meta = frameMeta((await readProjectFile(dir, `${FRAMES_DIR}/${other}.html`)) ?? '')
         const sz = SIZES[meta.size ?? 'desktop']
         placed.push({ x: e.x, y: e.y, w: sz.w, h: e.h ?? meta.height ?? sz.h })
       }
-      board[id] = { ...freeSpot(placed, SIZES[size].w, SIZES[size].h, at), notes: [], build: null }
+      board[id] = {
+        page: here,
+        ...freeSpot(placed, SIZES[size].w, SIZES[size].h, at),
+        notes: [],
+        build: null
+      }
       await writeBoard(dir, board)
     })
   return id
@@ -841,4 +897,119 @@ function styleSection(changes: StyleChange[]): string[] {
     '',
     'Find where this project keeps its look, whatever the framework: a Tailwind theme (`@theme` in CSS or `tailwind.config`), CSS variables in a global stylesheet, a theme file (MUI, Chakra, styled-components), SCSS variables, or plain CSS. Change the values there (map each variable to the matching token by meaning: `--brand` is the brand or primary colour, `--r-btn` the button radius, `--font` the body font), including a font’s import. Then look for the same values written out by hand in components and change them too. Don’t restyle anything else.'
   ]
+}
+
+/* ---------- pages of the board ---------- */
+
+export interface BoardPage {
+  id: string
+  name: string
+  /** The site address this page stands for (/, /pricing), if set. */
+  route?: string
+}
+const PAGES = `${ARTIFACTS_DIR}/pages.json`
+const PAGE_ONE: BoardPage = { id: 'page-1', name: 'Page 1' }
+const STYLE_PAGE: BoardPage = { id: 'site-style', name: 'Site style' }
+
+function pageId(name: string, pages: BoardPage[]): string {
+  const base =
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 40) || 'page'
+  let id = base
+  for (let n = 2; pages.some((p) => p.id === id); n++) id = `${base}-${n}`
+  return id
+}
+
+/** The board's pages, in order (at least one). */
+export async function readPages(dir: string): Promise<BoardPage[]> {
+  try {
+    const raw = await readProjectFile(dir, PAGES)
+    const list = raw ? (JSON.parse(raw) as { pages?: BoardPage[] }).pages : null
+    const ok = (list ?? []).filter(
+      (p) => p && typeof p.id === 'string' && typeof p.name === 'string'
+    )
+    return ok.length ? ok : [PAGE_ONE]
+  } catch {
+    return [PAGE_ONE]
+  }
+}
+async function writePages(dir: string, pages: BoardPage[]): Promise<void> {
+  await writeProjectFile(dir, PAGES, JSON.stringify({ pages }, null, 2))
+}
+
+export type PageOp =
+  | { op: 'add'; name: string }
+  | { op: 'rename'; id: string; name: string }
+  | { op: 'route'; id: string; route: string }
+  | { op: 'order'; ids: string[] }
+  | { op: 'remove'; id: string }
+
+/**
+ * Changes the board's pages. Removing a page deletes its frames (to the trash, so Undo can
+ * bring them back) and returns their ids; adding returns the new page's id.
+ */
+export function changePages(
+  dir: string,
+  change: PageOp
+): Promise<{ id?: string; removed?: string[] }> {
+  return serial(dir, async () => {
+    const pages = await readPages(dir)
+    if (change.op === 'add') {
+      const name = change.name.trim().slice(0, 60) || 'Page'
+      const page = { id: pageId(name, pages), name }
+      await writePages(dir, [...pages, page])
+      return { id: page.id }
+    }
+    if (change.op === 'rename' || change.op === 'route') {
+      const p = pages.find((x) => x.id === change.id)
+      if (!p) throw new Error('That page is gone.')
+      if (change.op === 'rename') p.name = change.name.trim().slice(0, 60) || p.name
+      else {
+        const r = change.route.trim()
+        if (r && !/^\/[^\s]{0,200}$/.test(r))
+          throw new Error('A page address starts with /, like /pricing.')
+        if (r) p.route = r
+        else delete p.route
+      }
+      await writePages(dir, pages)
+      return {}
+    }
+    if (change.op === 'order') {
+      const byId = new Map(pages.map((p) => [p.id, p]))
+      const next = change.ids.map((id) => byId.get(id)).filter((p): p is BoardPage => !!p)
+      await writePages(dir, [...next, ...pages.filter((p) => !change.ids.includes(p.id))])
+      return {}
+    }
+    // remove
+    if (pages.length <= 1) throw new Error('A board keeps at least one page.')
+    const board = await readBoard(dir)
+    const removed = Object.entries(board)
+      .filter(([, e]) => (e.page ?? pages[0].id) === change.id)
+      .map(([id]) => id)
+    for (const id of removed) {
+      const html = await readProjectFile(dir, `${FRAMES_DIR}/${id}.html`)
+      if (html !== null) {
+        await writeProjectFile(dir, `${TRASH_DIR}/${id}.html`, html)
+        await writeProjectFile(dir, `${TRASH_DIR}/${id}.json`, JSON.stringify(board[id] ?? null))
+      }
+      await removeFromProject(dir, `${FRAMES_DIR}/${id}.html`)
+      delete board[id]
+    }
+    await writeBoard(dir, board)
+    await writePages(
+      dir,
+      pages.filter((p) => p.id !== change.id)
+    )
+    return { removed }
+  })
+}
+
+/** The name of the page the board is showing, for the AI. */
+export async function boardPageName(projectId: string, dir: string): Promise<string | null> {
+  const id = lookingPage.get(projectId)
+  if (!id) return null
+  return (await readPages(dir)).find((p) => p.id === id)?.name ?? null
 }

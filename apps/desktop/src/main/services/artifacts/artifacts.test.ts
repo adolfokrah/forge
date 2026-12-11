@@ -279,6 +279,49 @@ describe('style changes for the real site', () => {
   })
 })
 
+describe('board pages', () => {
+  it('places frames on pages and changes pages', async () => {
+    await frame('hero', '<!-- frame name="Hero" -->')
+    let list = await a.listArtifacts('p1', dir)
+    expect(list.pages.map((p) => [p.id, p.count])).toEqual([['page-1', 1]])
+    expect(list.frames[0].page).toBe('page-1')
+
+    // A frame naming a page goes there (made if new).
+    await frame('cart', '<!-- frame name="Cart" page="Checkout" -->')
+    list = await a.listArtifacts('p1', dir)
+    const checkout = list.pages.find((p) => p.name === 'Checkout')!
+    expect(list.frames.find((f) => f.id === 'cart')!.page).toBe(checkout.id)
+
+    // Frames without one go to the page the board shows.
+    a.lookingAt('p1', { x: 0, y: 0 }, checkout.id)
+    await frame('pay', '<!-- frame name="Pay" -->')
+    list = await a.listArtifacts('p1', dir)
+    expect(list.frames.find((f) => f.id === 'pay')!.page).toBe(checkout.id)
+    expect(await a.boardPageName('p1', dir)).toBe('Checkout')
+
+    // The style sheet gets its own page, first.
+    await frame('site-style', '<!-- frame name="Site style" group="Site style" -->')
+    list = await a.listArtifacts('p1', dir)
+    expect(list.pages[0].id).toBe('site-style')
+    expect(list.frames.find((f) => f.id === 'site-style')!.page).toBe('site-style')
+
+    // Rename, address, reorder, then delete a page with its frames.
+    const added = await a.changePages(dir, { op: 'add', name: 'About' })
+    await a.changePages(dir, { op: 'rename', id: added.id!, name: 'About us' })
+    await a.changePages(dir, { op: 'route', id: added.id!, route: '/about' })
+    await expect(a.changePages(dir, { op: 'route', id: added.id!, route: 'about' })).rejects.toThrow()
+    await a.changePages(dir, { op: 'order', ids: [added.id!, 'page-1'] })
+    list = await a.listArtifacts('p1', dir)
+    expect(list.pages.map((p) => p.name)).toEqual(['About us', 'Page 1', 'Site style', 'Checkout'])
+    expect(list.pages[0].route).toBe('/about')
+    const gone = await a.changePages(dir, { op: 'remove', id: checkout.id })
+    expect(gone.removed!.sort()).toEqual(['cart', 'pay'])
+    list = await a.listArtifacts('p1', dir)
+    expect(list.frames.map((f) => f.id).sort()).toEqual(['hero', 'site-style'])
+    a.lookingAt('p1', { x: 0, y: 0 }, 'page-1')
+  })
+})
+
 describe('serving frames to the board', () => {
   it('serves frame pages with the helper, and nothing outside the frames folder', async () => {
     await frame('hero', '<!-- frame name="Hero" -->', '<h1>Hello</h1>')
