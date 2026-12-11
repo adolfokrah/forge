@@ -175,4 +175,17 @@ describe('the preview’s browser tabs', () => {
     pv.setPreviewView({ url: 'http://localhost:4000/', bounds: box, visible: true, reload: 1 })
     expect(lastTabs().tabs).toHaveLength(1)
   })
+
+  it('shows the tab that already has an address instead of opening another', () => {
+    show()
+    const id = pv.openTab('https://stripe.com/docs')!
+    pv.switchTab(lastTabs().tabs[0].id)
+    expect(pv.openTab('https://stripe.com/docs/')).toBe(id)
+    expect(lastTabs().tabs).toHaveLength(2)
+    expect(lastTabs().active).toBe(id)
+    // The site's own address goes to tab 1.
+    views[0].webContents.url = SITE
+    expect(pv.openTab(SITE)).toBe(lastTabs().tabs[0].id)
+    expect(lastTabs().tabs).toHaveLength(2)
+  })
 })

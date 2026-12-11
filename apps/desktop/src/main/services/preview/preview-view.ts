@@ -8,7 +8,7 @@ import type { PreviewTab } from '@shared/ipc-types'
 import { emit } from '../../lib/events'
 import { getMainWindow } from '../../lib/main-window'
 import type { Rect } from './rect'
-import { addressToUrl, outsideUrl, previewMayOpen, viewBounds } from './view-rules'
+import { addressToUrl, outsideUrl, previewMayOpen, sameAddress, viewBounds } from './view-rules'
 import { placePickBar } from './pick-bar'
 
 // The live preview is a real browser, with tabs, over Forge's window (not an iframe):
@@ -155,9 +155,17 @@ function addTab(url: string | null, made?: WebContentsViewConstructorOptions): T
   return tab
 }
 
-/** Opens a page in a new tab and shows it. Returns the tab's id. */
+/**
+ * Opens a page in a new tab and shows it, or shows the tab that already has that
+ * address (any tab, the site's too). Returns the tab's id.
+ */
 export function openTab(url: string): number | null {
   if (!previewMayOpen(url) || !siteTab()) return null
+  const open = tabs.find((t) => sameAddress(t.view.webContents.getURL(), url))
+  if (open) {
+    switchTab(open.id)
+    return open.id
+  }
   return addTab(url)?.id ?? null
 }
 

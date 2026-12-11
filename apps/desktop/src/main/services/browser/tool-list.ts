@@ -242,7 +242,7 @@ export const TOOLS: Tool[] = [
     name: 'browser_navigate',
     title: 'Opened a page in the preview',
     description:
-      'Open a page of the site (e.g. "/pricing") or a full https address in the tab that shows. Another website asked for from the site\u2019s own tab opens in a new tab.',
+      'Open a page of the site (e.g. "/pricing") or a full https address in the tab that shows. The site always opens in its own tab 1 (never a second copy); another website asked for from the site\u2019s tab opens in a new tab.',
     inputSchema: { type: 'object', properties: { url: { type: 'string' } }, required: ['url'] },
     run: (p, a) => actions.navigate(p, String(a.url ?? ''))
   },
@@ -257,7 +257,7 @@ export const TOOLS: Tool[] = [
     name: 'browser_tabs',
     title: 'Used the preview\u2019s tabs',
     description:
-      'List, open (new, with a url), show (select) or close the preview\u2019s tabs, by their number from list. Tab 1 is the site and does not close.',
+      'List, open (new, with a url), show (select) or close the preview\u2019s tabs, by their number from list. Tab 1 is the site and does not close; to look at the site, use browser_navigate or select tab 1, never a new tab.',
     inputSchema: {
       type: 'object',
       properties: {

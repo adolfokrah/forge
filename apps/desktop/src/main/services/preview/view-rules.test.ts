@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addressToUrl, outsideUrl, previewMayOpen, viewBounds } from './view-rules'
+import { addressToUrl, outsideUrl, previewMayOpen, sameAddress, viewBounds } from './view-rules'
 
 describe('the live preview’s browser view', () => {
   it('opens the person’s site and https pages, nothing else', () => {
@@ -47,5 +47,14 @@ describe('the live preview’s browser view', () => {
       'https://www.google.com/search?q=ghana%20jollof%20recipe'
     )
     expect(addressToUrl('http://localhost:5173/menu')).toBe('http://localhost:5173/menu')
+  })
+
+  it('knows when an address is already open', () => {
+    expect(sameAddress('https://stripe.com/docs', 'https://stripe.com/docs/')).toBe(true)
+    expect(sameAddress('https://stripe.com/docs#pay', 'https://stripe.com/docs')).toBe(true)
+    expect(sameAddress('http://localhost:5173/', 'http://localhost:5173')).toBe(true)
+    expect(sameAddress('https://stripe.com/docs?a=1', 'https://stripe.com/docs')).toBe(false)
+    expect(sameAddress('https://stripe.com/docs', 'https://stripe.com/pricing')).toBe(false)
+    expect(sameAddress('https://a.com/', 'not a url')).toBe(false)
   })
 })

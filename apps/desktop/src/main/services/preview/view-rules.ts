@@ -48,3 +48,18 @@ export function addressToUrl(typed: string): string {
   if (!/\s/.test(t) && /^[\w-]+(\.[\w-]+)+(:\d+)?(\/.*)?$/.test(t)) return `https://${t}`
   return `https://www.google.com/search?q=${encodeURIComponent(t)}`
 }
+
+/**
+ * Whether two addresses are the same page, for "already open in a tab": same site and
+ * path (a trailing / or not) and query; the #section doesn't count.
+ */
+export function sameAddress(a: string, b: string): boolean {
+  try {
+    const x = new URL(a)
+    const y = new URL(b)
+    const path = (u: URL): string => u.pathname.replace(/\/+$/, '') || '/'
+    return x.origin === y.origin && path(x) === path(y) && x.search === y.search
+  } catch {
+    return false
+  }
+}

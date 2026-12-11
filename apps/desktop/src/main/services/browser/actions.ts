@@ -1,7 +1,7 @@
 import { getProject } from '../projects/store'
 import { projectPath } from '../files/safe-write'
 import { isLocalOrigin } from '../../app/local-origin'
-import { openTab, previewContents, siteContents } from '../preview/preview-view'
+import { openTab, previewContents, showSiteTab, siteContents } from '../preview/preview-view'
 import { navigateTarget } from './navigate-rules'
 import { describe, type Look } from './describe-page'
 import { cdp, insidePreview, mouseButton, mouseMove } from './input'
@@ -191,6 +191,22 @@ export async function navigate(projectId: string, url: string): Promise<ToolResu
   const { contents } = await frameFor(projectId)
   const to = navigateTarget(contents.getURL(), url, contents === siteContents())
   if ('refuse' in to) throw new ToolError(to.refuse)
+  return go(projectId, to)
+}
+
+/** Opens what navigateTarget chose: the site's own tab, a new tab, or the tab that shows. */
+export async function go(
+  projectId: string,
+  to: { open: 'site' | 'here' | 'new-tab'; href: string }
+): Promise<ToolResult> {
+  if (to.open === 'site') {
+    const site = siteContents()
+    if (!site) throw new ToolError('The preview is not showing yet.')
+    showSiteTab()
+    await site.loadURL(to.href).catch(() => undefined)
+    const after = await settle(projectId)
+    return { text: `On the site’s own tab (tab 1): ${after.path} (${after.title}).` }
+  }
   if (to.open === 'new-tab') {
     const id = openTab(to.href)
     const after = await settle(projectId)
@@ -198,7 +214,9 @@ export async function navigate(projectId: string, url: string): Promise<ToolResu
       text: `Opened ${new URL(to.href).host} in a new tab [${id}] (the site keeps its own tab). Now on ${after.title || to.href}.`
     }
   }
-  await contents.loadURL(to.href).catch(() => undefined)
+  await previewContents()
+    ?.loadURL(to.href)
+    .catch(() => undefined)
   const after = await settle(projectId)
   return { text: `Now on ${after.path} (${after.title}).` }
 }

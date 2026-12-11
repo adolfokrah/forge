@@ -4,10 +4,14 @@ import { navigateTarget } from './navigate-rules'
 const SITE = 'http://localhost:5173/menu'
 
 describe('where browser_navigate goes', () => {
-  it('opens the site’s pages in the site’s tab', () => {
+  it('opens the site’s pages in the site’s own tab, from any tab', () => {
     expect(navigateTarget(SITE, '/checkout', true)).toEqual({
-      open: 'here',
+      open: 'site',
       href: 'http://localhost:5173/checkout'
+    })
+    expect(navigateTarget('https://stripe.com/', 'http://localhost:5173/', false)).toEqual({
+      open: 'site',
+      href: 'http://localhost:5173/'
     })
   })
 

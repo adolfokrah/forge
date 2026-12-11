@@ -17,7 +17,7 @@ import {
 } from '../preview/preview-view'
 import { isLocalOrigin } from '../../app/local-origin'
 import { allowed } from './permission'
-import { dialogsLine } from './actions'
+import { dialogsLine, go as goTo } from './actions'
 import { ToolError, type ToolResult } from './tool-error'
 
 // The AI's hands and eyes in the live preview: it looks at the page, clicks,
@@ -265,6 +265,8 @@ export async function openTabAt(projectId: string, url: string): Promise<ToolRes
   }
   if (u.protocol !== 'https:' && !isLocalOrigin(u.href))
     throw new ToolError('Forge only opens https pages (or the site itself) in tabs.')
+  // The person's own site has its tab (tab 1): go there instead of opening a copy.
+  if (isLocalOrigin(u.href)) return goTo(projectId, { open: 'site', href: u.href })
   const id = openTab(u.href)
   if (id === null) throw new ToolError('The preview is not showing yet.')
   const after = await settle(projectId)
