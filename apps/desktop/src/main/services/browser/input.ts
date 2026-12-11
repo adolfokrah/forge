@@ -8,7 +8,7 @@ import { ToolError } from './tool-error'
 
 const attached = new WeakSet<WebContents>()
 
-/** A DevTools protocol command on the Forge window (attached once). */
+/** A DevTools protocol command on the preview's page (attached once). */
 export function cdp(contents: WebContents, method: string, params: object): Promise<unknown> {
   if (!attached.has(contents)) {
     if (!contents.debugger.isAttached()) contents.debugger.attach('1.3')
@@ -19,8 +19,8 @@ export function cdp(contents: WebContents, method: string, params: object): Prom
 }
 
 /**
- * The page reports where its elements are, and page code can lie. Input goes to the
- * whole Forge window, so a point outside the preview would land on Forge's own buttons.
+ * The page reports where its elements are, and page code can lie: a point outside the
+ * preview's box is refused rather than sent.
  */
 export function insidePreview(rect: Rect, x: number, y: number): boolean {
   return (
@@ -34,16 +34,13 @@ export function insidePreview(rect: Rect, x: number, y: number): boolean {
 }
 
 /**
- * Keys and text go to whatever has focus in the Forge window, so it must be the preview.
- * Forge moves focus there itself (from its own page, not the site's), then checks.
+ * Keys and text go to the preview's own page (its browser view): Forge gives it the
+ * keyboard first, then checks it has it.
  */
 export async function assertPreviewFocused(contents: WebContents): Promise<void> {
-  const focused = await contents
-    .executeJavaScript(
-      `(() => { const f = document.querySelector('.preview-stage iframe.site-frame'); if (!f) return false; if (document.activeElement !== f) f.focus(); return document.activeElement === f })()`
-    )
-    .catch(() => false)
-  if (focused !== true)
+  if (!contents.isFocused()) contents.focus()
+  await sleep(30)
+  if (!contents.isFocused())
     throw new ToolError('The preview does not have focus, so Forge did not type there.')
 }
 

@@ -6,7 +6,7 @@ import { rectOf } from '../lib/frame-rect'
 /** Draw: mark up the live page; the screenshot includes the drawing. */
 export function useDrawOnPreview(
   projectId: string,
-  frame: React.RefObject<HTMLIFrameElement | null>,
+  frame: React.RefObject<HTMLDivElement | null>,
   flash: (text: string) => void
 ): {
   drawing: boolean

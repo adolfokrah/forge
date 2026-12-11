@@ -15,6 +15,7 @@ import type {
   IpcEvent,
   IpcEventMap,
   FrameRect,
+  PreviewViewState,
   SendMessageArgs
 } from '@shared/ipc-types'
 
@@ -296,6 +297,8 @@ const forge = {
     onChanged: (cb: (p: IpcEventMap['files:changed']) => void) => on('files:changed', cb)
   },
   preview: {
+    view: (state: PreviewViewState) => invoke('preview:view', state),
+    snapshot: () => invoke('preview:snapshot'),
     status: (projectId: string) => invoke('preview:status', projectId),
     openInBrowser: (projectId: string) => invoke('preview:open-in-browser', projectId),
     takeOver: (projectId: string) => invoke('preview:take-over', projectId),

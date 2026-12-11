@@ -8,6 +8,7 @@ import { consoleLogs, watchConsole } from './console-logs'
 import { describe, type Look } from './describe-page'
 import { assertPreviewFocused, cdp, insidePreview, KEYS, mouseClick } from './input'
 import { frameFor, frameOf, previewUrl, run, settle, sleep } from './preview-frame'
+import { previewShowing } from '../preview/preview-view'
 import { ToolError, type ToolResult } from './tool-error'
 
 // The AI's hands and eyes in the live preview: it looks at the page, clicks,
@@ -85,14 +86,8 @@ export async function click(projectId: string, ref?: number, text?: string): Pro
   if (!insidePreview(rect, x, y))
     throw new ToolError(`[${n}] is not inside the visible preview, so Forge did not click it.`)
   const before = (await settle(projectId)).path
-  // The click goes to whatever is on screen there: make sure that's the preview, not a
-  // menu or dialog of Forge's own drawn over it.
-  const onPreview = await contents
-    .executeJavaScript(
-      `(() => { const el = document.elementFromPoint(${x}, ${y}); return !!el && el.matches('.preview-stage iframe.site-frame') })()`
-    )
-    .catch(() => false)
-  if (onPreview !== true)
+  // A menu or dialog of Forge's own over the preview hides it: no click then.
+  if (!previewShowing())
     throw new ToolError(`Something in Forge is covering [${n}], so Forge did not click it.`)
   await run(frameOf(projectId, contents), page.ARM_CLICK)
   // A real mouse click through Chromium's input pipeline (like a person's), so hover

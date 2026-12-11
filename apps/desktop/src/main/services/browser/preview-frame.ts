@@ -1,8 +1,8 @@
 import type { WebContents, WebFrameMain } from 'electron'
-import { getMainWindow } from '../../lib/main-window'
 import { emit } from '../../lib/events'
 import { previewStatus } from '../preview/dev-server'
 import { previewFrame, type Rect } from '../preview/inspect'
+import { previewContents, previewRect, previewShowing } from '../preview/preview-view'
 import * as page from './page-scripts'
 import { ToolError } from './tool-error'
 
@@ -12,11 +12,11 @@ import { ToolError } from './tool-error'
 /** Waits the given time. */
 export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
-/** Forge's own window contents, where the preview iframe lives. */
+/** The preview's page (its own browser view), or an error the AI can act on. */
 export function appContents(): WebContents {
-  const win = getMainWindow()
-  if (!win) throw new ToolError('Forge has no open window.')
-  return win.webContents
+  const wc = previewContents()
+  if (!wc) throw new ToolError('The preview is not showing yet. Ask the person to open it.')
+  return wc
 }
 
 /** The running preview's address, or an error the AI can act on. */
@@ -31,21 +31,20 @@ export function previewUrl(projectId: string): string {
   return status.url
 }
 
-/** The preview iframe, after asking Forge to show it (it may be on another tab). */
+/**
+ * The preview's page, after asking Forge to show it (it may be on another tab). The
+ * preview is its own browser view, so `rect` is its whole box from (0, 0).
+ */
 export async function frameFor(
   projectId: string
 ): Promise<{ contents: WebContents; frame: WebFrameMain; rect: Rect }> {
   const url = previewUrl(projectId)
-  const contents = appContents()
   emit('preview:control', { projectId, action: 'show' })
   for (let i = 0; i < 20; i++) {
-    const frame = previewFrame(contents, url)
-    const rect = (await contents
-      .executeJavaScript(
-        `(() => { const f = document.querySelector('.preview-stage iframe.site-frame'); if (!f || !f.offsetParent) return null; const r = f.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) } })()`
-      )
-      .catch(() => null)) as Rect | null
-    if (frame && rect && rect.width > 0) return { contents, frame, rect }
+    const contents = previewContents()
+    const frame = contents && previewFrame(contents, url)
+    const rect = previewRect()
+    if (contents && frame && previewShowing() && rect.width > 0) return { contents, frame, rect }
     await sleep(150)
   }
   throw new ToolError(

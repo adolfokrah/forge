@@ -68,6 +68,15 @@ export type IpcError = { message: string; code: string }
 export type IpcResult<T> = { success: true; data: T } | { success: false; error: IpcError }
 
 /** Where the preview iframe sits in the window, in CSS pixels. */
+/** What the renderer tells main about the preview's browser view. */
+export interface PreviewViewState {
+  url: string | null
+  bounds: FrameRect | null
+  visible: boolean
+  /** Goes up on Reload: the view goes back to the site's home page. */
+  reload: number
+}
+
 export interface FrameRect {
   x: number
   y: number
@@ -138,6 +147,10 @@ export type IpcChannelMap = {
     return: IpcResult<{ path: string; title: string; pages: string[] } | null>
   }
   'preview:go': { args: [projectId: string, path: string]; return: IpcResult<null> }
+  /** The preview's browser view: which site, where it goes, whether it shows (Reload: home). */
+  'preview:view': { args: [state: PreviewViewState]; return: IpcResult<null> }
+  /** A still picture of the preview (PNG data URL), shown while something covers it. */
+  'preview:snapshot': { args: []; return: IpcResult<string | null> }
   'preview:shot': {
     args: [projectId: string, path: string, key: string]
     return: IpcResult<string>

@@ -17,7 +17,7 @@ import { startUpdates } from './services/updates/updater'
 import { startHeartbeat } from './services/usage/heartbeat'
 import { cancelAll } from './services/agents/runner'
 import { e2eHome } from './lib/e2e'
-import { applyResponseHeaders, limitPermissions } from './app/security'
+import { applyContentPolicy, limitPermissions } from './app/security'
 import { createWindow } from './app/window'
 import { registerHandlers } from './ipc/register'
 import { seedForE2E } from './services/projects/e2e-seed'
@@ -33,7 +33,7 @@ app.whenReady().then(async () => {
   // Packaged builds take the icon from the bundle; this covers `pnpm dev` too.
   if (process.platform === 'darwin') app.dock?.setIcon(icon)
 
-  applyResponseHeaders(!is.dev)
+  if (!is.dev) applyContentPolicy()
 
   // F12 opens DevTools in dev; Cmd+R reload is blocked in production.
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))

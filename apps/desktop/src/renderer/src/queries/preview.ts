@@ -5,7 +5,7 @@ import {
   type UseQueryResult
 } from '@tanstack/react-query'
 import { queryClient, unwrap } from '@renderer/lib/query'
-import type { FrameRect } from '@shared/ipc-types'
+import type { FrameRect, PreviewViewState } from '@shared/ipc-types'
 import type { RunApproval } from '@shared/models'
 type Preview = Window['forge']['preview']
 
@@ -46,6 +46,17 @@ export function previewShot(
 /** Opens a page in the preview. */
 export function openPreviewPage(projectId: string, path: string): void {
   void window.forge.preview.go(projectId, path)
+}
+
+/** Tells main where the preview's browser view goes, whether it shows, and which site. */
+export function setPreviewView(state: PreviewViewState): void {
+  void window.forge.preview.view(state)
+}
+
+/** A still picture of the preview (PNG data URL), or null. */
+export async function previewSnapshot(): Promise<string | null> {
+  const res = await window.forge.preview.snapshot()
+  return res.success ? res.data : null
 }
 
 /** Listens for the preview leaving the site (a checkout) or coming back; returns the unsubscribe. */

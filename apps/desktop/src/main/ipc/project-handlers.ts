@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { ipcMain, type WebContents } from 'electron'
 import { z } from 'zod'
 import { toResult, err } from '../lib/result'
 import { getProject, listProjects } from '../services/projects/store'
@@ -11,6 +11,12 @@ import {
   revealProject
 } from '../services/projects/open'
 import { runApproval } from '../services/projects/setup'
+import {
+  previewContents,
+  previewRect,
+  previewSnapshot,
+  setPreviewView
+} from '../services/preview/preview-view'
 import {
   cancelPick,
   clearPick,
@@ -102,43 +108,54 @@ export function registerProjectHandlers(): void {
     return toResult('PREVIEW_START_FAILED', async () => (await startPreviewByHand(id.data), null))
   })
 
-  ipcMain.handle('preview:pick', async (e, projectId: unknown, frame: unknown, multi: unknown) => {
+  // The preview's browser view: where it goes, whether it shows, which site (Reload: home).
+  ipcMain.handle('preview:view', (_e, state: unknown) => {
+    const a = ViewState.safeParse(state)
+    if (!a.success) return err('Unknown preview state.', 'INVALID_STATE')
+    return toResult('PREVIEW_VIEW_FAILED', async () => (setPreviewView(a.data), null))
+  })
+  // A still picture of the preview, shown while Forge's menus or a drawing cover it.
+  ipcMain.handle('preview:snapshot', () =>
+    toResult('PREVIEW_SNAPSHOT_FAILED', () => previewSnapshot())
+  )
+
+  ipcMain.handle('preview:pick', async (_e, projectId: unknown, frame: unknown, multi: unknown) => {
     const a = z.tuple([Id, Frame, z.boolean()]).safeParse([projectId, frame, multi === true])
     if (!a.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('PREVIEW_PICK_FAILED', async () =>
-      pickElements(e.sender, runningUrl(a.data[0]), a.data[1], a.data[2])
+      pickElements(viewContents(), runningUrl(a.data[0]), previewRect(), a.data[2])
     )
   })
 
-  ipcMain.handle('preview:pick-finish', async (e, projectId: unknown) => {
+  ipcMain.handle('preview:pick-finish', async (_e, projectId: unknown) => {
     const id = Id.safeParse(projectId)
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
     return toResult(
       'PREVIEW_PICK_FAILED',
-      async () => (await finishPick(e.sender, runningUrl(id.data)), null)
+      async () => (await finishPick(viewContents(), runningUrl(id.data)), null)
     )
   })
 
-  ipcMain.handle('preview:pick-count', async (e, projectId: unknown) => {
+  ipcMain.handle('preview:pick-count', async (_e, projectId: unknown) => {
     const id = Id.safeParse(projectId)
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
-    return toResult('PREVIEW_PICK_FAILED', () => pickCount(e.sender, runningUrl(id.data)))
+    return toResult('PREVIEW_PICK_FAILED', () => pickCount(viewContents(), runningUrl(id.data)))
   })
 
-  ipcMain.handle('preview:pick-clear', async (e, projectId: unknown) => {
+  ipcMain.handle('preview:pick-clear', async (_e, projectId: unknown) => {
     const id = Id.safeParse(projectId)
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('PREVIEW_PICK_FAILED', async () => {
-      await clearPick(e.sender, runningUrl(id.data))
+      await clearPick(viewContents(), runningUrl(id.data))
       return null
     })
   })
 
-  ipcMain.handle('preview:pick-cancel', async (e, projectId: unknown) => {
+  ipcMain.handle('preview:pick-cancel', async (_e, projectId: unknown) => {
     const id = Id.safeParse(projectId)
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('PREVIEW_PICK_FAILED', async () => {
-      await cancelPick(e.sender, runningUrl(id.data))
+      await cancelPick(viewContents(), runningUrl(id.data))
       return null
     })
   })
@@ -149,13 +166,16 @@ export function registerProjectHandlers(): void {
     return toResult('PREVIEW_CAPTURE_FAILED', () => capturePreview(e.sender, ...a.data))
   })
 
-  ipcMain.handle('preview:page', async (e, projectId: unknown) => {
+  ipcMain.handle('preview:page', async (_e, projectId: unknown) => {
     const id = Id.safeParse(projectId)
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
-    return toResult('PREVIEW_PAGE_FAILED', () => previewPage(e.sender, id.data))
+    return toResult('PREVIEW_PAGE_FAILED', async () => {
+      const view = previewContents()
+      return view ? previewPage(view, id.data) : null
+    })
   })
 
-  ipcMain.handle('preview:go', async (e, projectId: unknown, path: unknown) => {
+  ipcMain.handle('preview:go', async (_e, projectId: unknown, path: unknown) => {
     const a = z
       .tuple([
         Id,
@@ -167,7 +187,7 @@ export function registerProjectHandlers(): void {
       .safeParse([projectId, path])
     if (!a.success) return err('That page address is not valid.', 'INVALID_PATH')
     return toResult('PREVIEW_GO_FAILED', async () => {
-      await goToPage(e.sender, runningUrl(a.data[0]), a.data[1])
+      await goToPage(viewContents(), runningUrl(a.data[0]), a.data[1])
       return null
     })
   })
@@ -201,4 +221,25 @@ export function registerProjectHandlers(): void {
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('PREVIEW_OPEN_FAILED', async () => (await openPreviewInBrowser(id.data), null))
   })
+}
+
+const ViewState = z.object({
+  url: z.string().url().max(2048).nullable(),
+  bounds: z
+    .object({
+      x: z.number().finite(),
+      y: z.number().finite(),
+      width: z.number().finite().min(0),
+      height: z.number().finite().min(0)
+    })
+    .nullable(),
+  visible: z.boolean(),
+  reload: z.number().int().min(0)
+})
+
+/** The preview's page, or an error when it isn't showing yet. */
+function viewContents(): WebContents {
+  const wc = previewContents()
+  if (!wc) throw new Error('The preview is not showing yet.')
+  return wc
 }

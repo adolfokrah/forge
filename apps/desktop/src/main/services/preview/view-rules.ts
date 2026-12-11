@@ -1,0 +1,37 @@
+import { isLocalOrigin } from '../../app/local-origin'
+import type { Rect } from './rect'
+
+// Rules for the live preview's browser view (preview-view.ts), kept free of Electron so
+// they're tested on their own (view-rules.test.ts).
+
+/**
+ * Where the preview may go: the person's site (any local dev server) or https pages (a
+ * checkout's payment page, a sign-in). Never files, custom schemes or plain-http sites.
+ */
+export function previewMayOpen(url: string): boolean {
+  if (isLocalOrigin(url)) return true
+  try {
+    return new URL(url).protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+/** The other website the preview is on, or null while it shows the person's own site. */
+export function outsideUrl(url: string): string | null {
+  return isLocalOrigin(url) || url === 'about:blank' || url === '' ? null : url
+}
+
+/**
+ * The view's place in Forge's window, in window pixels: the renderer measures in page
+ * pixels, which Forge's own zoom scales. Rounded, never negative, never empty-but-shown.
+ */
+export function viewBounds(r: Rect, zoom: number): Rect {
+  const z = Number.isFinite(zoom) && zoom > 0 ? zoom : 1
+  return {
+    x: Math.max(0, Math.round(r.x * z)),
+    y: Math.max(0, Math.round(r.y * z)),
+    width: Math.max(0, Math.round(r.width * z)),
+    height: Math.max(0, Math.round(r.height * z))
+  }
+}

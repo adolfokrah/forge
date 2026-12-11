@@ -4,12 +4,12 @@ import type { PickedElement } from '@shared/models'
 import { CLEAN, PAGE_INFO, picker, PLACE, SITE_COMPONENTS } from './inspect-scripts'
 import { clamp, type Rect } from './rect'
 
-// Annotation tools for the live preview. The preview is a cross-origin iframe,
-// so the renderer can't reach into it; the main process can, through the frame.
+// Annotation tools for the live preview. The preview is its own browser view
+// (preview-view.ts), so the renderer can't reach into it; the main process can.
 
 export type { Rect } from './rect'
 
-/** The iframe showing the preview, found by its URL. */
+/** The frame showing the preview in `contents` (the preview's view), found by its URL. */
 export function previewFrame(contents: WebContents, previewUrl: string): WebFrameMain | null {
   const origin = new URL(previewUrl).origin
   const sameOrigin = (url: string): boolean => {
@@ -22,7 +22,7 @@ export function previewFrame(contents: WebContents, previewUrl: string): WebFram
   return contents.mainFrame.framesInSubtree.find((f) => sameOrigin(f.url)) ?? null
 }
 
-/** Screenshot of part of the window, as PNG bytes. */
+/** Screenshot of part of `contents` (the window, or the preview's view), as PNG bytes. */
 export async function capture(contents: WebContents, rect: Rect): Promise<Uint8Array> {
   const image = await contents.capturePage(rect)
   return new Uint8Array(image.toPNG())
@@ -30,8 +30,8 @@ export async function capture(contents: WebContents, rect: Rect): Promise<Uint8A
 
 /**
  * Lets the user click elements in the preview: one, or several with Shift-click
- * (or every click when `multi`). `frameRect` is where the iframe sits in the
- * window, so each element's screenshot lands in the right place.
+ * (or every click when `multi`). `frameRect` is the preview's box in `contents`,
+ * so each element's screenshot lands in the right place.
  */
 export async function pickElements(
   contents: WebContents,

@@ -17,7 +17,7 @@ import { pickedNote } from '../lib/preview-text'
  */
 export function usePickParts(
   projectId: string,
-  frame: React.RefObject<HTMLIFrameElement | null>,
+  frame: React.RefObject<HTMLDivElement | null>,
   flash: (text: string) => void
 ): {
   picking: boolean
