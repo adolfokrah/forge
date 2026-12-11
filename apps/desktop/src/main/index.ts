@@ -42,7 +42,9 @@ const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
+  // Artifacts' image panel shows the project's images from its local frame server.
+  "img-src 'self' data: http://127.0.0.1:*",
+  'media-src http://127.0.0.1:*',
   // The live preview is the user's site, served by a local dev server.
   'frame-src http://127.0.0.1:* http://localhost:*',
   // Monaco runs its language services in web workers.
