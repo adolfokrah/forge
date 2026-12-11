@@ -1,7 +1,8 @@
 # Website scenes
 
-- `build-hero.py` makes `hero.html` (the hero video: a shop gets a Bestsellers
-  section). Record it with `./encode.sh hero.html ../public/hero/hero 1440 900`.
+- `build-hero.py` makes `hero.html` (the hero video: someone picks the Strada sneaker shop's hero,
+  Forge sketches three layouts on the Artifacts board, they pick one, retype its
+  headline, Forge builds it, and they publish at strada.run). Record it with `./encode.sh hero.html ../public/hero/hero 1440 900`.
 - `build-cards.py` makes `card-*.html`: single pieces of the Forge app for the
   feature cards. Render each to a still with
   `../../desktop/node_modules/.bin/electron still.mjs card-figma.html ../public/cards/figma.jpg 1000 800`.
@@ -13,8 +14,8 @@ Animated product shots for the website, built from the Forge UI prototype
 (`/prototype/index.html`) and recorded to video. Mocked, so every take is the same
 and no AI time is used.
 
-- `hero.html`: someone asks for a pricing section; Forge's steps tick in and the
-  preview fills in. Open it in a browser to watch it.
+- `hero.html`: someone picks the hero and asks for other layouts; three frames are
+  sketched on the Artifacts board, one is edited, built into the preview, then published. Open it in a browser to watch it.
 - `record.mjs`: records a scene to frames. A scene sets `window.__scene.done = true`
   when it ends.
 
