@@ -453,7 +453,7 @@ export async function writeBrief(
   frames: ArtifactFrame[],
   applyStyle = false
 ): Promise<string> {
-  const changes = applyStyle ? await styleChanges(dir) : []
+  const changes = await styleChanges(dir)
   const chosen = frames.filter((f) => ids.includes(f.id))
   if (!chosen.length) throw new Error('Pick a frame to build.')
   // Companions: same group, another size (the phone version). Other options of the same
@@ -496,7 +496,7 @@ export async function writeBrief(
           ...linked.map(describe)
         ]
       : []),
-    ...styleSection(changes),
+    ...(applyStyle ? styleSection(changes) : keepSection(changes)),
     '',
     `## How`,
     '',
@@ -805,6 +805,25 @@ export async function styleChanges(dir: string): Promise<StyleChange[]> {
 export async function styleApplied(dir: string): Promise<void> {
   const now = await readProjectFile(dir, STYLE_FILE)
   if (now !== null) await writeProjectFile(dir, STYLE_BASE, now)
+}
+
+/**
+ * Style changes the person chose not to apply yet: the page is built with the site's
+ * current look, so it matches the rest of the site.
+ */
+function keepSection(changes: StyleChange[]): string[] {
+  if (!changes.length) return []
+  return [
+    '',
+    '## Site style: keep the site’s current look',
+    '',
+    'The board’s style has changes that are not on the site yet, and the person chose not to apply them now. Build with the project’s current design tokens, so this page matches the rest of the site. Where the frame shows a changed value, use the site’s value instead:',
+    '',
+    ...changes.map(
+      (c) =>
+        `- \`${c.name}\`: use the site’s \`${c.before || '(no such token: leave it out)'}\`, not the board’s \`${c.after}\``
+    )
+  ]
 }
 
 /** The brief's section about style changes to carry across the whole site. */

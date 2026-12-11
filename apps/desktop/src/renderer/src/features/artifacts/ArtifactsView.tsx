@@ -1835,9 +1835,19 @@ export function ArtifactsView({
             }}
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <Button onClick={() => void openBuild([selected.id])}>
-              <Icon name="rocket" size={14} /> Build this
-            </Button>
+            {/* The Site style frame isn't a page: it applies to the site instead of building. */}
+            {isStyleFrame(selected) ? (
+              <Button onClick={applyStyle}>
+                <Icon name="cloud-upload" size={14} /> Apply to my site
+                {(data?.styleChanges.length ?? 0) > 0 && (
+                  <span className="art-count">{data!.styleChanges.length}</span>
+                )}
+              </Button>
+            ) : (
+              <Button onClick={() => void openBuild([selected.id])}>
+                <Icon name="rocket" size={14} /> Build this
+              </Button>
+            )}
             <span className="sep" />
             <button
               type="button"
@@ -1847,7 +1857,7 @@ export function ArtifactsView({
             >
               <Icon name="comment-discussion" />
             </button>
-            {selected.size !== 'phone' && selected.size !== 'tablet' && (
+            {!isStyleFrame(selected) && selected.size !== 'phone' && selected.size !== 'tablet' && (
               <button
                 type="button"
                 className="icon-btn"
@@ -1857,14 +1867,16 @@ export function ArtifactsView({
                 <Icon name="device-mobile" />
               </button>
             )}
-            <button
-              type="button"
-              className="icon-btn"
-              title="Duplicate"
-              onClick={() => void duplicate(selected)}
-            >
-              <Icon name="copy" />
-            </button>
+            {!isStyleFrame(selected) && (
+              <button
+                type="button"
+                className="icon-btn"
+                title="Duplicate"
+                onClick={() => void duplicate(selected)}
+              >
+                <Icon name="copy" />
+              </button>
+            )}
             <button
               type="button"
               className="icon-btn"
@@ -2914,8 +2926,9 @@ function BuildDialog({
                 {styleChanges === 1 ? 'style change' : `${styleChanges} style changes`} to the whole
                 site
                 <small>
-                  Your colours, fonts and sizes from the Site style, on every page, not just this
-                  one.
+                  {withStyle
+                    ? 'Your new colours, fonts and sizes go on every page, not just this one.'
+                    : 'This page is built with your site’s current look, so it matches the rest. Your style changes stay on the board until you apply them.'}
                 </small>
               </span>
             </label>
