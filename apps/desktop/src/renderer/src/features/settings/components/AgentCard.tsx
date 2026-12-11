@@ -1,0 +1,61 @@
+import type { AgentStatus } from '@shared/models'
+import { Icon } from '@renderer/components/ui/Icon'
+import { Button } from '@renderer/components/ui/Button'
+import { AccessActions, RemoveKey } from '../AgentAccess'
+import { AGENT_NAMES } from '../agent-access-text'
+import { useAgentCard } from '../hooks/useAgentCard'
+
+/** One AI helper: set it up, give it access, or check it again. */
+export function AgentCard({
+  agent,
+  isDefault,
+  checking,
+  onCheck
+}: {
+  agent: AgentStatus
+  isDefault: boolean
+  checking: boolean
+  onCheck: () => void
+}): React.JSX.Element {
+  const { progress, login, signingIn, installing, status, setUp } = useAgentCard(agent)
+  return (
+    <div className="provider-card" style={{ marginBottom: 8 }}>
+      <div className="pl" style={{ background: agent.id === 'claude' ? '#D97757' : '#3C3C3C' }}>
+        {agent.id === 'claude' ? 'C' : 'O'}
+      </div>
+      <div>
+        <div style={{ color: 'var(--fg-strong)' }}>
+          {AGENT_NAMES[agent.id]}
+          {isDefault && (
+            <span className="badge accent" style={{ marginLeft: 6 }}>
+              Default
+            </span>
+          )}
+        </div>
+        <div className="sub">
+          {installing
+            ? progress!.message
+            : signingIn && agent.installed && agent.loggedIn === false
+              ? login!.message
+              : status}
+        </div>
+      </div>
+      {!agent.installed ? (
+        <Button variant="secondary" disabled={installing} onClick={setUp}>
+          {installing ? <Icon name="loading" spin size={14} /> : null}
+          Set up
+        </Button>
+      ) : agent.loggedIn === false ? (
+        <AccessActions agent={agent} waiting={login?.state === 'waiting'} />
+      ) : (
+        <div className="agent-actions">
+          <RemoveKey agent={agent} />
+          <Button variant="secondary" disabled={checking} onClick={onCheck}>
+            {checking ? <Icon name="loading" spin size={14} /> : null}
+            Check again
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}

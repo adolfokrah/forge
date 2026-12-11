@@ -59,6 +59,7 @@ const LANGUAGES: Record<string, string> = {
   yaml: 'yaml'
 }
 
+/** The editor language for a file, from its extension. */
 export function languageFor(path: string): string {
   return LANGUAGES[path.split('.').pop()?.toLowerCase() ?? ''] ?? 'plaintext'
 }

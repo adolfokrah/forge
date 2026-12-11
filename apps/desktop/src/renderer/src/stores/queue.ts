@@ -20,6 +20,7 @@ interface QueueState {
   shift: (projectId: string) => Queued | undefined
 }
 
+/** Messages waiting for Forge to finish its current reply, per project. */
 export const useQueue = create<QueueState>()((set, get) => ({
   items: {},
   add: (projectId, q) =>

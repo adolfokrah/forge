@@ -1,43 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
-import type { ModelOption } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { BrandIcon } from '@renderer/components/ui/BrandIcon'
-import { useModels, currentModel } from '@renderer/stores/models'
-import { useModelOptions } from '@renderer/queries/models'
-
-const FAMILY = {
-  claude: { name: 'Claude' },
-  gpt: { name: 'GPT' }
-} as const
+import { useModelPicker } from '@renderer/hooks/useModelPicker'
+import { FAMILY } from '@renderer/lib/model-families'
+import { ModelRow } from './ModelRow'
 
 /** One list of Claude and GPT models. Users pick a model, never a tool. */
 export function ModelPicker({ up = false }: { up?: boolean }): React.JSX.Element {
-  const { selectedId, select } = useModels()
-  const { options } = useModelOptions()
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-  const current = currentModel(options, selectedId)
-
-  useEffect(() => {
-    if (!open) return
-    const close = (e: MouseEvent | KeyboardEvent): void => {
-      if (
-        e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)
-      )
-        setOpen(false)
-    }
-    document.addEventListener('mousedown', close)
-    document.addEventListener('keydown', close)
-    return () => {
-      document.removeEventListener('mousedown', close)
-      document.removeEventListener('keydown', close)
-    }
-  }, [open])
-
-  const groups = (['claude', 'gpt'] as const).map((f) => ({
-    family: f,
-    items: (options ?? []).filter((m) => m.family === f)
-  }))
+  const { select, options, open, setOpen, ref, current, groups } = useModelPicker()
 
   return (
     <div className="model-picker" ref={ref}>
@@ -86,33 +55,5 @@ export function ModelPicker({ up = false }: { up?: boolean }): React.JSX.Element
         </div>
       )}
     </div>
-  )
-}
-
-function ModelRow({
-  model,
-  selected,
-  onPick
-}: {
-  model: ModelOption
-  selected: boolean
-  onPick: () => void
-}): React.JSX.Element {
-  return (
-    <button
-      type="button"
-      role="option"
-      aria-selected={selected}
-      disabled={!model.available}
-      className="menu-row"
-      onClick={onPick}
-    >
-      <BrandIcon family={model.family} />
-      <span className="menu-text">
-        {model.label}
-        {model.note && <small>{model.note}</small>}
-      </span>
-      {selected && <Icon name="check" size={14} />}
-    </button>
   )
 }

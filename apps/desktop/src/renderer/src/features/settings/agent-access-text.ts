@@ -25,6 +25,7 @@ export function readyText(agent: Ready): string {
     : 'Ready · signed in with ChatGPT'
 }
 
+/** How to give an AI access, for one that is set up but signed out. */
 export function needsAccessText(id: AgentStatus['id']): string {
   return id === 'claude'
     ? 'Sign in with your Claude account, or use your own Anthropic API key.'

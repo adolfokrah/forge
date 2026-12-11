@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { AgentStatus } from '@shared/models'
+import type { AgentStatus, PromptAnswer, SlashCommandInfo } from '@shared/models'
 import { queryClient, unwrap } from '@renderer/lib/query'
 
 export const agentsKey = ['agents'] as const
@@ -33,4 +33,41 @@ export function detectAgents(): void {
 export function defaultAgent(agents: AgentStatus[] | null): AgentStatus | null {
   const ready = (agents ?? []).filter((a) => a.installed && a.loggedIn !== false)
   return ready.find((a) => a.id === 'claude') ?? ready[0] ?? null
+}
+
+/**
+ * Everything "/" can run with the picked AI: the project's skills, Forge's,
+ * the person's own and useful built-in commands. Reloaded when the box gets focus.
+ */
+export function useCommands(
+  projectId: string,
+  modelId: string | null
+): { commands: SlashCommandInfo[]; reload: () => void } {
+  const q = useQuery({
+    queryKey: ['commands', projectId, modelId],
+    queryFn: () => unwrap(window.forge.agents.commands(projectId, modelId!)),
+    enabled: !!modelId
+  })
+  return { commands: q.data ?? NO_COMMANDS, reload: () => void q.refetch() }
+}
+
+const NO_COMMANDS: SlashCommandInfo[] = []
+
+/** Sends the person's answer to a question, permission request or plan the AI is waiting on. */
+export function respondToPrompt(
+  projectId: string,
+  promptId: string,
+  answer: PromptAnswer
+): ReturnType<typeof window.forge.agents.respond> {
+  return window.forge.agents.respond(projectId, promptId, answer)
+}
+
+/** Stops the AI's reply. */
+export function stopAgent(projectId: string): void {
+  void window.forge.agents.cancel(projectId)
+}
+
+/** Listens for the AI's events (a step, a reply ending); returns the unsubscribe. */
+export function onAgentEvent(cb: Parameters<Window['forge']['agents']['onEvent']>[0]): () => void {
+  return window.forge.agents.onEvent(cb)
 }

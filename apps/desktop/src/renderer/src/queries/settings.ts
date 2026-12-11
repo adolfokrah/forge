@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { AppSettings } from '@shared/models'
+import type { AppSettings, EnvVar, PermissionLevel, ProjectSettings, Skill } from '@shared/models'
 import { unwrap } from '@renderer/lib/query'
 
 export const appSettingsKey = ['app-settings'] as const
@@ -53,4 +53,70 @@ export function useProjectsFolder(): string | null {
     staleTime: Infinity
   })
   return q.data ?? null
+}
+
+/** Shows the projects folder in the file manager. */
+export function revealProjectsFolder(): ReturnType<
+  typeof window.forge.settings.revealProjectsFolder
+> {
+  return window.forge.settings.revealProjectsFolder()
+}
+
+/**
+ * One project's settings (secrets, skills, notes, permissions). The editors start from
+ * these values, so they're read fresh each time the view opens rather than from an older
+ * copy (no cache kept after it closes).
+ */
+export function useProjectSettings(projectId: string): {
+  settings: ProjectSettings | null
+  error: string | null
+} {
+  const q = useQuery({
+    queryKey: ['settings', projectId],
+    queryFn: () => unwrap(window.forge.settings.get(projectId)),
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false
+  })
+  return { settings: q.data ?? null, error: q.error?.message ?? null }
+}
+
+/** Saves the project's secrets to its .env.local (the preview restarts). */
+export function setProjectEnv(
+  projectId: string,
+  vars: EnvVar[]
+): ReturnType<typeof window.forge.settings.setEnv> {
+  return window.forge.settings.setEnv(projectId, vars)
+}
+
+/** Saves one of the project's skills; returns the new list. */
+export function saveProjectSkill(
+  projectId: string,
+  skill: Skill
+): ReturnType<typeof window.forge.settings.saveSkill> {
+  return window.forge.settings.saveSkill(projectId, skill)
+}
+
+/** Deletes one of the project's skills; returns the new list. */
+export function deleteProjectSkill(
+  projectId: string,
+  slug: string
+): ReturnType<typeof window.forge.settings.deleteSkill> {
+  return window.forge.settings.deleteSkill(projectId, slug)
+}
+
+/** Saves the project's notes for the AI. */
+export function setProjectNotes(
+  projectId: string,
+  notes: string
+): ReturnType<typeof window.forge.settings.setNotes> {
+  return window.forge.settings.setNotes(projectId, notes)
+}
+
+/** Saves how much the AI asks before acting in this project. */
+export function setProjectPermissions(
+  projectId: string,
+  level: PermissionLevel
+): ReturnType<typeof window.forge.settings.setPermissions> {
+  return window.forge.settings.setPermissions(projectId, level)
 }

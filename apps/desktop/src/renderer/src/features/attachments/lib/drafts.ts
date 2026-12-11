@@ -1,0 +1,77 @@
+import type { AttachmentInput } from '@shared/models'
+import type { SentAttachment } from '@renderer/stores/chat'
+import type { Draft } from '../types'
+
+/** Whether a web address is on figma.com. */
+export const isFigma = (url: string): boolean => {
+  try {
+    return /(^|\.)figma\.com$/.test(new URL(url).hostname)
+  } catch {
+    return false
+  }
+}
+
+/** A typed web address made whole ("example.com" → "https://example.com/"), or null. */
+export function normalizeUrl(raw: string): string | null {
+  const t = raw.trim()
+  if (!t) return null
+  try {
+    const u = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`)
+    return u.hostname.includes('.') ? u.toString() : null
+  } catch {
+    return null
+  }
+}
+
+/** A picked page element in a few words: its tag and the start of its text. */
+export function describeElement(d: { tag: string; text: string }): string {
+  const text = d.text.trim().replace(/\s+/g, ' ')
+  return text ? `${d.tag} “${text.slice(0, 32)}${text.length > 32 ? '…' : ''}”` : `<${d.tag}>`
+}
+
+/** A Figma attachment's name: the file and its one screen, or how many screens. */
+export function figmaLabel(d: { name: string; screens: { name: string }[] }): string {
+  return d.screens.length === 1
+    ? `${d.name}: ${d.screens[0].name}`
+    : `${d.name}: ${d.screens.length} screens`
+}
+
+/** The name on a draft's chip. */
+export function draftLabel(d: Draft): string {
+  return d.kind === 'file'
+    ? d.name
+    : d.kind === 'link'
+      ? d.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
+      : d.kind === 'figma'
+        ? figmaLabel(d)
+        : describeElement(d)
+}
+
+/** What gets sent to main for each draft. */
+export function toInputs(drafts: Draft[]): AttachmentInput[] {
+  return drafts.map((d): AttachmentInput => {
+    if (d.kind === 'file') return { kind: 'file', name: d.name, mime: d.mime, data: d.data }
+    if (d.kind === 'link') return { kind: 'link', url: d.url }
+    if (d.kind === 'figma') return { kind: 'figma', path: d.path, name: d.name, screens: d.screens }
+    return {
+      kind: 'element',
+      selector: d.selector,
+      tag: d.tag,
+      text: d.text,
+      html: d.html,
+      image: d.image,
+      ...(d.frame ? { frame: d.frame } : {}),
+      ...(d.brief ? { brief: d.brief } : {})
+    }
+  })
+}
+
+/** What the sent message shows for each draft. */
+export function toSent(drafts: Draft[]): SentAttachment[] {
+  return drafts.map((d): SentAttachment => {
+    if (d.kind === 'file') return { kind: 'file', name: d.name, preview: d.preview }
+    if (d.kind === 'link') return { kind: 'link', url: d.url }
+    if (d.kind === 'figma') return { kind: 'file', name: figmaLabel(d), preview: d.preview }
+    return { kind: 'file', name: describeElement(d), preview: d.preview }
+  })
+}

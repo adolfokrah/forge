@@ -1,0 +1,91 @@
+import { useEffect, useState } from 'react'
+import type { HostingStatus, SiteDomain } from '@shared/models'
+import {
+  onPublishProgress,
+  publishSite,
+  useHostingPlan,
+  useSiteDomains
+} from '@renderer/queries/hosting'
+import type { Check } from '../types'
+import { useNameCheck } from './useNameCheck'
+
+/** Publishing a site: its name, the check, the price, the build's progress and what went wrong. */
+export function usePublishSite(
+  projectId: string,
+  status: HostingStatus,
+  onDone: () => void
+): {
+  updating: boolean
+  name: string
+  setName: (name: string) => void
+  step: string | null
+  error: string | null
+  needsPro: boolean
+  capped: boolean
+  url: string | null
+  domains: SiteDomain[]
+  check: Check
+  extraSite: { nth: number; price: number } | null
+  go: () => Promise<void>
+} {
+  const updating = !!status.site
+  const [name, setName] = useState(status.site?.name ?? status.suggested)
+  const [step, setStep] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  // The site needs Pro: offer the upgrade, then publishing again.
+  const [needsPro, setNeedsPro] = useState(false)
+  // Paused by the spending limit: the way back is raising it.
+  const [capped, setCapped] = useState(false)
+  const [url, setUrl] = useState<string | null>(null)
+  const domains = useSiteDomains(projectId, updating)
+  // A new site beyond Pro's included ones costs extra each month: say so before publishing.
+  const plan = useHostingPlan(!updating)
+
+  const { check, nameQ } = useNameCheck(name, updating)
+
+  const extraSite =
+    !updating && !nameQ.data?.mine && plan?.plan === 'pro' && plan.sites
+      ? plan.sites.used >= plan.sites.included
+        ? { nth: plan.sites.used + 1, price: plan.sites.extraPrice }
+        : null
+      : null
+
+  useEffect(
+    () =>
+      onPublishProgress((p) => {
+        if (p.projectId === projectId) setStep(p.step || null)
+      }),
+    [projectId]
+  )
+
+  const go = async (): Promise<void> => {
+    setError(null)
+    setNeedsPro(false)
+    setCapped(false)
+    setStep('Starting…')
+    const res = await publishSite(projectId, name)
+    setStep(null)
+    if (!res.success) {
+      setNeedsPro(res.error.code === 'upgrade')
+      setCapped(res.error.code === 'cap')
+      return setError(res.error.message)
+    }
+    setUrl(res.data.url)
+    onDone()
+  }
+
+  return {
+    updating,
+    name,
+    setName,
+    step,
+    error,
+    needsPro,
+    capped,
+    url,
+    domains,
+    check,
+    extraSite,
+    go
+  }
+}

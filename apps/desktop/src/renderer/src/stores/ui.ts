@@ -56,6 +56,7 @@ export type BillingTab = 'plan' | 'usage' | 'invoices'
 /** The Settings section for each Billing page. */
 export const billingSection = (tab: BillingTab): string => `billing-${tab}`
 
+/** Window-wide UI state: the page, panels, theme, palette and Settings navigation. */
 export const useUi = create<UiState>()(
   persist(
     (set, get) => ({

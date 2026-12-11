@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest'
+import type { Draft } from '../types'
+import {
+  describeElement,
+  draftLabel,
+  figmaLabel,
+  isFigma,
+  normalizeUrl,
+  toInputs,
+  toSent
+} from './drafts'
+
+describe('normalizeUrl', () => {
+  it('adds https and keeps full addresses', () => {
+    expect(normalizeUrl(' example.com ')).toBe('https://example.com/')
+    expect(normalizeUrl('http://a.io/x')).toBe('http://a.io/x')
+  })
+  it('refuses things that are not web addresses', () => {
+    expect(normalizeUrl('')).toBeNull()
+    expect(normalizeUrl('localhost')).toBeNull()
+    expect(normalizeUrl('http://')).toBeNull()
+  })
+})
+
+describe('isFigma', () => {
+  it('spots figma.com and its subdomains', () => {
+    expect(isFigma('https://www.figma.com/file/x')).toBe(true)
+    expect(isFigma('https://notfigma.com')).toBe(false)
+    expect(isFigma('nope')).toBe(false)
+  })
+})
+
+describe('labels', () => {
+  it('describes elements', () => {
+    expect(describeElement({ tag: 'button', text: '  Buy   now ' })).toBe('button “Buy now”')
+    expect(describeElement({ tag: 'img', text: '' })).toBe('<img>')
+    expect(describeElement({ tag: 'p', text: 'x'.repeat(40) })).toBe(`p “${'x'.repeat(32)}…”`)
+  })
+  it('names Figma attachments', () => {
+    expect(figmaLabel({ name: 'App', screens: [{ name: 'Home' }] })).toBe('App: Home')
+    expect(figmaLabel({ name: 'App', screens: [{ name: 'A' }, { name: 'B' }] })).toBe(
+      'App: 2 screens'
+    )
+  })
+  it('shortens links on chips', () => {
+    const link: Draft = { id: '1', kind: 'link', url: 'https://www.example.com/', figma: false }
+    expect(draftLabel(link)).toBe('example.com')
+  })
+})
+
+describe('toInputs and toSent', () => {
+  const file: Draft = {
+    id: '1',
+    kind: 'file',
+    name: 'a.png',
+    mime: 'image/png',
+    data: new Uint8Array([1]),
+    preview: 'p'
+  }
+  const link: Draft = { id: '2', kind: 'link', url: 'https://a.io/', figma: false }
+  it('maps drafts for main', () => {
+    expect(toInputs([file, link])).toEqual([
+      { kind: 'file', name: 'a.png', mime: 'image/png', data: new Uint8Array([1]) },
+      { kind: 'link', url: 'https://a.io/' }
+    ])
+  })
+  it('maps drafts for the sent message', () => {
+    expect(toSent([file, link])).toEqual([
+      { kind: 'file', name: 'a.png', preview: 'p' },
+      { kind: 'link', url: 'https://a.io/' }
+    ])
+  })
+})

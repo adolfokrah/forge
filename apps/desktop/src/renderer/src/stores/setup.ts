@@ -31,6 +31,7 @@ interface SetupState {
   setApiKey: (agent: 'claude' | 'codex', key: string | null) => Promise<string | null>
 }
 
+/** Install progress and the sign-in actions used by Setup and Settings. */
 export const useSetup = create<SetupState>((set) => ({
   progress: {},
   install: async (target) => {

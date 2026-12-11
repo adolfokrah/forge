@@ -1,26 +1,14 @@
-import { useState } from 'react'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button, IconButton } from '@renderer/components/ui/Button'
-import { useGitHub } from '@renderer/stores/github'
+import { useDeviceCodeSignIn } from './hooks/useDeviceCodeSignIn'
 
 /**
  * GitHub sign-in: shows the one-time code, opens github.com/login/device, and
  * closes by itself when GitHub confirms (the store listens for it).
  */
 export function ConnectDialog(): React.JSX.Element | null {
-  const { signIn, cancelSignIn } = useGitHub()
-  const [copied, setCopied] = useState(false)
+  const { signIn, cancelSignIn, copied, copyAndOpen } = useDeviceCodeSignIn()
   if (!signIn) return null
-
-  const copyAndOpen = async (): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(signIn.userCode)
-      setCopied(true)
-    } catch {
-      setCopied(false)
-    }
-    await window.forge.github.openUrl(signIn.verificationUri)
-  }
 
   return (
     <div className="modal-overlay open">

@@ -1,10 +1,12 @@
 import { Icon } from '@renderer/components/ui/Icon'
 import { IconButton } from '@renderer/components/ui/Button'
-import { useUi } from '@renderer/stores/ui'
 import type { Project } from '@shared/models'
 import { AccountMenu } from './AccountMenu'
-import { ConfirmDialog, RenameInput } from '@renderer/features/projects/ProjectMenu'
+import { useTitleBar } from './hooks/useTitleBar'
+import { ConfirmDialog } from '@renderer/features/projects/components/ConfirmDialog'
+import { RenameInput } from '@renderer/features/projects/components/RenameInput'
 
+/** The window's title bar: back, the command center (or rename field) and the window-wide buttons. */
 export function TitleBar({
   crumb,
   title,
@@ -19,14 +21,19 @@ export function TitleBar({
   project?: Project
   inProject?: boolean
 }): React.JSX.Element {
-  const { projectAction, startProjectAction, setPalette } = useUi()
-  const renaming = !!project && projectAction?.kind === 'rename'
-  const confirming =
-    project && (projectAction?.kind === 'remove' || projectAction?.kind === 'trash')
-      ? projectAction.kind
-      : null
-  const { chatHidden, logsOpen, toggleChat, toggleLogs, openConnectors } = useUi()
-  const { page, openAppSettings } = useUi()
+  const {
+    startProjectAction,
+    setPalette,
+    renaming,
+    confirming,
+    chatHidden,
+    logsOpen,
+    toggleChat,
+    toggleLogs,
+    openConnectors,
+    page,
+    openAppSettings
+  } = useTitleBar(project)
   return (
     <header className="titlebar">
       <div className="title-brand">
