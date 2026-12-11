@@ -11,6 +11,7 @@ import { Button } from '@renderer/components/ui/Button'
 import { cn } from '@renderer/lib/cn'
 import { queryClient, unwrap } from '@renderer/lib/query'
 import { useQuery } from '@tanstack/react-query'
+import { FONTS, fontStack } from '@shared/fonts'
 import { useArtifacts } from '@renderer/queries/artifacts'
 import { useCurrentModel } from '@renderer/queries/models'
 import { useChat } from '@renderer/stores/chat'
@@ -267,6 +268,17 @@ export function ArtifactsView({
     window.addEventListener('mousemove', move)
     window.addEventListener('mouseup', up)
   }
+  // style.css changed (the editor or the AI): every frame swaps it in place, no reload.
+  const styleSeen = useRef<number | null>(null)
+  useEffect(() => {
+    const v = data?.styleVersion
+    if (v === undefined) return
+    if (styleSeen.current !== null && styleSeen.current !== v)
+      frameEls.current.forEach((el) =>
+        el.contentWindow?.postMessage({ forge: 'artifacts', type: 'style', v }, '*')
+      )
+    styleSeen.current = v
+  }, [data?.styleVersion])
   // A frame being resized by its handles (board pixels), saved when the drag ends.
   const [sizing, setSizingState] = useState<{
     id: string
@@ -1559,7 +1571,7 @@ export function ArtifactsView({
                 )}
                 {data && (
                   <iframe
-                    key={`${reloads[f.id] ?? 0}${f.drafting ? '-live' : ''}-${data.styleVersion}`}
+                    key={`${reloads[f.id] ?? 0}${f.drafting ? '-live' : ''}`}
                     ref={(el) => {
                       if (el) frameEls.current.set(f.id, el)
                       else frameEls.current.delete(f.id)
@@ -2020,7 +2032,18 @@ export function ArtifactsView({
             onDoubleClick={() => setPanel(280)}
           />
           {selected && data?.style && isStyleFrame(selected) ? (
-            <StyleEditor projectId={projectId} version={data.styleVersion} />
+            <StyleEditor
+              projectId={projectId}
+              version={data.styleVersion}
+              live={(name, value) =>
+                frameEls.current.forEach((el) =>
+                  el.contentWindow?.postMessage(
+                    { forge: 'artifacts', type: 'var', name, value },
+                    '*'
+                  )
+                )
+              }
+            />
           ) : many.length > 1 ? (
             <>
               <h3>
@@ -2364,10 +2387,13 @@ type StyleVar = { name: string; value: string; note: string; kind: 'colour' | 'f
  */
 function StyleEditor({
   projectId,
-  version
+  version,
+  live
 }: {
   projectId: string
   version: number
+  /** Sets a variable in every frame at once (no reload). */
+  live: (name: string, value: string) => void
 }): React.JSX.Element {
   const vars = useQuery({
     queryKey: ['artifact-style', projectId, version],
@@ -2416,6 +2442,7 @@ function StyleEditor({
                     key={v.name}
                     v={v}
                     onChange={(value, wait) => save(v.name, value, wait)}
+                    onLive={(value) => live(v.name, value)}
                   />
                 ))}
               </div>
@@ -2428,54 +2455,135 @@ function StyleEditor({
 
 function StyleRow({
   v,
-  onChange
+  onChange,
+  onLive
 }: {
   v: StyleVar
   onChange: (value: string, wait?: number) => void
+  /** Shows a value in every frame at once, before it's saved. */
+  onLive: (value: string) => void
 }): React.JSX.Element {
   // What's being typed or picked; otherwise the saved value (which the AI may change too).
   const [draft, setDraft] = useState<string | null>(null)
+  const [other, setOther] = useState(false)
   const value = draft ?? v.value
-  const setValue = (x: string): void => setDraft(x)
-  const hex = /^#[0-9a-f]{6}$/i.test(value)
-    ? value
-    : /^#[0-9a-f]{3}$/i.test(value)
-      ? '#' + value.slice(1).replace(/./g, (c) => c + c)
-      : null
-  return (
-    <label className="art-var" title={v.name}>
-      {v.kind === 'colour' && (
+  const set = (x: string, wait = 300): void => {
+    setDraft(x)
+    onLive(x)
+    onChange(x, wait)
+  }
+  const label = (
+    <span className="art-var-name">
+      {v.name.replace(/^--/, '')}
+      {v.note && <small>{v.note}</small>}
+    </span>
+  )
+  const text = (
+    <input
+      className="input"
+      value={value}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => {
+        if (draft !== null && draft !== v.value) {
+          onLive(draft)
+          onChange(draft, 0)
+        }
+        setDraft(null)
+      }}
+      onKeyDown={(e) => {
+        e.stopPropagation()
+        if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+      }}
+    />
+  )
+
+  if (v.kind === 'colour') {
+    const hex = /^#[0-9a-f]{6}$/i.test(value)
+      ? value
+      : /^#[0-9a-f]{3}$/i.test(value)
+        ? '#' + value.slice(1).replace(/./g, (c) => c + c)
+        : null
+    return (
+      <label className="art-var" title={v.name}>
         <span className="art-swatch" style={{ background: value }}>
           {hex && (
             <input
               type="color"
               value={hex}
               aria-label={`${v.name} colour`}
-              onChange={(e) => {
-                setValue(e.target.value)
-                onChange(e.target.value, 150)
-              }}
+              onChange={(e) => set(e.target.value, 200)}
             />
           )}
         </span>
-      )}
-      <span className="art-var-name">
-        {v.name.replace(/^--/, '')}
-        {v.note && <small>{v.note}</small>}
-      </span>
-      <input
-        className="input"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        onBlur={() => {
-          if (draft !== null && draft !== v.value) onChange(draft, 0)
-          setDraft(null)
-        }}
-        onKeyDown={(e) => {
-          e.stopPropagation()
-          if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-        }}
-      />
+        {label}
+        {text}
+      </label>
+    )
+  }
+
+  if (v.kind === 'font' && !other) {
+    const current = /^["']?([^"',]+)/.exec(value)?.[1]?.trim() ?? ''
+    const known = FONTS.some((f) => f.family === current)
+    const groups: [string, typeof FONTS][] = [
+      ['Sans', FONTS.filter((f) => f.kind === 'sans')],
+      ['Display', FONTS.filter((f) => f.kind === 'display')],
+      ['Serif', FONTS.filter((f) => f.kind === 'serif')],
+      ['Mono', FONTS.filter((f) => f.kind === 'mono')]
+    ]
+    return (
+      <label className="art-var" title={value}>
+        {label}
+        <select
+          className="input"
+          value={current}
+          style={{ fontFamily: value }}
+          onChange={(e) => {
+            if (e.target.value === '__other') return setOther(true)
+            set(fontStack(e.target.value), 0)
+          }}
+        >
+          {!known && current && <option value={current}>{current}</option>}
+          {groups.map(([g, list]) => (
+            <optgroup key={g} label={g}>
+              {list.map((f) => (
+                <option key={f.family} value={f.family}>
+                  {f.family}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+          <option value="__other">Other…</option>
+        </select>
+      </label>
+    )
+  }
+
+  // Sizes: a number with its unit, stepped with the arrows.
+  const m = /^(-?\d*\.?\d+)(px|rem|em|%|vw|vh|ch)?$/.exec(value)
+  if (v.kind === 'size' && m) {
+    const unit = m[2] ?? ''
+    return (
+      <label className="art-var" title={v.name}>
+        {label}
+        <span className="art-num">
+          <input
+            className="input"
+            type="number"
+            value={m[1]}
+            step={unit === 'px' || unit === '' || unit === '%' ? 1 : 0.05}
+            onChange={(e) => e.target.value !== '' && set(`${e.target.value}${unit}`)}
+            onKeyDown={(e) => e.stopPropagation()}
+          />
+          <small>{unit}</small>
+        </span>
+      </label>
+    )
+  }
+
+  return (
+    <label className="art-var" title={v.name}>
+      {label}
+      {text}
     </label>
   )
 }

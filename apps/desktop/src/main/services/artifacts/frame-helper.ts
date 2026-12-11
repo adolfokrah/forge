@@ -102,6 +102,21 @@ export const FRAME_HELPER = String.raw`<script>(() => {
   for (const t of [300, 1000, 2500]) setTimeout(size, t)
   addEventListener('message', (e) => {
     if (e.source !== parent || !e.data || e.data.forge !== 'artifacts') return
+    // The site's style changed: a variable set live, or style.css swapped in place (no reload).
+    if (e.data.type === 'var' && /^--[a-z0-9-]+$/i.test(e.data.name)) {
+      document.documentElement.style.setProperty(e.data.name, String(e.data.value))
+      return
+    }
+    if (e.data.type === 'style') {
+      document.documentElement.removeAttribute('style')
+      for (const old of document.querySelectorAll('link[rel="stylesheet"][href*="style.css"]')) {
+        const next = old.cloneNode()
+        next.href = old.href.split('?')[0] + '?v=' + e.data.v
+        next.onload = () => old.remove()
+        old.after(next)
+      }
+      return
+    }
     // What's under a point (an image being dragged over the frame): the image there, if any.
     if (e.data.type === 'hit') {
       let el = document.elementFromPoint(e.data.x, e.data.y), img = null

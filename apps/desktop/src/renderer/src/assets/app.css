@@ -4615,3 +4615,43 @@ button.tool-row {
 .art-var:not(:has(.art-swatch)) {
   grid-template-columns: minmax(0, 1fr) minmax(120px, 55%);
 }
+.art-num {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.art-num .input {
+  flex: 1;
+  min-width: 0;
+}
+.art-num small {
+  color: var(--fg-muted);
+  font-size: 11px;
+  width: 22px;
+}
+.art-var select.input {
+  height: 24px;
+  min-width: 0;
+  font-size: 12px;
+}
+.art-num {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.art-num .input {
+  flex: 1;
+  min-width: 0;
+}
+.art-num small {
+  color: var(--fg-muted);
+  font-size: 11px;
+  width: 22px;
+}
+.art-var select.input {
+  height: 24px;
+  min-width: 0;
+  font-size: 12px;
+}

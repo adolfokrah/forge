@@ -10,6 +10,7 @@ import type {
   ArtifactSize
 } from '@shared/models'
 import { emit } from '../../lib/events'
+import { FONTS } from '@shared/fonts'
 import {
   mkdirInProject,
   projectPath,
@@ -698,6 +699,7 @@ export interface StyleVar {
 }
 
 const STYLE_FILE = `${FRAMES_DIR}/style.css`
+const GOOGLE_FONTS = FONTS.map((f) => f.family)
 const VAR_NAME = /^--[a-z0-9-]{1,40}$/i
 const COLOUR = /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla|oklch|oklab|color)\(.*\))$/i
 
@@ -742,5 +744,13 @@ export async function setStyleVar(dir: string, name: string, value: string): Pro
   const re = new RegExp(`(${name.replace(/-/g, '\\-')}\\s*:\\s*)[^;]+;`)
   if (!re.test(body)) throw new Error('That variable isn’t in the site style.')
   const next = body.replace(re, (_, head: string) => `${head}${v};`)
-  await writeProjectFile(dir, STYLE_FILE, css.slice(0, block.start) + next + css.slice(block.end))
+  let out = css.slice(0, block.start) + next + css.slice(block.end)
+  // A Google font picked for a font variable: make sure it's loaded.
+  const family = /^["']?([A-Za-z0-9 ]{2,40})["']?/.exec(v)?.[1]
+  if (/font|mono|family/i.test(name) && family && GOOGLE_FONTS.includes(family)) {
+    const param = family.replace(/ /g, '+')
+    if (!out.includes(`family=${param}`))
+      out = `@import url("https://fonts.googleapis.com/css2?family=${param}:wght@300;400;500;600;700&display=swap");\n${out}`
+  }
+  await writeProjectFile(dir, STYLE_FILE, out)
 }

@@ -238,6 +238,12 @@ describe('the site style', () => {
     expect(next).toContain('.btn { color: var(--brand); }')
     await expect(a.setStyleVar(dir, '--brand', 'red; } body { x')).rejects.toThrow()
     await expect(a.setStyleVar(dir, '--nope', '1px')).rejects.toThrow('isn’t in')
+    // A Google font picked for a font variable gets its import, once.
+    await a.setStyleVar(dir, '--font', '"Fraunces", Georgia, serif')
+    await a.setStyleVar(dir, '--font', '"Fraunces", Georgia, serif')
+    const withFont = await readFile(join(dir, '.forge/artifacts/frames/style.css'), 'utf-8')
+    expect(withFont.match(/family=Fraunces/g)).toHaveLength(1)
+    expect(withFont).toContain('--font: "Fraunces", Georgia, serif;')
   })
 })
 
