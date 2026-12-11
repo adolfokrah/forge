@@ -102,4 +102,4 @@ be switched off on Forge's Welcome screen or in Settings › Forge › Privacy.
 
 ## License
 
-[MIT](LICENSE)
+[FSL-1.1-MIT](LICENSE.md) (Functional Source License). Forge is free to use, including for building your own or your clients' sites. You may not sell it or offer it as a competing product or service. Each release becomes MIT two years after it ships.

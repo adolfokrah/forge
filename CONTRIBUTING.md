@@ -89,4 +89,4 @@ instead, and we'll get back to you.
 
 ## License
 
-By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE).
+By contributing, you agree that your contributions are licensed under the [Functional Source License, FSL-1.1-MIT](LICENSE.md).

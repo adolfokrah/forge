@@ -11,7 +11,7 @@ export function ClosingPanel(): React.JSX.Element {
           Bring the first sentence. Leave with a place to start.
         </h2>
         <p className="mt-3.5 text-[13px] text-faint">
-          Free and open source for Mac, Windows and Linux.
+          Free for Mac, Windows and Linux.
         </p>
       </div>
       <div className="flex shrink-0 flex-wrap gap-3">

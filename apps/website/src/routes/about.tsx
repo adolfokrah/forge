@@ -14,7 +14,7 @@ export const Route = createFileRoute('/about')({
       {
         name: 'description',
         content:
-          'Why Forge exists: a free, open-source app that closes the gap between the idea for a website and its first version.'
+          'Why Forge exists: a free app that closes the gap between the idea for a website and its first version.'
       }
     ]
   }),

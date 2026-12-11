@@ -16,7 +16,7 @@ export function SiteFooter(): React.JSX.Element {
             <span className="font-semibold tracking-tight">Forge</span>
           </a>
           <p className="mt-3 max-w-[34ch] text-sm text-faint">
-            Free, open-source website building by conversation.
+            Free website building by conversation.
           </p>
         </div>
         <div className="grid grid-cols-2 gap-x-16 gap-y-3 text-sm">

@@ -85,5 +85,5 @@
   "productName": "Forge",
   "packageManager": "pnpm@10.12.1",
   "homepage": "https://github.com/adolfokrah/forge",
-  "license": "MIT"
+  "license": "FSL-1.1-MIT"
 }

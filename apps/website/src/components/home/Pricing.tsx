@@ -24,7 +24,7 @@ export function Pricing(): React.JSX.Element {
             <h3 className="font-medium">The Forge app</h3>
             <p className="mt-6 flex items-baseline gap-2">
               <span className="text-5xl font-light tracking-tight tabular-nums">$0</span>
-              <span className="text-sm text-faint">free and open source</span>
+              <span className="text-sm text-faint">free, source on GitHub</span>
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
               <DownloadButton size="sm" />

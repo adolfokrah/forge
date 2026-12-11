@@ -80,7 +80,7 @@ export const showcase: {
 
 export const features = [
   [
-    'Free and open source',
+    'Free, with its source on GitHub',
     'The whole app is free, and its code is public on GitHub. Read it, change it, or help build it.'
   ],
   [
@@ -173,7 +173,7 @@ export const hostingPlans = [
 export const faqs = [
   [
     'Is Forge really free?',
-    'Yes. Forge is free and open source, for Mac, Windows and Linux. The AI runs on the Claude or ChatGPT plan you already have. Forge hosting is an optional extra for when you want your site online without setting it up yourself.'
+    'Yes. Forge is free for Mac, Windows and Linux, and its source is on GitHub. The AI runs on the Claude or ChatGPT plan you already have. Forge hosting is an optional extra for when you want your site online without setting it up yourself.'
   ],
   [
     'Do I need to know how to code?',
