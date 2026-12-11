@@ -3,6 +3,7 @@ import { emit } from '../../lib/events'
 import { getMainWindow } from '../../lib/main-window'
 import type { Rect } from './rect'
 import { outsideUrl, previewMayOpen, viewBounds } from './view-rules'
+import { placePickBar } from './pick-bar'
 
 // The live preview is a real browser view over Forge's window, not an iframe: the site
 // runs as a top-level page, so payment pages, sign-ins and card checks work as in a
@@ -76,6 +77,7 @@ export function setPreviewView(s: PreviewViewState): void {
   if (!s.url) {
     view?.setVisible(false)
     shown = false
+    void placePickBar(null)
     return
   }
   view ??= create()
@@ -93,6 +95,13 @@ export function setPreviewView(s: PreviewViewState): void {
   }
   shown = s.visible && box.width > 0 && box.height > 0
   view.setVisible(shown)
+  // Select's bar floats over the preview while it shows.
+  void placePickBar(shown ? box : null)
+}
+
+/** The preview's box in the window while it's on screen, else null. */
+export function previewWindowBox(): Rect | null {
+  return view && shown ? box : null
 }
 
 /** The preview's page, or null when there's no preview yet. */

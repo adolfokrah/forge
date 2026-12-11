@@ -1,7 +1,6 @@
 import { Icon } from '@renderer/components/ui/Icon'
 import { cn } from '@renderer/lib/cn'
 import { AnnotateOverlay } from './AnnotateOverlay'
-import { PickToolbar } from './components/PickToolbar'
 import { PreviewEmptyState } from './components/PreviewEmptyState'
 import { PreviewToolbar } from './components/PreviewToolbar'
 import { useAiPreviewControl } from './hooks/useAiPreviewControl'
@@ -31,7 +30,7 @@ export function PreviewPane({
   const backHome = (): void => setReloadKey((k) => k + 1)
   const { note, flash } = useFlashNote()
   // Select: each click adds a part of the page; Done, Enter or the Select icon attaches them.
-  const { picking, pickedCount, pick, clear, cancel, finish } = usePickParts(projectId, slot, flash)
+  const { picking, pick } = usePickParts(projectId, slot, flash)
   const { drawing, setDrawing, attachDrawing } = useDrawOnPreview(projectId, slot, flash)
   // The site in a real browser view over this spot; a still picture while drawing on it
   // or while Forge's own menus cover it.
@@ -72,14 +71,6 @@ export function PreviewPane({
         </div>
       )}
       {url && outside && <PreviewOutsideBar url={outside} onBack={backHome} />}
-      {url && picking && (
-        <PickToolbar
-          pickedCount={pickedCount}
-          onClear={clear}
-          onCancel={cancel}
-          onFinish={finish}
-        />
-      )}
       {/* Only while the AI's reply is still going. */}
       {url && aiBusy && aiWorking && (
         <div className="ai-driving" role="status">

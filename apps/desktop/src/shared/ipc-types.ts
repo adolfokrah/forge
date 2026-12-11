@@ -149,6 +149,11 @@ export type IpcChannelMap = {
   'preview:go': { args: [projectId: string, path: string]; return: IpcResult<null> }
   /** The preview's browser view: which site, where it goes, whether it shows (Reload: home). */
   'preview:view': { args: [state: PreviewViewState]; return: IpcResult<null> }
+  /** Select's bar floating over the preview: shown while Select runs, with its count. */
+  'preview:pick-bar': {
+    args: [state: { visible: boolean; text: string; count: number; dark: boolean }]
+    return: IpcResult<null>
+  }
   /** A still picture of the preview (PNG data URL), shown while something covers it. */
   'preview:snapshot': { args: []; return: IpcResult<string | null> }
   'preview:shot': {
@@ -425,6 +430,8 @@ export type IpcEventMap = {
   'update:status': UpdateStatus
   /** The preview left the site for another website (a checkout), or came back (null). */
   'preview:outside': { url: string | null }
+  /** A button on Select's floating bar was pressed. */
+  'preview:pick-bar-action': { action: 'clear' | 'cancel' | 'finish' }
   /** The AI driving the preview: show it, switch phone/desktop, or mark it busy. */
   'preview:control':
     | { projectId: string; action: 'show' }

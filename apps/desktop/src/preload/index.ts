@@ -299,6 +299,10 @@ const forge = {
   preview: {
     view: (state: PreviewViewState) => invoke('preview:view', state),
     snapshot: () => invoke('preview:snapshot'),
+    pickBar: (state: { visible: boolean; text: string; count: number; dark: boolean }) =>
+      invoke('preview:pick-bar', state),
+    onPickBarAction: (cb: (p: IpcEventMap['preview:pick-bar-action']) => void) =>
+      on('preview:pick-bar-action', cb),
     status: (projectId: string) => invoke('preview:status', projectId),
     openInBrowser: (projectId: string) => invoke('preview:open-in-browser', projectId),
     takeOver: (projectId: string) => invoke('preview:take-over', projectId),

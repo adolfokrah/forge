@@ -5245,8 +5245,9 @@ button.art-versions-label:hover {
 }
 
 /* The preview is a real browser view that main draws over this placeholder. Nothing of
-   Forge's may sit on top of it, so Select's toolbar and the AI badge get their own row
-   above it; while drawing (or under a menu) a still picture of it shows here instead. */
+   Forge's page may sit on top of it: Select's bar is a small view of its own (main),
+   the AI badge gets its own row above it, and while drawing (or under a menu) a still
+   picture of it shows here instead. */
 .preview-slot {
   position: relative;
   overflow: hidden;
@@ -5259,7 +5260,6 @@ button.art-versions-label:hover {
   pointer-events: none;
   user-select: none;
 }
-.tab-view > .pick-toolbar,
 .tab-view > .ai-driving {
   position: static;
   transform: none;

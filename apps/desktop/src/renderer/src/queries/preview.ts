@@ -53,6 +53,21 @@ export function setPreviewView(state: PreviewViewState): void {
   void window.forge.preview.view(state)
 }
 
+/** Shows or hides Select's bar floating over the preview, with its count. */
+export function setPickBar(state: {
+  visible: boolean
+  text: string
+  count: number
+  dark: boolean
+}): void {
+  void window.forge.preview.pickBar(state)
+}
+
+/** Listens for a press on Select's floating bar; returns the unsubscribe. */
+export function onPickBarAction(cb: Parameters<Preview['onPickBarAction']>[0]): () => void {
+  return window.forge.preview.onPickBarAction(cb)
+}
+
 /** A still picture of the preview (PNG data URL), or null. */
 export async function previewSnapshot(): Promise<string | null> {
   const res = await window.forge.preview.snapshot()

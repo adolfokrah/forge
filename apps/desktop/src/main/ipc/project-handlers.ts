@@ -15,8 +15,10 @@ import {
   previewContents,
   previewRect,
   previewSnapshot,
+  previewWindowBox,
   setPreviewView
 } from '../services/preview/preview-view'
+import { placePickBar, setPickBarState } from '../services/preview/pick-bar'
 import {
   cancelPick,
   clearPick,
@@ -113,6 +115,16 @@ export function registerProjectHandlers(): void {
     const a = ViewState.safeParse(state)
     if (!a.success) return err('Unknown preview state.', 'INVALID_STATE')
     return toResult('PREVIEW_VIEW_FAILED', async () => (setPreviewView(a.data), null))
+  })
+  // Select's bar floating over the preview: shown while Select runs, with its count.
+  ipcMain.handle('preview:pick-bar', (_e, state: unknown) => {
+    const a = PickBarState.safeParse(state)
+    if (!a.success) return err('Unknown Select state.', 'INVALID_STATE')
+    return toResult('PREVIEW_PICK_BAR_FAILED', async () => {
+      setPickBarState(a.data)
+      await placePickBar(previewWindowBox())
+      return null
+    })
   })
   // A still picture of the preview, shown while Forge's menus or a drawing cover it.
   ipcMain.handle('preview:snapshot', () =>
@@ -235,6 +247,13 @@ const ViewState = z.object({
     .nullable(),
   visible: z.boolean(),
   reload: z.number().int().min(0)
+})
+
+const PickBarState = z.object({
+  visible: z.boolean(),
+  text: z.string().max(200),
+  count: z.number().int().min(0).max(10_000),
+  dark: z.boolean()
 })
 
 /** The preview's page, or an error when it isn't showing yet. */
