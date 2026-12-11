@@ -1,5 +1,7 @@
 import { app, ipcMain } from 'electron'
-import { toResult } from '../lib/result'
+import { z } from 'zod'
+import { err, toResult } from '../lib/result'
+import { openLinkIn } from '../services/system/open-link'
 import { setTitleBarTheme } from '../services/system/title-bar'
 import { checkNow, installNow, updateStatus } from '../services/updates/updater'
 
@@ -14,6 +16,15 @@ export function registerAppHandlers(): void {
   ipcMain.handle('app:titlebar-theme', (e, theme: unknown) =>
     toResult('APP_THEME_FAILED', async () => setTitleBarTheme(e.sender, theme))
   )
+
+  // A link the person chose to open in Forge's browser (a preview tab) or their own.
+  ipcMain.handle('app:open-link-in', (_e, url: unknown, where: unknown) => {
+    const a = z
+      .tuple([z.string().url().max(2048), z.enum(['forge', 'external'])])
+      .safeParse([url, where])
+    if (!a.success) return err('That link can’t be opened.', 'INVALID_LINK')
+    return toResult('APP_OPEN_LINK_FAILED', () => openLinkIn(...a.data))
+  })
 
   ipcMain.handle('app:get-info', () =>
     toResult('APP_INFO_FAILED', async () => ({

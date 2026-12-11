@@ -1,9 +1,10 @@
-import { BrowserWindow, shell } from 'electron'
+import { BrowserWindow } from 'electron'
 import { join } from 'path'
 import { is } from '@electron-toolkit/utils'
 import icon from '../../../resources/icon.png?asset'
 import { setMainWindow } from '../lib/main-window'
 import { isLocalOrigin } from './security'
+import { openLink } from '../services/system/open-link'
 
 /** Opens Forge's main window, locked down so links and frames stay where they belong. */
 export function createWindow(): void {
@@ -39,7 +40,8 @@ export function createWindow(): void {
   // Only https links leave the app, and they open in the user's browser. A site in the
   // preview (it sends itself as the referrer) can't open them on its own.
   win.webContents.setWindowOpenHandler(({ url, referrer }) => {
-    if (url.startsWith('https:') && !isLocalOrigin(referrer.url)) shell.openExternal(url)
+    // A link in Forge's own page: the person picks Forge's browser or their own.
+    if (url.startsWith('https:') && !isLocalOrigin(referrer.url)) openLink(url)
     return { action: 'deny' }
   })
   win.webContents.on('will-navigate', (event, url) => {

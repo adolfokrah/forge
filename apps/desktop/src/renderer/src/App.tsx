@@ -11,6 +11,7 @@ import { useApplyTheme } from '@renderer/hooks/useApplyTheme'
 import { ConnectDialog } from '@renderer/features/github/ConnectDialog'
 import { CommandPalette } from '@renderer/features/palette/CommandPalette'
 import { TourDialog } from '@renderer/features/tour/TourDialog'
+import { LinkChoiceDialog } from '@renderer/features/links/components/LinkChoiceDialog'
 import { Tooltips } from '@renderer/components/ui/Tooltips'
 
 /** The Forge window: title bar, the current page and the status bar. */
@@ -53,6 +54,7 @@ export default function App(): React.JSX.Element {
       <ConnectDialog />
       <CommandPalette />
       <TourDialog />
+      <LinkChoiceDialog />
     </div>
   )
 }

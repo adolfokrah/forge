@@ -113,6 +113,11 @@ export type IpcChannelMap = {
   'app:get-info': { args: []; return: IpcResult<AppInfo> }
   'app:titlebar-theme': { args: [theme: 'dark' | 'light']; return: IpcResult<null> }
   'update:status': { args: []; return: IpcResult<UpdateStatus> }
+  /** Opens a link in Forge's browser (false: no preview to hold it) or the person's own. */
+  'app:open-link-in': {
+    args: [url: string, where: 'forge' | 'external']
+    return: IpcResult<boolean>
+  }
   'update:check': { args: []; return: IpcResult<boolean> }
   'update:install': { args: []; return: IpcResult<null> }
   'agents:detect': { args: []; return: IpcResult<AgentStatus[]> }
@@ -445,6 +450,8 @@ export type IpcEventMap = {
   'preview:status': { projectId: string; status: PreviewStatus }
   'preview:log': { projectId: string; line: string }
   'update:status': UpdateStatus
+  /** A web link was clicked in Forge: ask where to open it. */
+  'app:open-link': { url: string }
   /** The preview left the site for another website (a checkout), or came back (null). */
   'preview:outside': { url: string | null }
   /** The preview's tabs changed (opened, closed, switched, a title or address). */

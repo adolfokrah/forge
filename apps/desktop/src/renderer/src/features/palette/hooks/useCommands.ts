@@ -8,6 +8,7 @@ import { useChat } from '@renderer/stores/chat'
 import { useIsAdmin } from '@renderer/queries/admin'
 import { openPreviewInBrowser } from '@renderer/queries/palette'
 import { COMPUTER, FILE_MANAGER, OS_NAME } from '@renderer/lib/osWords'
+import { rememberLinkChoice } from '@renderer/features/links/lib/link-choice'
 import type { Command } from '../types'
 
 // Everything the command palette can do. Settings > Keyboard shortcuts lists the ones with keys.
@@ -169,6 +170,12 @@ export function useCommands(): Command[] {
         label: 'Preferences: Open Settings',
         keys: ['⌘', ','],
         run: () => ui.openAppSettings()
+      },
+      {
+        id: 'links-ask',
+        icon: 'link-external',
+        label: 'Preferences: Ask Where to Open Links Again',
+        run: () => rememberLinkChoice(null)
       },
       {
         id: 'theme-toggle',

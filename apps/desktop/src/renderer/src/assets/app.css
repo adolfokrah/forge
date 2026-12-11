@@ -5375,3 +5375,38 @@ button.art-versions-label:hover {
 .model-picker .select > .codicon {
   flex: none;
 }
+
+/* "Open this link in Forge's browser or yours?" */
+.link-url {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--input-bg);
+  color: var(--fg-muted);
+  font-size: var(--fs-sm);
+  word-break: break-all;
+  max-height: 64px;
+  overflow: auto;
+}
+.link-note {
+  position: fixed;
+  left: 50%;
+  bottom: 36px;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--widget-bg);
+  color: var(--fg);
+  box-shadow: var(--widget-shadow);
+  font-size: var(--fs-sm);
+}
+.modal-body label.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-sm);
+  color: var(--fg-muted);
+  cursor: pointer;
+}

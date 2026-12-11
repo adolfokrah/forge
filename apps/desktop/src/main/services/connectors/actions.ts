@@ -1,4 +1,5 @@
 import { BrowserWindow, dialog, shell, type WebContents } from 'electron'
+import { openLink } from '../system/open-link'
 import { basename } from 'path'
 import type { ConnectorInfo } from '@shared/models'
 import { getProject } from '../projects/store'
@@ -89,7 +90,8 @@ export async function openConnectorLink(id: string, url: string): Promise<void> 
     ...(m?.secrets.flatMap((s) => (s.url ? [s.url] : [])) ?? [])
   ]
   if (!known.includes(url)) throw new Error('Unknown link.')
-  await shell.openExternal(url)
+  // Forge's browser or the person's own: they choose (sign-ins still go straight out).
+  openLink(url)
 }
 
 /** Asks where to save a stored file, then downloads it there (false when cancelled). */

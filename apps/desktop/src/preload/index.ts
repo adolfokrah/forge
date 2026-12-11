@@ -39,7 +39,10 @@ const forge = {
     getInfo: () => invoke('app:get-info'),
     /** "darwin", "win32" or "linux": the title bar is laid out for each. */
     platform: process.platform,
-    titlebarTheme: (theme: 'dark' | 'light') => invoke('app:titlebar-theme', theme)
+    titlebarTheme: (theme: 'dark' | 'light') => invoke('app:titlebar-theme', theme),
+    openLinkIn: (url: string, where: 'forge' | 'external') =>
+      invoke('app:open-link-in', url, where),
+    onOpenLink: (cb: (p: IpcEventMap['app:open-link']) => void) => on('app:open-link', cb)
   },
   updates: {
     status: () => invoke('update:status'),
