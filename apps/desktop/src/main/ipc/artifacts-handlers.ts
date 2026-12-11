@@ -187,6 +187,7 @@ export function registerArtifactsHandlers(): void {
       z.object({ op: z.literal('add'), name: z.string().max(60) }),
       z.object({ op: z.literal('rename'), id: PageId, name: z.string().max(60) }),
       z.object({ op: z.literal('route'), id: PageId, route: z.string().max(200) }),
+      z.object({ op: z.literal('icon'), id: PageId, icon: z.string().regex(/^[a-z0-9-]{0,40}$/) }),
       z.object({ op: z.literal('order'), ids: z.array(PageId).max(100) }),
       z.object({ op: z.literal('remove'), id: PageId })
     ])

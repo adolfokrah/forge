@@ -906,6 +906,8 @@ export interface BoardPage {
   name: string
   /** The site address this page stands for (/, /pricing), if set. */
   route?: string
+  /** An icon name from the page icon set (shown in the page list). */
+  icon?: string
 }
 const PAGES = `${ARTIFACTS_DIR}/pages.json`
 const PAGE_ONE: BoardPage = { id: 'page-1', name: 'Page 1' }
@@ -944,6 +946,7 @@ export type PageOp =
   | { op: 'add'; name: string }
   | { op: 'rename'; id: string; name: string }
   | { op: 'route'; id: string; route: string }
+  | { op: 'icon'; id: string; icon: string }
   | { op: 'order'; ids: string[] }
   | { op: 'remove'; id: string }
 
@@ -963,11 +966,14 @@ export function changePages(
       await writePages(dir, [...pages, page])
       return { id: page.id }
     }
-    if (change.op === 'rename' || change.op === 'route') {
+    if (change.op === 'rename' || change.op === 'route' || change.op === 'icon') {
       const p = pages.find((x) => x.id === change.id)
       if (!p) throw new Error('That page is gone.')
       if (change.op === 'rename') p.name = change.name.trim().slice(0, 60) || p.name
-      else {
+      else if (change.op === 'icon') {
+        if (change.icon) p.icon = change.icon
+        else delete p.icon
+      } else {
         const r = change.route.trim()
         if (r && !/^\/[^\s]{0,200}$/.test(r))
           throw new Error('A page address starts with /, like /pricing.')

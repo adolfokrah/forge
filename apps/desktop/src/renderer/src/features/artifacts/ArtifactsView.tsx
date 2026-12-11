@@ -1589,6 +1589,7 @@ export function ArtifactsView({
           }}
           onStartRename={setRenaming}
           onRoute={(id, route) => void pageOp({ op: 'route', id, route })}
+          onIcon={(id, icon) => void pageOp({ op: 'icon', id, icon })}
           onRemove={(id) => void removePage(id)}
           onOrder={(ids) => void pageOp({ op: 'order', ids })}
           onClose={togglePages}
@@ -2638,7 +2639,40 @@ function Dock({
 
 /* ---------- pages ---------- */
 
-type PageItem = { id: string; name: string; route?: string; count: number }
+type PageItem = { id: string; name: string; route?: string; icon?: string; count: number }
+/** Icons a page can have (codicons). */
+const PAGE_ICONS = [
+  'file',
+  'home',
+  'tag',
+  'credit-card',
+  'package',
+  'account',
+  'organization',
+  'mail',
+  'info',
+  'book',
+  'note',
+  'question',
+  'star-full',
+  'heart',
+  'rocket',
+  'globe',
+  'calendar',
+  'gift',
+  'graph',
+  'device-mobile',
+  'shield',
+  'lock',
+  'settings-gear',
+  'comment-discussion',
+  'bell',
+  'location',
+  'megaphone',
+  'briefcase',
+  'mortar-board',
+  'beaker'
+]
 
 /** The board's pages, like a design tool's: click to show, drag to reorder, right-click for more. */
 function PageList({
@@ -2653,7 +2687,8 @@ function PageList({
   onRemove,
   onOrder,
   onClose,
-  onResize
+  onResize,
+  onIcon
 }: {
   pages: PageItem[]
   current: string
@@ -2667,7 +2702,9 @@ function PageList({
   onOrder: (ids: string[]) => void
   onClose: () => void
   onResize: (e: React.MouseEvent) => void
+  onIcon: (id: string, icon: string) => void
 }): React.JSX.Element {
+  const [picking, setPicking] = useState<{ id: string; x: number; y: number } | null>(null)
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null)
   const [routing, setRouting] = useState<string | null>(null)
   const [dragId, setDragId] = useState<string | null>(null)
@@ -2722,7 +2759,19 @@ function PageList({
             setMenu({ id: p.id, x: e.clientX, y: e.clientY })
           }}
         >
-          <Icon name={p.id === 'site-style' ? 'symbol-color' : 'file'} size={13} />
+          <button
+            type="button"
+            className="art-page-icon"
+            title={p.id === 'site-style' ? undefined : 'Change icon'}
+            disabled={p.id === 'site-style'}
+            onClick={(e) => {
+              e.stopPropagation()
+              const r = e.currentTarget.getBoundingClientRect()
+              setPicking({ id: p.id, x: r.left, y: r.bottom + 4 })
+            }}
+          >
+            <Icon name={p.id === 'site-style' ? 'symbol-color' : (p.icon ?? 'file')} size={13} />
+          </button>
           {renaming === p.id ? (
             <input
               className="input"
@@ -2765,6 +2814,29 @@ function PageList({
           <span className="art-page-count">{p.count}</span>
         </div>
       ))}
+      {picking && (
+        <div
+          className="menu art-page-menu art-icon-pick"
+          style={{ left: picking.x, top: picking.y }}
+          onClick={(e) => e.stopPropagation()}
+          onMouseLeave={() => setPicking(null)}
+        >
+          {PAGE_ICONS.map((name) => (
+            <button
+              key={name}
+              type="button"
+              title={name.replace(/-/g, ' ')}
+              className={cn(pages.find((x) => x.id === picking.id)?.icon === name && 'on')}
+              onClick={() => {
+                onIcon(picking.id, name === 'file' ? '' : name)
+                setPicking(null)
+              }}
+            >
+              <Icon name={name} size={15} />
+            </button>
+          ))}
+        </div>
+      )}
       <div className="art-pages-hint">Drag frames onto a page to move them there.</div>
       <span className="art-pages-edge" title="Drag to resize" onMouseDown={onResize} />
       {menu && (
@@ -2782,6 +2854,17 @@ function PageList({
               >
                 <Icon name="edit" size={13} />
                 <span className="menu-text">Rename</span>
+              </button>
+              <button
+                type="button"
+                className="menu-row"
+                onClick={() => {
+                  setPicking({ id: menu.id, x: menu.x, y: menu.y })
+                  setMenu(null)
+                }}
+              >
+                <Icon name="symbol-misc" size={13} />
+                <span className="menu-text">Icon…</span>
               </button>
               <button
                 type="button"

@@ -820,7 +820,7 @@ export interface Artifacts {
   /** Changes when style.css does, so every frame reloads with the new look. */
   styleVersion: number
   /** The board's pages, in order, with how many frames each has. */
-  pages: { id: string; name: string; route?: string; count: number }[]
+  pages: { id: string; name: string; route?: string; icon?: string; count: number }[]
   /** Style changes made on the board that aren't on the real site yet. */
   styleChanges: { name: string; before: string; after: string }[]
 }

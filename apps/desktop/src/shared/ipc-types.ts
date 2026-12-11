@@ -292,6 +292,7 @@ export type IpcChannelMap = {
         | { op: 'add'; name: string }
         | { op: 'rename'; id: string; name: string }
         | { op: 'route'; id: string; route: string }
+        | { op: 'icon'; id: string; icon: string }
         | { op: 'order'; ids: string[] }
         | { op: 'remove'; id: string }
     ]

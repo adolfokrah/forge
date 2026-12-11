@@ -4919,6 +4919,66 @@ button.tool-row {
   text-overflow: ellipsis;
 }
 /* The page menu: its own size, not the app menus' full width */
-.menu.art-page-menu { right: auto; bottom: auto; width: 250px; min-width: 0; max-width: 250px; padding: 4px; }
-.menu.art-page-menu .menu-row { width: 100%; }
-.menu.art-page-menu .menu-text small { display: block; white-space: normal; }
+.menu.art-page-menu {
+  right: auto;
+  bottom: auto;
+  width: 250px;
+  min-width: 0;
+  max-width: 250px;
+  padding: 4px;
+}
+.menu.art-page-menu .menu-row {
+  width: 100%;
+}
+.menu.art-page-menu .menu-text small {
+  display: block;
+  white-space: normal;
+}
+/* Page icons: click one to pick another */
+.art-page-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: -2px 0 -2px -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.art-page-icon:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--fg);
+}
+.art-page-icon:disabled {
+  cursor: default;
+}
+.art-page.on .art-page-icon {
+  color: var(--fg);
+}
+.menu.art-icon-pick {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+  width: 216px;
+  max-width: 216px;
+}
+.art-icon-pick button {
+  display: grid;
+  place-items: center;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+.art-icon-pick button:hover {
+  background: var(--hover);
+}
+.art-icon-pick button.on {
+  background: var(--selection);
+}
