@@ -4918,3 +4918,7 @@ button.tool-row {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The page menu: its own size, not the app menus' full width */
+.menu.art-page-menu { right: auto; bottom: auto; width: 250px; min-width: 0; max-width: 250px; padding: 4px; }
+.menu.art-page-menu .menu-row { width: 100%; }
+.menu.art-page-menu .menu-text small { display: block; white-space: normal; }
