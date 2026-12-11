@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { outsideUrl, previewMayOpen, viewBounds } from './view-rules'
+import { addressToUrl, outsideUrl, previewMayOpen, viewBounds } from './view-rules'
 
 describe('the live preview’s browser view', () => {
   it('opens the person’s site and https pages, nothing else', () => {
@@ -37,5 +37,15 @@ describe('the live preview’s browser view', () => {
       width: 10,
       height: 10
     })
+  })
+
+  it('turns what was typed in a tab into an address', () => {
+    expect(addressToUrl('https://stripe.com/docs')).toBe('https://stripe.com/docs')
+    expect(addressToUrl('  stripe.com/docs ')).toBe('https://stripe.com/docs')
+    expect(addressToUrl('localhost:5173/menu')).toBe('http://localhost:5173/menu')
+    expect(addressToUrl('ghana jollof recipe')).toBe(
+      'https://www.google.com/search?q=ghana%20jollof%20recipe'
+    )
+    expect(addressToUrl('http://localhost:5173/menu')).toBe('http://localhost:5173/menu')
   })
 })

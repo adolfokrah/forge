@@ -1,13 +1,13 @@
 import type { PreviewTab } from '@shared/ipc-types'
 import { Icon } from '@renderer/components/ui/Icon'
-import { IconButton } from '@renderer/components/ui/Button'
 import { cn } from '@renderer/lib/cn'
 import { previewTab } from '@renderer/queries/preview'
 
 /** A tab's label: its page title, else its address's host. */
 function label(t: PreviewTab): string {
-  if (t.site) return t.title && !t.title.startsWith('http') ? t.title : 'Your site'
-  if (t.title && !t.title.startsWith('http')) return t.title
+  const titled = t.title && !/^(https?:|about:)/.test(t.title)
+  if (t.site) return titled ? t.title : 'Your site'
+  if (titled) return t.title
   try {
     return new URL(t.url).host || 'New tab'
   } catch {
@@ -15,7 +15,7 @@ function label(t: PreviewTab): string {
   }
 }
 
-/** The preview's browser tabs, shown once a page opens a second one. */
+/** The preview's browser tabs, like a browser's: tab 1 is the site; + opens a new one. */
 export function PreviewTabs({
   tabs,
   active
@@ -23,15 +23,9 @@ export function PreviewTabs({
   tabs: PreviewTab[]
   active: number
 }): React.JSX.Element | null {
-  if (tabs.length < 2) return null
+  if (!tabs.length) return null
   return (
     <div className="preview-tabs" role="tablist" aria-label="Preview tabs">
-      <IconButton title="Back" onClick={() => previewTab('back', active)}>
-        <Icon name="arrow-left" />
-      </IconButton>
-      <IconButton title="Forward" onClick={() => previewTab('forward', active)}>
-        <Icon name="arrow-right" />
-      </IconButton>
       {tabs.map((t) => (
         <div
           key={t.id}
@@ -62,6 +56,14 @@ export function PreviewTabs({
           )}
         </div>
       ))}
+      <button
+        type="button"
+        className="preview-tab-new"
+        title="New tab"
+        onClick={() => previewTab('new', 0)}
+      >
+        <Icon name="add" size={14} />
+      </button>
     </div>
   )
 }

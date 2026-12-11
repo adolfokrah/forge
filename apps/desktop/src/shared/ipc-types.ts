@@ -166,9 +166,11 @@ export type IpcChannelMap = {
   }
   /** The person switched, closed or moved back/forward/reload in a preview tab. */
   'preview:tab': {
-    args: [action: 'switch' | 'close' | 'back' | 'forward' | 'reload', id: number]
+    args: [action: 'new' | 'switch' | 'close' | 'back' | 'forward' | 'reload', id: number]
     return: IpcResult<null>
   }
+  /** An address typed in a tab's address field. */
+  'preview:tab-go': { args: [id: number, typed: string]; return: IpcResult<null> }
   /** A still picture of the preview (PNG data URL), shown while something covers it. */
   'preview:snapshot': { args: []; return: IpcResult<string | null> }
   'preview:shot': {

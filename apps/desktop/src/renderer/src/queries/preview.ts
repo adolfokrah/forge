@@ -70,10 +70,16 @@ export function onPickBarAction(cb: Parameters<Preview['onPickBarAction']>[0]): 
 
 /** Switches, closes, or goes back/forward/reloads in a preview tab. */
 export function previewTab(
-  action: 'switch' | 'close' | 'back' | 'forward' | 'reload',
+  action: 'new' | 'switch' | 'close' | 'back' | 'forward' | 'reload',
   id: number
 ): void {
   void window.forge.preview.tab(action, id)
+}
+
+/** Goes to what was typed in a tab's address field; the error's words, or null. */
+export async function previewTabGo(id: number, typed: string): Promise<string | null> {
+  const res = await window.forge.preview.tabGo(id, typed)
+  return res.success ? null : res.error.message
 }
 
 /** Listens for the preview's tabs changing; returns the unsubscribe. */

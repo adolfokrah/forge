@@ -5268,23 +5268,62 @@ button.art-versions-label:hover {
   flex: none;
 }
 
-/* The preview's browser tabs (once a page opens a second one). */
+/* The preview's browser tabs, like a browser's (tab 1 is the site; + opens a new one). */
 .preview-tabs {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 2px;
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--border);
+  padding: 4px 8px 0;
   background: var(--sideBar-bg);
+  border-bottom: 1px solid var(--border);
   overflow-x: auto;
   flex: none;
+}
+.preview-tabs .preview-tab {
+  border-radius: 6px 6px 0 0;
+  margin-bottom: -1px;
+}
+.preview-tabs .preview-tab.on {
+  box-shadow:
+    inset 1px 0 0 var(--border),
+    inset -1px 0 0 var(--border),
+    inset 0 1px 0 var(--border);
+}
+.preview-tab-new {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: 0 0 2px 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--fg-muted);
+  cursor: pointer;
+  flex: none;
+}
+.preview-tab-new:hover {
+  background: var(--hover);
+  color: var(--fg-strong);
+}
+.tab-address .url-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--fg);
+  font: inherit;
 }
 .preview-tab {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
-  max-width: 200px;
+  max-width: 220px;
+  flex: none;
   height: 26px;
   padding: 0 6px 0 10px;
   border-radius: 6px;

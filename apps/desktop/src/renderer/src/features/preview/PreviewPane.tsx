@@ -45,8 +45,10 @@ export function PreviewPane({
 
   return (
     <div className="tab-view active" hidden={hidden}>
+      {url && <PreviewTabs tabs={tabs} active={active} />}
       <PreviewToolbar
         projectId={projectId}
+        tab={tabs.find((t) => t.id === active) ?? null}
         url={url}
         hidden={hidden}
         picking={picking}
@@ -74,7 +76,6 @@ export function PreviewPane({
           </button>
         </div>
       )}
-      {url && <PreviewTabs tabs={tabs} active={active} />}
       {url && outside && <PreviewOutsideBar url={outside} onBack={backHome} />}
       {/* Only while the AI's reply is still going. */}
       {url && aiBusy && aiWorking && (

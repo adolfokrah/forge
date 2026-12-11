@@ -35,3 +35,16 @@ export function viewBounds(r: Rect, zoom: number): Rect {
     height: Math.max(0, Math.round(r.height * z))
   }
 }
+
+/**
+ * What the person typed in a tab's address field, as an address: a full address as is,
+ * a local server ("localhost:5173") with http://, a bare host ("stripe.com/docs") with
+ * https://, anything else a web search.
+ */
+export function addressToUrl(typed: string): string {
+  const t = typed.trim()
+  if (/^https?:\/\//i.test(t)) return t
+  if (/^(localhost|127\.0\.0\.1)(:\d+)?(\/.*)?$/i.test(t)) return `http://${t}`
+  if (!/\s/.test(t) && /^[\w-]+(\.[\w-]+)+(:\d+)?(\/.*)?$/.test(t)) return `https://${t}`
+  return `https://www.google.com/search?q=${encodeURIComponent(t)}`
+}

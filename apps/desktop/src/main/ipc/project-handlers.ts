@@ -13,10 +13,12 @@ import {
 import { runApproval } from '../services/projects/setup'
 import {
   closeTab,
+  newTab,
   previewRect,
   showSiteTab,
   siteContents,
   switchTab,
+  tabGo,
   tabNav,
   previewSnapshot,
   previewWindowBox,
@@ -133,14 +135,29 @@ export function registerProjectHandlers(): void {
   // The person's clicks on the preview's tab strip.
   ipcMain.handle('preview:tab', (_e, action: unknown, id: unknown) => {
     const a = z
-      .tuple([z.enum(['switch', 'close', 'back', 'forward', 'reload']), z.number().int().min(0)])
+      .tuple([
+        z.enum(['new', 'switch', 'close', 'back', 'forward', 'reload']),
+        z.number().int().min(0)
+      ])
       .safeParse([action, id])
     if (!a.success) return err('Unknown tab.', 'INVALID_TAB')
     return toResult('PREVIEW_TAB_FAILED', async () => {
       const [what, tab] = a.data
-      if (what === 'switch') switchTab(tab)
+      if (what === 'new') newTab()
+      else if (what === 'switch') switchTab(tab)
       else if (what === 'close') closeTab(tab)
       else tabNav(what)
+      return null
+    })
+  })
+  // An address typed in a tab's address field (not the site's own tab).
+  ipcMain.handle('preview:tab-go', (_e, id: unknown, typed: unknown) => {
+    const a = z
+      .tuple([z.number().int().min(1), z.string().trim().min(1).max(2048)])
+      .safeParse([id, typed])
+    if (!a.success) return err('Type an address.', 'INVALID_ADDRESS')
+    return toResult('PREVIEW_TAB_FAILED', async () => {
+      if (!tabGo(...a.data)) throw new Error('Forge only opens https pages in tabs.')
       return null
     })
   })

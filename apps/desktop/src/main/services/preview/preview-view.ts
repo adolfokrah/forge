@@ -8,7 +8,7 @@ import type { PreviewTab } from '@shared/ipc-types'
 import { emit } from '../../lib/events'
 import { getMainWindow } from '../../lib/main-window'
 import type { Rect } from './rect'
-import { outsideUrl, previewMayOpen, viewBounds } from './view-rules'
+import { addressToUrl, outsideUrl, previewMayOpen, viewBounds } from './view-rules'
 import { placePickBar } from './pick-bar'
 
 // The live preview is a real browser, with tabs, over Forge's window (not an iframe):
@@ -159,6 +159,21 @@ function addTab(url: string | null, made?: WebContentsViewConstructorOptions): T
 export function openTab(url: string): number | null {
   if (!previewMayOpen(url) || !siteTab()) return null
   return addTab(url)?.id ?? null
+}
+
+/** A blank new tab, shown, for the person to type an address into. */
+export function newTab(): number | null {
+  if (!siteTab()) return null
+  return addTab(null)?.id ?? null
+}
+
+/** Goes to what the person typed in a tab's address field (not the site's own tab). */
+export function tabGo(id: number, typed: string): boolean {
+  const i = tabs.findIndex((t) => t.id === id)
+  const url = addressToUrl(typed)
+  if (i <= 0 || !previewMayOpen(url)) return false
+  void tabs[i].view.webContents.loadURL(url)
+  return true
 }
 
 /** Shows another tab. */
