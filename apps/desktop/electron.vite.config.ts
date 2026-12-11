@@ -16,7 +16,9 @@ export default defineConfig({
     resolve: {
       alias: {
         ...shared,
-        '@renderer': resolve('src/renderer/src')
+        '@renderer': resolve('src/renderer/src'),
+        // Connector manifests and icons, for the welcome tour's demo.
+        '@connectors': resolve('resources/connectors')
       }
     },
     plugins: [react(), tailwindcss()]

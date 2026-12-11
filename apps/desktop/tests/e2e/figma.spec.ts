@@ -14,6 +14,7 @@ test('attach screens from a .fig file', async () => {
   }, process.env.FORGE_FIG_SAMPLE!)
   await win.evaluate(() => {
     localStorage.setItem('forge.onboarded', '1')
+    localStorage.setItem('forge.toured', '1')
     localStorage.setItem(
       'forge.model',
       JSON.stringify({ state: { selectedId: 'sonnet' }, version: 0 })

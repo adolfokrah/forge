@@ -1,0 +1,396 @@
+/*
+ * Welcome tour: a two-column dialog (story on the left, clip on the right). Each clip is a
+ * pretend Forge window drawn with the app's own classes at 1280 x 800, scaled to fit, with a
+ * camera that zooms and a cursor that clicks (features/tour/hooks/useStageCamera.ts).
+ */
+.tour-overlay {
+  align-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.55);
+}
+.modal.tour {
+  width: min(1240px, 100%);
+  max-height: calc(100vh - 48px);
+  flex-direction: row;
+  overflow: hidden;
+}
+.tour-side {
+  width: 300px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px 18px 22px;
+  border-right: 1px solid var(--border);
+}
+.tour-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.tour-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--link);
+  font-size: 12px;
+}
+.tour-title {
+  margin: 6px 0 0;
+  color: var(--fg-strong);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+.tour-body {
+  margin: 0;
+  color: var(--fg-muted);
+  line-height: 1.55;
+}
+.tour-chapters {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tour-chapters button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  align-items: center;
+  column-gap: 10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg-muted);
+  text-align: left;
+  cursor: pointer;
+}
+.tour-chapters button:hover {
+  background: var(--hover);
+}
+.tour-chapters button.on {
+  background: var(--active);
+  color: var(--fg-strong);
+}
+.tour-chapter-n {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  font-size: 11px;
+}
+.tour-chapters .on .tour-chapter-n {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+.tour-chapters .past .tour-chapter-n {
+  color: var(--success);
+}
+.tour-chapter-label {
+  align-self: center;
+}
+.tour-foot {
+  margin-top: auto;
+  padding-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tour-dots {
+  display: flex;
+  gap: 6px;
+  margin-right: auto;
+}
+.tour-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: var(--badge-bg);
+  cursor: pointer;
+  transition:
+    width 0.2s,
+    background 0.2s;
+}
+.tour-dot.on {
+  width: 22px;
+  background: var(--accent);
+}
+.tour-screen {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: var(--sideBar-bg);
+}
+
+/* ---------- the clip ---------- */
+.tour-stage {
+  position: relative;
+  width: min(100%, calc((100vh - 84px) * 1.6));
+  aspect-ratio: 1280 / 800;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--editor-bg);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+.tour-clip {
+  position: absolute;
+  inset: 0;
+}
+.tour-cam {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1280px;
+  height: 800px;
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+}
+.tour-cam .window {
+  position: absolute;
+}
+.tour-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 100;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+}
+.tour-cursor svg {
+  display: block;
+}
+.tour-cursor-ring {
+  position: absolute;
+  left: -16px;
+  top: -16px;
+  width: 32px;
+  height: 32px;
+  box-sizing: border-box;
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+}
+.tour-cursor.clicking .tour-cursor-ring {
+  animation: tour-click 0.4s ease-out;
+}
+@keyframes tour-click {
+  from {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+@keyframes tour-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ---------- bits of the pretend window ---------- */
+.tour-in {
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 0.35s,
+    transform 0.35s;
+}
+.tour-in.on {
+  opacity: 1;
+  transform: none;
+}
+.tour-gone {
+  display: none;
+}
+.tour-focused {
+  border-color: var(--focus);
+}
+.tour-textarea {
+  min-height: 56px;
+  padding: 10px 10px 2px;
+  color: var(--fg-strong);
+  font-size: var(--fs);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.tour-textarea.home {
+  min-height: 84px;
+  padding: 14px 14px 4px;
+  font-size: 14px;
+}
+.tour-placeholder {
+  color: var(--fg-faint);
+}
+.tour-caret {
+  display: inline-block;
+  width: 1px;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: -0.18em;
+  background: var(--fg-strong);
+  animation: tour-blink 1s steps(1) infinite;
+}
+.tour-idle {
+  opacity: 0.4;
+}
+.tour-disabled {
+  opacity: 0.5;
+}
+.tour-search {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  color: var(--fg-strong);
+}
+.tour-chat-scroll {
+  display: block;
+  overflow: hidden;
+}
+.tour-chat-scroll .chat-list {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.tour-site-frame {
+  overflow: hidden;
+}
+.tour-frame-body {
+  overflow: hidden;
+  background: #fff;
+}
+.tour-frame-body.sketching > * {
+  animation: tour-sketch 1.2s ease-in-out infinite alternate;
+}
+@keyframes tour-sketch {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 0.8;
+  }
+}
+.tour-note-spot {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+}
+.tour-pop-text {
+  min-height: 52px;
+  padding: 6px 8px;
+  border: 1px solid var(--focus);
+  border-radius: 4px;
+  background: var(--input-bg);
+  color: var(--fg-strong);
+}
+.tour-pop-text.tour-placeholder {
+  color: var(--fg-faint);
+}
+.tour-ask {
+  min-height: 58px;
+  padding: 6px 8px;
+  line-height: 1.45;
+}
+.tour-thumb {
+  overflow: hidden;
+}
+.tour-thumb > div {
+  width: 1280px;
+  transform: scale(0.1);
+  transform-origin: 0 0;
+}
+.tour-mail {
+  position: absolute;
+  top: 46px;
+  right: 14px;
+  z-index: 60;
+  width: 340px;
+  display: flex;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--widget-bg) 92%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  color: var(--fg);
+  font-size: 12px;
+  opacity: 0;
+  transform: translateX(380px);
+  transition:
+    transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.3s;
+}
+.tour-mail.on {
+  opacity: 1;
+  transform: none;
+}
+.tour-mail-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: linear-gradient(#3aa0ff, #0a6cf0);
+  color: #fff;
+}
+.tour-mail-top {
+  display: flex;
+  justify-content: space-between;
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+.tour-mail-top b {
+  color: var(--fg-muted);
+  font-weight: 500;
+}
+.tour-mail > div > b {
+  color: var(--fg-strong);
+}
+.tour-mail p {
+  margin: 2px 0 0;
+  color: var(--fg);
+  line-height: 1.4;
+}
+.tour-preview-stage {
+  position: relative;
+}
+/* Text being retyped in a frame; sizes undo the board's zoom (--tour-k). */
+.tour-retype {
+  outline: calc(2px * var(--tour-k, 1)) solid var(--accent);
+  outline-offset: calc(4px * var(--tour-k, 1));
+}
+.tour-retype .tour-caret {
+  width: calc(2px * var(--tour-k, 1));
+  background: currentColor;
+}
+/* The "Open in the Preview" card's picture: the page drawn small instead of a screenshot. */
+.tour-page-shot {
+  display: block;
+  position: relative;
+}
+.tour-page-shot > span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1280px;
+  transform: scale(0.25);
+  transform-origin: 0 0;
+}

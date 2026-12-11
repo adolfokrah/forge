@@ -65,6 +65,12 @@ export function useCommands(): Command[] {
         run: () => ui.go('onboarding')
       },
       {
+        id: 'tour',
+        icon: 'play-circle',
+        label: 'Help: Welcome Tour',
+        run: () => ui.setTourOpen(true)
+      },
+      {
         id: 'open',
         icon: 'folder-opened',
         label: `Project: Open from This ${COMPUTER}…`,
