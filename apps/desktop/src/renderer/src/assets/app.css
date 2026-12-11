@@ -5417,3 +5417,7 @@ button.art-versions-label:hover {
   color: var(--fg-muted);
   cursor: pointer;
 }
+/* Components in "What the AI gets": the component purple, as everywhere else. */
+.art-brief .codicon-symbol-class {
+  color: #9747ff;
+}
