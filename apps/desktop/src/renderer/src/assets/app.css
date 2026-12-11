@@ -4377,26 +4377,6 @@ button.tool-row {
 .art-style.on .codicon {
   color: var(--success);
 }
-/* Section library in the frame menu */
-.art-menu-label {
-  padding: 8px 10px 4px;
-  font-size: 11px;
-  color: var(--fg-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  border-top: 1px solid var(--border);
-  margin-top: 4px;
-}
-.art-sections {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px;
-  padding: 0 4px 4px;
-}
-.art-sections button {
-  justify-content: flex-start;
-  font-size: 12px;
-}
 /* Mixing several frames */
 .art-mix {
   width: 230px;

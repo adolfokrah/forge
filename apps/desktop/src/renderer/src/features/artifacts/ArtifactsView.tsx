@@ -30,20 +30,6 @@ import {
 // The site doesn't change until then. Frame files live in .forge/artifacts (main process).
 
 type Tool = 'select' | 'hand' | 'note' | 'frame' | 'draw'
-/** Starting points for a section frame, sketched in the site's style. */
-const SECTIONS = [
-  ['Hero', 'a hero: the headline, a short line, the main call to action and a strong image'],
-  ['Features', 'features: three to six benefits with icons or small images'],
-  [
-    'Pricing',
-    'pricing: plans side by side, the recommended one highlighted, a monthly/yearly switch'
-  ],
-  ['Testimonials', 'testimonials: quotes from customers with names, photos and roles'],
-  ['FAQ', 'an FAQ: the questions people ask most, opening one at a time'],
-  ['Call to action', 'a call to action band: one sentence and one button'],
-  ['Contact', 'contact: a short form, an email address and where to find us'],
-  ['Footer', 'a footer: links in columns, social links, the newsletter sign-up and small print']
-] as const
 /** Ready-made animation notes. */
 const MOTIONS = [
   'Fade up as it scrolls into view',
@@ -1152,28 +1138,6 @@ export function ArtifactsView({
   const makeSizes = (f: ArtifactFrame): void =>
     void askWith([f], 'Make phone and tablet versions of this frame.')
 
-  /** A section frame from the library: placed where the board is looking, then sketched. */
-  const addSection = async (kind: string, what: string): Promise<void> => {
-    const r = board.current?.getBoundingClientRect()
-    const at = r
-      ? { x: (r.width / 2 - view.x) / view.z - 640, y: (r.height / 2 - view.y) / view.z - 280 }
-      : undefined
-    const id = await unwrap(window.forge.artifacts.create(projectId, 'section', at)).catch(
-      (e: Error) => {
-        setError(e.message)
-        return null
-      }
-    )
-    await queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
-    if (!id) return
-    setSel(id)
-    // Its picture isn't drawn yet: the chip carries the frame without one.
-    void askWith(
-      [{ id, name: kind }],
-      `Sketch ${what} in this new section frame, named "${kind}".`,
-      false
-    )
-  }
   /** Mix several frames into a new one, taking what the person says from each. */
   const [mixWhat, setMixWhat] = useState('')
   const mix = (list: ArtifactFrame[]): void => {
@@ -1948,7 +1912,6 @@ export function ArtifactsView({
           onFit={() => fit()}
           frameSize={frameSize}
           onFrameSize={chooseSize}
-          onSection={(kind, what) => void addSection(kind, what)}
           imagesOpen={imagesOpen}
           onImages={() => setImagesOpen((o) => !o)}
         />
@@ -2167,7 +2130,6 @@ function Dock({
   onFit,
   frameSize,
   onFrameSize,
-  onSection,
   imagesOpen,
   onImages
 }: {
@@ -2179,7 +2141,6 @@ function Dock({
   onFit: () => void
   frameSize: ArtifactSize
   onFrameSize: (s: ArtifactSize) => void
-  onSection: (kind: string, what: string) => void
   imagesOpen: boolean
   onImages: () => void
 }): React.JSX.Element {
@@ -2251,21 +2212,6 @@ function Dock({
                 <small>{hint}</small>
               </button>
             ))}
-            <div className="art-menu-label">Sections, in your site&apos;s style</div>
-            <div className="art-sections">
-              {SECTIONS.map(([kind, what]) => (
-                <button
-                  key={kind}
-                  type="button"
-                  onClick={() => {
-                    setMenu(false)
-                    onSection(kind, what)
-                  }}
-                >
-                  {kind}
-                </button>
-              ))}
-            </div>
           </div>
         )}
       </div>

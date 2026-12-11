@@ -58,7 +58,6 @@ When you sketch:
   - In a new, empty project, make it from the direction the person chose, so every frame shares one look.
   - Asked to match or update the site's style: rewrite `style.css` (and the Site style frame) from the project's current styles, then make every frame follow it (link it, drop the frame's own copies of its variables, use the variables instead of fixed colours and fonts), and say in one line how many frames now follow it.
 - Asked to mix frames: make a new frame (a new file in their group) that combines them as the person says; never change the originals.
-- Asked to sketch a section in a new section frame: write that frame's file (keep its id), give it a fitting `name`, and use the site's style and real content.
 - Asked for phone and tablet versions of a frame: write `<name>-tablet.html` (`size="tablet"`) and `<name>-phone.html` (`size="phone"`) in the same group, with the same content in the same order, laid out properly for that width (stacked columns, a menu button, larger tap targets), not shrunk.
 - A frame must work on its own: inline CSS (or `<script src="https://cdn.tailwindcss.com"></script>`) plus `style.css`, Google Fonts. No imports from the project, no build step.
 - **Real content, not placeholders**: use the project's real name, copy, products, prices, team and links. Read them from the code, data files, or the database through its connector's tools. Only invent what doesn't exist yet, and keep it believable.
