@@ -1,13 +1,13 @@
 import type { WebContents, WebFrameMain } from 'electron'
 import { emit } from '../../lib/events'
 import { previewStatus } from '../preview/dev-server'
-import { previewFrame, type Rect } from '../preview/inspect'
+import type { Rect } from '../preview/inspect'
 import { previewContents, previewRect, previewShowing } from '../preview/preview-view'
 import * as page from './page-scripts'
 import { ToolError } from './tool-error'
 
-// Finding the live preview inside Forge's window and running page scripts in it.
-// Only the project's own preview is reachable; other sites are refused.
+// Finding the live preview's active tab and running page scripts in it. Tab 1 is the
+// project's own site; other tabs hold pages it opened, or the AI did (open_tab).
 
 /** Waits the given time. */
 export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
@@ -38,11 +38,11 @@ export function previewUrl(projectId: string): string {
 export async function frameFor(
   projectId: string
 ): Promise<{ contents: WebContents; frame: WebFrameMain; rect: Rect }> {
-  const url = previewUrl(projectId)
+  previewUrl(projectId)
   emit('preview:control', { projectId, action: 'show' })
   for (let i = 0; i < 20; i++) {
     const contents = previewContents()
-    const frame = contents && previewFrame(contents, url)
+    const frame = contents && !contents.isDestroyed() ? contents.mainFrame : null
     const rect = previewRect()
     if (contents && frame && previewShowing() && rect.width > 0) return { contents, frame, rect }
     await sleep(150)
@@ -52,11 +52,11 @@ export async function frameFor(
   )
 }
 
-/** The preview frame right now (it is replaced when the page changes). */
+/** The active tab's page right now (its frame is replaced when the page changes). */
 export function frameOf(projectId: string, contents: WebContents): WebFrameMain {
-  const frame = previewFrame(contents, previewUrl(projectId))
-  if (!frame) throw new ToolError('The preview went away.')
-  return frame
+  previewUrl(projectId)
+  if (contents.isDestroyed()) throw new ToolError('That tab was closed.')
+  return contents.mainFrame
 }
 
 /** Runs a page script in the preview frame. */
@@ -73,13 +73,13 @@ export async function settle(
   projectId: string,
   before?: string
 ): Promise<{ path: string; title: string }> {
-  const url = previewUrl(projectId)
+  previewUrl(projectId)
   const contents = appContents()
   let last = { path: '', title: '' }
   for (let i = 0; i < 40; i++) {
     await sleep(i === 0 ? 350 : 200)
-    const frame = previewFrame(contents, url)
-    if (!frame) continue
+    if (contents.isDestroyed()) break
+    const frame = contents.mainFrame
     const s = (await frame.executeJavaScript(page.READY).catch(() => null)) as {
       path: string
       title: string

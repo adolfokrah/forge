@@ -299,6 +299,9 @@ const forge = {
   preview: {
     view: (state: PreviewViewState) => invoke('preview:view', state),
     snapshot: () => invoke('preview:snapshot'),
+    tab: (action: 'switch' | 'close' | 'back' | 'forward' | 'reload', id: number) =>
+      invoke('preview:tab', action, id),
+    onTabs: (cb: (p: IpcEventMap['preview:tabs']) => void) => on('preview:tabs', cb),
     pickBar: (state: { visible: boolean; text: string; count: number; dark: boolean }) =>
       invoke('preview:pick-bar', state),
     onPickBarAction: (cb: (p: IpcEventMap['preview:pick-bar-action']) => void) =>

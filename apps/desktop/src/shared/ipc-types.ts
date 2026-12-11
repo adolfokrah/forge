@@ -68,6 +68,16 @@ export type IpcError = { message: string; code: string }
 export type IpcResult<T> = { success: true; data: T } | { success: false; error: IpcError }
 
 /** Where the preview iframe sits in the window, in CSS pixels. */
+/** One tab of the preview's browser (tab 1 is the person's site). */
+export interface PreviewTab {
+  id: number
+  /** The person's own site (never closes). */
+  site: boolean
+  title: string
+  url: string
+  loading: boolean
+}
+
 /** What the renderer tells main about the preview's browser view. */
 export interface PreviewViewState {
   url: string | null
@@ -152,6 +162,11 @@ export type IpcChannelMap = {
   /** Select's bar floating over the preview: shown while Select runs, with its count. */
   'preview:pick-bar': {
     args: [state: { visible: boolean; text: string; count: number; dark: boolean }]
+    return: IpcResult<null>
+  }
+  /** The person switched, closed or moved back/forward/reload in a preview tab. */
+  'preview:tab': {
+    args: [action: 'switch' | 'close' | 'back' | 'forward' | 'reload', id: number]
     return: IpcResult<null>
   }
   /** A still picture of the preview (PNG data URL), shown while something covers it. */
@@ -430,6 +445,8 @@ export type IpcEventMap = {
   'update:status': UpdateStatus
   /** The preview left the site for another website (a checkout), or came back (null). */
   'preview:outside': { url: string | null }
+  /** The preview's tabs changed (opened, closed, switched, a title or address). */
+  'preview:tabs': { tabs: PreviewTab[]; active: number }
   /** A button on Select's floating bar was pressed. */
   'preview:pick-bar-action': { action: 'clear' | 'cancel' | 'finish' }
   /** The AI driving the preview: show it, switch phone/desktop, or mark it busy. */

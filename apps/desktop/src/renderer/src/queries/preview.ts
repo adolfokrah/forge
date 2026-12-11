@@ -68,6 +68,19 @@ export function onPickBarAction(cb: Parameters<Preview['onPickBarAction']>[0]): 
   return window.forge.preview.onPickBarAction(cb)
 }
 
+/** Switches, closes, or goes back/forward/reloads in a preview tab. */
+export function previewTab(
+  action: 'switch' | 'close' | 'back' | 'forward' | 'reload',
+  id: number
+): void {
+  void window.forge.preview.tab(action, id)
+}
+
+/** Listens for the preview's tabs changing; returns the unsubscribe. */
+export function onPreviewTabs(cb: Parameters<Preview['onTabs']>[0]): () => void {
+  return window.forge.preview.onTabs(cb)
+}
+
 /** A still picture of the preview (PNG data URL), or null. */
 export async function previewSnapshot(): Promise<string | null> {
   const res = await window.forge.preview.snapshot()

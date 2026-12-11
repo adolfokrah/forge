@@ -12,8 +12,12 @@ import {
 } from '../services/projects/open'
 import { runApproval } from '../services/projects/setup'
 import {
-  previewContents,
+  closeTab,
   previewRect,
+  showSiteTab,
+  siteContents,
+  switchTab,
+  tabNav,
   previewSnapshot,
   previewWindowBox,
   setPreviewView
@@ -126,6 +130,20 @@ export function registerProjectHandlers(): void {
       return null
     })
   })
+  // The person's clicks on the preview's tab strip.
+  ipcMain.handle('preview:tab', (_e, action: unknown, id: unknown) => {
+    const a = z
+      .tuple([z.enum(['switch', 'close', 'back', 'forward', 'reload']), z.number().int().min(0)])
+      .safeParse([action, id])
+    if (!a.success) return err('Unknown tab.', 'INVALID_TAB')
+    return toResult('PREVIEW_TAB_FAILED', async () => {
+      const [what, tab] = a.data
+      if (what === 'switch') switchTab(tab)
+      else if (what === 'close') closeTab(tab)
+      else tabNav(what)
+      return null
+    })
+  })
   // A still picture of the preview, shown while Forge's menus or a drawing cover it.
   ipcMain.handle('preview:snapshot', () =>
     toResult('PREVIEW_SNAPSHOT_FAILED', () => previewSnapshot())
@@ -135,7 +153,7 @@ export function registerProjectHandlers(): void {
     const a = z.tuple([Id, Frame, z.boolean()]).safeParse([projectId, frame, multi === true])
     if (!a.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('PREVIEW_PICK_FAILED', async () =>
-      pickElements(viewContents(), runningUrl(a.data[0]), previewRect(), a.data[2])
+      pickElements(siteView(), runningUrl(a.data[0]), previewRect(), a.data[2])
     )
   })
 
@@ -144,21 +162,21 @@ export function registerProjectHandlers(): void {
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
     return toResult(
       'PREVIEW_PICK_FAILED',
-      async () => (await finishPick(viewContents(), runningUrl(id.data)), null)
+      async () => (await finishPick(siteView(), runningUrl(id.data)), null)
     )
   })
 
   ipcMain.handle('preview:pick-count', async (_e, projectId: unknown) => {
     const id = Id.safeParse(projectId)
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
-    return toResult('PREVIEW_PICK_FAILED', () => pickCount(viewContents(), runningUrl(id.data)))
+    return toResult('PREVIEW_PICK_FAILED', () => pickCount(siteView(), runningUrl(id.data)))
   })
 
   ipcMain.handle('preview:pick-clear', async (_e, projectId: unknown) => {
     const id = Id.safeParse(projectId)
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('PREVIEW_PICK_FAILED', async () => {
-      await clearPick(viewContents(), runningUrl(id.data))
+      await clearPick(siteView(), runningUrl(id.data))
       return null
     })
   })
@@ -167,7 +185,7 @@ export function registerProjectHandlers(): void {
     const id = Id.safeParse(projectId)
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('PREVIEW_PICK_FAILED', async () => {
-      await cancelPick(viewContents(), runningUrl(id.data))
+      await cancelPick(siteView(), runningUrl(id.data))
       return null
     })
   })
@@ -182,7 +200,7 @@ export function registerProjectHandlers(): void {
     const id = Id.safeParse(projectId)
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('PREVIEW_PAGE_FAILED', async () => {
-      const view = previewContents()
+      const view = siteContents()
       return view ? previewPage(view, id.data) : null
     })
   })
@@ -199,7 +217,7 @@ export function registerProjectHandlers(): void {
       .safeParse([projectId, path])
     if (!a.success) return err('That page address is not valid.', 'INVALID_PATH')
     return toResult('PREVIEW_GO_FAILED', async () => {
-      await goToPage(viewContents(), runningUrl(a.data[0]), a.data[1])
+      await goToPage(siteView(), runningUrl(a.data[0]), a.data[1])
       return null
     })
   })
@@ -256,9 +274,10 @@ const PickBarState = z.object({
   dark: z.boolean()
 })
 
-/** The preview's page, or an error when it isn't showing yet. */
-function viewContents(): WebContents {
-  const wc = previewContents()
+/** The site's tab, shown (Select and going to a page work on the site), or an error. */
+function siteView(): WebContents {
+  const wc = siteContents()
   if (!wc) throw new Error('The preview is not showing yet.')
+  showSiteTab()
   return wc
 }

@@ -180,7 +180,7 @@ export async function sendMessage({
     connectors.skillRoots.push(ownSkills.skillsRoot)
   }
   // The AI's hands in the live preview (forge-browser), reachable only by this run.
-  const browser = grant(projectId)
+  const browser = grant(projectId, (p) => askUser(p))
   connectors.mcp.push({
     name: SERVER_NAME,
     url: await browserServerUrl(),

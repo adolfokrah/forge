@@ -46,6 +46,10 @@ describe('forge-browser MCP server', () => {
       'scroll',
       'go',
       'resize',
+      'tabs',
+      'open_tab',
+      'switch_tab',
+      'close_tab',
       'logs'
     ])
   })

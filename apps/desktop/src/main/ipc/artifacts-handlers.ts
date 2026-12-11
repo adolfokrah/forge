@@ -1,6 +1,6 @@
 import { ipcMain } from 'electron'
 import { z } from 'zod'
-import { previewContents } from '../services/preview/preview-view'
+import { siteContents } from '../services/preview/preview-view'
 import { err, toResult } from '../lib/result'
 import { getProject } from '../services/projects/store'
 import { capture } from '../services/preview/inspect'
@@ -265,7 +265,7 @@ export function registerArtifactsHandlers(): void {
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('ARTIFACTS_READ_SITE_FAILED', async () => {
       const dir = (await getProject(id.data)).path
-      const view = previewContents()
+      const view = siteContents()
       return view ? readSiteComponents(view, id.data, dir) : null
     })
   })

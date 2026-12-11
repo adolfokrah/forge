@@ -1,42 +1,81 @@
 import { session, WebContentsView, type WebContents } from 'electron'
+import type { PreviewTab } from '@shared/ipc-types'
 import { emit } from '../../lib/events'
 import { getMainWindow } from '../../lib/main-window'
 import type { Rect } from './rect'
 import { outsideUrl, previewMayOpen, viewBounds } from './view-rules'
 import { placePickBar } from './pick-bar'
 
-// The live preview is a real browser view over Forge's window, not an iframe: the site
-// runs as a top-level page, so payment pages, sign-ins and card checks work as in a
-// browser. The renderer says where it goes (a placeholder's box), when it shows and
-// which site; Forge's own menus and dialogs hide it (the renderer shows a still picture
-// of it meanwhile). It has its own cookies and no way into Forge.
+// The live preview is a real browser, with tabs, over Forge's window (not an iframe):
+// the site runs as a top-level page, so payment pages, sign-ins and card checks work as
+// in a browser. Tab 1 is always the person's site; a page opening a new window opens a
+// tab. The renderer says where the preview goes (a placeholder's box), when it shows
+// and which site; Forge's own menus and dialogs hide it (the renderer shows a still
+// picture meanwhile). Tabs share their own cookies and have no way into Forge.
 
 const PARTITION = 'persist:forge-preview'
+/** More tabs than this and the oldest extra one closes (a page can't flood Forge). */
+const MAX_TABS = 8
 
-let view: WebContentsView | null = null
+interface Tab {
+  id: number
+  view: WebContentsView
+}
+
+let tabs: Tab[] = []
+let active = 0
+let nextId = 1
 /** The site's address the renderer asked for, and its Reload count. */
 let home = ''
 let reloads = 0
 let shown = false
 let box: Rect = { x: 0, y: 0, width: 0, height: 0 }
 
-/** What the renderer sends: the site, where the view goes, whether it shows. */
+/** What the renderer sends: the site, where the preview goes, whether it shows. */
 export interface PreviewViewState {
   url: string | null
   bounds: Rect | null
   visible: boolean
-  /** Goes up on Reload: the view goes back to the site's home page. */
+  /** Goes up on Reload: the site's tab goes back to its home page. */
   reload: number
 }
 
-function create(): WebContentsView | null {
+const activeTab = (): Tab | undefined => tabs.find((t) => t.id === active)
+const siteTab = (): Tab | undefined => tabs[0]
+
+/** Tells the renderer the tabs (titles, addresses, which is active). */
+function report(): void {
+  const list: PreviewTab[] = tabs.map((t, i) => {
+    const wc = t.view.webContents
+    const url = wc.isDestroyed() ? '' : wc.getURL()
+    return {
+      id: t.id,
+      site: i === 0,
+      title: (wc.isDestroyed() ? '' : wc.getTitle()) || url,
+      url,
+      loading: !wc.isDestroyed() && wc.isLoading()
+    }
+  })
+  emit('preview:tabs', { tabs: list, active })
+}
+
+/** Shows only the active tab, in the preview's box (and Select's bar over it). */
+function layout(): void {
+  for (const t of tabs) {
+    t.view.setBounds(box)
+    t.view.setVisible(shown && t.id === active)
+  }
+  void placePickBar(shown ? box : null)
+}
+
+function openView(url: string | null): Tab | null {
   const win = getMainWindow()
   if (!win) return null
   const ses = session.fromPartition(PARTITION)
-  // No camera, microphone, location, notifications or the like for sites in it.
+  // No camera, microphone, location, notifications or the like for pages in it.
   ses.setPermissionRequestHandler((_wc, _p, cb) => cb(false))
   ses.setPermissionCheckHandler(() => false)
-  const v = new WebContentsView({
+  const view = new WebContentsView({
     webPreferences: {
       partition: PARTITION,
       contextIsolation: true, // SECURITY: never disable
@@ -45,10 +84,11 @@ function create(): WebContentsView | null {
       webviewTag: false
     }
   })
-  v.setBackgroundColor('#ffffff')
-  v.setVisible(false)
-  win.contentView.addChildView(v)
-  const wc = v.webContents
+  view.setBackgroundColor('#ffffff')
+  view.setVisible(false)
+  win.contentView.addChildView(view)
+  const tab: Tab = { id: nextId++, view }
+  const wc = view.webContents
   // The site and https pages only; anything else (files, custom schemes) stays put.
   wc.on('will-navigate', (e) => {
     if (!previewMayOpen(e.url)) e.preventDefault()
@@ -56,62 +96,143 @@ function create(): WebContentsView | null {
   wc.on('will-redirect', (e) => {
     if (e.isMainFrame && !previewMayOpen(e.url)) e.preventDefault()
   })
-  // A new window (a checkout's payment page) opens here instead.
-  wc.setWindowOpenHandler(({ url }) => {
-    if (previewMayOpen(url)) void wc.loadURL(url)
+  // A new window (a checkout's payment page, a link with target=_blank) opens a tab.
+  wc.setWindowOpenHandler(({ url: to }) => {
+    if (previewMayOpen(to)) openTab(to)
     return { action: 'deny' }
   })
-  const said = (url: string): void => emit('preview:outside', { url: outsideUrl(url) })
-  wc.on('did-navigate', (_e, url) => said(url))
-  wc.on('did-navigate-in-page', (_e, url, isMainFrame) => {
-    if (isMainFrame) said(url)
+  const changed = (): void => report()
+  wc.on('did-navigate', (_e, to) => {
+    if (tab === siteTab()) emit('preview:outside', { url: outsideUrl(to) })
+    changed()
   })
-  win.on('closed', () => {
-    view = null
+  wc.on('did-navigate-in-page', (_e, to, isMainFrame) => {
+    if (isMainFrame && tab === siteTab()) emit('preview:outside', { url: outsideUrl(to) })
+    changed()
   })
-  return v
+  wc.on('page-title-updated', changed)
+  wc.on('did-start-loading', changed)
+  wc.on('did-stop-loading', changed)
+  if (url) void wc.loadURL(url)
+  return tab
 }
 
-/** Places, shows, hides or points the view as the renderer says. */
+function closeView(t: Tab): void {
+  getMainWindow()?.contentView.removeChildView(t.view)
+  if (!t.view.webContents.isDestroyed()) t.view.webContents.close()
+}
+
+/** Opens a page in a new tab and shows it. Returns the tab's id. */
+export function openTab(url: string): number | null {
+  if (!previewMayOpen(url) || !siteTab()) return null
+  const tab = openView(url)
+  if (!tab) return null
+  tabs.push(tab)
+  // Too many: the oldest extra tab goes.
+  if (tabs.length > MAX_TABS) closeView(tabs.splice(1, 1)[0])
+  active = tab.id
+  layout()
+  report()
+  return tab.id
+}
+
+/** Shows another tab. */
+export function switchTab(id: number): boolean {
+  if (!tabs.some((t) => t.id === id)) return false
+  active = id
+  layout()
+  report()
+  return true
+}
+
+/** Closes a tab (never the site's own); the one before it shows. */
+export function closeTab(id: number): boolean {
+  const i = tabs.findIndex((t) => t.id === id)
+  if (i <= 0) return false
+  closeView(tabs[i])
+  tabs.splice(i, 1)
+  if (active === id) active = tabs[Math.min(i, tabs.length - 1)]?.id ?? tabs[0].id
+  layout()
+  report()
+  return true
+}
+
+/** Back, forward or reload in the active tab. */
+export function tabNav(action: 'back' | 'forward' | 'reload'): void {
+  const nav = activeTab()?.view.webContents.navigationHistory
+  const wc = activeTab()?.view.webContents
+  if (!wc || !nav) return
+  if (action === 'back' && nav.canGoBack()) nav.goBack()
+  else if (action === 'forward' && nav.canGoForward()) nav.goForward()
+  else if (action === 'reload') wc.reload()
+}
+
+/** The tabs, for the AI. */
+export function previewTabs(): { tabs: PreviewTab[]; active: number } {
+  report()
+  return {
+    active,
+    tabs: tabs.map((t, i) => ({
+      id: t.id,
+      site: i === 0,
+      title: t.view.webContents.getTitle(),
+      url: t.view.webContents.getURL(),
+      loading: t.view.webContents.isLoading()
+    }))
+  }
+}
+
+/** Places, shows, hides or points the preview as the renderer says. */
 export function setPreviewView(s: PreviewViewState): void {
   if (!s.url) {
-    view?.setVisible(false)
     shown = false
-    void placePickBar(null)
+    layout()
     return
   }
-  view ??= create()
   const win = getMainWindow()
-  if (!view || !win) return
-  if (s.bounds) {
-    box = viewBounds(s.bounds, win.webContents.getZoomFactor())
-    view.setBounds(box)
+  if (!win) return
+  if (!tabs.length) {
+    const t = openView(null)
+    if (!t) return
+    tabs = [t]
+    active = t.id
+    win.once('closed', forgetPreviewTabs)
   }
-  // Another site (another project), or Reload: to the site's home page.
+  if (s.bounds) box = viewBounds(s.bounds, win.webContents.getZoomFactor())
+  // Another site (another project): its tabs close. Reload: the site's tab goes home.
   if (s.url !== home || s.reload !== reloads) {
+    if (s.url !== home) for (const t of tabs.splice(1)) closeView(t)
     home = s.url
     reloads = s.reload
-    if (previewMayOpen(home)) void view.webContents.loadURL(home)
+    active = tabs[0].id
+    if (previewMayOpen(home)) void tabs[0].view.webContents.loadURL(home)
+    report()
   }
   shown = s.visible && box.width > 0 && box.height > 0
-  view.setVisible(shown)
-  // Select's bar floats over the preview while it shows.
-  void placePickBar(shown ? box : null)
+  layout()
 }
 
-/** The preview's box in the window while it's on screen, else null. */
-export function previewWindowBox(): Rect | null {
-  return view && shown ? box : null
-}
-
-/** The preview's page, or null when there's no preview yet. */
+/** The active tab's page, or null when there's no preview yet. */
 export function previewContents(): WebContents | null {
-  return view && !view.webContents.isDestroyed() ? view.webContents : null
+  const wc = activeTab()?.view.webContents
+  return wc && !wc.isDestroyed() ? wc : null
+}
+
+/** The person's site's tab (tab 1), or null. */
+export function siteContents(): WebContents | null {
+  const wc = siteTab()?.view.webContents
+  return wc && !wc.isDestroyed() ? wc : null
+}
+
+/** Shows the site's tab (Select and page tools work on the site). */
+export function showSiteTab(): void {
+  const t = siteTab()
+  if (t && active !== t.id) switchTab(t.id)
 }
 
 /** Whether the preview is on screen now (not hidden, and not under one of Forge's menus). */
 export function previewShowing(): boolean {
-  return !!view && shown
+  return !!activeTab() && shown
 }
 
 /** The preview's box, in its own pixels (0, 0 at its top left). */
@@ -119,10 +240,22 @@ export function previewRect(): Rect {
   return { x: 0, y: 0, width: box.width, height: box.height }
 }
 
-/** A still picture of the preview (PNG data URL), shown while Forge's menus cover it. */
+/** The preview's box in the window while it's on screen, else null. */
+export function previewWindowBox(): Rect | null {
+  return activeTab() && shown ? box : null
+}
+
+/** A still picture of the active tab (PNG data URL), shown while Forge's menus cover it. */
 export async function previewSnapshot(): Promise<string | null> {
   const wc = previewContents()
   if (!wc || !box.width || !box.height) return null
   const image = await wc.capturePage()
   return image.isEmpty() ? null : image.toDataURL()
+}
+
+/** Forgets the tabs when Forge's window closes. */
+export function forgetPreviewTabs(): void {
+  tabs = []
+  active = 0
+  home = ''
 }

@@ -11,6 +11,8 @@ import { usePickParts } from './hooks/usePickParts'
 import { usePreviewPane } from './hooks/usePreviewPane'
 import { usePreviewOutside } from './hooks/usePreviewOutside'
 import { usePreviewView } from './hooks/usePreviewView'
+import { usePreviewTabs } from './hooks/usePreviewTabs'
+import { PreviewTabs } from './components/PreviewTabs'
 import { PreviewOutsideBar } from './components/PreviewOutsideBar'
 import { usePreviewServer } from './hooks/usePreviewServer'
 
@@ -27,6 +29,8 @@ export function PreviewPane({
   const { device, setDevice, reloadKey, setReloadKey, slot } = usePreviewPane()
   // On another website (a checkout's payment page): Reload or Back goes to the site's home.
   const outside = usePreviewOutside(reloadKey)
+  // Pages the site (or the AI) opened in other tabs.
+  const { tabs, active } = usePreviewTabs()
   const backHome = (): void => setReloadKey((k) => k + 1)
   const { note, flash } = useFlashNote()
   // Select: each click adds a part of the page; Done, Enter or the Select icon attaches them.
@@ -70,6 +74,7 @@ export function PreviewPane({
           </button>
         </div>
       )}
+      {url && <PreviewTabs tabs={tabs} active={active} />}
       {url && outside && <PreviewOutsideBar url={outside} onBack={backHome} />}
       {/* Only while the AI's reply is still going. */}
       {url && aiBusy && aiWorking && (
