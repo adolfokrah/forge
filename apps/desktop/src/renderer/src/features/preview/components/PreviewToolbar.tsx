@@ -72,22 +72,27 @@ export function PreviewToolbar({
           <PagePicker projectId={projectId} active={!!url && !hidden} />
         </div>
       )}
-      <IconButton
-        title="Select parts of the page to change (click as many as you like)"
-        className={cn(picking && 'on')}
-        disabled={!url}
-        onClick={onPick}
-      >
-        <Icon name="inspect" />
-      </IconButton>
-      <IconButton
-        title="Draw on the page to show what to change"
-        className={cn(drawing && 'on')}
-        disabled={!url || !!picking}
-        onClick={onToggleDrawing}
-      >
-        <Icon name="edit" />
-      </IconButton>
+      {/* Select and Draw work on the site itself, not on other tabs. */}
+      {(!tab || tab.site) && (
+        <>
+          <IconButton
+            title="Select parts of the page to change (click as many as you like)"
+            className={cn(picking && 'on')}
+            disabled={!url}
+            onClick={onPick}
+          >
+            <Icon name="inspect" />
+          </IconButton>
+          <IconButton
+            title="Draw on the page to show what to change"
+            className={cn(drawing && 'on')}
+            disabled={!url || !!picking}
+            onClick={onToggleDrawing}
+          >
+            <Icon name="edit" />
+          </IconButton>
+        </>
+      )}
       <div className="seg">
         <button
           type="button"
