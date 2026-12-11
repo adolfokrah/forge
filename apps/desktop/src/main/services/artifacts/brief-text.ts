@@ -37,3 +37,32 @@ export function styleSection(changes: StyleChange[]): string[] {
     'Find where this project keeps its look, whatever the framework: a Tailwind theme (`@theme` in CSS or `tailwind.config`), CSS variables in a global stylesheet, a theme file (MUI, Chakra, styled-components), SCSS variables, or plain CSS. Change the values there (map each variable to the matching token by meaning: `--brand` is the brand or primary colour, `--r-btn` the button radius, `--font` the body font), including a font’s import. Then look for the same values written out by hand in components and change them too. Don’t restyle anything else.'
   ]
 }
+
+/** A board component a frame to build uses, and the variants the frames use of it. */
+export interface UsedComponent {
+  name: string
+  title: string
+  source?: string
+  variants: string[]
+}
+
+/**
+ * The brief's section about the board components the frames use (<c-name variant="…">):
+ * build each as the project's real component, never paste the frame's markup for it.
+ */
+export function componentsSection(used: UsedComponent[]): string[] {
+  if (!used.length) return []
+  return [
+    '',
+    '## Components it uses',
+    '',
+    'The frames use these components from the Artifacts board (`<c-name variant="…" prop="…">`). Each one’s file defines its variants, properties and look:',
+    '',
+    ...used.map(
+      (c) =>
+        `- **${c.title}** (\`c-${c.name}\`): \`.forge/artifacts/components/${c.name}.html\`${c.source ? `; in the site: \`${c.source}\`` : '; not in the site yet'}${c.variants.length ? `; variants used: ${c.variants.join(', ')}` : ''}`
+    ),
+    '',
+    'Use the project’s real component for each (its file in the site, or the matching one), with the same variant and properties as in the frame. One that isn’t in the site yet: create it once in the project’s components folder, matching its board file (variants, properties, look), and use it here. Never paste a component’s markup from the frame.'
+  ]
+}

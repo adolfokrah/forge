@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { ArtifactFrame } from '@shared/models'
-import { companions, isStyleFrame } from './frames'
+import type { ArtifactComponent, ArtifactFrame } from '@shared/models'
+import { companions, componentsUsedBy, isStyleFrame } from './frames'
 
 const frame = (over: Partial<ArtifactFrame>): ArtifactFrame => ({
   id: 'f1',
@@ -41,5 +41,32 @@ describe('isStyleFrame', () => {
     expect(isStyleFrame(frame({ id: 'style-guide' }))).toBe(true)
     expect(isStyleFrame(frame({ id: 'site-style' }))).toBe(true)
     expect(isStyleFrame(frame({}))).toBe(false)
+  })
+})
+
+describe('components a build uses', () => {
+  const frame = (id: string): ArtifactFrame => ({ id }) as ArtifactFrame
+  const comp = (name: string, usedIn: string[]): ArtifactComponent =>
+    ({
+      name,
+      title: name,
+      kind: 'primitive',
+      variants: [],
+      props: [],
+      defaults: {},
+      usedIn
+    }) as ArtifactComponent
+
+  it('lists the components the frames use, once each', () => {
+    const list = [
+      comp('button', ['home', 'menu']),
+      comp('quote', ['home']),
+      comp('card', ['about'])
+    ]
+    expect(componentsUsedBy([frame('home'), frame('menu')], list).map((c) => c.name)).toEqual([
+      'button',
+      'quote'
+    ])
+    expect(componentsUsedBy([frame('contact')], list)).toEqual([])
   })
 })

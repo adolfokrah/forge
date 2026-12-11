@@ -1,9 +1,10 @@
-import type { ArtifactFrame } from '@shared/models'
+import type { ArtifactComponent, ArtifactFrame } from '@shared/models'
 import { Button } from '@renderer/components/ui/Button'
 import { Icon } from '@renderer/components/ui/Icon'
 import { cn } from '@renderer/lib/cn'
 import { useBuildDialog } from '../hooks/useBuildDialog'
 import { KIND } from '../lib/constants'
+import { componentsUsedBy } from '../lib/frames'
 
 /* ---------- Build this ---------- */
 
@@ -16,7 +17,8 @@ export function BuildDialog({
   base,
   onClose,
   onStarted,
-  styleChanges
+  styleChanges,
+  components
 }: {
   projectId: string
   ids: string[]
@@ -27,9 +29,12 @@ export function BuildDialog({
   onStarted: (ids: string[], withStyle: boolean) => void
   /** Style changes on the board that aren't on the site yet. */
   styleChanges: number
+  /** The board's components (the ones these frames use are sent too). */
+  components: ArtifactComponent[]
 }): React.JSX.Element {
   const { chosen, linked, first, ask, setAsk, withStyle, setWithStyle, busy, error, notes, start } =
     useBuildDialog({ projectId, ids, image, frames, onStarted, styleChanges })
+  const used = componentsUsedBy([...chosen, ...linked], components)
 
   return (
     <div
@@ -107,6 +112,19 @@ export function BuildDialog({
                   <span>
                     {f.name}
                     <small>{f.size === 'phone' ? 'The phone version' : 'Goes with it'}</small>
+                  </span>
+                </div>
+              ))}
+              {used.map((c) => (
+                <div key={c.name} className="art-row">
+                  <Icon name="symbol-class" size={14} />
+                  <span>
+                    {c.title}
+                    <small>
+                      {c.source
+                        ? `Component, built as your site’s ${c.source.split('/').pop()}`
+                        : 'Component, added to your site once and reused'}
+                    </small>
                   </span>
                 </div>
               ))}

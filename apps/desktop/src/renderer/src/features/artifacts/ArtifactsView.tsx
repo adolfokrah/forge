@@ -580,6 +580,7 @@ export function ArtifactsView({
           base={data?.base ?? ''}
           onClose={() => setBuilding(null)}
           styleChanges={data?.styleChanges.length ?? 0}
+          components={data?.components ?? []}
           onStarted={(ids, withStyle) => {
             onBuilt(ids)
             if (withStyle) siteSync.styleSyncing()
