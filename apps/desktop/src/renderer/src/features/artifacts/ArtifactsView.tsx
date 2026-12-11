@@ -228,6 +228,13 @@ export function ArtifactsView({
     )
   }
 
+  // A note being dragged to a new spot on its frame (frame pixels), saved when it's dropped.
+  const [noteAt, setNoteAtState] = useState<{ id: string; x: number; y: number } | null>(null)
+  const noteAtRef = useRef<typeof noteAt>(null)
+  const setNoteAt = (v: typeof noteAt): void => {
+    noteAtRef.current = v
+    setNoteAtState(v)
+  }
   // A frame being resized by its handles (board pixels), saved when the drag ends.
   const [sizing, setSizingState] = useState<{
     id: string
@@ -369,6 +376,7 @@ export function ArtifactsView({
   const drag = useRef<
     | { kind: 'pan'; x: number; y: number; vx: number; vy: number }
     | { kind: 'box'; x: number; y: number; base: string[] }
+    | { kind: 'note'; frame: string; id: string; x: number; y: number; nx: number; ny: number }
     | {
         kind: 'size'
         id: string
@@ -398,6 +406,17 @@ export function ArtifactsView({
       if (!d) return
       if (d.kind === 'pan') {
         setView((v) => ({ ...v, x: d.vx + e.clientX - d.x, y: d.vy + e.clientY - d.y }))
+        return
+      }
+      if (d.kind === 'note') {
+        const f = shown.find((x) => x.id === d.frame)
+        if (!f) return
+        // Stays inside its frame.
+        setNoteAt({
+          id: d.id,
+          x: Math.round(Math.min(f.w - 12, Math.max(0, d.nx + (e.clientX - d.x) / view.z))),
+          y: Math.round(Math.min(f.h - 12, Math.max(0, d.ny + (e.clientY - d.y) / view.z)))
+        })
         return
       }
       if (d.kind === 'size') {
@@ -449,6 +468,20 @@ export function ArtifactsView({
       drag.current = null
       setDragging(false)
       setBox(null)
+      if (d?.kind === 'note') {
+        const at = noteAtRef.current
+        setNoteAt(null)
+        const f = frames.find((x) => x.id === d.frame)
+        if (!at || !f) return
+        const notes = f.notes.map((n) => (n.id === at.id ? { ...n, x: at.x, y: at.y } : n))
+        queryClient.setQueryData<Artifacts>(['artifacts', projectId], (old) =>
+          old
+            ? { ...old, frames: old.frames.map((x) => (x.id === f.id ? { ...x, notes } : x)) }
+            : old
+        )
+        void save(projectId, f.id, { notes }).catch((e: Error) => setError(e.message))
+        return
+      }
       if (d?.kind === 'size') {
         const s = sizingRef.current
         if (!s) return
@@ -1562,8 +1595,28 @@ export function ArtifactsView({
               {f.notes.map((n) => (
                 <div
                   key={n.id}
-                  className="art-pin"
-                  style={{ left: n.x, top: n.y, transform: `scale(${k})` }}
+                  className={cn('art-pin', noteAt?.id === n.id && 'dragging')}
+                  style={{
+                    left: noteAt?.id === n.id ? noteAt.x : n.x,
+                    top: noteAt?.id === n.id ? noteAt.y : n.y,
+                    transform: `scale(${k})`
+                  }}
+                  title="Drag to move this note"
+                  onMouseDown={(e) => {
+                    if (space || tool === 'hand') return
+                    e.stopPropagation()
+                    e.preventDefault()
+                    setDragging(true)
+                    drag.current = {
+                      kind: 'note',
+                      frame: f.id,
+                      id: n.id,
+                      x: e.clientX,
+                      y: e.clientY,
+                      nx: n.x,
+                      ny: n.y
+                    }
+                  }}
                 >
                   <span className={cn('dot', `kind-${n.kind}`)}>
                     <Icon name={KIND[n.kind].icon} size={14} />

@@ -4580,3 +4580,16 @@ button.tool-row {
   white-space: nowrap;
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.3);
 }
+/* Notes can be dragged around their frame */
+.art-pin {
+  z-index: 4;
+  cursor: grab;
+}
+.art-pin.dragging {
+  cursor: grabbing;
+}
+.art-pin.dragging .dot {
+  box-shadow:
+    0 0 0 3px rgb(0 120 212 / 0.4),
+    0 6px 14px rgb(0 0 0 / 0.4);
+}
