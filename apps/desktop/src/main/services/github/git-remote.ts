@@ -7,6 +7,7 @@ import { getUserEnv, which } from '../agents/shell-env'
 // command goes through safeGit, so no hook or filter from the repository can
 // run while the token is in the environment.
 
+/** The environment that gives git the token without putting it on a command line. */
 export function authEnv(base: NodeJS.ProcessEnv, token: string): NodeJS.ProcessEnv {
   const basic = Buffer.from(`x-access-token:${token}`).toString('base64')
   return {
@@ -26,6 +27,7 @@ export interface GitResult {
   stderr: string
 }
 
+/** Runs git in a folder and returns its exit code and output. */
 export async function gitRun(
   dir: string,
   args: string[],
@@ -54,6 +56,7 @@ export async function git(
   return res.stdout
 }
 
+/** A plain-language message for a failed git command. */
 export function friendlyGitError(stderr: string): string {
   const s = stderr.toLowerCase()
   if (s.includes('could not resolve host') || s.includes('unable to access'))

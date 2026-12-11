@@ -29,7 +29,7 @@
   // Usage emails (src/alerts.ts), from forge-app.site once it's onboarded in
   // Compute > Email Service > Email Sending.
   "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["alerts@forge-app.site"] }],
-  // Daily usage job (src/usage.ts): pauses free sites over the allowance, bills Pro's extra on the 1st.
+  // Daily usage job (src/usage/job.ts): pauses free sites over the allowance, bills Pro's extra on the 1st.
   "triggers": { "crons": ["30 0 * * *"] }
   // Secret, set with `npx wrangler secret put CF_API_TOKEN`: Cloudflare API token with
   // Account > Workers Scripts > Edit and Account Analytics > Read for the forge-sites account

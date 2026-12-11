@@ -1,0 +1,105 @@
+import { useState } from 'react'
+import type { UseMutationResult } from '@tanstack/react-query'
+import type { SiteDomains } from '@shared/models'
+import {
+  useDomainChange,
+  useDomainCheck,
+  useDomainsInfo,
+  useHostingPlan,
+  type HostingError
+} from '@renderer/queries/hosting'
+import { useUi } from '@renderer/stores/ui'
+
+/** The site's own domains (Pro): connecting, checking and removing them, and the plan's limits. */
+export function useOwnDomains(
+  projectId: string,
+  onClose: () => void
+): {
+  info: SiteDomains | null
+  host: string
+  setHost: (host: string) => void
+  busy: boolean
+  error: string | null
+  needsPro: boolean
+  removing: string | null
+  check: UseMutationResult<unknown, HostingError, string>
+  checkNow: (hostname: string) => void
+  add: () => Promise<void>
+  remove: (hostname: string) => Promise<void>
+  upgrade: () => void
+  isPro: boolean
+  account: { used: number; included: number } | undefined
+  accountFull: boolean
+  canAdd: boolean
+} {
+  // Until every domain is live, it checks again every 30 seconds (queries/hosting.ts).
+  const infoQ = useDomainsInfo(projectId)
+  const info: SiteDomains | null = infoQ.data ?? null
+  const [host, setHost] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [actionError, setError] = useState<string | null>(null)
+  const error = actionError ?? infoQ.error?.message ?? null
+  const [needsPro, setNeedsPro] = useState(false)
+  const [removing, setRemoving] = useState<string | null>(null)
+
+  const change = useDomainChange(projectId)
+  const check = useDomainCheck(projectId)
+
+  const checkNow = (hostname: string): void => {
+    setError(null)
+    check.mutate(hostname, { onError: (e) => setError(e.message) })
+  }
+
+  const add = async (): Promise<void> => {
+    setBusy(true)
+    setError(null)
+    setNeedsPro(false)
+    try {
+      await change.mutateAsync({ hostname: host, add: true })
+      setHost('')
+    } catch (e) {
+      setNeedsPro((e as HostingError).code === 'upgrade')
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const remove = async (hostname: string): Promise<void> => {
+    if (removing !== hostname) return setRemoving(hostname)
+    setBusy(true)
+    await change.mutateAsync({ hostname, add: false }).catch((e: Error) => setError(e.message))
+    setBusy(false)
+    setRemoving(null)
+  }
+
+  const upgrade = (): void => {
+    onClose()
+    useUi.getState().openBilling('plan', 'Your own domain is part of Forge Pro.')
+  }
+
+  const isPro = info?.plan === 'pro'
+  // Pro's custom domains are counted across all of the account's sites.
+  const account = useHostingPlan(isPro)?.domains
+  const accountFull = !!account && account.used >= account.included
+  const canAdd = !!info && info.ready && isPro && info.domains.length < info.max && !accountFull
+
+  return {
+    info,
+    host,
+    setHost,
+    busy,
+    error,
+    needsPro,
+    removing,
+    check,
+    checkNow,
+    add,
+    remove,
+    upgrade,
+    isPro,
+    account,
+    accountFull,
+    canAdd
+  }
+}

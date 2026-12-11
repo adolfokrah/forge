@@ -56,6 +56,9 @@ Then:
 - **No secrets in the app or the repo.** Keys that must stay private live in Forge Cloud
   (`apps/cloud`), set with `wrangler secret put`. Never commit `.env*` files, signing certificates
   (`.p8`, `.p12`, `.cer`) or tokens.
+- **Clean code, one concern per file.** Components render, hooks (`useX.ts`) hold state, effects
+  and calls to the app, and pure logic lives in its own tested modules. One component per file.
+  The full standard is in [`.claude/skills/forge-code-standards/SKILL.md`](.claude/skills/forge-code-standards/SKILL.md).
 - Match the code around you: its naming, comment style and patterns. Prettier formats on
   `pnpm format`.
 

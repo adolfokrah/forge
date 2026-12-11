@@ -1,9 +1,6 @@
-import { useState } from 'react'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
-import { useUi } from '@renderer/stores/ui'
-import { useConnectorToggle } from '@renderer/queries/connectors'
-import { useConnectors } from './useConnectors'
+import { useConnectorCard } from './hooks/useConnectorCard'
 
 /**
  * Shown in chat where the AI asked for a connector ([connect:<id>]): add it, finish
@@ -16,11 +13,7 @@ export function ConnectorCard({
   projectId: string
   id: string
 }): React.JSX.Element | null {
-  const list = useConnectors(projectId)
-  const toggle = useConnectorToggle(projectId)
-  const { openConnectors, setDraft } = useUi()
-  const [busy, setBusy] = useState(false)
-  const c = list?.find((x) => x.id === id)
+  const { c, busy, add, openConnectors, setDraft } = useConnectorCard(projectId, id)
   if (!c) return null
 
   const needsSetup =
@@ -28,21 +21,6 @@ export function ConnectorCard({
     ((((!!c.account && !c.account.optional) || c.oauth) && !c.accountConnected) ||
       c.secretsMissing.length > 0)
   const ready = c.added && !needsSetup
-
-  const add = async (): Promise<void> => {
-    setBusy(true)
-    const next = await toggle.mutateAsync({ id: c.id, add: true }).catch(() => null)
-    setBusy(false)
-    if (!next) return
-    const now = next.find((x) => x.id === c.id)
-    // Keys still needed: take the person to the place to enter them.
-    if (
-      now &&
-      ((((now.account && !now.account.optional) || now.oauth) && !now.accountConnected) ||
-        now.secretsMissing.length)
-    )
-      openConnectors(c.id)
-  }
 
   return (
     <div className="cx-card">
@@ -70,7 +48,7 @@ export function ConnectorCard({
           <Icon name="key" size={14} /> Finish setting up
         </Button>
       ) : (
-        <Button disabled={busy} onClick={() => void add()}>
+        <Button disabled={busy} onClick={() => void add(c)}>
           <Icon name="plug" size={14} /> Add {c.name}
         </Button>
       )}

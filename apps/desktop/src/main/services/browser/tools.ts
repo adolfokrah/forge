@@ -2,222 +2,22 @@ import type { WebContents, WebFrameMain } from 'electron'
 import { getMainWindow } from '../../lib/main-window'
 import { emit } from '../../lib/events'
 import { previewStatus } from '../preview/dev-server'
-import { previewFrame, type Rect } from '../preview/inspect'
+import type { Rect } from '../preview/inspect'
 import * as page from './page-scripts'
+import { consoleLogs, watchConsole } from './console-logs'
+import { describe, type Look } from './describe-page'
+import { assertPreviewFocused, cdp, insidePreview, KEYS, mouseClick } from './input'
+import { frameFor, frameOf, previewUrl, run, settle, sleep } from './preview-frame'
+import { ToolError, type ToolResult } from './tool-error'
 
 // The AI's hands and eyes in the live preview: it looks at the page, clicks,
 // types and moves between pages, and the person watches it happen in Forge.
 // Only the project's own preview is reachable; other sites are refused.
 
-export type ToolResult = { text: string; image?: { data: string; mimeType: string } }
+export { insidePreview } from './input'
+export { ToolError, type ToolResult } from './tool-error'
 
-export class ToolError extends Error {}
-
-interface Look {
-  path: string
-  title: string
-  scrollY: number
-  pageHeight: number
-  viewport: { width: number; height: number }
-  items: {
-    ref: number
-    role: string
-    name: string
-    href: string | null
-    value: string | null
-    checked: boolean | null
-    disabled: boolean
-    where: 'above' | 'visible' | 'below'
-  }[]
-  text: string
-}
-
-const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
-
-/* ---------- finding the preview ---------- */
-
-function appContents(): WebContents {
-  const win = getMainWindow()
-  if (!win) throw new ToolError('Forge has no open window.')
-  return win.webContents
-}
-
-function previewUrl(projectId: string): string {
-  const status = previewStatus(projectId)
-  if (status.state !== 'running')
-    throw new ToolError(
-      status.state === 'failed'
-        ? `The preview is not running: ${status.message}`
-        : 'The preview is not running yet. Wait for it to start, then try again.'
-    )
-  return status.url
-}
-
-/** The preview iframe, after asking Forge to show it (it may be on another tab). */
-async function frameFor(
-  projectId: string
-): Promise<{ contents: WebContents; frame: WebFrameMain; rect: Rect }> {
-  const url = previewUrl(projectId)
-  const contents = appContents()
-  emit('preview:control', { projectId, action: 'show' })
-  for (let i = 0; i < 20; i++) {
-    const frame = previewFrame(contents, url)
-    const rect = (await contents
-      .executeJavaScript(
-        `(() => { const f = document.querySelector('.preview-stage iframe.site-frame'); if (!f || !f.offsetParent) return null; const r = f.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) } })()`
-      )
-      .catch(() => null)) as Rect | null
-    if (frame && rect && rect.width > 0) return { contents, frame, rect }
-    await sleep(150)
-  }
-  throw new ToolError(
-    'The preview is not on screen. The person may have left this project; ask them to open its Preview tab.'
-  )
-}
-
-async function run<T>(frame: WebFrameMain, script: string): Promise<T> {
-  try {
-    return (await frame.executeJavaScript(script, true)) as T
-  } catch (e) {
-    throw new ToolError(`The page did not respond: ${(e as Error).message}`)
-  }
-}
-
-/** Waits for a page change (if any) to finish loading, then says where we are. */
-async function settle(
-  projectId: string,
-  before?: string
-): Promise<{ path: string; title: string }> {
-  const url = previewUrl(projectId)
-  const contents = appContents()
-  let last = { path: '', title: '' }
-  for (let i = 0; i < 40; i++) {
-    await sleep(i === 0 ? 350 : 200)
-    const frame = previewFrame(contents, url)
-    if (!frame) continue
-    const s = (await frame.executeJavaScript(page.READY).catch(() => null)) as {
-      path: string
-      title: string
-      ready: string
-    } | null
-    if (s && s.ready === 'complete') {
-      last = s
-      if (before === undefined || i > 2 || s.path !== before) return s
-    }
-  }
-  return last
-}
-
-/* ---------- console messages from the preview ---------- */
-
-const consoleLogs = new Map<string, string[]>()
-const watching = new WeakSet<WebContents>()
-
-function watchConsole(contents: WebContents): void {
-  if (watching.has(contents)) return
-  watching.add(contents)
-  contents.on('console-message', (e) => {
-    const origin = e.frame?.url ? new URL(e.frame.url).origin : null
-    if (!origin || !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin)) return
-    if (e.level !== 'error' && e.level !== 'warning') return
-    // Some dev servers echo browser errors back as "[Server] …" lines, forever; skip echoes.
-    if (e.message.includes('[Server]')) return
-    const list = consoleLogs.get(origin) ?? []
-    list.push(`${e.level === 'error' ? 'Error' : 'Warning'}: ${e.message.slice(0, 500)}`)
-    consoleLogs.set(origin, list.slice(-50))
-  })
-}
-
-/* ---------- real input ---------- */
-
-/** The preview frame right now (it is replaced when the page changes). */
-function frameOf(projectId: string, contents: WebContents): WebFrameMain {
-  const frame = previewFrame(contents, previewUrl(projectId))
-  if (!frame) throw new ToolError('The preview went away.')
-  return frame
-}
-
-const attached = new WeakSet<WebContents>()
-
-/** A DevTools protocol command on the Forge window (attached once). */
-function cdp(contents: WebContents, method: string, params: object): Promise<unknown> {
-  if (!attached.has(contents)) {
-    if (!contents.debugger.isAttached()) contents.debugger.attach('1.3')
-    attached.add(contents)
-    contents.once('destroyed', () => attached.delete(contents))
-  }
-  return contents.debugger.sendCommand(method, params)
-}
-
-/**
- * The page reports where its elements are, and page code can lie. Input goes to the
- * whole Forge window, so a point outside the preview would land on Forge's own buttons.
- */
-export function insidePreview(rect: Rect, x: number, y: number): boolean {
-  return (
-    Number.isFinite(x) &&
-    Number.isFinite(y) &&
-    x > rect.x &&
-    y > rect.y &&
-    x < rect.x + rect.width &&
-    y < rect.y + rect.height
-  )
-}
-
-/**
- * Keys and text go to whatever has focus in the Forge window, so it must be the preview.
- * Forge moves focus there itself (from its own page, not the site's), then checks.
- */
-async function assertPreviewFocused(contents: WebContents): Promise<void> {
-  const focused = await contents
-    .executeJavaScript(
-      `(() => { const f = document.querySelector('.preview-stage iframe.site-frame'); if (!f) return false; if (document.activeElement !== f) f.focus(); return document.activeElement === f })()`
-    )
-    .catch(() => false)
-  if (focused !== true)
-    throw new ToolError('The preview does not have focus, so Forge did not type there.')
-}
-
-/** Mouse click via the DevTools protocol; falls back to Electron's input events. */
-async function mouseClick(contents: WebContents, x: number, y: number): Promise<void> {
-  try {
-    const send = (type: string, extra: object = {}): Promise<unknown> =>
-      cdp(contents, 'Input.dispatchMouseEvent', { type, x, y, ...extra })
-    await send('mouseMoved')
-    await sleep(80)
-    await send('mousePressed', { button: 'left', buttons: 1, clickCount: 1 })
-    await send('mouseReleased', { button: 'left', buttons: 0, clickCount: 1 })
-  } catch {
-    // DevTools may already be attached (Inspect Element open); use plain input events.
-    contents.sendInputEvent({ type: 'mouseMove', x, y })
-    contents.sendInputEvent({ type: 'mouseDown', x, y, button: 'left', clickCount: 1 })
-    contents.sendInputEvent({ type: 'mouseUp', x, y, button: 'left', clickCount: 1 })
-  }
-}
-
-/* ---------- the tools ---------- */
-
-function describe(look: Look): string {
-  const lines = [
-    `Page: ${look.path}  (${look.title || 'no title'})`,
-    `Scrolled ${look.scrollY}px of ${look.pageHeight}px; window ${look.viewport.width}x${look.viewport.height}.`,
-    '',
-    'Things you can click or type into (use the number):'
-  ]
-  for (const i of look.items) {
-    const bits = [`[${i.ref}] ${i.role}`, i.name ? `"${i.name}"` : '(no label)']
-    if (i.href) bits.push(`-> ${i.href}`)
-    if (i.value) bits.push(`value "${i.value}"`)
-    if (i.checked !== null) bits.push(i.checked ? 'checked' : 'not checked')
-    if (i.disabled) bits.push('disabled')
-    if (i.where !== 'visible') bits.push(`(${i.where}, scroll to see)`)
-    lines.push(bits.join(' '))
-  }
-  if (!look.items.length) lines.push('(nothing clickable)')
-  lines.push('', 'Text on the page:', look.text || '(empty)')
-  return lines.join('\n')
-}
-
+/** Looks at the preview: the page as text, and a picture unless told not to. */
 export async function look(projectId: string, screenshot = true): Promise<ToolResult> {
   const { contents, frame, rect } = await frameFor(projectId)
   watchConsole(contents)
@@ -275,6 +75,7 @@ async function pointAt(projectId: string, ref: number): Promise<Pointed> {
   return { contents, frame, rect, at }
 }
 
+/** Clicks an element (by its number from look, or its text) with a real mouse click. */
 export async function click(projectId: string, ref?: number, text?: string): Promise<ToolResult> {
   const n = await target(projectId, ref, text)
   const { contents, rect, at } = await pointAt(projectId, n)
@@ -312,6 +113,7 @@ export async function click(projectId: string, ref?: number, text?: string): Pro
   }
 }
 
+/** Types text into a field, optionally clearing it first and pressing Enter after. */
 export async function type(
   projectId: string,
   ref: number | undefined,
@@ -337,19 +139,7 @@ export async function type(
   return { text: `Typed into [${n}].` }
 }
 
-// key, code and Windows key code, as the DevTools protocol wants them.
-const KEYS: Record<string, { key: string; code: string; vk: number; text?: string }> = {
-  Enter: { key: 'Enter', code: 'Enter', vk: 13, text: '\r' },
-  Tab: { key: 'Tab', code: 'Tab', vk: 9 },
-  Escape: { key: 'Escape', code: 'Escape', vk: 27 },
-  Backspace: { key: 'Backspace', code: 'Backspace', vk: 8 },
-  Space: { key: ' ', code: 'Space', vk: 32, text: ' ' },
-  ArrowDown: { key: 'ArrowDown', code: 'ArrowDown', vk: 40 },
-  ArrowUp: { key: 'ArrowUp', code: 'ArrowUp', vk: 38 },
-  ArrowLeft: { key: 'ArrowLeft', code: 'ArrowLeft', vk: 37 },
-  ArrowRight: { key: 'ArrowRight', code: 'ArrowRight', vk: 39 }
-}
-
+/** Presses one key in the preview. */
 export async function press(projectId: string, key: string): Promise<ToolResult> {
   const k = KEYS[key]
   if (!k) throw new ToolError(`Unknown key. Use one of: ${Object.keys(KEYS).join(', ')}.`)
@@ -367,6 +157,7 @@ export async function press(projectId: string, key: string): Promise<ToolResult>
   return { text: `Pressed ${key}.${after.path !== before ? ` Now on ${after.path}.` : ''}` }
 }
 
+/** Scrolls the page, or brings one element into view. */
 export async function scroll(
   projectId: string,
   to: 'up' | 'down' | 'top' | 'bottom' | undefined,
@@ -381,6 +172,7 @@ export async function scroll(
   return { text: `Scrolled to ${r.scrollY}px of ${r.pageHeight}px.` }
 }
 
+/** Opens a page of this site, or goes back, forward or reloads. */
 export async function go(projectId: string, path: string): Promise<ToolResult> {
   if (!/^(\/|back$|forward$|reload$)/.test(path))
     throw new ToolError('Give a page of this site starting with "/", or back, forward, reload.')
@@ -391,6 +183,7 @@ export async function go(projectId: string, path: string): Promise<ToolResult> {
   return { text: `Now on ${after.path} (${after.title}).` }
 }
 
+/** Switches the preview between desktop and phone size. */
 export async function resize(projectId: string, device: 'desktop' | 'phone'): Promise<ToolResult> {
   emit('preview:control', {
     projectId,
@@ -401,6 +194,7 @@ export async function resize(projectId: string, device: 'desktop' | 'phone'): Pr
   return { text: `The preview is now ${device} size. Use look to see it.` }
 }
 
+/** The preview's errors and warnings since the last check. */
 export async function logs(projectId: string): Promise<ToolResult> {
   const { contents } = await frameFor(projectId)
   watchConsole(contents)

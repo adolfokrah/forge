@@ -1,28 +1,22 @@
-import { ipcMain, shell } from 'electron'
+import { ipcMain } from 'electron'
 import { z } from 'zod'
 import { err, toResult } from '../lib/result'
-import { getProject } from '../services/projects/store'
-import { loadToken } from '../services/github/auth'
 import { isBusy } from '../services/agents/runner'
-import { runBlocked } from '../services/projects/setup'
+import { hostingStatus, openPublishedSite, publishProject } from '../services/hosting/site-actions'
 import {
   checkDomain,
   checkName,
   connectDomain,
   disconnectDomain,
-  hasUnpublishedChanges,
   siteDomains,
   billingUsage,
   hostingPlan,
   setSpendingCap,
   openBilling,
   openInvoice,
-  publish,
   isAdmin,
   adminStats,
-  publishedSite,
   siteAnalytics,
-  suggestName,
   unpublish
 } from '../services/hosting/publish'
 
@@ -39,15 +33,7 @@ export function registerHostingHandlers(): void {
   ipcMain.handle('hosting:status', (_e, projectId: unknown) => {
     const p = Id.safeParse(projectId)
     if (!p.success) return err('Unknown project.', 'INVALID_ID')
-    return toResult('HOSTING_STATUS_FAILED', async () => {
-      const project = await getProject(p.data)
-      return {
-        site: publishedSite(p.data),
-        suggested: suggestName(project.name),
-        githubConnected: !!loadToken(),
-        hasChanges: await hasUnpublishedChanges(p.data, project.path)
-      }
-    })
+    return toResult('HOSTING_STATUS_FAILED', () => hostingStatus(p.data))
   })
 
   ipcMain.handle('hosting:check', (_e, name: unknown) => {
@@ -68,13 +54,9 @@ export function registerHostingHandlers(): void {
     if (isBusy(a.data[0])) return err('Wait for Forge to finish its current change.', 'BUSY')
     if (publishing.has(a.data[0])) return err('Already publishing.', 'BUSY')
     publishing.add(a.data[0])
-    return toResult('HOSTING_PUBLISH_FAILED', async () => {
-      const project = await getProject(a.data[0])
-      // Publishing runs the project's build script, so it needs the same approval as the preview.
-      const blocked = await runBlocked(project)
-      if (blocked) throw new Error(blocked)
-      return publish(a.data[0], project.path, a.data[1])
-    }).finally(() => publishing.delete(a.data[0]))
+    return toResult('HOSTING_PUBLISH_FAILED', () => publishProject(...a.data)).finally(() =>
+      publishing.delete(a.data[0])
+    )
   })
 
   ipcMain.handle('hosting:unpublish', (_e, projectId: unknown) => {
@@ -148,11 +130,6 @@ export function registerHostingHandlers(): void {
   ipcMain.handle('hosting:open', (_e, projectId: unknown) => {
     const p = Id.safeParse(projectId)
     if (!p.success) return err('Unknown project.', 'INVALID_ID')
-    return toResult('HOSTING_OPEN_FAILED', async () => {
-      const site = publishedSite(p.data)
-      // The address comes from Forge Cloud; only ever open it as a web page.
-      if (site && /^https:\/\//.test(site.url)) await shell.openExternal(site.url)
-      return null
-    })
+    return toResult('HOSTING_OPEN_FAILED', async () => (await openPublishedSite(p.data), null))
   })
 }

@@ -1,14 +1,23 @@
 import {
+  keepPreviousData,
   useMutation,
   useQuery,
   type UseMutationResult,
   type UseQueryResult
 } from '@tanstack/react-query'
-import type { HostingPlan, HostingStatus, SiteDomain, SiteDomains } from '@shared/models'
+import type {
+  BillingUsage,
+  HostingPlan,
+  HostingStatus,
+  SiteAnalytics,
+  SiteDomain,
+  SiteDomains
+} from '@shared/models'
 import { queryClient, unwrap } from '@renderer/lib/query'
 
 // Forge hosting: a project's published site, its domains, the plan and billing.
 
+/** Every query about one project's hosting starts with this. */
 export const hostingKey = (projectId: string) => ['hosting', projectId] as const
 
 /** Whether the project is published, and whether the live site is behind. */
@@ -21,6 +30,7 @@ export function useHostingStatus(projectId: string): HostingStatus | null {
   )
 }
 
+/** The query key for a project's own domains. */
 export const domainsKey = (projectId: string) => [...hostingKey(projectId), 'domains'] as const
 
 /** The site's own domains (Pro) and how to point them, loaded only when asked for. Until
@@ -123,4 +133,97 @@ export function useDomainChange(
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: domainsKey(projectId) })
   })
+}
+
+/** What the server says about a site name: free, already the person's, or why not. */
+export interface SiteNameAnswer {
+  available: boolean
+  mine: boolean
+  reason: string | null
+  url: string
+}
+
+/** Is this site name free? */
+export function useSiteNameCheck(name: string, enabled: boolean): UseQueryResult<SiteNameAnswer> {
+  return useQuery({
+    queryKey: ['hosting', 'name', name],
+    queryFn: () => unwrap(window.forge.hosting.check(name)),
+    enabled,
+    staleTime: 0,
+    gcTime: 60_000,
+    // The last answer stays up while the next name is checked.
+    placeholderData: keepPreviousData
+  })
+}
+
+/**
+ * The plan asked fresh from Stripe each time, and again when the window comes back (from
+ * paying or managing billing in the browser), so a new plan shows.
+ */
+export function useFreshHostingPlan(): UseQueryResult<HostingPlan> {
+  return useQuery({
+    queryKey: ['hosting', 'plan', 'fresh'],
+    queryFn: () => unwrap(window.forge.hosting.plan(true)),
+    staleTime: 0,
+    refetchOnWindowFocus: 'always'
+  })
+}
+
+/** This month's usage, costs and invoices, asked fresh like the plan. */
+export function useBillingUsage(): UseQueryResult<BillingUsage> {
+  return useQuery({
+    queryKey: ['hosting', 'usage'],
+    queryFn: () => unwrap(window.forge.hosting.usage()),
+    staleTime: 0,
+    refetchOnWindowFocus: 'always'
+  })
+}
+
+/** A published site's visitors and server traffic over the last `days`. */
+export function useSiteAnalytics(projectId: string, days: number): UseQueryResult<SiteAnalytics> {
+  return useQuery({
+    queryKey: ['hosting', projectId, 'analytics', days],
+    queryFn: () => unwrap(window.forge.hosting.analytics(projectId, days)),
+    // New visits take a minute or two to arrive; keep the numbers fresh while the tab is open.
+    refetchInterval: 60_000,
+    // The last numbers stay up while another range loads.
+    placeholderData: keepPreviousData
+  })
+}
+
+type Hosting = Window['forge']['hosting']
+
+/** Listens for a publish's progress; returns the unsubscribe. */
+export function onPublishProgress(cb: Parameters<Hosting['onProgress']>[0]): () => void {
+  return window.forge.hosting.onProgress(cb)
+}
+
+/** Builds the project's site and puts it live under `name`. */
+export function publishSite(projectId: string, name: string): ReturnType<Hosting['publish']> {
+  return window.forge.hosting.publish(projectId, name)
+}
+
+/** Takes the project's site offline and frees its address. */
+export function unpublishSite(projectId: string): ReturnType<Hosting['unpublish']> {
+  return window.forge.hosting.unpublish(projectId)
+}
+
+/** Opens the project's live site in the browser. */
+export function openSite(projectId: string): ReturnType<Hosting['open']> {
+  return window.forge.hosting.open(projectId)
+}
+
+/** Sets Pro's monthly limit on extra charges, in cents (null = no limit). */
+export function setSpendingCap(cents: number | null): ReturnType<Hosting['setCap']> {
+  return window.forge.hosting.setCap(cents)
+}
+
+/** Opens Stripe's page to upgrade or manage billing. */
+export function openStripe(kind: 'upgrade' | 'manage'): ReturnType<Hosting['billing']> {
+  return window.forge.hosting.billing(kind)
+}
+
+/** Opens a Stripe invoice (to view or pay it) in the browser. */
+export function openInvoice(url: string): ReturnType<Hosting['invoice']> {
+  return window.forge.hosting.invoice(url)
 }

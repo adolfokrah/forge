@@ -1,0 +1,85 @@
+import { Icon } from '@renderer/components/ui/Icon'
+import { IconButton } from '@renderer/components/ui/Button'
+import { cn } from '@renderer/lib/cn'
+import { addressText } from '../lib/preview-text'
+import type { PreviewDevice } from '../types'
+import { PagePicker } from '../PagePicker'
+
+/** The bar over the preview: reload, address and page, Select, Draw, device and open. */
+export function PreviewToolbar({
+  projectId,
+  url,
+  hidden,
+  picking,
+  drawing,
+  note,
+  device,
+  onReload,
+  onPick,
+  onToggleDrawing,
+  onDevice,
+  onOpenInBrowser
+}: {
+  projectId: string
+  url: string | null
+  hidden: boolean
+  picking: boolean
+  drawing: boolean
+  note: string | null
+  device: PreviewDevice
+  onReload: () => void
+  onPick: () => void
+  onToggleDrawing: () => void
+  onDevice: (device: PreviewDevice) => void
+  onOpenInBrowser: () => void
+}): React.JSX.Element {
+  return (
+    <div className="preview-toolbar">
+      <IconButton title="Reload" disabled={!url} onClick={onReload}>
+        <Icon name="refresh" />
+      </IconButton>
+      <div className="url-bar">
+        <Icon name={picking ? 'inspect' : 'eye'} />
+        <span className="url-text">{addressText(picking, drawing, note)}</span>
+        <PagePicker projectId={projectId} active={!!url && !hidden} />
+      </div>
+      <IconButton
+        title="Select parts of the page to change (click as many as you like)"
+        className={cn(picking && 'on')}
+        disabled={!url}
+        onClick={onPick}
+      >
+        <Icon name="inspect" />
+      </IconButton>
+      <IconButton
+        title="Draw on the page to show what to change"
+        className={cn(drawing && 'on')}
+        disabled={!url || !!picking}
+        onClick={onToggleDrawing}
+      >
+        <Icon name="edit" />
+      </IconButton>
+      <div className="seg">
+        <button
+          type="button"
+          className={device === 'desktop' ? 'on' : ''}
+          title="Desktop"
+          onClick={() => onDevice('desktop')}
+        >
+          <Icon name="device-desktop" />
+        </button>
+        <button
+          type="button"
+          className={device === 'mobile' ? 'on' : ''}
+          title="Phone"
+          onClick={() => onDevice('mobile')}
+        >
+          <Icon name="device-mobile" />
+        </button>
+      </div>
+      <IconButton title="Open preview in your browser" disabled={!url} onClick={onOpenInBrowser}>
+        <Icon name="link-external" />
+      </IconButton>
+    </div>
+  )
+}

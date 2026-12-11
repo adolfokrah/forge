@@ -1,0 +1,57 @@
+import { BrowserWindow, dialog, shell, type WebContents } from 'electron'
+import { access } from 'fs/promises'
+import { basename, join } from 'path'
+import type { Project } from '@shared/models'
+import { getUserEnv } from '../agents/shell-env'
+import { isForgeFolder } from './manage'
+import { nameFromPrompt } from './naming'
+import { scaffoldProject } from './scaffold'
+import { approveRun, approveStart, prepareProject } from './setup'
+import { addProject, getProject } from './store'
+
+// Making, opening and approving projects: the steps behind the project buttons.
+
+/** Makes a new project from the person's first prompt and starts setting it up. */
+export async function createProjectFromPrompt(prompt: string): Promise<Project> {
+  const name = nameFromPrompt(prompt)
+  const dir = await scaffoldProject(name, await getUserEnv())
+  const project = await addProject(name, dir)
+  void prepareProject(project)
+  return project
+}
+
+/** Asks the person for a website folder and adds it to Forge (null when they cancel). */
+export async function openProjectFolder(sender: WebContents): Promise<Project | null> {
+  const win = BrowserWindow.fromWebContents(sender)
+  const pick = await dialog.showOpenDialog(win!, {
+    title: 'Open a project',
+    properties: ['openDirectory']
+  })
+  const dir = pick.filePaths[0]
+  if (pick.canceled || !dir) return null
+  await access(join(dir, 'package.json')).catch(() => {
+    throw new Error('That folder is not a website project (no package.json found).')
+  })
+  const project = await addProject(basename(dir), dir)
+  // The person picked this folder, so how it starts is theirs to run.
+  await approveStart(project)
+  void prepareProject(project)
+  return project
+}
+
+/** Records the person's OK to run the project's code, then starts it. */
+export async function approveRunAndStart(projectId: string, fingerprint: string): Promise<void> {
+  const project = await getProject(projectId)
+  await approveRun(project, fingerprint)
+  void prepareProject(await getProject(project.id))
+}
+
+/** Shows the project's folder in Finder. */
+export async function revealProject(projectId: string): Promise<void> {
+  shell.showItemInFolder((await getProject(projectId)).path)
+}
+
+/** True when the project's folder may be moved to the Trash (Forge made it). */
+export async function canTrashProject(projectId: string): Promise<boolean> {
+  return isForgeFolder((await getProject(projectId)).path)
+}

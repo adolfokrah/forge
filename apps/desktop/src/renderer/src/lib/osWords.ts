@@ -1,5 +1,7 @@
 // Words that depend on the person's computer, so Forge reads naturally on each.
-const platform = typeof window !== 'undefined' ? window.forge?.app?.platform : undefined
+import { platform as readPlatform } from '@renderer/queries/app'
+
+const platform = readPlatform()
 
 export const IS_MAC = platform === 'darwin'
 /** "Mac" or "computer", as in "this Mac". */

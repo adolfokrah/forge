@@ -8,6 +8,7 @@ import { useProjects } from '@renderer/stores/projects'
 
 export const projectsKey = ['projects'] as const
 
+/** Every project Forge knows, newest first. */
 export function useProjectList(): { projects: Project[]; loaded: boolean } {
   const q = useQuery({ queryKey: projectsKey, queryFn: () => unwrap(window.forge.projects.list()) })
   return { projects: q.data ?? NO_PROJECTS, loaded: q.isFetched }
@@ -15,6 +16,7 @@ export function useProjectList(): { projects: Project[]; loaded: boolean } {
 
 const NO_PROJECTS: Project[] = []
 
+/** One project from the list, by id. */
 export function useProject(id: string | null | undefined): Project | undefined {
   const { projects } = useProjectList()
   return id ? projects.find((p) => p.id === id) : undefined
@@ -67,4 +69,40 @@ export function useRenameProject(): UseMutationResult<
       unwrap(window.forge.projects.rename(id, name)),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: projectsKey })
   })
+}
+
+/** Whether a project's folder can go to the Trash (Forge made it). Asked only while `enabled`. */
+export function useCanTrash(projectId: string, enabled: boolean): boolean {
+  return (
+    useQuery({
+      queryKey: ['projects', projectId, 'can-trash'],
+      queryFn: () => unwrap(window.forge.projects.canTrash(projectId)),
+      enabled
+    }).data ?? false
+  )
+}
+
+/**
+ * Removes a project from Forge, or moves its folder to the Trash. The list refreshes when
+ * main says projects changed (stores/projects.ts).
+ */
+export function useRemoveProject(
+  projectId: string,
+  kind: 'remove' | 'trash',
+  onSuccess: () => void
+): UseMutationResult<unknown, Error, void> {
+  return useMutation({
+    mutationFn: () =>
+      unwrap(
+        kind === 'trash'
+          ? window.forge.projects.trash(projectId)
+          : window.forge.projects.remove(projectId)
+      ),
+    onSuccess
+  })
+}
+
+/** Shows a project's folder in Finder (or the computer's file manager). */
+export function revealProject(projectId: string): void {
+  void window.forge.projects.reveal(projectId)
 }

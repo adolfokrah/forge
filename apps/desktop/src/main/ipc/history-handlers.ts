@@ -3,7 +3,6 @@ import { z } from 'zod'
 import { toResult, err } from '../lib/result'
 import { getProject } from '../services/projects/store'
 import { isBusy } from '../services/agents/runner'
-import { runBlocked } from '../services/projects/setup'
 import {
   listVersions,
   restoreVersion,
@@ -12,11 +11,7 @@ import {
   versionFiles
 } from '../services/history/git'
 import { baseFile, projectChanges } from '../services/history/changes'
-import {
-  startVersionPreview,
-  stopVersionPreview,
-  versionKey
-} from '../services/preview/version-preview'
+import { previewVersion, stopPreviewOfVersion } from '../services/preview/version-actions'
 
 const Id = z.string().uuid()
 const Hash = z.string().regex(/^[0-9a-f]{7,40}$/)
@@ -71,30 +66,16 @@ export function registerHistoryHandlers(): void {
   ipcMain.handle('history:preview-start', async (_e, projectId: unknown, hash: unknown) => {
     const a = z.tuple([Id, Hash]).safeParse([projectId, hash])
     if (!a.success) return err('Unknown version.', 'INVALID_VERSION')
-    return toResult('HISTORY_PREVIEW_FAILED', async () => {
-      const project = await getProject(a.data[0])
-      // An older version runs the project's own code, so it waits like the live preview.
-      const blocked = await runBlocked(project)
-      if (blocked) throw new Error(blocked)
-      const fresh = await getProject(project.id)
-      const status = await startVersionPreview(
-        project.id,
-        project.path,
-        a.data[1],
-        fresh.approvedStart ?? ''
-      )
-      return { key: versionKey(project.id, a.data[1]), status }
-    })
+    return toResult('HISTORY_PREVIEW_FAILED', () => previewVersion(...a.data))
   })
 
   ipcMain.handle('history:preview-stop', async (_e, projectId: unknown, hash: unknown) => {
     const a = z.tuple([Id, Hash]).safeParse([projectId, hash])
     if (!a.success) return err('Unknown version.', 'INVALID_VERSION')
-    return toResult('HISTORY_PREVIEW_FAILED', async () => {
-      const project = await getProject(a.data[0])
-      await stopVersionPreview(project.id, project.path, a.data[1])
-      return null
-    })
+    return toResult(
+      'HISTORY_PREVIEW_FAILED',
+      async () => (await stopPreviewOfVersion(...a.data), null)
+    )
   })
 
   ipcMain.handle('history:restore', async (_e, projectId: unknown, hash: unknown) => {

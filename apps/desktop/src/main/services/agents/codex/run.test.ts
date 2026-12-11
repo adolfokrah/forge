@@ -8,7 +8,8 @@ vi.mock('../instructions', () => ({
   FORGE_PLUGIN_DIR: '/dev/null',
   agentInstructions: async () => ''
 }))
-const { stepsForItem, mcpApproval, answerElicitation } = await import('./run')
+const { stepsForItem } = await import('./items')
+const { mcpApproval, answerElicitation } = await import('./approvals')
 
 const cwd = '/p'
 

@@ -1,5 +1,7 @@
 import { join } from 'path'
-import { addedIds, connectorToken, manifests } from './registry'
+import { connectorToken } from './account-tokens'
+import { manifests } from './manifests'
+import { addedIds } from './project-connectors'
 
 /** What one AI run gets from the project's connectors. */
 export interface RunConnectors {
@@ -28,6 +30,7 @@ export interface RunConnectors {
 export const envVarFor = (id: string): string =>
   `FORGE_MCP_${id.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_TOKEN`
 
+/** The MCP servers, tokens and notes an AI run gets from the project's connectors. */
 export async function runConnectors(
   projectId: string,
   secretsSet: Set<string>

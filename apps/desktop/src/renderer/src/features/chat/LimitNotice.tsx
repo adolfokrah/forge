@@ -1,19 +1,17 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { useAgentUsage, tightest } from '@renderer/queries/usage'
 import { whenText } from '@renderer/lib/format'
 import type { ModelOption } from '@shared/models'
-
-const NAME = { claude: 'Claude', codex: 'ChatGPT' } as const
+import { usePlanLimit } from './hooks/usePlanLimit'
+import { NAME } from './lib/constants'
 
 /**
  * Tells people before they hit a wall: a warning near the plan limit, and a clear
  * notice when it is used up, so an empty reply never looks like a broken app.
  */
 export function LimitNotice({ model }: { model: ModelOption | null }): React.JSX.Element | null {
-  const { usage } = useAgentUsage()
+  const { u, w } = usePlanLimit(model)
 
   if (!model) return null
-  const u = usage[model.agent]
   const name = NAME[model.agent]
   const other = model.agent === 'claude' ? 'a GPT model' : 'a Claude model'
 
@@ -29,7 +27,6 @@ export function LimitNotice({ model }: { model: ModelOption | null }): React.JSX
       </div>
     )
   }
-  const w = tightest(u)
   if (w && w.usedPercent >= 80) {
     return (
       <div className="limit-notice" role="status">

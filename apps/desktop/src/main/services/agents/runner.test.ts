@@ -11,7 +11,7 @@ vi.mock('./instructions', () => ({
   FORGE_PLUGIN_DIR: '/dev/null',
   agentInstructions: async () => ''
 }))
-const { withSkill } = await import('./runner')
+const { withSkill } = await import('./project-prompt')
 const { saveSkill } = await import('../settings/project-settings')
 
 describe('skills as slash commands', () => {

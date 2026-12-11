@@ -1,0 +1,124 @@
+import type { HostingStatus } from '@shared/models'
+import { Icon } from '@renderer/components/ui/Icon'
+import { Button, IconButton } from '@renderer/components/ui/Button'
+import { Popover } from '@renderer/components/ui/Popover'
+import { usePublishSite } from '../hooks/usePublishSite'
+import { useHostingActions } from '../hooks/useHostingActions'
+import { DomainList } from './DomainList'
+import { PublishForm } from './PublishForm'
+import { PublishFooter } from './PublishFooter'
+
+/** Publish or update the site: its address, then the live link once it's up. */
+export function PublishDialog({
+  projectId,
+  status,
+  anchor,
+  onClose,
+  onDone
+}: {
+  projectId: string
+  status: HostingStatus
+  anchor: HTMLElement | null
+  onClose: () => void
+  onDone: () => void
+}): React.JSX.Element | null {
+  const {
+    updating,
+    name,
+    setName,
+    step,
+    error,
+    needsPro,
+    capped,
+    url,
+    domains,
+    check,
+    extraSite,
+    go
+  } = usePublishSite(projectId, status, onDone)
+  const { openSite, openBilling, startSignIn } = useHostingActions()
+
+  return (
+    <Popover
+      anchor={anchor}
+      onClose={onClose}
+      busy={!!step}
+      width={420}
+      label={url ? 'Your site is live' : updating ? 'Update your live site' : 'Publish your site'}
+    >
+      <div className="modal-head">
+        <Icon name="globe" size={20} />
+        <h2 className="h2" id="pub-t">
+          {url ? 'Your site is live' : updating ? 'Update your live site' : 'Publish your site'}
+        </h2>
+        <IconButton title="Close" disabled={!!step} onClick={onClose}>
+          <Icon name="close" />
+        </IconButton>
+      </div>
+      <div className="modal-body">
+        {url ? (
+          <>
+            <div className="pub-url">
+              <Icon name="pass-filled" className="ok" />
+              <a className="link" onClick={() => void openSite(projectId)}>
+                {url.replace('https://', '')}
+              </a>
+            </div>
+            <DomainList domains={domains} />
+            <p className="muted" style={{ margin: 0 }}>
+              Anyone with the link can see it. It can take a minute to appear the first time.
+              Publish again whenever you want the changes you make in Forge to go live.
+            </p>
+          </>
+        ) : !status.githubConnected ? (
+          <>
+            <p style={{ margin: 0 }}>
+              Publishing uses your GitHub sign-in to know which sites are yours. It&apos;s free and
+              takes a minute.
+            </p>
+            <Button
+              onClick={() => {
+                onClose()
+                void startSignIn()
+              }}
+            >
+              <Icon name="github" size={14} /> Connect GitHub
+            </Button>
+          </>
+        ) : (
+          <PublishForm
+            updating={updating}
+            name={name}
+            setName={setName}
+            step={step}
+            check={check}
+            domains={domains}
+            extraSite={extraSite}
+          />
+        )}
+        {error && <div className="msg-error">{error}</div>}
+        {needsPro && (
+          <p className="muted" style={{ margin: 0 }}>
+            Forge Pro hosts bigger sites. See the plans, then click Publish again once you&apos;re
+            on Pro.
+          </p>
+        )}
+      </div>
+      <PublishFooter
+        url={url}
+        githubConnected={status.githubConnected}
+        updating={updating}
+        step={step}
+        check={check}
+        capped={capped}
+        needsPro={needsPro}
+        extraSite={extraSite}
+        onClose={onClose}
+        openSite={() => void openSite(projectId)}
+        openLimit={() => openBilling('usage', null)}
+        openPlans={() => openBilling('plan', error)}
+        go={go}
+      />
+    </Popover>
+  )
+}

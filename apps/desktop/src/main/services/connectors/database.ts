@@ -1,7 +1,7 @@
 import { neon } from '@neondatabase/serverless'
 import type { AuthUser, DbRows, DbStatus, DbTable } from '@shared/models'
 import { readEnv } from '../settings/project-settings'
-import { addedIds } from './registry'
+import { addedIds } from './project-connectors'
 
 // The Database tab: a read-only look at the project's own Neon tables, using the
 // project's DATABASE_URL from .env.local. Only SELECTs Forge writes itself run
@@ -29,6 +29,7 @@ async function read<T>(url: string, text: string, params: unknown[] = []): Promi
   return rows as T[]
 }
 
+/** Whether the Database tab has a database to show. */
 export async function dbStatus(projectId: string, dir: string): Promise<DbStatus> {
   if (!addedIds(projectId).includes('neon')) return { state: 'off' }
   const url = await connection(projectId, dir)
@@ -38,6 +39,7 @@ export async function dbStatus(projectId: string, dir: string): Promise<DbStatus
 
 const quote = (id: string): string => `"${id.replace(/"/g, '""')}"`
 
+/** The project's tables, with row counts. */
 export async function dbTables(projectId: string, dir: string): Promise<DbTable[]> {
   const url = await connection(projectId, dir)
   if (!url) return []
@@ -70,6 +72,7 @@ export async function dbTables(projectId: string, dir: string): Promise<DbTable[
   )
 }
 
+/** One page of rows from a table, with secret-looking columns masked. */
 export async function dbRows(
   projectId: string,
   dir: string,

@@ -20,6 +20,7 @@ interface ProjectsState {
 const LOG_LIMIT = 500
 const FIRST_STEPS: Setup = { files: 'done', install: 'pending', preview: 'pending' }
 
+/** Which project is open, plus each project's setup steps, preview status and logs. */
 export const useProjects = create<ProjectsState>((set, get) => ({
   currentId: null,
   setup: {},

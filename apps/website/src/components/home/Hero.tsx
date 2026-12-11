@@ -1,0 +1,71 @@
+import { BlurWords } from '../BlurWords'
+import { HeroObject } from '../HeroObject'
+import { DownloadButton } from '../site/DownloadButton'
+import { OtherPlatforms } from '../site/OtherPlatforms'
+import { HeroVideo } from './HeroVideo'
+
+/** The homepage opening: headline, download button, the block tower and the app video. */
+export function Hero(): React.JSX.Element {
+  return (
+    <section className="relative overflow-x-clip px-5 pt-16 sm:px-8 sm:pt-24">
+      <div aria-hidden="true" className="hero-floor -top-16 h-[min(100vh,900px)]">
+        <span />
+        <span />
+        <span />
+      </div>
+      <div className="relative mx-auto grid max-w-6xl items-center gap-4 lg:grid-cols-[1.1fr_1fr]">
+        <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
+          <h1 className="text-[44px] leading-[1.02] font-light tracking-[-0.035em] text-balance sm:text-6xl lg:text-[80px]">
+            <BlurWords text="Build your website by describing it" />
+          </h1>
+
+          <p
+            className="blur-in mt-6 max-w-[46ch] text-lg leading-relaxed text-muted text-pretty"
+            style={{ '--d': '520ms' } as React.CSSProperties}
+          >
+            Forge is a free, open-source app that turns a conversation into a real website. You say
+            what you want, it writes the code, and the page changes in front of you.
+          </p>
+
+          <p
+            className="blur-in mt-5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-sm text-faint lg:justify-start"
+            style={{ '--d': '640ms' } as React.CSSProperties}
+          >
+            Runs on the
+            <span className="inline-flex items-center gap-1.5 text-paper">
+              <img src="/claude.svg" alt="" width={16} height={16} className="size-4" />
+              Claude
+            </span>
+            or
+            <span className="inline-flex items-center gap-1.5 text-paper">
+              <img src="/openai.svg" alt="" width={16} height={16} className="size-4" />
+              ChatGPT
+            </span>
+            plan you already pay for
+          </p>
+
+          <div className="blur-in mt-9" style={{ '--d': '760ms' } as React.CSSProperties}>
+            <DownloadButton />
+          </div>
+          <div className="blur-in" style={{ '--d': '840ms' } as React.CSSProperties}>
+            <OtherPlatforms className="mt-5 lg:justify-start" />
+          </div>
+        </div>
+
+        <div className="blur-in" style={{ '--d': '300ms' } as React.CSSProperties}>
+          <HeroObject />
+        </div>
+      </div>
+
+      <div className="hero-tilt-stage mx-auto mt-20 max-w-6xl">
+        {/* On phones the app runs off the right edge at a readable size, like a peek into it. */}
+        <div
+          className="hero-tilt blur-in w-[760px] sm:w-auto"
+          style={{ '--d': '1000ms' } as React.CSSProperties}
+        >
+          <HeroVideo />
+        </div>
+      </div>
+    </section>
+  )
+}

@@ -1,12 +1,14 @@
 import type { PreviewStatus } from '@shared/models'
 import { useChat } from '@renderer/stores/chat'
 import { useProjects } from '@renderer/stores/projects'
+import { onAgentEvent } from '@renderer/queries/agents'
+import { onPreviewStatus } from '@renderer/queries/preview'
 
 const ATTEMPTS = 3
 
 function agentDone(projectId: string): Promise<boolean> {
   return new Promise((resolve) => {
-    const off = window.forge.agents.onEvent(({ projectId: id, event }) => {
+    const off = onAgentEvent(({ projectId: id, event }) => {
       if (id !== projectId || event.type !== 'done') return
       off()
       resolve(event.ok)
@@ -26,7 +28,7 @@ function previewSettled(projectId: string, timeoutMs = 180_000): Promise<Preview
       () => finish({ state: 'failed', message: 'The preview took too long to start.' }),
       timeoutMs
     )
-    const off = window.forge.preview.onStatus(({ projectId: id, status }) => {
+    const off = onPreviewStatus(({ projectId: id, status }) => {
       if (id === projectId && (status.state === 'running' || status.state === 'failed'))
         finish(status)
     })

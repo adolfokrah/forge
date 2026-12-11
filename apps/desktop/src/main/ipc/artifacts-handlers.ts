@@ -2,10 +2,9 @@ import { ipcMain } from 'electron'
 import { z } from 'zod'
 import { err, toResult } from '../lib/result'
 import { getProject } from '../services/projects/store'
-import { capture, siteComponents } from '../services/preview/inspect'
-import { previewStatus } from '../services/preview/dev-server'
+import { capture } from '../services/preview/inspect'
 import { componentsSynced, detachInstance, setInstanceAttr } from '../services/artifacts/components'
-import { writeProjectFile } from '../services/files/safe-write'
+import { readSiteComponents } from '../services/artifacts/site-components'
 import {
   FRAME_ID,
   deleteArtifact,
@@ -265,16 +264,7 @@ export function registerArtifactsHandlers(): void {
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('ARTIFACTS_READ_SITE_FAILED', async () => {
       const dir = (await getProject(id.data)).path
-      const status = previewStatus(id.data)
-      if (status.state !== 'running') return null
-      const found = await siteComponents(e.sender, status.url)
-      if (!found) return null
-      const file = '.forge/artifacts/briefs/site-components.json'
-      await writeProjectFile(dir, file, JSON.stringify(found, null, 1))
-      const kinds = Object.entries((found.found ?? {}) as Record<string, unknown[]>).map(
-        ([k, v]) => `${k} ×${v.length}`
-      )
-      return { file, page: String(found.page ?? '/'), kinds }
+      return readSiteComponents(e.sender, id.data, dir)
     })
   })
   // The style changes are on the site now (after an apply or a build that carried them).

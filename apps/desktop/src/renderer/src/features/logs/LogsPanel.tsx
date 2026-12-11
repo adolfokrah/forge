@@ -1,20 +1,12 @@
-import { useEffect, useRef } from 'react'
 import { Icon } from '@renderer/components/ui/Icon'
 import { IconButton } from '@renderer/components/ui/Button'
-import { useProjects } from '@renderer/stores/projects'
-import { useUi } from '@renderer/stores/ui'
+import { useFollowLogs } from './hooks/useFollowLogs'
+import { useLogsPanel } from './hooks/useLogsPanel'
 
-const NO_LINES: string[] = []
-
+/** The Logs panel under the project: the preview server's output, newest at the bottom. */
 export function LogsPanel({ projectId }: { projectId: string }): React.JSX.Element {
-  const lines = useProjects((s) => s.logs[projectId] ?? NO_LINES)
-  const open = useUi((s) => s.logsOpen)
-  const toggle = useUi((s) => s.toggleLogs)
-  const body = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (open) body.current?.scrollTo({ top: body.current.scrollHeight })
-  }, [lines, open])
+  const { lines, open, toggle } = useLogsPanel(projectId)
+  const { body } = useFollowLogs(lines, open)
 
   return (
     <div className={open ? 'panel' : 'panel collapsed'}>

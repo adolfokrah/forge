@@ -9,6 +9,7 @@ interface ModelsState {
   select: (id: string) => void
 }
 
+/** The model the person picked, remembered across launches. */
 export const useModels = create<ModelsState>()(
   persist(
     (set) => ({

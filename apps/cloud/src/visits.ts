@@ -9,9 +9,9 @@
 //
 // The counter hands the site's code an env without its own bindings. The site's code could
 // also reach them through `import { env } from 'cloudflare:workers'`, which the counter
-// can't take away, so sites are uploaded with `disallow_importable_env` (index.ts). Even
-// then the tag is the real control: FORGE_VISIT_SALT is per site (siteSalt), so nothing a
-// site's code can read lets it work out another site's tag.
+// can't take away, so sites are uploaded with `disallow_importable_env`
+// (deploy-request.ts). Even then the tag is the real control: FORGE_VISIT_SALT is per site
+// (siteSalt), so nothing a site's code can read lets it work out another site's tag.
 //
 // Sites last published before tags existed still run a counter that writes no tag. Their
 // untagged rows count until VISIT_TAGS_REQUIRED; after that only tagged rows do, so
@@ -24,12 +24,21 @@ export const VISITS_BINDING = 'FORGE_VISITS'
 export const VISIT_TAGS_REQUIRED = '2027-01-15T00:00:00.000Z'
 
 /** Since when a site's visits must carry its tag: its first tagged publish, or the cutoff. */
-export const visitTagFrom = (site: { visitTagSince?: string }): string => site.visitTagSince ?? VISIT_TAGS_REQUIRED
+export const visitTagFrom = (site: { visitTagSince?: string }): string =>
+  site.visitTagSince ?? VISIT_TAGS_REQUIRED
 
 /** The tag that marks a site's own visits: other sites can't compute it. */
 export async function visitTag(secret: string, site: string): Promise<string> {
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
-  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`visits:${site}`)))
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  )
+  const mac = new Uint8Array(
+    await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`visits:${site}`))
+  )
   return Array.from(mac.slice(0, 16), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
@@ -148,7 +157,11 @@ export function visitsQueries(
 ): Record<string, string> {
   const since = new Date(tagged.since)
   const from = tagged.from === undefined ? null : new Date(tagged.from)
-  if (!/^[0-9a-f]{32}$/.test(tagged.tag) || Number.isNaN(since.getTime()) || (from && Number.isNaN(from.getTime())))
+  if (
+    !/^[0-9a-f]{32}$/.test(tagged.tag) ||
+    Number.isNaN(since.getTime()) ||
+    (from && Number.isNaN(from.getTime()))
+  )
     throw new Error('Bad visit tag.')
   const sql = (d: Date): string => d.toISOString().slice(0, 19).replace('T', ' ')
   const at = sql(since)

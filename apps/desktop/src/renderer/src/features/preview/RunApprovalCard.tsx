@@ -1,9 +1,7 @@
-import { useState } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { queryClient, unwrap } from '@renderer/lib/query'
-import type { RunApproval } from '@shared/models'
 import { Button } from '@renderer/components/ui/Button'
 import { Icon } from '@renderer/components/ui/Icon'
+import { approvalLines } from './lib/preview-text'
+import { useRunApproval } from './hooks/useRunApproval'
 
 /**
  * Asks before the preview runs something the person hasn't allowed yet: a start file
@@ -18,34 +16,8 @@ export function RunApprovalCard({
   projectId: string
   message: string
 }): React.JSX.Element {
-  // What would run, read fresh each time (it must match what's on disk right now).
-  const key = ['projects', projectId, 'run-approval']
-  const query = useQuery({
-    queryKey: key,
-    queryFn: () => unwrap(window.forge.projects.runApproval(projectId)),
-    staleTime: 0,
-    gcTime: 0
-  })
-  const approval: RunApproval | null | undefined = query.data
-  // Nothing to approve any more (or reading it failed): try starting, which checks again.
-  const retry = useMutation({
-    mutationFn: () => unwrap(window.forge.preview.start(projectId)),
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: key })
-  })
-  const [later, setLater] = useState(false)
-  const approve = useMutation({
-    mutationFn: (fingerprint: string) =>
-      unwrap(window.forge.projects.approveRun(projectId, fingerprint)),
-    // Refused (the files changed since the card showed): show what's there now.
-    onError: () => void queryClient.invalidateQueries({ queryKey: key })
-  })
-  const sending = approve.isPending
-  const error = approve.error?.message ?? null
-
-  const allow = async (): Promise<void> => {
-    if (!approval) return
-    await approve.mutateAsync(approval.fingerprint).catch(() => undefined)
-  }
+  const { query, approval, retry, later, setLater, sending, error, allow } =
+    useRunApproval(projectId)
 
   if ((query.isSuccess && !approval) || query.isError)
     return (
@@ -72,11 +44,7 @@ export function RunApprovalCard({
       </>
     )
 
-  const lines = [
-    ...(approval.install ? [`Install: ${approval.install}`] : []),
-    ...(approval.start ? [`Start: ${approval.start}`] : []),
-    ...Object.entries(approval.scripts).map(([name, command]) => `Script "${name}": ${command}`)
-  ]
+  const lines = approvalLines(approval)
   return (
     <div className="run-approval">
       <div className="ask-text">{message}</div>

@@ -1,10 +1,13 @@
 import { ipcMain } from 'electron'
 import { z } from 'zod'
 import { toResult, err } from '../lib/result'
-import { detectTools, install, signIn, signInInTerminal } from '../services/system/toolchain'
-import { getUserEnv } from '../services/agents/shell-env'
-import { agentProgram } from '../services/agents/locations'
-import { codexApiKeyLogin, codexLogout, setAnthropicKey } from '../services/agents/api-keys'
+import { detectTools, install } from '../services/system/toolchain'
+import {
+  agentSignInInTerminal,
+  clearAgentApiKey,
+  setAgentApiKey,
+  startAgentSignIn
+} from '../services/agents/sign-in'
 
 const Target = z.enum(['git', 'node', 'claude', 'codex'])
 const ApiKey = z.string().trim().min(20).max(300)
@@ -24,23 +27,14 @@ export function registerSetupHandlers(): void {
   ipcMain.handle('setup:sign-in', async (_e, agent: unknown) => {
     const a = z.enum(['claude', 'codex']).safeParse(agent)
     if (!a.success) return err('Unknown AI.', 'INVALID_AGENT')
-    return toResult('SETUP_SIGN_IN_FAILED', async () => {
-      const prog = await agentProgram(a.data, await getUserEnv())
-      if (!prog) throw new Error('Set it up first.')
-      void signIn(a.data, prog.bin, prog.env)
-      return null
-    })
+    return toResult('SETUP_SIGN_IN_FAILED', async () => (await startAgentSignIn(a.data), null))
   })
 
   // For when the browser can't call the program back: its own login in a terminal window.
   ipcMain.handle('setup:sign-in-terminal', async (_e, agent: unknown) => {
     const a = z.enum(['claude', 'codex']).safeParse(agent)
     if (!a.success) return err('Unknown AI.', 'INVALID_AGENT')
-    return toResult('SETUP_SIGN_IN_FAILED', async () => {
-      const prog = await agentProgram(a.data, await getUserEnv())
-      if (!prog) throw new Error('Set it up first.')
-      return signInInTerminal(a.data, prog.bin, prog.env)
-    })
+    return toResult('SETUP_SIGN_IN_FAILED', () => agentSignInInTerminal(a.data))
   })
 
   // An API key: Anthropic's for Claude (Keychain), OpenAI's for Codex (Codex's own login).
@@ -48,25 +42,13 @@ export function registerSetupHandlers(): void {
     const a = z.enum(['claude', 'codex']).safeParse(agent)
     if (!a.success) return err('Unknown AI.', 'INVALID_AGENT')
     if (key === null) {
-      return toResult('SETUP_API_KEY_FAILED', async () => {
-        if (a.data === 'claude') setAnthropicKey(null)
-        else {
-          const prog = await agentProgram('codex', await getUserEnv())
-          if (prog) await codexLogout(prog.bin, prog.env)
-        }
-        return null
-      })
+      return toResult('SETUP_API_KEY_FAILED', async () => (await clearAgentApiKey(a.data), null))
     }
     const k = ApiKey.safeParse(key)
     if (!k.success) return err('Paste the whole key.', 'INVALID_KEY')
-    return toResult('SETUP_API_KEY_FAILED', async () => {
-      if (a.data === 'claude') setAnthropicKey(k.data)
-      else {
-        const prog = await agentProgram('codex', await getUserEnv())
-        if (!prog) throw new Error('Set up Codex first.')
-        await codexApiKeyLogin(prog.bin, prog.env, k.data)
-      }
-      return null
-    })
+    return toResult(
+      'SETUP_API_KEY_FAILED',
+      async () => (await setAgentApiKey(a.data, k.data), null)
+    )
   })
 }
