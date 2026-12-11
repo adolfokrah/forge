@@ -728,7 +728,7 @@ export function ArtifactsView({
     setTool('select')
     const ask = sketchAsk.trim()
     setSketchAsk('')
-    const request = `${ask ? `${ask}\n\n` : ''}Turn my sketch into a high-fidelity design. The picture shows the "${f.name}" frame with my drawing on top of it. Read boxes as images or cards, scribbles and lines as text, arrows as movement or flow, and any words I wrote as content or instructions. Rewrite .forge/artifacts/frames/${f.id}.html as a polished, finished design that follows the sketch's layout and keeps the frame's look. No sketch marks in the result.`
+    const request = ask || 'Turn my sketch into a design.'
     setTarget(projectId, 'artifacts')
     if (!model || replying) {
       await addElement(projectId, {
@@ -1078,18 +1078,60 @@ export function ArtifactsView({
     }
     void useChat.getState().send(projectId, text, model.id, undefined, { target: 'artifacts' })
   }
+  /**
+   * Sends a short request with frames as chips (each with its picture; the file path
+   * travels in the chip for the AI), like picking on the Preview. Extra chips (an image)
+   * can ride along.
+   */
+  const askWith = async (
+    list: { id: string; name: string }[],
+    text: string,
+    pictures = true,
+    extra: (Parameters<typeof addElement>[1] & { frame: string })[] = []
+  ): Promise<void> => {
+    const elements = [
+      ...(await Promise.all(
+        list.map(async (f) => ({
+          selector: 'body',
+          tag: 'frame',
+          text: f.name,
+          html: '',
+          frame: f.id,
+          image: (pictures ? await pictureOf(f.id, null) : null) ?? new Uint8Array()
+        }))
+      )),
+      ...extra
+    ]
+    setTarget(projectId, 'artifacts')
+    if (!model || replying) {
+      for (const el of elements) await addElement(projectId, el)
+      setDraft(text)
+      if (replying) setError('Forge is still replying, so your request is waiting in the chat box.')
+      return
+    }
+    const drafts = await Promise.all(
+      elements.map((el) => draftFor(el.frame, el, el.image.length ? el.image : null))
+    )
+    void useChat
+      .getState()
+      .send(
+        projectId,
+        text,
+        model.id,
+        { inputs: toInputs(drafts), shown: toSent(drafts) },
+        { target: 'artifacts' }
+      )
+  }
   /** The site's style for frames: created (or refreshed) from the project's real styles. */
   const matchStyle = (): void =>
     ask(
       data?.style
-        ? "Update the Artifacts site style from the project's current styles: rewrite .forge/artifacts/frames/style.css and the Site style frame. Then make every frame follow it: link style.css, remove the frame's own copies of its variables, and use the variables instead of fixed colours and fonts. Say in one line how many frames now follow it."
-        : "Match my site's style in Artifacts: create .forge/artifacts/frames/style.css from the project's real styles (colours, fonts, type scale, radii, spacing, buttons, inputs, cards) and a Site style frame that shows it. Then make every frame follow it: link style.css, remove the frame's own copies of its variables, and use the variables instead of fixed colours and fonts. Say in one line how many frames now follow it."
+        ? 'Update the site style in Artifacts from my site.'
+        : "Match my site's style in Artifacts."
     )
   /** Phone and tablet versions of a frame, in its group, laid out for each width. */
   const makeSizes = (f: ArtifactFrame): void =>
-    ask(
-      `Make phone and tablet versions of the "${f.name}" frame (.forge/artifacts/frames/${f.id}.html): ${f.id}-tablet.html and ${f.id}-phone.html in the same group, with the same content, laid out properly for each width.`
-    )
+    void askWith([f], 'Make phone and tablet versions of this frame.')
 
   /** A section frame from the library: placed where the board is looking, then sketched. */
   const addSection = async (kind: string, what: string): Promise<void> => {
@@ -1106,18 +1148,19 @@ export function ArtifactsView({
     await queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
     if (!id) return
     setSel(id)
-    ask(
-      `Sketch ${what} in the new section frame .forge/artifacts/frames/${id}.html (rename it "${kind}"), in the site's style (style.css) with the site's real content.`
+    // Its picture isn't drawn yet: the chip carries the frame without one.
+    void askWith(
+      [{ id, name: kind }],
+      `Sketch ${what} in this new section frame, named "${kind}".`,
+      false
     )
   }
   /** Mix several frames into a new one, taking what the person says from each. */
   const [mixWhat, setMixWhat] = useState('')
   const mix = (list: ArtifactFrame[]): void => {
-    const names = list
-      .map((f) => `"${f.name}" (.forge/artifacts/frames/${f.id}.html)`)
-      .join(' and ')
-    ask(
-      `Make a new frame that mixes ${names}${mixWhat.trim() ? `: ${mixWhat.trim()}` : ': take the strongest parts of each'}. Keep the originals as they are.`
+    void askWith(
+      list,
+      `Mix these into a new frame${mixWhat.trim() ? `: ${mixWhat.trim()}` : ': take the strongest parts of each'}.`
     )
     setMixWhat('')
   }
@@ -1131,9 +1174,22 @@ export function ArtifactsView({
     staleTime: 10_000
   })
   const assetInto = (a: { path: string; url: string }, f: ArtifactFrame, where?: string): void =>
-    ask(
-      `In the "${f.name}" frame (.forge/artifacts/frames/${f.id}.html), use the image ${a.path} (in the frame its address is "${a.url}")${where ? ` ${where}` : ' where it fits best'}.`
+    void askWith(
+      [f],
+      `Use this image here${where ? `, ${where}` : ', where it fits best'}.`,
+      true,
+      [
+        {
+          selector: a.path,
+          tag: 'site-image',
+          text: a.path.split('/').pop() ?? a.path,
+          html: '',
+          image: new Uint8Array(),
+          frame: f.id
+        }
+      ]
     )
+
   /** The selected frame's saved versions. */
   const versions = useQuery({
     queryKey: ['artifact-versions', projectId, sel, selected?.version],
