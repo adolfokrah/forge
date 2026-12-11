@@ -1,34 +1,10 @@
 import { useEffect } from 'react'
 
-// Headline words sharpen out of a blur one after another (CSS only, so it runs before hydration).
-export function BlurWords({
-  text,
-  start = 80,
-  step = 70
-}: {
-  text: string
-  start?: number
-  step?: number
-}) {
-  return (
-    <>
-      {text.split(' ').map((w, i, all) => (
-        <span
-          key={i}
-          className="blur-in inline-block"
-          style={{ '--d': `${start + i * step}ms` } as React.CSSProperties}
-        >
-          {w}
-          {i < all.length - 1 ? '\u00a0' : ''}
-        </span>
-      ))}
-    </>
-  )
-}
-
-// Fades [data-reveal] elements up out of a blur as they scroll into view. Anything
-// already on screen when the page loads is shown straight away, so nothing flashes.
-export function useReveal() {
+/**
+ * Fades [data-reveal] elements up out of a blur as they scroll into view. Anything
+ * already on screen when the page loads is shown straight away, so nothing flashes.
+ */
+export function useReveal(): void {
   useEffect(() => {
     const root = document.documentElement
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -50,4 +26,3 @@ export function useReveal() {
     return () => io.disconnect()
   }, [])
 }
-

@@ -22,11 +22,11 @@ Dark, quiet, Linear/Resend-like. Keep new pages consistent with these.
 - The hero app video stands straight (no tilt) and plays once.
 - Always respect prefers-reduced-motion.
 
-## Shared pieces (src/components/site.tsx)
+## Shared pieces (src/components/site/, one component per file)
 - Every page uses SiteNav (Features, Pricing, About, GitHub stars, download button) and SiteFooter.
-- Download buttons never link to files directly: they go to /install?os=…&download=1, which starts the file and shows the install steps. Use installHref(os, file) for new links. /install is only shown after a download click (remembered for the browser tab); opened on its own it redirects home, and it is noindex. The footer "Download" link works like the buttons (install page for this computer); only phones fall back to /#download.
+- Download buttons never link to files directly: they go to /install?os=…&download=1, which starts the file and shows the install steps. Use installHref(os, file) (src/lib/install-links.ts) for new links. /install is only shown after a download click (remembered for the browser tab); opened on its own it redirects home, and it is noindex. The footer "Download" link works like the buttons (install page for this computer); only phones fall back to /#download.
 - ClosingPanel: the rounded ink-2 panel with "Bring the first sentence…" and both buttons, for the end of inner pages.
-- Motion helpers (BlurWords, useReveal) live in src/lib/motion.tsx.
+- Motion helpers: BlurWords (src/components/BlurWords.tsx) and useReveal (src/hooks/useReveal.ts).
 
 ## Inner pages
 - About (/about): centred opening (eyebrow, h1 96px max 14ch, lead 52ch); photo (560px, radius 12) beside the story at 5fr / 6fr with a 2px paper-coloured left-border pull quote at 30px light; three big facts (56px light) in a lined grid; ClosingPanel.
