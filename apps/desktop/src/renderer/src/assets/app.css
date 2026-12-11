@@ -4655,3 +4655,19 @@ button.tool-row {
   min-width: 0;
   font-size: 12px;
 }
+/* The Site style frame: purple, like a design tool's components */
+.art-frame.style-frame .art-frame-body {
+  outline: 2px solid #9747ff;
+}
+.art-frame.style-frame.sel .art-frame-body {
+  outline: 2px solid #9747ff;
+  box-shadow:
+    0 0 0 4px rgb(151 71 255 / 0.25),
+    0 10px 30px rgb(0 0 0 / 0.45);
+}
+.art-frame.style-frame .art-frame-head .name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #b98aff;
+}

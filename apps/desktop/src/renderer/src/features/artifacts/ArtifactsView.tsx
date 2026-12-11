@@ -1418,6 +1418,8 @@ export function ArtifactsView({
               className={cn(
                 'art-frame',
                 f.size === 'phone' && 'phone',
+                // The Site style frame stands out, like a design tool's components.
+                isStyleFrame(f) && 'style-frame',
                 selIds.includes(f.id) && 'sel',
                 f.id === sel && live && 'live'
               )}
@@ -1452,7 +1454,10 @@ export function ArtifactsView({
                   startMove([f.id], e)
                 }}
               >
-                <span className="name">{f.name}</span>
+                <span className="name">
+                  {isStyleFrame(f) && <Icon name="symbol-color" size={12} />}
+                  {f.name}
+                </span>
                 <span className="size">{SIZE_LABEL[f.size]}</span>
                 {f.drafting && <span className="pill sketching">Sketching…</span>}
                 {f.updating && <span className="pill sketching">Updating…</span>}
