@@ -10,7 +10,7 @@ import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
 import { cn } from '@renderer/lib/cn'
 import { queryClient, unwrap } from '@renderer/lib/query'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { FONTS, fontStack } from '@shared/fonts'
 import { useArtifacts } from '@renderer/queries/artifacts'
 import { useCurrentModel } from '@renderer/queries/models'
@@ -2397,7 +2397,9 @@ function StyleEditor({
 }): React.JSX.Element {
   const vars = useQuery({
     queryKey: ['artifact-style', projectId, version],
-    queryFn: () => unwrap(window.forge.artifacts.styleVars(projectId))
+    queryFn: () => unwrap(window.forge.artifacts.styleVars(projectId)),
+    // Keep the rows (and an open colour picker) while the new values load.
+    placeholderData: keepPreviousData
   })
   const [error, setError] = useState<string | null>(null)
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())

@@ -107,8 +107,8 @@ export const FRAME_HELPER = String.raw`<script>(() => {
       document.documentElement.style.setProperty(e.data.name, String(e.data.value))
       return
     }
+    // (Values set live stay on: they win over a frame's own copies of the variables too.)
     if (e.data.type === 'style') {
-      document.documentElement.removeAttribute('style')
       for (const old of document.querySelectorAll('link[rel="stylesheet"][href*="style.css"]')) {
         const next = old.cloneNode()
         next.href = old.href.split('?')[0] + '?v=' + e.data.v
