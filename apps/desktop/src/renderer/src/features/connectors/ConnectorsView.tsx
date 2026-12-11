@@ -3,6 +3,7 @@ import { Icon } from '@renderer/components/ui/Icon'
 import { Detail } from './components/Detail'
 import { Row } from './components/Row'
 import { Section } from './components/Section'
+import { CustomMcpSection } from './components/CustomMcpSection'
 import { useConnectorsView } from './hooks/useConnectorsView'
 
 /** The project's Connectors tab: list on the left, detail page on the right. */
@@ -59,6 +60,7 @@ export function ConnectorsView({
             <>
               <Section title="In this project" list={shown.filter((c) => c.added)} render={row} />
               <Section title="Recommended" list={shown.filter((c) => !c.added)} render={row} />
+              <CustomMcpSection projectId={projectId} />
             </>
           )}
         </div>

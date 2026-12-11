@@ -13,6 +13,8 @@ export interface McpServer {
   name: string
   url: string
   token: string
+  /** The header the key goes in (a custom server's API key); otherwise Bearer. */
+  header?: string
 }
 
 export interface McpConfigFile {
@@ -31,7 +33,11 @@ export function writeMcpConfig(servers: McpServer[]): McpConfigFile {
           type: 'http',
           url: s.url,
           // A server that needs no sign-in (Context7 without a key) gets no header.
-          ...(s.token ? { headers: { Authorization: `Bearer ${s.token}` } } : {})
+          ...(s.token
+            ? {
+                headers: { [s.header ?? 'Authorization']: s.header ? s.token : `Bearer ${s.token}` }
+              }
+            : {})
         }
       ])
     )

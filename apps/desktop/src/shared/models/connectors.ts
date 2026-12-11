@@ -117,3 +117,29 @@ export interface StorageList {
   /** Pass back to load the next page; null when there are no more. */
   cursor: string | null
 }
+
+/** How Forge signs in to a custom MCP server: the service's own sign-in, a key, or nothing. */
+export type CustomMcpAuth = 'oauth' | 'bearer' | 'api_key' | 'none'
+
+/** A remote MCP server the person added to a project themselves (Connectors tab). */
+export interface CustomMcp {
+  id: string
+  name: string
+  url: string
+  auth: CustomMcpAuth
+  /** The header the API key goes in (auth "api_key"), e.g. X-API-Key. */
+  header: string | null
+  /** Its key or sign-in is saved, so the AI can use it. */
+  connected: boolean
+  /** The tools it offered when it was added. */
+  tools: string[]
+}
+
+/** The Add MCP server form. "auto": no sign-in, or the service's own when it asks for one. */
+export interface CustomMcpInput {
+  name: string
+  url: string
+  auth: CustomMcpAuth | 'auto'
+  header?: string
+  secret?: string
+}

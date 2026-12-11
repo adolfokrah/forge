@@ -94,7 +94,9 @@ export function runClaude(opts: {
   onEvent: (e: AgentEvent) => void
 }): ClaudeRun {
   const mcpFile = opts.connectors.mcp.length
-    ? writeMcpConfig(opts.connectors.mcp.map(({ name, url, token }) => ({ name, url, token })))
+    ? writeMcpConfig(
+        opts.connectors.mcp.map(({ name, url, token, header }) => ({ name, url, token, header }))
+      )
     : null
   // Commands run in Claude Code's sandbox (see sandbox.ts); Forge's skills stay readable.
   const sandbox = sandboxSettings(opts.permissions, opts.cwd, opts.otherProjects ?? [], [

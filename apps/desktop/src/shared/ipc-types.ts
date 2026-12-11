@@ -12,6 +12,8 @@ import type {
   Chat,
   ChatSummary,
   ConnectorInfo,
+  CustomMcp,
+  CustomMcpInput,
   DbRows,
   ChangeBase,
   DbStatus,
@@ -223,6 +225,13 @@ export type IpcChannelMap = {
     return: IpcResult<ConnectorInfo[]>
   }
   'connectors:open-link': { args: [id: string, url: string]; return: IpcResult<null> }
+  'custom-mcp:list': { args: [projectId: string]; return: IpcResult<CustomMcp[]> }
+  'custom-mcp:add': {
+    args: [projectId: string, input: CustomMcpInput]
+    return: IpcResult<CustomMcp[]>
+  }
+  'custom-mcp:sign-in': { args: [projectId: string, id: string]; return: IpcResult<CustomMcp[]> }
+  'custom-mcp:remove': { args: [projectId: string, id: string]; return: IpcResult<CustomMcp[]> }
   'figma:choose': { args: []; return: IpcResult<string | null> }
   'figma:screens': {
     args: [path: string]

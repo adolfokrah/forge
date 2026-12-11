@@ -3,6 +3,7 @@ import type {
   AppSettings,
   ArtifactPatch,
   ArtifactSize,
+  CustomMcpInput,
   EnvVar,
   Installable,
   PromptAnswer,
@@ -114,6 +115,12 @@ const forge = {
     makeSiteKey: (projectId: string, id: string) =>
       invoke('connectors:make-site-key', projectId, id),
     openLink: (id: string, url: string) => invoke('connectors:open-link', id, url)
+  },
+  customMcp: {
+    list: (projectId: string) => invoke('custom-mcp:list', projectId),
+    add: (projectId: string, input: CustomMcpInput) => invoke('custom-mcp:add', projectId, input),
+    signIn: (projectId: string, id: string) => invoke('custom-mcp:sign-in', projectId, id),
+    remove: (projectId: string, id: string) => invoke('custom-mcp:remove', projectId, id)
   },
   figma: {
     choose: () => invoke('figma:choose'),

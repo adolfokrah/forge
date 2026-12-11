@@ -2,6 +2,7 @@ import { join } from 'path'
 import { connectorToken } from './account-tokens'
 import { manifests } from './manifests'
 import { addedIds } from './project-connectors'
+import { customMcpForRun } from './custom-mcp'
 
 /** What one AI run gets from the project's connectors. */
 export interface RunConnectors {
@@ -14,7 +15,7 @@ export interface RunConnectors {
    * environment as a whole: Claude reads them from a private file it gets once, and
    * Codex from `envVar`, which it keeps out of the commands it runs.
    */
-  mcp: { name: string; url: string; token: string; envVar: string }[]
+  mcp: { name: string; url: string; token: string; envVar: string; header?: string }[]
   /** MCP tools that run without asking (read-only ones), as `mcp__<name>__<tool>`. */
   alwaysTools: string[]
   /** Added to the AI's instructions. */
@@ -81,6 +82,15 @@ export async function runConnectors(
         `- ${m.name} needs ${missing.map((s) => s.label).join(', ')}. Before building ${m.name} features, say so in one plain sentence, then put [connect:${m.id}] on its own line and stop. Never ask them to paste keys into the chat.`
       )
   }
+
+  // Servers the person added themselves: their tools ask before running, like any
+  // connector tool that isn't read-only.
+  const custom = await customMcpForRun(projectId)
+  out.mcp.push(...custom.map((c) => ({ ...c, envVar: envVarFor(c.name) })))
+  if (custom.length)
+    notes.push(
+      `- MCP servers the person added: ${custom.map((c) => `${c.name} (${new URL(c.url).host})`).join(', ')}. Use their tools (mcp__<name>__<tool>) when they fit what the person asks.`
+    )
 
   out.instructions = [
     '',

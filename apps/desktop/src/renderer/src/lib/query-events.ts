@@ -44,7 +44,8 @@ export function keysFor(
         ['history', id],
         ['connectors', id],
         ['settings', id],
-        ['pages', id]
+        ['pages', id],
+        ['artifacts', id]
       ]
     case 'github-project':
       return [['history', id]]
