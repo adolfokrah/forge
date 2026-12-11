@@ -16,6 +16,17 @@ export function wasOnboarded(): boolean {
   }
 }
 
+export const TOURED = 'forge.toured'
+
+/** The welcome tour shows once, the first time Setup finishes. */
+export function wasToured(): boolean {
+  try {
+    return localStorage.getItem(TOURED) === '1'
+  } catch {
+    return false
+  }
+}
+
 // Install progress pushed by main. Which tools are present is a query (queries/setup.ts).
 interface SetupState {
   progress: Partial<Record<Target, SetupProgress>>

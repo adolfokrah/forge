@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { launch, openSample, toHome } from './launch'
 
-test('setup checks the computer, then later launches go straight to Home', async () => {
+test('setup checks the computer, shows the tour once, then later launches go straight to Home', async () => {
   const { app, win } = await launch()
 
   // First run: onboarding checks build tools and AI helpers.
@@ -14,14 +14,40 @@ test('setup checks the computer, then later launches go straight to Home', async
   await expect(win.getByText('ChatGPT (Codex)', { exact: true })).toBeVisible()
   if (process.env.FORGE_SCREENSHOT) await win.screenshot({ path: process.env.FORGE_SCREENSHOT })
 
-  // When everything is ready, Continue goes to Home and is remembered.
+  // When everything is ready, Continue goes Home with the welcome tour on top (once), and is remembered.
   const cont = win.getByRole('button', { name: /Continue/ })
   await expect(cont).toBeEnabled({ timeout: 15_000 })
   await cont.click()
+  const tour = win.getByRole('dialog')
+  await expect(tour.getByRole('heading', { name: 'Build by chatting' })).toBeVisible()
+  await tour.getByRole('button', { name: /Next/ }).click()
+  await expect(tour.getByRole('heading', { name: 'Try ideas before you build them' })).toBeVisible()
+  await tour.getByRole('button', { name: /Next/ }).click()
+  await expect(tour.getByRole('heading', { name: 'Plug in other services' })).toBeVisible()
+  await tour.getByRole('button', { name: /Start building/ }).click()
+  await expect(tour).toBeHidden()
+  await expect(win.getByRole('heading', { name: 'What do you want to build?' })).toBeVisible()
   await win.reload()
   await expect(win.getByRole('heading', { name: 'What do you want to build?' })).toBeVisible({
     timeout: 15_000
   })
+  await app.close()
+})
+
+test('someone set up before the tour sees it once at their next launch', async () => {
+  const { app, win } = await launch()
+  await toHome(win, { tour: true })
+  const tour = win.getByRole('dialog')
+  await expect(tour.getByRole('heading', { name: 'Build by chatting' })).toBeVisible({
+    timeout: 15_000
+  })
+  await tour.getByRole('button', { name: 'Skip' }).click()
+  await expect(tour).toBeHidden()
+  await win.reload()
+  await expect(win.getByRole('heading', { name: 'What do you want to build?' })).toBeVisible({
+    timeout: 15_000
+  })
+  await expect(win.getByRole('dialog')).toBeHidden()
   await app.close()
 })
 

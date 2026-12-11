@@ -4,9 +4,11 @@ import { agentProgram } from './locations'
 import { withAppServer } from './codex/app-server'
 
 // Claude Code has no "list models" command, so its picker entries are fixed.
-// The aliases always resolve to the newest model of each tier.
+// The aliases always resolve to the newest model of each tier; Fable has no alias yet,
+// so it goes by its full model ID. The first entry is the default for new users.
 const CLAUDE_MODELS: [id: string, label: string][] = [
   ['opus', 'Claude Opus 5.5'],
+  ['claude-fable-5-1', 'Claude Fable 5.1'],
   ['sonnet', 'Claude Sonnet 5.5'],
   ['haiku', 'Claude Haiku 4.5']
 ]

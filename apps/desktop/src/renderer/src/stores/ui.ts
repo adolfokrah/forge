@@ -20,6 +20,8 @@ interface UiState {
   draft: { n: number; text: string }
   /** The command palette (title bar search, Cmd+K). */
   palette: boolean
+  /** The welcome tour dialog (first time after Setup, or from the palette). */
+  tourOpen: boolean
   /** Dark Modern, Light Modern, or follow macOS. Remembered across launches. */
   theme: 'dark' | 'light' | 'system'
   /** Why Billing was opened (e.g. "site too big"), shown on its Plan page. Null when none. */
@@ -36,6 +38,7 @@ interface UiState {
   openConnectors: (id?: string) => void
   setDraft: (text: string) => void
   setPalette: (open: boolean) => void
+  setTourOpen: (open: boolean) => void
   setTheme: (theme: 'dark' | 'light' | 'system') => void
   /** Settings at Billing › Plan, Usage or Invoices, optionally saying why (e.g. site too big). */
   openBilling: (tab?: BillingTab, reason?: string | null) => void
@@ -69,6 +72,7 @@ export const useUi = create<UiState>()(
       connectorsRequest: { n: 0, id: null },
       draft: { n: 0, text: '' },
       palette: false,
+      tourOpen: false,
       theme: 'dark',
       billing: null,
       projectAction: null,
@@ -81,6 +85,7 @@ export const useUi = create<UiState>()(
         set((s) => ({ connectorsRequest: { n: s.connectorsRequest.n + 1, id: id ?? null } })),
       setDraft: (text) => set((s) => ({ draft: { n: s.draft.n + 1, text } })),
       setPalette: (palette) => set({ palette }),
+      setTourOpen: (tourOpen) => set({ tourOpen }),
       setTheme: (theme) => set({ theme }),
       openBilling: (tab = 'plan', reason = null) => {
         set((s) => ({ billing: { n: (s.billing?.n ?? 0) + 1, tab, reason } }))

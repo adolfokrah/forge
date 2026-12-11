@@ -3,7 +3,8 @@ import { defineConfig } from 'vitest/config'
 
 const alias = {
   '@shared': resolve('src/shared'),
-  '@renderer': resolve('src/renderer/src')
+  '@renderer': resolve('src/renderer/src'),
+  '@connectors': resolve('resources/connectors')
 }
 
 // One project per process: main code runs in Node, renderer code in a DOM.

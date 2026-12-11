@@ -16,6 +16,7 @@ async function openSmokeTest(win: Page, agent: 'claude' | 'codex'): Promise<void
   expect(model, `${agent} model`).toBeTruthy()
   await win.evaluate((id) => {
     localStorage.setItem('forge.onboarded', '1')
+    localStorage.setItem('forge.toured', '1')
     localStorage.setItem('forge.model', JSON.stringify({ state: { selectedId: id }, version: 0 }))
     localStorage.setItem(
       'forge.composer',

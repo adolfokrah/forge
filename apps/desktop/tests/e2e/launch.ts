@@ -23,9 +23,15 @@ export async function launch(): Promise<{ app: ElectronApplication; win: Page; h
   return { app, win, home }
 }
 
-/** Past setup to Home (setup is remembered in local storage, like a real second launch). */
-export async function toHome(win: Page): Promise<void> {
-  await win.evaluate(() => localStorage.setItem('forge.onboarded', '1'))
+/**
+ * Past setup to Home (setup is remembered in local storage, like a real second launch).
+ * The welcome tour counts as seen too, unless `tour` asks to see it.
+ */
+export async function toHome(win: Page, { tour = false } = {}): Promise<void> {
+  await win.evaluate((seen) => {
+    localStorage.setItem('forge.onboarded', '1')
+    if (seen) localStorage.setItem('forge.toured', '1')
+  }, !tour)
   await win.reload()
   await expect(win.getByRole('heading', { name: 'What do you want to build?' })).toBeVisible({
     timeout: 20_000

@@ -3,6 +3,8 @@
 @import 'tailwindcss/utilities.css' layer(utilities);
 @import '@vscode/codicons/dist/codicon.css';
 @import './workbench.css';
+@import './tour.css';
+@import './tour-site.css';
 
 /* Tailwind utilities read the same tokens as the workbench styles. */
 @theme inline {
