@@ -4519,7 +4519,7 @@ button.tool-row {
   padding: 0;
 }
 .art.with-panel {
-  grid-template-columns: 1fr 280px;
+  grid-template-columns: 1fr var(--panel-w, 280px);
 }
 /* The Images panel, floating over the board from the dock */
 .art-images {
@@ -4592,4 +4592,26 @@ button.tool-row {
   box-shadow:
     0 0 0 3px rgb(0 120 212 / 0.4),
     0 6px 14px rgb(0 0 0 / 0.4);
+}
+.art-inspector {
+  position: relative;
+}
+.art-panel-edge {
+  position: absolute;
+  left: -3px;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: ew-resize;
+  z-index: 5;
+}
+.art-panel-edge:hover {
+  background: var(--focus, #0078d4);
+  opacity: 0.6;
+}
+.art-var {
+  grid-template-columns: auto minmax(0, 1fr) minmax(110px, 45%);
+}
+.art-var:not(:has(.art-swatch)) {
+  grid-template-columns: minmax(0, 1fr) minmax(120px, 55%);
 }

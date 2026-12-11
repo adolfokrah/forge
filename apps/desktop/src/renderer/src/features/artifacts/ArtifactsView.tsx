@@ -235,6 +235,38 @@ export function ArtifactsView({
     noteAtRef.current = v
     setNoteAtState(v)
   }
+  // The side panel's width: drag its left edge (remembered on this computer).
+  const [panelW, setPanelW] = useState(() => {
+    try {
+      const v = Number(localStorage.getItem('forge.artifacts.panelWidth'))
+      return v >= 220 && v <= 560 ? v : 280
+    } catch {
+      return 280
+    }
+  })
+  const setPanel = (w: number): void => {
+    const v = Math.round(Math.min(560, Math.max(220, w)))
+    setPanelW(v)
+    try {
+      localStorage.setItem('forge.artifacts.panelWidth', String(v))
+    } catch {
+      // Not remembered this time.
+    }
+  }
+  const startPanelResize = (e: React.MouseEvent): void => {
+    e.preventDefault()
+    const x0 = e.clientX,
+      w0 = panelW
+    const move = (m: MouseEvent): void => setPanel(w0 + (x0 - m.clientX))
+    const up = (): void => {
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseup', up)
+      setDragging(false)
+    }
+    setDragging(true)
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
   // A frame being resized by its handles (board pixels), saved when the drag ends.
   const [sizing, setSizingState] = useState<{
     id: string
@@ -1352,7 +1384,10 @@ export function ArtifactsView({
         : 'default'
 
   return (
-    <div className={cn('art', (selected || many.length > 1) && 'with-panel')}>
+    <div
+      className={cn('art', (selected || many.length > 1) && 'with-panel')}
+      style={{ '--panel-w': `${panelW}px` } as React.CSSProperties}
+    >
       <div
         ref={board}
         className={cn('art-board', dragging && 'dragging')}
@@ -1978,6 +2013,12 @@ export function ArtifactsView({
       {/* The inspector: only while something is selected. */}
       {(selected || many.length > 1) && (
         <aside className="art-inspector">
+          <span
+            className="art-panel-edge"
+            title="Drag to resize. Double-click to reset."
+            onMouseDown={startPanelResize}
+            onDoubleClick={() => setPanel(280)}
+          />
           {selected && data?.style && isStyleFrame(selected) ? (
             <StyleEditor projectId={projectId} version={data.styleVersion} />
           ) : many.length > 1 ? (
