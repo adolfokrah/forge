@@ -13,11 +13,11 @@ describe('Select’s floating bar over the live preview', () => {
     expect(pickBarBounds({ x: 0, y: 0, width: 390, height: 600 }).width).toBe(374)
   })
 
-  it('reads which button was pressed from its address', () => {
-    expect(pickBarAction('data:text/html,x#finish-1712345678')).toBe('finish')
-    expect(pickBarAction('data:text/html,x#clear-1')).toBe('clear')
-    expect(pickBarAction('data:text/html,x#nope-1')).toBeNull()
-    expect(pickBarAction('data:text/html,x')).toBeNull()
+  it('reads which button was pressed from its page’s message', () => {
+    expect(pickBarAction('forge-pick-bar:finish')).toBe('finish')
+    expect(pickBarAction('forge-pick-bar:clear')).toBe('clear')
+    expect(pickBarAction('forge-pick-bar:nope')).toBeNull()
+    expect(pickBarAction('something else')).toBeNull()
   })
 
   it('draws in the theme’s colours', () => {

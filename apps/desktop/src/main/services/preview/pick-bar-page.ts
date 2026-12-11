@@ -19,15 +19,16 @@ export function pickBarBounds(preview: Rect): Rect {
   }
 }
 
-/** The button the bar's address names (#clear-…), or null. */
-export function pickBarAction(url: string): PickBarAction | null {
-  const m = /#(clear|cancel|finish)-\d+$/.exec(url)
+/** The button a message from the bar's page names ("forge-pick-bar:finish"), or null. */
+export function pickBarAction(message: string): PickBarAction | null {
+  const m = /^forge-pick-bar:(clear|cancel|finish)$/.exec(message)
   return m ? (m[1] as PickBarAction) : null
 }
 
 /**
- * The bar's page, in Forge's colours. A button press changes the address (#finish-…),
- * which main reads; it has no other way out. `window.setBar(text, count)` updates it.
+ * The bar's page, in Forge's colours. A button press logs "forge-pick-bar:<button>",
+ * which main reads from this page only; it has no other way out.
+ * `window.setBar(text, count)` updates it.
  */
 export function pickBarHtml(dark: boolean): string {
   const c = dark
@@ -64,7 +65,7 @@ button:disabled{opacity:.5;cursor:default}
 <button id="finish" class="primary" disabled>+ Attach to message</button></div>
 <script>
 for (const id of ['clear', 'cancel', 'finish'])
-  document.getElementById(id).onclick = () => { location.hash = id + '-' + Date.now() }
+  document.getElementById(id).onclick = () => console.log('forge-pick-bar:' + id)
 window.setBar = (text, count) => {
   document.getElementById('count').textContent = text
   document.getElementById('clear').disabled = !count

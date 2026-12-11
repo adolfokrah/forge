@@ -23,8 +23,8 @@ function create(): WebContentsView | null {
   v.setVisible(false)
   // Added last: on top of the preview.
   win.contentView.addChildView(v)
-  v.webContents.on('did-navigate-in-page', (_e, url) => {
-    const action = pickBarAction(url)
+  v.webContents.on('console-message', (e) => {
+    const action = pickBarAction(e.message)
     if (action) emit('preview:pick-bar-action', { action })
   })
   // Its own page only.
