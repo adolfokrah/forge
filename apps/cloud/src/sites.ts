@@ -26,12 +26,25 @@ export interface SiteRecord {
 export const siteKey = (name: string): string => `site:${name}`
 export const ownerKey = (owner: number, name: string): string => `owner:${owner}:${name}`
 
-export async function getSite(env: { SITES: KVNamespace }, name: string): Promise<SiteRecord | null> {
+export async function getSite(
+  env: { SITES: KVNamespace },
+  name: string
+): Promise<SiteRecord | null> {
   return env.SITES.get<SiteRecord>(siteKey(name), 'json')
 }
 
 export async function putSite(env: { SITES: KVNamespace }, site: SiteRecord): Promise<void> {
   await env.SITES.put(siteKey(site.name), JSON.stringify(site))
+}
+
+/** The records behind one page of an owner's index keys (some may be gone or someone else's). */
+export async function indexedSites(
+  env: { SITES: KVNamespace },
+  owner: number
+): Promise<(SiteRecord | null)[]> {
+  const list = await env.SITES.list({ prefix: `owner:${owner}:` })
+  const sites = await Promise.all(list.keys.map((k) => getSite(env, k.name.split(':')[2])))
+  return sites
 }
 
 /**

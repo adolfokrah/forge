@@ -1,0 +1,99 @@
+// Spending limits and pauses: who is over for the month, and bringing sites back.
+
+import type { Plan } from '../billing'
+import { pauseSite, resumeSite, type PauseReason } from '../pause'
+import { isBillable, sitesOf, type SiteRecord } from '../sites'
+import { costOf, monthOf, monthRange, total } from './cost'
+import { measure } from './measure'
+import { measuredSites } from './script-use'
+import type { UsageEnv } from './types'
+
+/* ---------- spending limit (Pro) ---------- */
+
+const capKey = (owner: number): string => `cap:${owner}`
+
+/** The most a Pro customer wants to pay on top of the plan each month, in cents; null = no limit. */
+export async function spendingCap(
+  env: { SITES: KVNamespace },
+  owner: number
+): Promise<number | null> {
+  const v = await env.SITES.get(capKey(owner))
+  return v === null ? null : Number(v)
+}
+
+/** Sets or removes Pro's spending limit, and brings back sites it no longer pauses. */
+export async function setSpendingCap(
+  env: UsageEnv,
+  owner: number,
+  cents: number | null,
+  now = new Date()
+): Promise<void> {
+  if (cents === null) await env.SITES.delete(capKey(owner))
+  else await env.SITES.put(capKey(owner), String(cents))
+  // Raised or removed: sites paused by the old limit come back if they're now under it.
+  const month = monthOf(now)
+  const sites = await sitesOf(env, owner)
+  const flagged = (await pausedOwner(env, owner, month)) === 'cap'
+  if (!flagged && !sites.some((s) => s.pausedFor === 'cap' && s.paused === month)) return
+  const measured = await measuredSites(env, owner, sites, month)
+  const r = monthRange(month)
+  const { bySite } = await measure(env, measured, r.start, now)
+  const extra = costOf('pro', total(bySite, measured)).cents
+  if (cents === null || extra < cents) {
+    for (const s of sites.filter((x) => x.pausedFor === 'cap')) await resumeSite(env, s)
+    if (flagged) await env.SITES.delete(overKey(owner, month))
+  }
+}
+
+/* ---------- pausing and resuming ---------- */
+
+// Besides pausing each site, the owner is marked as over for the month, so no other way
+// of publishing (a new name, or deleting and publishing again) brings server code back.
+const overKey = (owner: number, month: string): string => `over:${owner}:${month}`
+
+/** Why the owner's server code is paused this month, if it is. */
+export async function pausedOwner(
+  env: { SITES: KVNamespace },
+  owner: number,
+  month: string
+): Promise<PauseReason | null> {
+  return (await env.SITES.get(overKey(owner, month))) as PauseReason | null
+}
+
+/** Brings back sites whose pause no longer applies: a new month, or Pro for free-plan pauses. */
+export async function resumeSites(
+  env: UsageEnv,
+  owner: number,
+  plan: Plan,
+  now = new Date()
+): Promise<void> {
+  for (const s of await sitesOf(env, owner)) {
+    if (!s.paused) continue
+    // A spending-limit pause lasts the month (or until the limit is raised); a free-plan
+    // pause lasts the month unless the owner moves to Pro.
+    const stillApplies = s.paused === monthOf(now) && (s.pausedFor === 'cap' || plan === 'free')
+    if (!stillApplies) await resumeSite(env, s)
+  }
+  if (plan === 'pro' && (await pausedOwner(env, owner, monthOf(now))) === 'free')
+    await env.SITES.delete(overKey(owner, monthOf(now)))
+}
+
+/** Marks the owner as over for the month and pauses their server sites; returns their names. */
+export async function pauseServerSites(
+  env: UsageEnv,
+  owner: number,
+  sites: SiteRecord[],
+  reason: PauseReason,
+  now: Date
+): Promise<string[]> {
+  const month = monthOf(now)
+  // Until the end of the month (a day's margin for the clock).
+  const expiration = Math.floor(monthRange(month).end.getTime() / 1000) + 86_400
+  await env.SITES.put(overKey(owner, month), reason, { expiration })
+  const paused: string[] = []
+  for (const s of sites.filter((x) => isBillable(x) && x.paused !== month)) {
+    await pauseSite(env, s, reason, month)
+    paused.push(s.name)
+  }
+  return paused
+}
