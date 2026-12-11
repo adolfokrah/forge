@@ -261,7 +261,9 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
     const size = SIZES[f.meta.size ?? 'desktop']
     // Which page: the one its first line names (made if new), the Site style page for the
     // style sheet, or the page the board is showing.
-    let page = lookingPage.get(projectId)
+    // The page matching the Preview's address (for a message sent from the Preview), else
+    // the page the board shows.
+    let page = turnPage.get(projectId) ?? lookingPage.get(projectId)
     const styleSheet = f.meta.group === 'Site style' || f.meta.name === 'Site style'
     const named = styleSheet ? STYLE_PAGE.name : f.meta.page
     if (named) {
@@ -1018,4 +1020,21 @@ export async function boardPageName(projectId: string, dir: string): Promise<str
   const id = lookingPage.get(projectId)
   if (!id) return null
   return (await readPages(dir)).find((p) => p.id === id)?.name ?? null
+}
+
+/* ---------- sketches from the Preview go to the page with its address ---------- */
+
+/** Project id: the page new frames from the current message go to (it matched the Preview). */
+const turnPage = new Map<string, string>()
+export function setTurnPage(projectId: string, page: string | null): void {
+  if (page) turnPage.set(projectId, page)
+  else turnPage.delete(projectId)
+}
+
+const normal = (path: string): string =>
+  (path.replace(/[?#].*$/, '').replace(/\/+$/, '') || '/').toLowerCase()
+
+/** The board page whose site address is this path (/pricing), if any. */
+export async function pageForRoute(dir: string, path: string): Promise<BoardPage | null> {
+  return (await readPages(dir)).find((p) => p.route && normal(p.route) === normal(path)) ?? null
 }

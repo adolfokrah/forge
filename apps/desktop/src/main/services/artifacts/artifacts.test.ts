@@ -322,6 +322,13 @@ describe('board pages', () => {
     expect(gone.removed!.sort()).toEqual(['cart', 'pay'])
     list = await a.listArtifacts('p1', dir)
     expect(list.frames.map((f) => f.id).sort()).toEqual(['hero', 'site-style'])
+    // A message from the Preview at /about puts its sketches on the page with that address.
+    expect((await a.pageForRoute(dir, '/About/'))?.name).toBe('About us')
+    a.setTurnPage('p1', added.id!)
+    await frame('team', '<!-- frame name="Team" -->')
+    list = await a.listArtifacts('p1', dir)
+    expect(list.frames.find((f) => f.id === 'team')!.page).toBe(added.id)
+    a.setTurnPage('p1', null)
     a.lookingAt('p1', { x: 0, y: 0 }, 'page-1')
   })
 })

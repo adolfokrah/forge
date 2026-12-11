@@ -268,3 +268,20 @@ export async function goToPage(
     if (now && (await now.executeJavaScript(scrollToSection(section)).catch(() => false))) return
   }
 }
+
+/**
+ * The address the live preview is showing (its path, like /pricing), or null when it isn't
+ * showing. Read from the preview's frame in Forge's window, without running anything in it.
+ */
+export function previewPath(contents: WebContents[], previewUrl: string): string | null {
+  for (const c of contents) {
+    const frame = previewFrame(c, previewUrl)
+    if (!frame) continue
+    try {
+      return new URL(frame.url).pathname || '/'
+    } catch {
+      return null
+    }
+  }
+  return null
+}

@@ -8,7 +8,6 @@ import { isBlocked, whenText } from '../usage/usage'
 import { saveVersionFiles, unsavedFiles } from '../history/git'
 import { getAppSettings } from '../settings/app-settings'
 import { autoBackup } from '../github/projects'
-import { previewStatus } from '../preview/dev-server'
 import { afterReply, prepareProject, runApprovedNow } from '../projects/setup'
 import { snapshotChanges, snapshotRunInputs } from '../projects/run-snapshot'
 import { agentInstructions } from './instructions'
@@ -47,7 +46,10 @@ import { hasSavedSession } from './claude/sessions'
 import { chatRecap } from './recap'
 import { runCodex } from './codex/run'
 import { otherFolders } from './sandbox-paths'
-import { artifactDraft, boardPageName } from '../artifacts/artifacts'
+import { artifactDraft, boardPageName, pageForRoute, setTurnPage } from '../artifacts/artifacts'
+import { previewPath } from '../preview/inspect'
+import { previewStatus } from '../preview/dev-server'
+import { webContents } from 'electron'
 import { join } from 'path'
 import { saveAttachments, promptWithAttachments } from '../attachments/save'
 import { ensureIgnored } from '../projects/gitignore'
@@ -216,9 +218,21 @@ export async function sendMessage({
   // Slash commands must stay first and alone on their line, so they get no note.
   // From the Artifacts board, a hint about where the person is looking (see "Artifacts").
   const pageName = target === 'artifacts' ? await boardPageName(projectId, project.path) : null
+  // Sent from the Preview: sketches go to the board page whose site address the Preview is
+  // showing (when one has it); otherwise to the page the board shows.
+  const status = previewStatus(projectId)
+  const shown =
+    target !== 'artifacts' && status.state === 'running'
+      ? previewPath(webContents.getAllWebContents(), status.url)
+      : null
+  const routed = shown ? await pageForRoute(project.path, shown) : null
+  setTurnPage(projectId, routed?.id ?? null)
+  const routeNote = routed
+    ? ` If this message is a sketch, its frames go on the "${routed.name}" board page (the page for ${shown}, which the preview shows) unless they name another page.`
+    : ''
   const sent = /^\//.test(prompt)
     ? prompt
-    : `${prompt}\n\n(${ARTIFACTS_NOTE}${target === 'artifacts' ? ` ${ARTIFACTS_TURN}${pageName ? ` It shows the "${pageName}" page: new frames go there unless they name another page.` : ''}` : ''})\n\n${connectors.reminder}`
+    : `${prompt}\n\n(${ARTIFACTS_NOTE}${target === 'artifacts' ? ` ${ARTIFACTS_TURN}${pageName ? ` It shows the "${pageName}" page: new frames go there unless they name another page.` : ''}` : routeNote})\n\n${connectors.reminder}`
   // A fresh AI conversation in a chat that already has messages (switched between Claude
   // and GPT, or the saved one is gone) gets a recap of the chat so far. Slash commands
   // must stay first, so they don't.
