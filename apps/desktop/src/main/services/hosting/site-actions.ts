@@ -1,8 +1,8 @@
-import { shell } from 'electron'
 import type { HostingStatus, PublishedSite } from '@shared/models'
 import { loadToken } from '../github/auth'
 import { runBlocked } from '../projects/setup'
 import { getProject } from '../projects/store'
+import { openLink } from '../system/open-link'
 import { hasUnpublishedChanges, publish, publishedSite, suggestName } from './publish'
 
 // The steps behind the Publish panel's buttons, so the IPC handlers stay thin.
@@ -27,9 +27,9 @@ export async function publishProject(projectId: string, name: string): Promise<P
   return publish(projectId, project.path, name)
 }
 
-/** Opens the published site in the browser. */
+/** Opens the published site: in Forge's browser or the person's own, as they choose. */
 export async function openPublishedSite(projectId: string): Promise<void> {
   const site = publishedSite(projectId)
   // The address comes from Forge Cloud; only ever open it as a web page.
-  if (site && /^https:\/\//.test(site.url)) await shell.openExternal(site.url)
+  if (site && /^https:\/\//.test(site.url)) openLink(site.url)
 }

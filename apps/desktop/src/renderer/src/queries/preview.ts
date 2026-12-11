@@ -5,7 +5,7 @@ import {
   type UseQueryResult
 } from '@tanstack/react-query'
 import { queryClient, unwrap } from '@renderer/lib/query'
-import type { FrameRect } from '@shared/ipc-types'
+import type { FrameRect, PreviewViewState } from '@shared/ipc-types'
 import type { RunApproval } from '@shared/models'
 type Preview = Window['forge']['preview']
 
@@ -46,6 +46,56 @@ export function previewShot(
 /** Opens a page in the preview. */
 export function openPreviewPage(projectId: string, path: string): void {
   void window.forge.preview.go(projectId, path)
+}
+
+/** Tells main where the preview's browser view goes, whether it shows, and which site. */
+export function setPreviewView(state: PreviewViewState): void {
+  void window.forge.preview.view(state)
+}
+
+/** Shows or hides Select's bar floating over the preview, with its count. */
+export function setPickBar(state: {
+  visible: boolean
+  text: string
+  count: number
+  dark: boolean
+}): void {
+  void window.forge.preview.pickBar(state)
+}
+
+/** Listens for a press on Select's floating bar; returns the unsubscribe. */
+export function onPickBarAction(cb: Parameters<Preview['onPickBarAction']>[0]): () => void {
+  return window.forge.preview.onPickBarAction(cb)
+}
+
+/** Switches, closes, or goes back/forward/reloads in a preview tab. */
+export function previewTab(
+  action: 'new' | 'switch' | 'close' | 'back' | 'forward' | 'reload',
+  id: number
+): void {
+  void window.forge.preview.tab(action, id)
+}
+
+/** Goes to what was typed in a tab's address field; the error's words, or null. */
+export async function previewTabGo(id: number, typed: string): Promise<string | null> {
+  const res = await window.forge.preview.tabGo(id, typed)
+  return res.success ? null : res.error.message
+}
+
+/** Listens for the preview's tabs changing; returns the unsubscribe. */
+export function onPreviewTabs(cb: Parameters<Preview['onTabs']>[0]): () => void {
+  return window.forge.preview.onTabs(cb)
+}
+
+/** A still picture of the preview (PNG data URL), or null. */
+export async function previewSnapshot(): Promise<string | null> {
+  const res = await window.forge.preview.snapshot()
+  return res.success ? res.data : null
+}
+
+/** Listens for the preview leaving the site (a checkout) or coming back; returns the unsubscribe. */
+export function onPreviewOutside(cb: Parameters<Preview['onOutside']>[0]): () => void {
+  return window.forge.preview.onOutside(cb)
 }
 
 /** Listens for the AI driving the preview; returns the unsubscribe. */

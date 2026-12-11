@@ -236,7 +236,11 @@ export function runCodex(opts: {
               m.name,
               {
                 url: m.url,
-                ...(m.token ? { bearer_token_env_var: m.envVar } : {}),
+                ...(m.token
+                  ? m.header
+                    ? { env_http_headers: { [m.header]: m.envVar } }
+                    : { bearer_token_env_var: m.envVar }
+                  : {}),
                 default_tools_approval_mode: mcpApproval(m.name, opts.permissions)
               }
             ])

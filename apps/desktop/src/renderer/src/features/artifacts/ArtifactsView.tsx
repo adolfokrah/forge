@@ -6,6 +6,8 @@ import { Dock } from './components/Dock'
 import { EmptyBoard } from './components/EmptyBoard'
 import { Frame } from './components/Frame'
 import { FrameActions } from './components/FrameActions'
+import { VersionStepper } from './components/VersionStepper'
+import { VersionsSheet } from './components/VersionsSheet'
 import { FrameGhost } from './components/FrameGhost'
 import { ImagesPanel } from './components/ImagesPanel'
 import { Inspector } from './components/Inspector'
@@ -262,8 +264,7 @@ export function ArtifactsView({
     sel,
     version: selected?.version,
     active,
-    setError,
-    setHint
+    setError
   })
   const { live, tell } = useFrameEditMode({ frameEls, tool, space, sel })
   useFrameMessages({
@@ -284,7 +285,8 @@ export function ArtifactsView({
     board,
     viewNow,
     zoomAt,
-    setView
+    setView,
+    setSpace
   })
   const panel = useInspectorWidth({ setDragging })
   const pageList = usePageListLayout()
@@ -425,6 +427,16 @@ export function ArtifactsView({
           />
         )}
 
+        {selected && !moving[selected.id] && versions.step && (
+          <VersionStepper
+            selected={selected}
+            view={view}
+            step={versions.step}
+            onStep={(at) => void versions.stepTo(selected.id, at)}
+            onOpen={() => versions.setSheetOpen(!versions.sheetOpen)}
+          />
+        )}
+
         {selected && !moving[selected.id] && (
           <FrameActions
             selected={selected}
@@ -524,28 +536,39 @@ export function ArtifactsView({
         )}
       </div>
 
-      {/* The inspector: only while something is selected. */}
-      {(selected || many.length > 1) && (
-        <Inspector
-          projectId={projectId}
-          data={data}
-          selected={selected}
-          many={many}
-          pages={pages}
-          page={page}
-          components={components}
-          instance={instance}
-          versions={versions}
-          images={images}
-          panel={panel}
-          pageActions={pageActions}
-          goToComponent={componentActions.goToComponent}
-          applyStyle={applyStyle}
-          styleVarLive={bridge.styleVarLive}
-          toggleSel={toggleSel}
-          openBuild={openBuild}
-          removeNote={removeNote}
+      {/* The inspector: only while something is selected; or the selected frame's versions. */}
+      {selected && versions.sheetOpen && versions.versions ? (
+        <VersionsSheet
+          frame={selected}
+          base={data?.base ?? ''}
+          versions={versions.versions}
+          current={versions.current}
+          width={panel.panelW}
+          onShow={(at) => void versions.stepTo(selected.id, at)}
+          onClose={() => versions.setSheetOpen(false)}
         />
+      ) : (
+        (selected || many.length > 1) && (
+          <Inspector
+            projectId={projectId}
+            data={data}
+            selected={selected}
+            many={many}
+            pages={pages}
+            page={page}
+            components={components}
+            instance={instance}
+            images={images}
+            panel={panel}
+            pageActions={pageActions}
+            goToComponent={componentActions.goToComponent}
+            applyStyle={applyStyle}
+            styleVarLive={bridge.styleVarLive}
+            toggleSel={toggleSel}
+            openBuild={openBuild}
+            removeNote={removeNote}
+          />
+        )
       )}
 
       {building && (

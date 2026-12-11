@@ -12,6 +12,42 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.2.0',
+    date: '2026-12-11',
+    title: 'A real browser in the preview, with tabs',
+    summary:
+      'The live preview is now a real browser with tabs, so checkouts and sign-ins work in it, the AI can browse those tabs with standard tools, and you can add your own MCP servers.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          'The live preview is a real browser: payment pages, sign-ins and card checks work in it just like in Chrome.',
+          'Browser tabs in the preview. Your site is tab 1; links and checkouts that open a new window open a tab, and + opens one you can type an address into.',
+          'The AI can use those tabs too: open a site, switch tabs, read pages, click, fill forms, pick options, upload project files, and check requests and errors. Typing on a website that isn’t yours asks you first, and it never touches card number fields.',
+          'Add your own MCP servers in Connectors: a name and an address, with automatic sign-in, a token or an API key. Claude and GPT can both use their tools.',
+          'Frame versions in Artifacts: step through a frame’s versions with ‹ V4/5 ›, or click it to see every version side by side and switch to one.'
+        ]
+      },
+      {
+        heading: 'Improved',
+        items: [
+          'The Artifacts board follows your light or dark theme, without the dot grid.',
+          'Component sheets show on your site’s own page colour, so light text stays readable.',
+          'Badges and tags have solid colours in both themes.',
+          'Select’s bar floats over the page again, and Select and Draw only show on your site’s tab.',
+          'Hold Space (or use the hand tool) to pan the board, even over a frame.'
+        ]
+      },
+      {
+        heading: 'Fixed',
+        items: [
+          'The frame toolbar no longer covers the version tag.',
+          'Reloading Forge no longer leaves the preview showing over the Home screen.'
+        ]
+      }
+    ]
+  },
+  {
     version: '0.1.9',
     date: '2026-12-11',
     title: 'A welcome tour, Fable, and Artifacts like a design tool',

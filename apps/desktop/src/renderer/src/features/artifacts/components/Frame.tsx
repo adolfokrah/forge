@@ -64,7 +64,7 @@ export function Frame({
         f.size === 'phone' && 'phone',
         // The Site style frame stands out, like a design tool's components.
         isStyleFrame(f) && 'style-frame',
-        // A component sheet: no page behind it, a dashed purple outline.
+        // A component sheet: the site's page colour, a dashed purple outline.
         f.id.startsWith('cmp-') && 'cmp-sheet',
         isSelected && 'sel',
         isLive && 'live'

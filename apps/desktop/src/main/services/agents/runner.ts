@@ -22,7 +22,7 @@ import { ask } from './prompts'
 import type { PromptAnswer } from '@shared/models'
 import { getUserEnv } from './shell-env'
 import { agentProgram } from './locations'
-import { claudeOptions, listModels } from './models'
+import { claudeModels, claudeOptions, isGptModel, listModels } from './models'
 import { detectAgents } from './registry'
 import { runClaude } from './claude/run'
 import { hasSavedSession } from './claude/sessions'
@@ -44,6 +44,7 @@ import { saveAttachments, promptWithAttachments } from '../attachments/save'
 import { ensureIgnored } from '../projects/gitignore'
 import type { AskUser } from './ask-user'
 import { active } from './active-runs'
+import { snapshotFrames } from '../artifacts/history'
 import { LIMIT_WORDS, limitMessage } from './limit-message'
 import { projectNotes, withSkill } from './project-prompt'
 import { ARTIFACTS_NOTE, ARTIFACTS_TURN, BROWSER_NOTE, SETUP_NOTE } from './turn-notes'
@@ -73,10 +74,16 @@ export async function sendMessage({
   const project = await getProject(projectId)
   const chat = getChat(projectId, chatId)
   const agents = await detectAgents()
-  // Claude entries are fixed, so skip asking Codex for its list when a Claude model is picked.
-  const model =
-    claudeOptions(agents.find((a) => a.id === 'claude')).find((m) => m.id === modelId) ??
-    (await listModels(agents)).find((m) => m.id === modelId)
+  // A Claude model: Claude Code takes any of its names (aliases or full IDs), so one saved
+  // before its list changed still works. A GPT model: it must be in Codex's list.
+  const claude = agents.find((a) => a.id === 'claude')
+  const model = isGptModel(modelId)
+    ? (await listModels(agents)).find((m) => m.id === modelId)
+    : (claudeOptions(claude, await claudeModels(claude)).find((m) => m.id === modelId) ?? {
+        ...claudeOptions(claude)[0],
+        id: modelId,
+        label: modelId
+      })
   if (!model?.available) throw new Error(model?.note ?? 'That model is not available right now.')
 
   const blocked = isBlocked(model.agent)
@@ -179,7 +186,7 @@ export async function sendMessage({
     connectors.skillRoots.push(ownSkills.skillsRoot)
   }
   // The AI's hands in the live preview (forge-browser), reachable only by this run.
-  const browser = grant(projectId)
+  const browser = grant(projectId, (p) => askUser(p))
   connectors.mcp.push({
     name: SERVER_NAME,
     url: await browserServerUrl(),
@@ -308,6 +315,10 @@ export async function sendMessage({
   void handle.done.then(async () => {
     clearInterval(watchdog)
     active.delete(projectId)
+    // One version per frame for the whole reply, however many steps it took.
+    void snapshotFrames(project.path)
+      .then(() => emit('artifacts:changed', { projectId }))
+      .catch(() => undefined)
     browser.revoke()
     ownSkills?.remove()
     // With "Save versions automatically" off, the person saves from History instead.

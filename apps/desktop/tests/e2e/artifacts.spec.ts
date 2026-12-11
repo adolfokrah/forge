@@ -77,7 +77,8 @@ test('Forge’s own pages: Components has its own purple icon, is fixed, and hol
   const body = sheet.locator('.art-frame-body')
   await expect(body).toHaveCSS('outline-style', 'dashed')
   await expect(body).toHaveCSS('outline-color', 'rgb(151, 71, 255)')
-  await expect(body).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  // A page behind it (the site's own colour comes from style.css), never see-through.
+  await expect(body).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   // The board's own frames never landed there.
   await expect(win.locator('[data-frame-id="alpha"]')).toHaveCount(0)
   await app.close()
@@ -93,6 +94,25 @@ test('a component sheet has no Build; a sketch does', async () => {
   await head(win, 'cmp-button').click()
   await expect(win.getByRole('button', { name: /Build this/ })).toHaveCount(0)
   await expect(win.getByText('use the Components button at the top of the board')).toBeVisible()
+  await app.close()
+})
+
+test('the selected frame steps through its versions on the board, without making new ones', async () => {
+  const { app, win, root } = await openBoard()
+  // An older version of Alpha, from before the AI's last reply.
+  await mkdir(join(root, 'history/alpha'), { recursive: true })
+  await writeFile(
+    join(root, 'history/alpha/1000.html'),
+    frameHtml('Alpha', '').replace('<h1>Alpha</h1>', '<h1>Old Alpha</h1>')
+  )
+  await head(win, 'alpha').click()
+  const step = win.locator('.art-versions-step')
+  await expect(step).toContainText('V2/2')
+  await step.getByTitle('Older version').click()
+  await expect(step).toContainText('V1/2')
+  await expect.poll(() => readFile(join(root, 'frames/alpha.html'), 'utf-8')).toContain('Old Alpha')
+  await step.getByTitle('Newer version').click()
+  await expect(step).toContainText('V2/2')
   await app.close()
 })
 

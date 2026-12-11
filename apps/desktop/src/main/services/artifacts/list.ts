@@ -21,6 +21,7 @@ import {
 } from './components'
 import { drafts } from './drafts'
 import { FRAME_ID, SIZES, frameMeta, toFrame } from './frame-meta'
+import { isBusy } from '../agents/active-runs'
 import { snapshot } from './history'
 import { place, sheetSpot } from './layout'
 import { looking, lookingPage, turnPage } from './looking'
@@ -73,7 +74,8 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
     if (!s) continue
     const html = await readFile(path, 'utf-8').catch(() => '')
     const meta = frameMeta(html)
-    if (html) await snapshot(dir, id, html)
+    // While the AI works, versions wait for its reply to end (runner.ts saves them then).
+    if (html && !isBusy(projectId)) await snapshot(dir, id, html)
     if (!id.startsWith(SHEET_PREFIX))
       for (const c of componentsIn(html)) used.set(c, [...(used.get(c) ?? []), id])
     const at = board[id]

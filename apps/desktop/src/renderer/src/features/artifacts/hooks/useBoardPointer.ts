@@ -64,12 +64,14 @@ export function useBoardPointer({
   }
   const onBoardDown = (e: React.MouseEvent): void => {
     if (tool === 'frame' && !space) return drop(e)
+    // Space or the hand tool moves the board from anywhere, frames and notes included.
+    if (space || tool === 'hand') return startPan(e)
     if (e.target !== e.currentTarget && !(e.target as HTMLElement).classList.contains('art-world'))
       return
     setNote(null)
     // With the Select tool, dragging on empty board draws a box that selects frames
     // (Shift adds to the selection); the hand tool, Space or scrolling moves the board.
-    if (tool === 'select' && !space) {
+    if (tool === 'select') {
       const keep = e.shiftKey || e.metaKey ? selIds : []
       setSelIds(keep)
       startBox(e, keep)

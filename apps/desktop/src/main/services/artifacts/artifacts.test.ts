@@ -3,6 +3,8 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import type { ArtifactFrame } from '@shared/models'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { active } from '../agents/active-runs'
+import { snapshotFrames } from './history'
 
 vi.mock('../../lib/events', () => ({ emit: () => undefined }))
 const a = await import('./artifacts')
@@ -189,11 +191,36 @@ describe('frame versions and images', () => {
     await new Promise((r) => setTimeout(r, 5))
     await frame('hero', '<!-- frame name="Hero" -->', '<h1>Two</h1>')
     await a.listArtifacts('p1', dir)
-    const versions = await a.frameVersions(dir, 'hero')
+    const { versions, current } = await a.frameVersions(dir, 'hero')
     expect(versions).toHaveLength(2)
+    expect(current).toBe(versions[0].at)
     await a.restoreVersion(dir, 'hero', versions[1].at)
     expect(await readFile(join(dir, '.forge/artifacts/frames/hero.html'), 'utf-8')).toContain('One')
     await expect(a.restoreVersion(dir, 'hero', 123)).rejects.toThrow('gone')
+    // Stepping back to a version makes no new one; it just becomes the one shown.
+    await a.listArtifacts('p1', dir)
+    const after = await a.frameVersions(dir, 'hero')
+    expect(after.versions).toHaveLength(2)
+    expect(after.current).toBe(versions[1].at)
+  })
+
+  it('makes one version for a whole AI reply, however many steps it took', async () => {
+    await frame('hero', '<!-- frame name="Hero" -->', '<h1>One</h1>')
+    await a.listArtifacts('p1', dir)
+    active.set('p1', { done: Promise.resolve(), cancel: () => undefined })
+    try {
+      for (const step of ['Two', 'Three', 'Four']) {
+        await new Promise((r) => setTimeout(r, 5))
+        await frame('hero', '<!-- frame name="Hero" -->', `<h1>${step}</h1>`)
+        await a.listArtifacts('p1', dir)
+      }
+      expect((await a.frameVersions(dir, 'hero')).versions).toHaveLength(1)
+    } finally {
+      active.delete('p1')
+    }
+    await snapshotFrames(dir)
+    const { versions } = await a.frameVersions(dir, 'hero')
+    expect(versions).toHaveLength(2)
   })
 
   it('lists the site’s images and serves them, and nothing else, to frames', async () => {

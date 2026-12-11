@@ -5,6 +5,9 @@ import { isStyleFrame } from '../lib/frames'
 import type { View } from '../types'
 import { MovePicker } from './MovePicker'
 
+/** Above the frame's name row (26px, with the version switcher): the row, the toolbar and a gap. */
+const ABOVE = 26 + 38 + 10
+
 /** The toolbar over the selected frame: build it (or apply the site style), ask, sizes, move, duplicate, delete. */
 export function FrameActions({
   selected,
@@ -36,12 +39,14 @@ export function FrameActions({
   duplicate: (f: ArtifactFrame) => Promise<void>
   remove: (f: ArtifactFrame) => Promise<void>
 }): React.JSX.Element {
+  // Its own row, centred over the frame, so the name row and its version switcher stay clear.
   return (
     <div
       className="art-actions"
       style={{
-        left: Math.max(8, view.x + (selected.x + selected.w) * view.z),
-        top: Math.max(8, view.y + selected.y * view.z - 34)
+        left: view.x + (selected.x + selected.w / 2) * view.z,
+        top: Math.max(8, view.y + selected.y * view.z - ABOVE),
+        transform: 'translateX(-50%)'
       }}
       onMouseDown={(e) => e.stopPropagation()}
     >

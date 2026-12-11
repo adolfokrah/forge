@@ -20,7 +20,7 @@ export function ModelPicker({ up = false }: { up?: boolean }): React.JSX.Element
         {current ? (
           <>
             <BrandIcon family={current.family} />
-            {current.label}
+            <span className="select-label">{current.label}</span>
           </>
         ) : options ? (
           'Choose a model'

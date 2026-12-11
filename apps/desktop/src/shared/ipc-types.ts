@@ -12,6 +12,8 @@ import type {
   Chat,
   ChatSummary,
   ConnectorInfo,
+  CustomMcp,
+  CustomMcpInput,
   DbRows,
   ChangeBase,
   DbStatus,
@@ -66,6 +68,25 @@ export type IpcError = { message: string; code: string }
 export type IpcResult<T> = { success: true; data: T } | { success: false; error: IpcError }
 
 /** Where the preview iframe sits in the window, in CSS pixels. */
+/** One tab of the preview's browser (tab 1 is the person's site). */
+export interface PreviewTab {
+  id: number
+  /** The person's own site (never closes). */
+  site: boolean
+  title: string
+  url: string
+  loading: boolean
+}
+
+/** What the renderer tells main about the preview's browser view. */
+export interface PreviewViewState {
+  url: string | null
+  bounds: FrameRect | null
+  visible: boolean
+  /** Goes up on Reload: the view goes back to the site's home page. */
+  reload: number
+}
+
 export interface FrameRect {
   x: number
   y: number
@@ -92,6 +113,11 @@ export type IpcChannelMap = {
   'app:get-info': { args: []; return: IpcResult<AppInfo> }
   'app:titlebar-theme': { args: [theme: 'dark' | 'light']; return: IpcResult<null> }
   'update:status': { args: []; return: IpcResult<UpdateStatus> }
+  /** Opens a link in Forge's browser (false: no preview to hold it) or the person's own. */
+  'app:open-link-in': {
+    args: [url: string, where: 'forge' | 'external']
+    return: IpcResult<boolean>
+  }
   'update:check': { args: []; return: IpcResult<boolean> }
   'update:install': { args: []; return: IpcResult<null> }
   'agents:detect': { args: []; return: IpcResult<AgentStatus[]> }
@@ -136,6 +162,22 @@ export type IpcChannelMap = {
     return: IpcResult<{ path: string; title: string; pages: string[] } | null>
   }
   'preview:go': { args: [projectId: string, path: string]; return: IpcResult<null> }
+  /** The preview's browser view: which site, where it goes, whether it shows (Reload: home). */
+  'preview:view': { args: [state: PreviewViewState]; return: IpcResult<null> }
+  /** Select's bar floating over the preview: shown while Select runs, with its count. */
+  'preview:pick-bar': {
+    args: [state: { visible: boolean; text: string; count: number; dark: boolean }]
+    return: IpcResult<null>
+  }
+  /** The person switched, closed or moved back/forward/reload in a preview tab. */
+  'preview:tab': {
+    args: [action: 'new' | 'switch' | 'close' | 'back' | 'forward' | 'reload', id: number]
+    return: IpcResult<null>
+  }
+  /** An address typed in a tab's address field. */
+  'preview:tab-go': { args: [id: number, typed: string]; return: IpcResult<null> }
+  /** A still picture of the preview (PNG data URL), shown while something covers it. */
+  'preview:snapshot': { args: []; return: IpcResult<string | null> }
   'preview:shot': {
     args: [projectId: string, path: string, key: string]
     return: IpcResult<string>
@@ -223,6 +265,13 @@ export type IpcChannelMap = {
     return: IpcResult<ConnectorInfo[]>
   }
   'connectors:open-link': { args: [id: string, url: string]; return: IpcResult<null> }
+  'custom-mcp:list': { args: [projectId: string]; return: IpcResult<CustomMcp[]> }
+  'custom-mcp:add': {
+    args: [projectId: string, input: CustomMcpInput]
+    return: IpcResult<CustomMcp[]>
+  }
+  'custom-mcp:sign-in': { args: [projectId: string, id: string]; return: IpcResult<CustomMcp[]> }
+  'custom-mcp:remove': { args: [projectId: string, id: string]; return: IpcResult<CustomMcp[]> }
   'figma:choose': { args: []; return: IpcResult<string | null> }
   'figma:screens': {
     args: [path: string]
@@ -268,7 +317,8 @@ export type IpcChannelMap = {
   'artifacts:duplicate': { args: [projectId: string, id: string]; return: IpcResult<string> }
   'artifacts:versions': {
     args: [projectId: string, id: string]
-    return: IpcResult<{ at: number }[]>
+    /** Newest first, and the one the frame shows now (null: none of them). */
+    return: IpcResult<{ versions: { at: number }[]; current: number | null }>
   }
   'artifacts:restore-version': {
     args: [projectId: string, id: string, at: number]
@@ -400,6 +450,14 @@ export type IpcEventMap = {
   'preview:status': { projectId: string; status: PreviewStatus }
   'preview:log': { projectId: string; line: string }
   'update:status': UpdateStatus
+  /** A web link was clicked in Forge: ask where to open it. */
+  'app:open-link': { url: string }
+  /** The preview left the site for another website (a checkout), or came back (null). */
+  'preview:outside': { url: string | null }
+  /** The preview's tabs changed (opened, closed, switched, a title or address). */
+  'preview:tabs': { tabs: PreviewTab[]; active: number }
+  /** A button on Select's floating bar was pressed. */
+  'preview:pick-bar-action': { action: 'clear' | 'cancel' | 'finish' }
   /** The AI driving the preview: show it, switch phone/desktop, or mark it busy. */
   'preview:control':
     | { projectId: string; action: 'show' }

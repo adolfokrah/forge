@@ -4,12 +4,14 @@ import {
   cancelPick,
   clearPick,
   finishPick,
+  onPickBarAction,
   pickInPreview,
+  setPickBar,
   resetPickCount,
   usePickCount
 } from '@renderer/queries/preview'
 import { rectOf } from '../lib/frame-rect'
-import { pickedNote } from '../lib/preview-text'
+import { pickCountText, pickedNote } from '../lib/preview-text'
 
 /**
  * Select: click one or more parts of the site; they're attached to the next
@@ -17,7 +19,7 @@ import { pickedNote } from '../lib/preview-text'
  */
 export function usePickParts(
   projectId: string,
-  frame: React.RefObject<HTMLIFrameElement | null>,
+  frame: React.RefObject<HTMLDivElement | null>,
   flash: (text: string) => void
 ): {
   picking: boolean
@@ -45,6 +47,27 @@ export function usePickParts(
     for (const el of res.data) await addElement(projectId, el)
     if (res.data.length) flash(pickedNote(res.data.length))
   }
+
+  // The bar floats over the live preview (its own view in main): shown while picking,
+  // with the count, in the app's theme; its buttons come back here.
+  useEffect(() => {
+    setPickBar({
+      visible: picking,
+      text: pickCountText(pickedCount),
+      count: pickedCount,
+      dark: document.documentElement.dataset.theme !== 'light'
+    })
+  }, [picking, pickedCount])
+  useEffect(() => () => setPickBar({ visible: false, text: '', count: 0, dark: true }), [])
+  useEffect(
+    () =>
+      onPickBarAction(({ action }) => {
+        if (action === 'clear') void clearPick(projectId)
+        else if (action === 'cancel') void cancelPick(projectId)
+        else void finishPick(projectId)
+      }),
+    [projectId]
+  )
 
   // Escape cancels Select even when focus is in Forge, not in the site.
   useEffect(() => {

@@ -227,6 +227,21 @@ export const FRAME_HELPER = String.raw`<script>(() => {
     if ((e.key === 'e' || e.key === 'E' || e.key === 'Enter') && retypable(picked)) { e.preventDefault(); retype(picked) }
   })
   addEventListener('keydown', (e) => { if (on && !editing && e.key === 'Escape') { pick(null); send({ type: 'escape' }) } })
+  // Holding Space pans the board, also while this page has the keyboard (unless typing here).
+  // Letting go is always passed on: while panning, the board has turned this page off.
+  let spaceHeld = false
+  addEventListener('keydown', (e) => {
+    if (!on || editing || e.code !== 'Space') return
+    const t = e.target
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
+    e.preventDefault()
+    if (e.repeat || spaceHeld) return
+    spaceHeld = true
+    send({ type: 'space', down: true })
+  })
+  const letGo = () => { if (spaceHeld) { spaceHeld = false; send({ type: 'space', down: false }) } }
+  addEventListener('keyup', (e) => { if (e.code === 'Space') letGo() })
+  addEventListener('blur', letGo)
   // The page doesn't scroll on the board: scrolling and pinching move the board instead.
   addEventListener('wheel', (e) => {
     if (!on) return

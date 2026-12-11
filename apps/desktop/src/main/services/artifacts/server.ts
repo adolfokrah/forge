@@ -4,6 +4,7 @@ import { extname } from 'path'
 import { projectPath } from '../files/safe-write'
 import { LIVE_FRAME, withHelper } from './frame-helper'
 import { componentsScript, listComponents, registry } from './components'
+import { frameFile } from './paths'
 
 // Shows Artifacts frames to the board: a small local server (127.0.0.1 only) that
 // serves the files in a project's .forge/artifacts/frames folder and nothing else. The
@@ -45,7 +46,8 @@ function start(): Promise<{ s: Server; port: number }> {
   server ??= new Promise((resolve, reject) => {
     const s = createServer((req, res) => {
       void (async () => {
-        const parts = (req.url ?? '/').split('?')[0].split('/')
+        const [pathname, search = ''] = (req.url ?? '/').split('?')
+        const parts = pathname.split('/')
         // /<project>/__live/<frame>: the page a frame shows while it's being written.
         if (
           parts.length === 4 &&
@@ -133,8 +135,11 @@ function start(): Promise<{ s: Server; port: number }> {
           res.writeHead(404).end()
           return
         }
+        // ?at=<time>: one of the frame's saved versions (the Versions sheet's previews), from
+        // the same address so its links to style.css and assets still work.
+        const { rel, old } = frameFile(file, search)
         // Inside the project's frames folder, never through a link.
-        const path = await projectPath(dir, `.forge/artifacts/frames/${file}`).catch(() => null)
+        const path = await projectPath(dir, rel).catch(() => null)
         const data = path ? await readFile(path).catch(() => null) : null
         if (!data) {
           res.writeHead(404).end()
@@ -145,8 +150,8 @@ function start(): Promise<{ s: Server; port: number }> {
           'Cache-Control': 'no-store',
           'X-Content-Type-Options': 'nosniff'
         })
-        // Pages get the helper that lets the board pick elements and edit text.
-        res.end(type.startsWith('text/html') ? withHelper(data.toString('utf-8')) : data)
+        // Pages get the helper that lets the board pick elements and edit text (not previews).
+        res.end(type.startsWith('text/html') && !old ? withHelper(data.toString('utf-8')) : data)
       })().catch(() => {
         if (!res.headersSent) res.writeHead(500)
         res.end()

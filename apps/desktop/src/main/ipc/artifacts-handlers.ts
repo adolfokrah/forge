@@ -1,5 +1,6 @@
 import { ipcMain } from 'electron'
 import { z } from 'zod'
+import { siteContents } from '../services/preview/preview-view'
 import { err, toResult } from '../lib/result'
 import { getProject } from '../services/projects/store'
 import { capture } from '../services/preview/inspect'
@@ -259,12 +260,13 @@ export function registerArtifactsHandlers(): void {
   )
   // Reads the site's components as the preview draws them, for the AI to rebuild; saved
   // in a brief file. Null when the preview isn't showing (the AI then reads the code only).
-  ipcMain.handle('artifacts:read-site-components', (e, projectId: unknown) => {
+  ipcMain.handle('artifacts:read-site-components', (_e, projectId: unknown) => {
     const id = Id.safeParse(projectId)
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('ARTIFACTS_READ_SITE_FAILED', async () => {
       const dir = (await getProject(id.data)).path
-      return readSiteComponents(e.sender, id.data, dir)
+      const view = siteContents()
+      return view ? readSiteComponents(view, id.data, dir) : null
     })
   })
   // The style changes are on the site now (after an apply or a build that carried them).

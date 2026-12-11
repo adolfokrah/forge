@@ -1,7 +1,6 @@
 import { Icon } from '@renderer/components/ui/Icon'
 import { cn } from '@renderer/lib/cn'
 import { AnnotateOverlay } from './AnnotateOverlay'
-import { PickToolbar } from './components/PickToolbar'
 import { PreviewEmptyState } from './components/PreviewEmptyState'
 import { PreviewToolbar } from './components/PreviewToolbar'
 import { useAiPreviewControl } from './hooks/useAiPreviewControl'
@@ -10,6 +9,11 @@ import { useDrawOnPreview } from './hooks/useDrawOnPreview'
 import { useFlashNote } from './hooks/useFlashNote'
 import { usePickParts } from './hooks/usePickParts'
 import { usePreviewPane } from './hooks/usePreviewPane'
+import { usePreviewOutside } from './hooks/usePreviewOutside'
+import { usePreviewView } from './hooks/usePreviewView'
+import { usePreviewTabs } from './hooks/usePreviewTabs'
+import { PreviewTabs } from './components/PreviewTabs'
+import { PreviewOutsideBar } from './components/PreviewOutsideBar'
 import { usePreviewServer } from './hooks/usePreviewServer'
 
 /** The Preview tab: the running site, with Select, Draw, phone width and the AI's control. */
@@ -22,30 +26,36 @@ export function PreviewPane({
 }): React.JSX.Element {
   const { status, url, autoStartPreview, start, openInBrowser, takeOver } =
     usePreviewServer(projectId)
-  const { device, setDevice, reloadKey, setReloadKey, frame } = usePreviewPane()
+  const { device, setDevice, reloadKey, setReloadKey, slot } = usePreviewPane()
+  // On another website (a checkout's payment page): Reload or Back goes to the site's home.
+  const outside = usePreviewOutside(reloadKey)
+  // Pages the site (or the AI) opened in other tabs.
+  const { tabs, active } = usePreviewTabs()
+  const backHome = (): void => setReloadKey((k) => k + 1)
   const { note, flash } = useFlashNote()
   // Select: each click adds a part of the page; Done, Enter or the Select icon attaches them.
-  const { picking, pickedCount, pick, clear, cancel, finish } = usePickParts(
-    projectId,
-    frame,
-    flash
-  )
-  const { drawing, setDrawing, attachDrawing } = useDrawOnPreview(projectId, frame, flash)
+  const { picking, pick } = usePickParts(projectId, slot, flash)
+  const { drawing, setDrawing, attachDrawing } = useDrawOnPreview(projectId, slot, flash)
+  // The site in a real browser view over this spot; a still picture while drawing on it
+  // or while Forge's own menus cover it.
+  const still = usePreviewView({ slot, url, hidden, reload: reloadKey, freeze: drawing })
   // While the AI is working, a failed preview is usually about to be fixed.
   const aiWorking = useAiWorking(projectId)
   const { aiBusy, stopAi } = useAiPreviewControl(projectId, setDevice)
 
   return (
     <div className="tab-view active" hidden={hidden}>
+      {url && <PreviewTabs tabs={tabs} active={active} />}
       <PreviewToolbar
         projectId={projectId}
+        tab={tabs.find((t) => t.id === active) ?? null}
         url={url}
         hidden={hidden}
         picking={picking}
         drawing={drawing}
         note={note}
         device={device}
-        onReload={() => setReloadKey((k) => k + 1)}
+        onReload={backHome}
         onPick={() => void pick()}
         onToggleDrawing={() => setDrawing((d) => !d)}
         onDevice={setDevice}
@@ -66,35 +76,24 @@ export function PreviewPane({
           </button>
         </div>
       )}
+      {url && outside && <PreviewOutsideBar url={outside} onBack={backHome} />}
+      {/* Only while the AI's reply is still going. */}
+      {url && aiBusy && aiWorking && (
+        <div className="ai-driving" role="status">
+          <span className="dot" />
+          Forge is using the preview
+          <button type="button" onClick={stopAi}>
+            Stop
+          </button>
+        </div>
+      )}
       {url ? (
         <div className={cn('preview-stage', device === 'mobile' && 'mobile', picking && 'picking')}>
-          <iframe
-            ref={frame}
-            key={reloadKey}
-            className="site-frame"
-            src={url}
-            title="Site preview"
-          />
-          {picking && (
-            <PickToolbar
-              pickedCount={pickedCount}
-              onClear={clear}
-              onCancel={cancel}
-              onFinish={finish}
-            />
-          )}
+          <div ref={slot} className="site-frame preview-slot" aria-label="Site preview">
+            {still && <img className="preview-still" src={still} alt="" draggable={false} />}
+          </div>
           {drawing && (
             <AnnotateOverlay onCancel={() => setDrawing(false)} onAttach={attachDrawing} />
-          )}
-          {/* Only while the AI's reply is still going. */}
-          {aiBusy && aiWorking && (
-            <div className="ai-driving" role="status">
-              <span className="dot" />
-              Forge is using the preview
-              <button type="button" onClick={stopAi}>
-                Stop
-              </button>
-            </div>
           )}
         </div>
       ) : (

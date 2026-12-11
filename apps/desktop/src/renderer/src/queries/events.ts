@@ -18,7 +18,11 @@ export function useQueryEvents(): void {
       window.forge.files.onChanged(({ projectId }) =>
         keysFor({ type: 'files', projectId }).forEach(soon)
       ),
-      window.forge.artifacts.onChanged(({ projectId }) => soon(['artifacts', projectId])),
+      // The board, and the frames' versions: a reply's versions are saved once it ends.
+      window.forge.artifacts.onChanged(({ projectId }) => {
+        soon(['artifacts', projectId])
+        soon(['artifact-versions', projectId])
+      }),
       window.forge.history.onChanged(({ projectId }) =>
         now(keysFor({ type: 'history', projectId }))
       ),

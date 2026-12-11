@@ -43,6 +43,33 @@
   --info: #3794ff;
   --diff-add-bg: rgba(46, 160, 67, 0.15);
   --diff-del-bg: rgba(248, 81, 73, 0.15);
+  /* Badges and tags: always solid fills, never see-through. */
+  --tag-bg: #2d2d2d;
+  --tag-fg: #cccccc;
+  --tag-purple-bg: #3a2766;
+  --tag-purple-fg: #eadcff;
+  --tag-purple-border: #9747ff;
+  --tag-green-bg: #1c3a25;
+  --tag-green-fg: #7ee2a0;
+  --tag-yellow-bg: #3a3112;
+  --tag-yellow-fg: #ffd866;
+  --tag-red-bg: #4a1f1c;
+  --tag-red-fg: #ff9b94;
+  --tag-blue-bg: #16375a;
+  --tag-blue-fg: #a6d4ff;
+  /* The Artifacts board (canvas, its grid and what sits on it). */
+  --board-bg: #141414;
+  --board-line: #3a3a3a;
+  --board-frame-outline: #333333;
+  --board-phone: #2b2b2b;
+  --board-sel: #7cc0ff;
+  --board-card-bg: #181818;
+  --board-card-fg: #e7e7e7;
+  --board-card-border: #333333;
+  /* Note kinds' text (animation, rule, comment). */
+  --kind-animation-fg: #7dd3fc;
+  --kind-rule-fg: #fcd34d;
+  --kind-comment-fg: #d8b4fe;
   --diff-add-gutter: rgba(46, 160, 67, 0.35);
   --diff-del-gutter: rgba(248, 81, 73, 0.35);
   /* syntax */
@@ -93,6 +120,30 @@
   --info: #1a85ff;
   --diff-add-bg: rgba(46, 160, 67, 0.12);
   --diff-del-bg: rgba(248, 81, 73, 0.12);
+  --tag-bg: #ececec;
+  --tag-fg: #3b3b3b;
+  --tag-purple-bg: #efe4ff;
+  --tag-purple-fg: #3d1580;
+  --tag-purple-border: #9747ff;
+  --tag-green-bg: #dcf3e2;
+  --tag-green-fg: #17612c;
+  --tag-yellow-bg: #faefc6;
+  --tag-yellow-fg: #6b5200;
+  --tag-red-bg: #fde1df;
+  --tag-red-fg: #9c2019;
+  --tag-blue-bg: #dbeafb;
+  --tag-blue-fg: #0b4a82;
+  --board-bg: #f4f4f2;
+  --board-line: #c4c4c0;
+  --board-frame-outline: #d4d4d4;
+  --board-phone: #c8c8c8;
+  --board-sel: #0b6bcb;
+  --board-card-bg: #ffffff;
+  --board-card-fg: #1f1f1f;
+  --board-card-border: #d6d6d6;
+  --kind-animation-fg: #0369a1;
+  --kind-rule-fg: #8a5a00;
+  --kind-comment-fg: #7e22ce;
   --diff-add-gutter: rgba(46, 160, 67, 0.3);
   --diff-del-gutter: rgba(248, 81, 73, 0.3);
   --syn-kw: #0000ff;
@@ -2079,16 +2130,16 @@ table.grid .sku {
   font-size: 11px;
 }
 .pill.in {
-  background: rgba(46, 160, 67, 0.15);
-  color: var(--success);
+  background: var(--tag-green-bg);
+  color: var(--tag-green-fg);
 }
 .pill.low {
-  background: rgba(204, 167, 0, 0.15);
-  color: var(--warning);
+  background: var(--tag-yellow-bg);
+  color: var(--tag-yellow-fg);
 }
 .pill.out {
-  background: rgba(248, 81, 73, 0.15);
-  color: var(--error);
+  background: var(--tag-red-bg);
+  color: var(--tag-red-fg);
 }
 .used-by {
   font-size: var(--fs-sm);
@@ -2255,7 +2306,8 @@ table.grid .sku {
   padding: 1px 6px;
   border-radius: 3px;
   border: 1px solid var(--border);
-  color: var(--fg-muted);
+  background: var(--tag-bg);
+  color: var(--tag-fg);
 }
 .adds {
   display: flex;
@@ -3387,4 +3439,22 @@ details.steps[open] > .tool {
   .home-cols {
     grid-template-columns: 1fr;
   }
+}
+.cx-add-mcp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 16px;
+  background: none;
+  border: 0;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  text-align: left;
+}
+.cx-add-mcp:hover {
+  background: var(--hover);
+  color: var(--fg-strong);
 }

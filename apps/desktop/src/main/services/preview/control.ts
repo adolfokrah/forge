@@ -6,6 +6,8 @@ import { getAppSettings } from '../settings/app-settings'
 import { previewStatus, releaseAttached } from './dev-server'
 import { capture, pageInfo, type PageInfo, type Rect } from './inspect'
 import { pageShot, savedShot } from './page-shot'
+import { previewContents } from './preview-view'
+import { browserAddress } from './view-rules'
 
 // What the preview buttons do: start, take over, open, and the picture and page tools
 // that need the preview to be running first.
@@ -73,12 +75,15 @@ export async function takeOverPreview(projectId: string): Promise<void> {
   void prepareProject(await getProject(project.id), { attach: false })
 }
 
-/** Opens the running preview in the person's browser. */
+/**
+ * Opens what the preview shows in the person's browser: the tab that shows (another
+ * website, or the site's page it's on), else the site's home page.
+ */
 export async function openPreviewInBrowser(projectId: string): Promise<void> {
   const status = previewStatus(projectId)
   if (status.state !== 'running') throw new Error('The preview is not running yet.')
   // Only the local preview address is ever opened from here.
   if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+\/$/.test(status.url))
     throw new Error('Unexpected preview address.')
-  await shell.openExternal(status.url)
+  await shell.openExternal(browserAddress(previewContents()?.getURL() ?? '', status.url))
 }

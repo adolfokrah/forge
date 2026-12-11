@@ -3,6 +3,7 @@ import type {
   AppSettings,
   ArtifactPatch,
   ArtifactSize,
+  CustomMcpInput,
   EnvVar,
   Installable,
   PromptAnswer,
@@ -14,6 +15,7 @@ import type {
   IpcEvent,
   IpcEventMap,
   FrameRect,
+  PreviewViewState,
   SendMessageArgs
 } from '@shared/ipc-types'
 
@@ -37,7 +39,10 @@ const forge = {
     getInfo: () => invoke('app:get-info'),
     /** "darwin", "win32" or "linux": the title bar is laid out for each. */
     platform: process.platform,
-    titlebarTheme: (theme: 'dark' | 'light') => invoke('app:titlebar-theme', theme)
+    titlebarTheme: (theme: 'dark' | 'light') => invoke('app:titlebar-theme', theme),
+    openLinkIn: (url: string, where: 'forge' | 'external') =>
+      invoke('app:open-link-in', url, where),
+    onOpenLink: (cb: (p: IpcEventMap['app:open-link']) => void) => on('app:open-link', cb)
   },
   updates: {
     status: () => invoke('update:status'),
@@ -114,6 +119,12 @@ const forge = {
     makeSiteKey: (projectId: string, id: string) =>
       invoke('connectors:make-site-key', projectId, id),
     openLink: (id: string, url: string) => invoke('connectors:open-link', id, url)
+  },
+  customMcp: {
+    list: (projectId: string) => invoke('custom-mcp:list', projectId),
+    add: (projectId: string, input: CustomMcpInput) => invoke('custom-mcp:add', projectId, input),
+    signIn: (projectId: string, id: string) => invoke('custom-mcp:sign-in', projectId, id),
+    remove: (projectId: string, id: string) => invoke('custom-mcp:remove', projectId, id)
   },
   figma: {
     choose: () => invoke('figma:choose'),
@@ -289,6 +300,16 @@ const forge = {
     onChanged: (cb: (p: IpcEventMap['files:changed']) => void) => on('files:changed', cb)
   },
   preview: {
+    view: (state: PreviewViewState) => invoke('preview:view', state),
+    snapshot: () => invoke('preview:snapshot'),
+    tab: (action: 'new' | 'switch' | 'close' | 'back' | 'forward' | 'reload', id: number) =>
+      invoke('preview:tab', action, id),
+    tabGo: (id: number, typed: string) => invoke('preview:tab-go', id, typed),
+    onTabs: (cb: (p: IpcEventMap['preview:tabs']) => void) => on('preview:tabs', cb),
+    pickBar: (state: { visible: boolean; text: string; count: number; dark: boolean }) =>
+      invoke('preview:pick-bar', state),
+    onPickBarAction: (cb: (p: IpcEventMap['preview:pick-bar-action']) => void) =>
+      on('preview:pick-bar-action', cb),
     status: (projectId: string) => invoke('preview:status', projectId),
     openInBrowser: (projectId: string) => invoke('preview:open-in-browser', projectId),
     takeOver: (projectId: string) => invoke('preview:take-over', projectId),
@@ -308,6 +329,7 @@ const forge = {
       invoke('preview:shot', projectId, path, key),
     onStatus: (cb: (p: IpcEventMap['preview:status']) => void) => on('preview:status', cb),
     onControl: (cb: (p: IpcEventMap['preview:control']) => void) => on('preview:control', cb),
+    onOutside: (cb: (p: IpcEventMap['preview:outside']) => void) => on('preview:outside', cb),
     onLog: (cb: (p: IpcEventMap['preview:log']) => void) => on('preview:log', cb)
   }
 }
