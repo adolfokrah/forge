@@ -35,7 +35,7 @@ app.whenReady().then(async () => {
     if (latest) writeFileSync(`${out}/f${String(n++).padStart(5, '0')}.jpg`, latest.toJPEG(93))
     if (n % 15) return
     const done = await win.webContents.executeJavaScript('window.__scene && window.__scene.done').catch(() => false)
-    if (done || Date.now() - started > 40_000) {
+    if (done || Date.now() - started > 70_000) {
       clearInterval(timer)
       console.log(`frames ${n} seconds ${((Date.now() - started) / 1000).toFixed(1)}`)
       app.quit()

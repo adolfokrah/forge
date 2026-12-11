@@ -1,0 +1,34 @@
+# Forge website: design notes
+
+Dark, quiet, Linear/Resend-like. Keep new pages consistent with these.
+
+## Colour (Tailwind theme tokens in src/styles.css)
+- ink #070707 (page), ink-2 #0f0f0f, ink-3 #171717 (raised surfaces), line #222222
+- paper #ededed (text), muted #a0a0a0, faint #858585 (small print)
+- brand #3b9bff, used sparingly (small tags only)
+
+## Type
+- Geist only (300 for big headings, 400/500 for UI). Headings: font-light, tight tracking (-0.03 to -0.045em), leading ~1.
+- Hero: split layout, text left (h1 44px phone, 60px tablet, 80px desktop) and the spinning block tower right; the app video sits below.
+- Body 16 to 19px, muted colour, line-height ~1.6, max ~52ch.
+
+## Layout and shape
+- Content width max-w-6xl (1152px), side padding 20px / 32px (sm+). Header uses the same width.
+- Radii: buttons 8px, cards 12px, prompt box 16px, pills full.
+- Primary button: paper background, ink text, 44px tall. Secondary: 1px line border, paper text.
+
+## Motion
+- Hero text blurs in word by word on load (.blur-in with --d delays); sections fade up from a blur on scroll ([data-reveal]).
+- The hero app video stands straight (no tilt) and plays once.
+- Always respect prefers-reduced-motion.
+
+## Shared pieces (src/components/site.tsx)
+- Every page uses SiteNav (Features, Pricing, About, GitHub stars, download button) and SiteFooter.
+- Download buttons never link to files directly: they go to /install?os=…&download=1, which starts the file and shows the install steps. Use installHref(os, file) for new links. /install is only shown after a download click (remembered for the browser tab); opened on its own it redirects home, and it is noindex. The footer "Download" link works like the buttons (install page for this computer); only phones fall back to /#download.
+- ClosingPanel: the rounded ink-2 panel with "Bring the first sentence…" and both buttons, for the end of inner pages.
+- Motion helpers (BlurWords, useReveal) live in src/lib/motion.tsx.
+
+## Inner pages
+- About (/about): centred opening (eyebrow, h1 96px max 14ch, lead 52ch); photo (560px, radius 12) beside the story at 5fr / 6fr with a 2px paper-coloured left-border pull quote at 30px light; three big facts (56px light) in a lined grid; ClosingPanel.
+- Install (/install?os=mac|windows|linux): centred title, system switch (rounded segmented control on ink-2), three step cards (260px drawing area on a soft radial ink gradient, then number, title, text), then "Download didn't start?" with every file.
+- Photos are saved in public/<page>/ with a CREDITS.md next to them; never hotlink.

@@ -1,13 +1,21 @@
 # Photo credits
 
-Product photos for the website scenes, from Unsplash (free under the Unsplash License: https://unsplash.com/license).
+Photos used in the website scenes.
+
+From Unsplash (free under the Unsplash License: https://unsplash.com/license):
 
 - `hero.jpg`: photo by Tamara Harhai, https://unsplash.com/photos/tSkPbVkiCqY
-- `ring-vase.jpg`: photo by Jocelyn Morales, https://unsplash.com/photos/giRMqme_f-Q
-- `speckled-cup.jpg`: photo by cafeconcetto, https://unsplash.com/photos/4fXPCj0_828
-- `clay-vases.jpg`: photo by Yana Hurska, https://unsplash.com/photos/zeGT9j4ltRA
-- `stacked-cups.jpg`: photo by Diana Light, https://unsplash.com/photos/u_jt9A7FADk
-- `plates.jpg`: photo by No Revisions, https://unsplash.com/photos/Pu0sndkokuA
-- `ribbed-vase.jpg`: photo by Fabienne Campello, https://unsplash.com/photos/Zakt7-cTzRk
-- `bowl.jpg`: photo by Simply Mersah, https://unsplash.com/photos/sW9M7ii7pgs
-- `workshop.jpg`: photo by Meg Wagener, https://unsplash.com/photos/Sr4IZ6ZIZUA
+
+Running and sneaker photos (the Strada shop in the hero video), from Pexels (free under the Pexels License: https://www.pexels.com/license/):
+
+- `run-bridge.jpg`: Ketut Subiyanto, https://www.pexels.com/photo/5036845/
+- `run-sunset.jpg`: Kinkate, https://www.pexels.com/photo/421160/
+- `model-stool.jpg`: Addy Bronzzz, https://www.pexels.com/photo/14188892/
+- `model-grey.jpg`: Dennis Kemmerling, https://www.pexels.com/photo/31863051/
+- `model-white.jpg`: Sueda Guzeldere, https://www.pexels.com/photo/39915457/
+- `model-orange.jpg`: Josue Velasquez, https://www.pexels.com/photo/16564747/
+- `pair-dark.jpg`: Hamza Nouasria, https://www.pexels.com/photo/12628400/
+- `pair-stripes.jpg`: Valentin Ivantsov, https://www.pexels.com/photo/39525839/
+- `pair-red.jpg`: Hurrah Suhail, https://www.pexels.com/photo/11324546/
+
+- `sneaker-flex.png`: supplied by the Forge team for the hero video.

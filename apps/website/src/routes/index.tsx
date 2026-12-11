@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { AppleIcon, LinuxIcon, WindowsIcon } from '../components/OsIcons'
 import { HeroObject } from '../components/HeroObject'
 import { miniSitesBottom, miniSitesTop } from '../components/showcase/MiniSites'
 import { Placeholder } from '../components/Placeholder'
@@ -10,21 +9,24 @@ import {
   VisitorsCard
 } from '../components/feature-cards/FeatureCards'
 import { useEffect, useRef } from 'react'
-import { DOWNLOADS, OS_LABEL, useOs, type Os, DOWNLOAD_MAC_INTEL } from '../lib/os'
+import {
+  DownloadButton,
+  OtherPlatforms,
+  SOURCE_URL,
+  SiteFooter,
+  SiteNav
+} from '../components/site'
+import { BlurWords, useReveal } from '../lib/motion'
 
 export const Route = createFileRoute('/')({ component: Home })
 
-// TODO: point at the real installer page once it is hosted.
-const DOWNLOAD_URL = '#download'
-import { formatStars, useGitHubStars } from '../lib/github-stars'
 
-const SOURCE_URL = 'https://github.com/adolfokrah/forge'
 
 function Home() {
   useReveal()
   return (
     <>
-      <Nav />
+      <SiteNav />
       <main>
         <Hero />
         <Showcase />
@@ -35,20 +37,12 @@ function Home() {
         <Faq />
         <FinalCta />
       </main>
-      <Footer />
+      <SiteFooter />
     </>
   )
 }
 
 /* ---------- icons (inline, one stroke width) ---------- */
-
-function GitHubIcon({ className = 'size-[18px]' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z" />
-    </svg>
-  )
-}
 
 // Small line icons for the showcase lists, picked by what each point is about.
 const POINT_ICONS: [RegExp, string][] = [
@@ -111,134 +105,7 @@ function Plus({ className = 'size-4' }: { className?: string }) {
   )
 }
 
-const OS_ICON: Record<Os, typeof AppleIcon> = {
-  mac: AppleIcon,
-  windows: WindowsIcon,
-  linux: LinuxIcon
-}
-
-const ALL_OS: Os[] = ['mac', 'windows', 'linux']
-
-function DownloadIcon({ className = 'size-4' }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      aria-hidden="true"
-      className={className}
-    >
-      <path
-        d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
-// Offers the installer for the visitor's computer. On phones (or before the
-// page has loaded) it falls back to the download section listing every system.
-function DownloadButton({ size = 'md' }: { size?: 'sm' | 'md' }) {
-  const os = useOs()
-  const Icon = os ? OS_ICON[os] : DownloadIcon
-  const pad = size === 'sm' ? 'h-9 px-3.5 text-[13px]' : 'h-11 px-5 text-[15px]'
-  return (
-    <a
-      href={os ? DOWNLOADS[os] : DOWNLOAD_URL}
-      className={`inline-flex items-center gap-2 rounded-lg bg-paper font-medium text-ink transition-colors duration-200 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${pad}`}
-    >
-      <Icon className={size === 'sm' ? 'size-3.5' : 'size-4'} />
-      {os ? `Download for ${OS_LABEL[os]}` : 'Download Forge'}
-    </a>
-  )
-}
-
-// The systems the main button doesn't cover, each a direct link.
-function OtherPlatforms({ className = '' }: { className?: string }) {
-  const os = useOs()
-  const others = ALL_OS.filter((o) => o !== os)
-  return (
-    <p
-      className={`flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[13px] text-faint ${className}`}
-    >
-      <span>{os ? 'Also free for' : 'Free for'}</span>
-      {others.map((o) => {
-        const Icon = OS_ICON[o]
-        return (
-          <a
-            key={o}
-            href={DOWNLOADS[o]}
-            className="inline-flex items-center gap-1.5 text-muted transition-colors hover:text-paper"
-          >
-            <Icon className="size-3.5" />
-            {OS_LABEL[o]}
-          </a>
-        )
-      })}
-      <a
-        href={DOWNLOAD_MAC_INTEL}
-        className="inline-flex items-center gap-1.5 text-muted transition-colors hover:text-paper"
-      >
-        Intel Mac
-      </a>
-    </p>
-  )
-}
-
 /* ---------- motion ---------- */
-
-// Headline words sharpen out of a blur one after another (CSS only, so it runs before hydration).
-function BlurWords({
-  text,
-  start = 80,
-  step = 70
-}: {
-  text: string
-  start?: number
-  step?: number
-}) {
-  return (
-    <>
-      {text.split(' ').map((w, i, all) => (
-        <span
-          key={i}
-          className="blur-in inline-block"
-          style={{ '--d': `${start + i * step}ms` } as React.CSSProperties}
-        >
-          {w}
-          {i < all.length - 1 ? '\u00a0' : ''}
-        </span>
-      ))}
-    </>
-  )
-}
-
-// Fades [data-reveal] elements up out of a blur as they scroll into view. Anything
-// already on screen when the page loads is shown straight away, so nothing flashes.
-function useReveal() {
-  useEffect(() => {
-    const root = document.documentElement
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const els = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'))
-    for (const el of els)
-      if (el.getBoundingClientRect().top < innerHeight * 0.9) el.classList.add('is-in')
-    root.classList.add('reveal-on')
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (!e.isIntersecting) continue
-          e.target.classList.add('is-in')
-          io.unobserve(e.target)
-        }
-      },
-      { rootMargin: '0px 0px -10% 0px' }
-    )
-    for (const el of els) if (!el.classList.contains('is-in')) io.observe(el)
-    return () => io.disconnect()
-  }, [])
-}
 
 // Feeds the cursor position to the feature grid so the cell under it lights up.
 function trackPointer(e: React.PointerEvent<HTMLElement>) {
@@ -250,60 +117,6 @@ function trackPointer(e: React.PointerEvent<HTMLElement>) {
 }
 
 /* ---------- sections ---------- */
-
-function Nav() {
-  const stars = useGitHubStars()
-  return (
-    <header className="sticky top-0 z-20 border-b border-line/60 bg-ink/85 px-5 backdrop-blur sm:px-8">
-      <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between">
-        <div className="flex items-center gap-10">
-          <a href="/" className="flex items-center gap-2.5" aria-label="Forge home">
-            <img src="/logo.png" alt="" width={24} height={24} className="size-6" />
-            <span className="text-[17px] font-semibold tracking-tight">Forge</span>
-          </a>
-          <ul className="hidden items-center gap-7 text-sm text-muted md:flex">
-            <li>
-              <a href="#features" className="transition-colors hover:text-paper">
-                Features
-              </a>
-            </li>
-            <li>
-              <a href="#pricing" className="transition-colors hover:text-paper">
-                Pricing
-              </a>
-            </li>
-            <li>
-              <a href="#faq" className="transition-colors hover:text-paper">
-                Questions
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div className="flex items-center gap-2 sm:gap-4">
-          <a
-            href={SOURCE_URL}
-            aria-label={stars === null ? 'Forge on GitHub' : `Forge on GitHub, ${stars} stars`}
-            className="inline-flex size-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-ink-3 hover:text-paper sm:size-auto sm:gap-2 sm:px-2.5 sm:py-2 sm:text-sm"
-          >
-            <GitHubIcon />
-            {stars !== null && (
-              <span
-                className="hidden items-center gap-1 rounded-md bg-ink-3 px-1.5 py-0.5 text-xs text-paper tabular-nums sm:inline-flex"
-                title={`${stars.toLocaleString()} stars on GitHub`}
-              >
-                <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3 fill-current">
-                  <path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.75.75 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z" />
-                </svg>
-                {formatStars(stars)}
-              </span>
-            )}
-          </a>
-          <DownloadButton size="sm" />
-        </div>
-      </nav>
-    </header>
-  )
-}
 
 function Hero() {
   return (
@@ -370,8 +183,10 @@ function Hero() {
   )
 }
 
-// Forge adding a Bestsellers section to a shop from one chat message (recorded from
-// apps/website/scenes). Plays once and rests on its last frame.
+// Forge sketching three hero layouts for a sneaker shop on the Artifacts board; the person
+// picks one, retypes its headline, Forge builds it, and they publish it at their own domain
+// (recorded from apps/website/scenes).
+// Loops; with reduced motion it rests on the poster.
 function HeroVideo() {
   const video = useRef<HTMLVideoElement>(null)
   // With reduced motion, the finished frame stays still instead of playing.
@@ -385,10 +200,11 @@ function HeroVideo() {
         ref={video}
         className="hero-video"
         muted
+        loop
         playsInline
         preload="metadata"
         poster="/hero/hero-poster.jpg"
-        aria-label="Forge adding a Bestsellers section to a ceramics shop from one chat message, then trying Add to cart in the preview"
+        aria-label="Someone picks a sneaker shop's hero and asks Forge for three different layouts; Forge sketches them on the Artifacts board, they pick the big flex layout, retype its headline, Forge builds it into the live preview, and they publish the shop at its own domain"
       >
         <source src="/hero/hero.mp4" type="video/mp4" />
         <source src="/hero/hero.webm" type="video/webm" />
@@ -538,8 +354,8 @@ const features = [
     'Each request is saved as a version in your own words. Try an older one, and restore it if you prefer it.'
   ],
   [
-    'Shops, payments and data',
-    'Connectors add real services: sell with Cashiar, take payments with Paystack or Stripe, save data, files and visitor accounts with Neon.'
+    'Connect your tools',
+    'Take payments with Stripe or Paystack, build from Jira, Linear and Notion, watch errors in Datadog and Sentry, save data with Neon.'
   ],
   [
     'Save to GitHub',
@@ -554,6 +370,66 @@ const features = [
     'Write down your brand, tone and house rules once. Forge reads them before every request.'
   ]
 ]
+
+// Official marks of some of Forge's connectors (from the app; see public/connectors/BRANDS.md).
+const CONNECTOR_LOGOS = [
+  ['stripe', 'Stripe'],
+  ['linear', 'Linear'],
+  ['atlassian', 'Jira'],
+  ['datadog', 'Datadog'],
+  ['notion', 'Notion'],
+  ['neon', 'Neon']
+]
+const MORE_CONNECTORS = 8
+
+// The AI tools Forge runs on, as tiles like the connector logos (marks in public/ai, see BRANDS.md there).
+const AI_LOGOS = [
+  ['claude-code-tile', 'Claude Code'],
+  ['chatgpt-tile', 'ChatGPT (Codex)']
+]
+
+function AiLogos() {
+  return (
+    <ul className="mt-5 flex gap-2">
+      {AI_LOGOS.map(([id, name]) => (
+        <li key={id} title={name}>
+          <img
+            src={`/ai/${id}.svg`}
+            alt={name}
+            width={32}
+            height={32}
+            loading="lazy"
+            className="size-8 rounded-lg ring-1 ring-line"
+          />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function ConnectorLogos() {
+  return (
+    <div className="mt-5 flex items-center">
+      <ul className="flex flex-wrap gap-2">
+        {CONNECTOR_LOGOS.map(([id, name]) => (
+          <li key={id} title={name}>
+            <img
+              src={`/connectors/${id}.svg`}
+              alt={name}
+              width={32}
+              height={32}
+              loading="lazy"
+              className="size-8 rounded-lg bg-ink-3 ring-1 ring-line"
+            />
+          </li>
+        ))}
+      </ul>
+      <span className="ml-3 rounded-full border border-line px-2.5 py-1 text-xs text-muted tabular-nums">
+        +{MORE_CONNECTORS} more
+      </span>
+    </div>
+  )
+}
 
 function Features() {
   return (
@@ -578,6 +454,8 @@ function Features() {
             >
               <h3 className="font-medium">{title}</h3>
               <p className="mt-2.5 text-[15px] leading-relaxed text-muted text-pretty">{body}</p>
+              {title === 'Connect your tools' && <ConnectorLogos />}
+              {title === 'Your own AI plan' && <AiLogos />}
             </div>
           ))}
         </div>
@@ -892,52 +770,5 @@ function FinalCta() {
         </p>
       </div>
     </section>
-  )
-}
-
-function Footer() {
-  return (
-    <footer className="border-t border-line px-5 py-14 sm:px-8">
-      <div className="mx-auto flex max-w-6xl flex-col gap-10 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <a href="/" className="flex items-center gap-2.5">
-            <img src="/logo.png" alt="" width={20} height={20} className="size-5" />
-            <span className="font-semibold tracking-tight">Forge</span>
-          </a>
-          <p className="mt-3 max-w-[34ch] text-sm text-faint">
-            Free, open-source website building by conversation.
-          </p>
-        </div>
-        <div className="grid grid-cols-2 gap-x-16 gap-y-3 text-sm">
-          <a href="#features" className="text-muted transition-colors hover:text-paper">
-            Features
-          </a>
-          <a href="#pricing" className="text-muted transition-colors hover:text-paper">
-            Pricing
-          </a>
-          <a href="#faq" className="text-muted transition-colors hover:text-paper">
-            Questions
-          </a>
-          <a href={DOWNLOAD_URL} className="text-muted transition-colors hover:text-paper">
-            Download
-          </a>
-          <a href={SOURCE_URL} className="text-muted transition-colors hover:text-paper">
-            GitHub
-          </a>
-          <a href="/changelog" className="text-muted transition-colors hover:text-paper">
-            Changelog
-          </a>
-          <a href="/privacy" className="text-muted transition-colors hover:text-paper">
-            Privacy
-          </a>
-          <a href="/code-signing" className="text-muted transition-colors hover:text-paper">
-            Code signing
-          </a>
-        </div>
-      </div>
-      <p className="mx-auto mt-14 max-w-6xl text-[13px] text-faint">
-        © {new Date().getFullYear()} Forge
-      </p>
-    </footer>
   )
 }
