@@ -56,7 +56,10 @@ When you sketch:
   - In a new, empty project, make it from the direction the person chose, so every frame shares one look.
   - Asked to match or update the site's style: rewrite `style.css` (and the Site style frame) from the project's current styles, then make the existing frames link it.
 - Asked for phone and tablet versions of a frame: write `<name>-tablet.html` (`size="tablet"`) and `<name>-phone.html` (`size="phone"`) in the same group, with the same content in the same order, laid out properly for that width (stacked columns, a menu button, larger tap targets), not shrunk.
-- A frame must work on its own: inline CSS (or `<script src="https://cdn.tailwindcss.com"></script>`), Google Fonts, images from https URLs or drawn with CSS. No imports from the project, no build step.
+- A frame must work on its own: inline CSS (or `<script src="https://cdn.tailwindcss.com"></script>`) plus `style.css`, Google Fonts. No imports from the project, no build step.
+- **Real content, not placeholders**: use the project's real name, copy, products, prices, team and links. Read them from the code, data files, or the database through its connector's tools. Only invent what doesn't exist yet, and keep it believable.
+- **Images**: use the project's own first. A frame can load any file in the project's `public/` folder as `__site/<path inside public>` (for example `__site/images/hero.jpg`). Images made for a frame (by Higgsfield, Runway or you) go in `.forge/artifacts/frames/assets/` and load as `assets/<name>`. Otherwise use https images. When building a frame into the site, use the real paths (`/images/hero.jpg`) and move any `assets/` files into the project.
+- **Sections**: a frame with `size="section"` holds one section only (no header or footer), 1280 wide, so it can be dropped into a page.
 - A frame is plain HTML that a browser opens as it is: never JSX or template syntax in the markup (`${…}`, `{items.map(…)}`, `className=`) — it would show as text. Write repeated items out in full, or build them with a `<script>` in the page.
 - Follow the forge-design skill: frames are real design proposals, never wireframes or lorem ipsum. Use the project's real name and content when you know them.
 - Asked for options or variations: make each one a separate file in the same group, clearly different from the others. Asked to change a frame: edit its file.

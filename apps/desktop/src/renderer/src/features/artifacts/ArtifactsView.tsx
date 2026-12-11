@@ -10,6 +10,7 @@ import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
 import { cn } from '@renderer/lib/cn'
 import { queryClient, unwrap } from '@renderer/lib/query'
+import { useQuery } from '@tanstack/react-query'
 import { useArtifacts } from '@renderer/queries/artifacts'
 import { useCurrentModel } from '@renderer/queries/models'
 import { useChat } from '@renderer/stores/chat'
@@ -29,6 +30,29 @@ import {
 // The site doesn't change until then. Frame files live in .forge/artifacts (main process).
 
 type Tool = 'select' | 'hand' | 'note' | 'frame' | 'draw'
+/** Starting points for a section frame, sketched in the site's style. */
+const SECTIONS = [
+  ['Hero', 'a hero: the headline, a short line, the main call to action and a strong image'],
+  ['Features', 'features: three to six benefits with icons or small images'],
+  [
+    'Pricing',
+    'pricing: plans side by side, the recommended one highlighted, a monthly/yearly switch'
+  ],
+  ['Testimonials', 'testimonials: quotes from customers with names, photos and roles'],
+  ['FAQ', 'an FAQ: the questions people ask most, opening one at a time'],
+  ['Call to action', 'a call to action band: one sentence and one button'],
+  ['Contact', 'contact: a short form, an email address and where to find us'],
+  ['Footer', 'a footer: links in columns, social links, the newsletter sign-up and small print']
+] as const
+/** Ready-made animation notes. */
+const MOTIONS = [
+  'Fade up as it scrolls into view',
+  'Stagger: items appear one after another',
+  'Parallax: the image moves slower than the page',
+  'Lift slightly with a shadow on hover',
+  'Count up the numbers when they appear',
+  'Scroll sideways continuously (marquee)'
+]
 /** Sides and corners a frame resizes by, like a design tool's frame. */
 type Edge = 'l' | 'r' | 't' | 'b' | 'lt' | 'rt' | 'lb' | 'rb'
 const EDGES: Edge[] = ['l', 'r', 't', 'b', 'lt', 'rt', 'lb', 'rb']
@@ -1067,6 +1091,61 @@ export function ArtifactsView({
       `Make phone and tablet versions of the "${f.name}" frame (.forge/artifacts/frames/${f.id}.html): ${f.id}-tablet.html and ${f.id}-phone.html in the same group, with the same content, laid out properly for each width.`
     )
 
+  /** A section frame from the library: placed where the board is looking, then sketched. */
+  const addSection = async (kind: string, what: string): Promise<void> => {
+    const r = board.current?.getBoundingClientRect()
+    const at = r
+      ? { x: (r.width / 2 - view.x) / view.z - 640, y: (r.height / 2 - view.y) / view.z - 280 }
+      : undefined
+    const id = await unwrap(window.forge.artifacts.create(projectId, 'section', at)).catch(
+      (e: Error) => {
+        setError(e.message)
+        return null
+      }
+    )
+    await queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+    if (!id) return
+    setSel(id)
+    ask(
+      `Sketch ${what} in the new section frame .forge/artifacts/frames/${id}.html (rename it "${kind}"), in the site's style (style.css) with the site's real content.`
+    )
+  }
+  /** Mix several frames into a new one, taking what the person says from each. */
+  const [mixWhat, setMixWhat] = useState('')
+  const mix = (list: ArtifactFrame[]): void => {
+    const names = list
+      .map((f) => `"${f.name}" (.forge/artifacts/frames/${f.id}.html)`)
+      .join(' and ')
+    ask(
+      `Make a new frame that mixes ${names}${mixWhat.trim() ? `: ${mixWhat.trim()}` : ': take the strongest parts of each'}. Keep the originals as they are.`
+    )
+    setMixWhat('')
+  }
+  /** Images and videos frames can use: the site's own and those saved for frames. */
+  const assets = useQuery({
+    queryKey: ['artifact-assets', projectId],
+    queryFn: () => unwrap(window.forge.artifacts.assets(projectId)),
+    enabled: active,
+    staleTime: 10_000
+  })
+  const assetInto = (a: { path: string; url: string }, f: ArtifactFrame, where?: string): void =>
+    ask(
+      `In the "${f.name}" frame (.forge/artifacts/frames/${f.id}.html), use the image ${a.path} (in the frame its address is "${a.url}")${where ? ` ${where}` : ' where it fits best'}.`
+    )
+  /** The selected frame's saved versions. */
+  const versions = useQuery({
+    queryKey: ['artifact-versions', projectId, sel, selected?.version],
+    queryFn: () => unwrap(window.forge.artifacts.versions(projectId, sel!)),
+    enabled: !!sel && active
+  })
+  const restoreAt = async (id: string, at: number): Promise<void> => {
+    const res = await window.forge.artifacts.restoreVersion(projectId, id, at)
+    if (!res.success) setError(res.error.message)
+    await queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+    setHint('Version restored. The one before it is still in Versions.')
+    setTimeout(() => setHint(null), 3000)
+  }
+
   /** Sends "change this" with the picked element as a chip (picture + where it is), not pasted HTML. */
   const askChange = async (p: Picked, request: string): Promise<void> => {
     setPicked(null)
@@ -1162,6 +1241,24 @@ export function ArtifactsView({
               )}
               style={{ left: f.x, top: f.y, width: f.w }}
               onMouseDown={(e) => onFrameDown(f, e)}
+              onDragOver={(e) => {
+                if (e.dataTransfer.types.includes('application/x-forge-asset')) e.preventDefault()
+              }}
+              onDrop={(e) => {
+                const raw = e.dataTransfer.getData('application/x-forge-asset')
+                if (!raw) return
+                e.preventDefault()
+                const [x, y] = framePoint(f, e)
+                const where =
+                  y < f.h / 3
+                    ? 'near the top'
+                    : y > (f.h * 2) / 3
+                      ? 'near the bottom'
+                      : 'in the middle'
+                const side =
+                  x < f.w / 3 ? ', on the left' : x > (f.w * 2) / 3 ? ', on the right' : ''
+                assetInto(JSON.parse(raw), f, `${where}${side} of the frame, where I dropped it`)
+              }}
             >
               <div
                 className="art-frame-head"
@@ -1447,6 +1544,20 @@ export function ArtifactsView({
               <Icon name="rocket" size={14} /> Build {many.length} frames
             </Button>
             <span className="sep" />
+            <input
+              className="input art-mix"
+              placeholder="Mix: e.g. this layout with that one's colours"
+              value={mixWhat}
+              onChange={(e) => setMixWhat(e.target.value)}
+              onKeyDown={(e) => {
+                e.stopPropagation()
+                if (e.key === 'Enter') mix(many)
+              }}
+            />
+            <Button variant="secondary" onClick={() => mix(many)}>
+              <Icon name="git-merge" size={14} /> Mix
+            </Button>
+            <span className="sep" />
             <button
               type="button"
               className="icon-btn"
@@ -1650,6 +1761,7 @@ export function ArtifactsView({
           onFit={() => fit()}
           frameSize={frameSize}
           onFrameSize={chooseSize}
+          onSection={(kind, what) => void addSection(kind, what)}
         />
         {error && (
           <div className="art-error msg-error" onClick={() => setError(null)}>
@@ -1745,6 +1857,37 @@ export function ArtifactsView({
               Frames are quick sketches. Building turns one into real pages in your project and
               saves a version you can undo.
             </div>
+            {(versions.data?.length ?? 0) > 1 && (
+              <div>
+                <div className="section-label">Versions</div>
+                <div className="art-versions">
+                  {versions.data!.map((v, i) => (
+                    <button
+                      key={v.at}
+                      type="button"
+                      disabled={i === 0}
+                      title={i === 0 ? 'What the frame shows now' : 'Put this version back'}
+                      onClick={() => void restoreAt(selected.id, v.at)}
+                    >
+                      <Icon name={i === 0 ? 'circle-filled' : 'history'} size={12} />
+                      {i === 0
+                        ? 'Now'
+                        : new Date(v.at).toLocaleString([], {
+                            dateStyle: 'short',
+                            timeStyle: 'short'
+                          })}
+                      {i > 0 && <small>Restore</small>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <AssetGrid
+              assets={assets.data ?? []}
+              base={data?.base ?? ''}
+              hint="Click an image to use it in this frame, or drag it onto any frame."
+              onPick={(a) => assetInto(a, selected)}
+            />
           </>
         ) : (
           <>
@@ -1763,6 +1906,11 @@ export function ArtifactsView({
               </ul>
               Nothing here touches your site until then.
             </div>
+            <AssetGrid
+              assets={assets.data ?? []}
+              base={data?.base ?? ''}
+              hint="Drag an image onto a frame to use it there."
+            />
           </>
         )}
       </aside>
@@ -1847,7 +1995,8 @@ function Dock({
   onZoomOut,
   onFit,
   frameSize,
-  onFrameSize
+  onFrameSize,
+  onSection
 }: {
   tool: Tool
   setTool: (t: Tool) => void
@@ -1857,6 +2006,7 @@ function Dock({
   onFit: () => void
   frameSize: ArtifactSize
   onFrameSize: (s: ArtifactSize) => void
+  onSection: (kind: string, what: string) => void
 }): React.JSX.Element {
   const [menu, setMenu] = useState(false)
   return (
@@ -1926,6 +2076,21 @@ function Dock({
                 <small>{hint}</small>
               </button>
             ))}
+            <div className="art-menu-label">Sections, in your site&apos;s style</div>
+            <div className="art-sections">
+              {SECTIONS.map(([kind, what]) => (
+                <button
+                  key={kind}
+                  type="button"
+                  onClick={() => {
+                    setMenu(false)
+                    onSection(kind, what)
+                  }}
+                >
+                  {kind}
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </div>
@@ -1955,6 +2120,49 @@ function Dock({
       <button type="button" className="icon-btn" title="Zoom in" onClick={onZoomIn}>
         <Icon name="zoom-in" />
       </button>
+    </div>
+  )
+}
+
+/* ---------- images frames can use ---------- */
+
+function AssetGrid({
+  assets,
+  base,
+  hint,
+  onPick
+}: {
+  assets: { path: string; url: string; frames: boolean }[]
+  base: string
+  hint: string
+  onPick?: (a: { path: string; url: string }) => void
+}): React.JSX.Element | null {
+  if (!assets.length || !base) return null
+  return (
+    <div>
+      <div className="section-label">Images</div>
+      <div className="art-assets">
+        {assets.slice(0, 60).map((a) => (
+          <button
+            key={a.path}
+            type="button"
+            title={a.path}
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.setData('application/x-forge-asset', JSON.stringify(a))
+              e.dataTransfer.effectAllowed = 'copy'
+            }}
+            onClick={() => onPick?.(a)}
+          >
+            {/\.(mp4|webm)$/i.test(a.path) ? (
+              <video src={`${base}/${a.url}`} muted preload="metadata" />
+            ) : (
+              <img src={`${base}/${a.url}`} alt="" loading="lazy" />
+            )}
+          </button>
+        ))}
+      </div>
+      <div className="muted small">{hint}</div>
     </div>
   )
 }
@@ -1989,6 +2197,15 @@ function NotePopover({
           </button>
         ))}
       </div>
+      {kind === 'animation' && (
+        <div className="art-motions">
+          {MOTIONS.map((m) => (
+            <button key={m} type="button" onClick={() => setText(m)}>
+              {m.split(':')[0].replace(/ as it.*| with .*| when .*| continuously.*/, '')}
+            </button>
+          ))}
+        </div>
+      )}
       <textarea
         autoFocus
         value={text}
@@ -2030,10 +2247,14 @@ function BuildDialog({
   const chosen = frames.filter((f) => ids.includes(f.id))
   const linked = companions(chosen, frames)
   const first = chosen[0]
+  // Several frames (not just one with its phone version): one page, top to bottom.
+  const inOrder = [...chosen].sort((a, b) => a.y - b.y || a.x - b.x)
   const [ask, setAsk] = useState(
-    first?.size === 'section'
-      ? 'Add this section to the Home page, with our real content.'
-      : 'Build this into the site, replacing what it replaces, and use its colors and fonts across the site.'
+    chosen.length > 1
+      ? `Build these as one page, top to bottom in this order: ${inOrder.map((f) => f.name).join(', ')}.`
+      : first?.size === 'section'
+        ? 'Add this section to the Home page, with our real content.'
+        : 'Build this into the site, replacing what it replaces, and use its colors and fonts across the site.'
   )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)

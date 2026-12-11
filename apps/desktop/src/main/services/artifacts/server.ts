@@ -19,6 +19,9 @@ const TYPES: Record<string, string> = {
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
   '.gif': 'image/gif',
+  '.avif': 'image/avif',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
   '.woff2': 'font/woff2'
 }
 const FILE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/
@@ -54,6 +57,47 @@ function start(): Promise<{ s: Server; port: number }> {
             'Cache-Control': 'no-store'
           })
           res.end(LIVE_FRAME)
+          return
+        }
+        // /<project>/assets/<file>: images saved for frames (.forge/artifacts/frames/assets).
+        // /<project>/__site/<path>: the project's own images (its public folder), read-only.
+        if (parts[2] === 'assets' || parts[2] === '__site') {
+          const dir = projects.get(parts[1] ?? '')
+          const segs = parts.slice(3).map((p) => {
+            try {
+              return decodeURIComponent(p)
+            } catch {
+              return ''
+            }
+          })
+          const name = segs[segs.length - 1] ?? ''
+          const type = TYPES[extname(name).toLowerCase()]
+          const ok =
+            req.method === 'GET' &&
+            dir &&
+            segs.length > 0 &&
+            segs.length <= (parts[2] === 'assets' ? 1 : 4) &&
+            segs.every((p) => FILE.test(p)) &&
+            type &&
+            !type.startsWith('text/')
+          const rel =
+            parts[2] === 'assets'
+              ? `.forge/artifacts/frames/assets/${name}`
+              : `public/${segs.join('/')}`
+          const path = ok ? await projectPath(dir, rel).catch(() => null) : null
+          const data = path ? await readFile(path).catch(() => null) : null
+          if (!data || !type) {
+            res.writeHead(404).end()
+            return
+          }
+          res.writeHead(200, {
+            'Content-Type': type,
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+            // An SVG opened on its own can't run scripts.
+            ...(type === 'image/svg+xml' ? { 'Content-Security-Policy': 'sandbox' } : {})
+          })
+          res.end(data)
           return
         }
         const [, projectId, file, ...rest] = parts

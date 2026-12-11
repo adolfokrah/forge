@@ -254,6 +254,18 @@ export type IpcChannelMap = {
   'artifacts:delete': { args: [projectId: string, id: string]; return: IpcResult<null> }
   'artifacts:restore': { args: [projectId: string, id: string]; return: IpcResult<null> }
   'artifacts:duplicate': { args: [projectId: string, id: string]; return: IpcResult<string> }
+  'artifacts:versions': {
+    args: [projectId: string, id: string]
+    return: IpcResult<{ at: number }[]>
+  }
+  'artifacts:restore-version': {
+    args: [projectId: string, id: string, at: number]
+    return: IpcResult<null>
+  }
+  'artifacts:assets': {
+    args: [projectId: string]
+    return: IpcResult<{ path: string; url: string; frames: boolean }[]>
+  }
   'artifacts:new': {
     args: [projectId: string, size: ArtifactSize, at?: { x: number; y: number }]
     return: IpcResult<string>

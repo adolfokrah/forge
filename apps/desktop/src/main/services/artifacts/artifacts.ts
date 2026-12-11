@@ -202,7 +202,9 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
     if (!path) continue
     const s = await stat(path).catch(() => null)
     if (!s) continue
-    const meta = frameMeta(await readFile(path, 'utf-8').catch(() => ''))
+    const html = await readFile(path, 'utf-8').catch(() => '')
+    const meta = frameMeta(html)
+    if (html) await snapshot(dir, id, html)
     const at = board[id]
     if (!at) {
       fresh.push({ id, meta, version: Math.round(s.mtimeMs) })
@@ -489,6 +491,7 @@ export async function writeBrief(
     '',
     '- Read each frame file. It is a sketch: rebuild it properly in the real project (its framework, components, routes and data), matching the look closely. Do not copy the file into the site.',
     '- Do every note: animations, rules (validation, opening hours, conditions) and comments.',
+    '- Images in a frame: `__site/<path>` is the project’s `public/<path>` (use `/<path>` in the site); `assets/<name>` is in `.forge/artifacts/frames/assets/` (copy it into the project’s public folder).',
     '- Keep the frame’s colors, fonts and spacing; add them to the project’s design notes (AGENTS.md) so later pages match. Frames link `.forge/artifacts/frames/style.css`, a copy of the site’s style for sketches: use the project’s own styles and components, not that file.',
     '- Only change what the person asked for. Do not edit anything in .forge/artifacts.',
     '- When it’s built, end your reply with the page it shows on, alone on its own line, like `[preview:/]`, or `[preview:/#pricing]` for one section (the section needs that id); one line for each page or section you built, at most 4.'
@@ -592,4 +595,88 @@ function watchFrames(projectId: string, dir: string): void {
 export function unwatchArtifacts(): void {
   for (const w of watchers.values()) w.close()
   watchers.clear()
+}
+
+/* ---------- versions of each frame ---------- */
+
+const HISTORY_DIR = `${ARTIFACTS_DIR}/history`
+const KEEP_VERSIONS = 30
+/** Folder + frame → the content last saved as a version (saves reading it back). */
+const lastSaved = new Map<string, string>()
+
+/**
+ * Keeps each new content of a frame as a version (.forge/artifacts/history/<id>/<time>.html),
+ * the last 30, so a change the AI made can be undone.
+ */
+async function snapshot(dir: string, id: string, html: string): Promise<void> {
+  const key = `${dir}\0${id}`
+  if (lastSaved.get(key) === html) return
+  const folder = `${HISTORY_DIR}/${id}`
+  const names = (await readProjectDir(dir, folder).catch(() => []))
+    .filter((e) => e.isFile() && /^\d+\.html$/.test(e.name))
+    .map((e) => e.name)
+    .sort()
+  const latest = names.length
+    ? await readProjectFile(dir, `${folder}/${names[names.length - 1]}`)
+    : null
+  lastSaved.set(key, html)
+  if (latest === html) return
+  await writeProjectFile(dir, `${folder}/${Date.now()}.html`, html)
+  for (const old of names.slice(0, Math.max(0, names.length + 1 - KEEP_VERSIONS)))
+    await removeFromProject(dir, `${folder}/${old}`).catch(() => undefined)
+}
+
+/** A frame's saved versions, newest first (the first is what it shows now). */
+export async function frameVersions(dir: string, id: string): Promise<{ at: number }[]> {
+  return (await readProjectDir(dir, `${HISTORY_DIR}/${id}`).catch(() => []))
+    .filter((e) => e.isFile() && /^\d+\.html$/.test(e.name))
+    .map((e) => ({ at: Number(e.name.slice(0, -5)) }))
+    .sort((a, b) => b.at - a.at)
+}
+
+/** Puts a saved version back as the frame (which becomes the newest version). */
+export async function restoreVersion(dir: string, id: string, at: number): Promise<void> {
+  const html = await readProjectFile(dir, `${HISTORY_DIR}/${id}/${at}.html`)
+  if (html === null) throw new Error('That version is gone.')
+  await writeProjectFile(dir, `${FRAMES_DIR}/${id}.html`, html)
+}
+
+/* ---------- images frames can use ---------- */
+
+const MEDIA = /\.(png|jpe?g|webp|avif|gif|svg|mp4|webm)$/i
+
+/**
+ * The project's own images and videos (its public folder) and the ones saved for frames
+ * (.forge/artifacts/frames/assets), with the address the board loads each from.
+ */
+export async function listAssets(
+  dir: string
+): Promise<{ path: string; url: string; frames: boolean }[]> {
+  const out: { path: string; url: string; frames: boolean }[] = []
+  const walk = async (rel: string, depth: number): Promise<void> => {
+    if (out.length >= 200 || depth > 3) return
+    for (const e of await readProjectDir(dir, rel).catch(() => [])) {
+      if (e.name.startsWith('.')) continue
+      const child = `${rel}/${e.name}`
+      if (e.isDirectory()) await walk(child, depth + 1)
+      else if (e.isFile() && MEDIA.test(e.name)) {
+        const site = child.slice('public/'.length)
+        out.push({
+          path: child,
+          url: `__site/${site.split('/').map(encodeURIComponent).join('/')}`,
+          frames: false
+        })
+      }
+      if (out.length >= 200) return
+    }
+  }
+  for (const e of await readProjectDir(dir, `${FRAMES_DIR}/assets`).catch(() => []))
+    if (e.isFile() && MEDIA.test(e.name))
+      out.push({
+        path: `${FRAMES_DIR}/assets/${e.name}`,
+        url: `assets/${encodeURIComponent(e.name)}`,
+        frames: true
+      })
+  await walk('public', 0)
+  return out
 }

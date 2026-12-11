@@ -228,6 +228,12 @@ const forge = {
     remove: (projectId: string, id: string) => invoke('artifacts:delete', projectId, id),
     restore: (projectId: string, id: string) => invoke('artifacts:restore', projectId, id),
     duplicate: (projectId: string, id: string) => invoke('artifacts:duplicate', projectId, id),
+    /** A frame's saved versions (newest first), and putting one back. */
+    versions: (projectId: string, id: string) => invoke('artifacts:versions', projectId, id),
+    restoreVersion: (projectId: string, id: string, at: number) =>
+      invoke('artifacts:restore-version', projectId, id, at),
+    /** The project's images and videos, and those saved for frames. */
+    assets: (projectId: string) => invoke('artifacts:assets', projectId),
     create: (projectId: string, size: ArtifactSize, at?: { x: number; y: number }) =>
       invoke('artifacts:new', projectId, size, at),
     /** Where the board is looking (its centre), for placing the AI's new frames. */

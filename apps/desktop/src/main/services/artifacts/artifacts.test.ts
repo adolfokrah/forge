@@ -179,6 +179,43 @@ describe('what a brief includes', () => {
   })
 })
 
+describe('frame versions and images', () => {
+  it('keeps each new content of a frame and puts an old one back', async () => {
+    await frame('hero', '<!-- frame name="Hero" -->', '<h1>One</h1>')
+    await a.listArtifacts('p1', dir)
+    await a.listArtifacts('p1', dir) // same content: no new version
+    await new Promise((r) => setTimeout(r, 5))
+    await frame('hero', '<!-- frame name="Hero" -->', '<h1>Two</h1>')
+    await a.listArtifacts('p1', dir)
+    const versions = await a.frameVersions(dir, 'hero')
+    expect(versions).toHaveLength(2)
+    await a.restoreVersion(dir, 'hero', versions[1].at)
+    expect(await readFile(join(dir, '.forge/artifacts/frames/hero.html'), 'utf-8')).toContain('One')
+    await expect(a.restoreVersion(dir, 'hero', 123)).rejects.toThrow('gone')
+  })
+
+  it('lists the site’s images and serves them, and nothing else, to frames', async () => {
+    await mkdir(join(dir, 'public/img'), { recursive: true })
+    await writeFile(join(dir, 'public/img/hero.jpg'), 'jpg')
+    await writeFile(join(dir, 'public/notes.txt'), 'no')
+    await writeFile(join(dir, 'secret.png'), 'no')
+    await mkdir(join(dir, '.forge/artifacts/frames/assets'), { recursive: true })
+    await writeFile(join(dir, '.forge/artifacts/frames/assets/shot.png'), 'png')
+    const list = await a.listAssets(dir)
+    expect(list.map((x) => x.url).sort()).toEqual(['__site/img/hero.jpg', 'assets/shot.png'])
+    const { base } = await a.listArtifacts('p1', dir)
+    expect(await (await fetch(`${base}/__site/img/hero.jpg`)).text()).toBe('jpg')
+    expect(await (await fetch(`${base}/assets/shot.png`)).text()).toBe('png')
+    for (const bad of [
+      '__site/notes.txt',
+      '__site/../secret.png',
+      '__site/..%2Fsecret.png',
+      'assets/../hero.html'
+    ])
+      expect((await fetch(`${base}/${bad}`)).status).toBe(404)
+  })
+})
+
 describe('serving frames to the board', () => {
   it('serves frame pages with the helper, and nothing outside the frames folder', async () => {
     await frame('hero', '<!-- frame name="Hero" -->', '<h1>Hello</h1>')

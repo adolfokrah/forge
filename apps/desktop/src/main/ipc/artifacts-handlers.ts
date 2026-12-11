@@ -9,6 +9,9 @@ import {
   duplicateArtifact,
   listArtifacts,
   newArtifact,
+  frameVersions,
+  restoreVersion,
+  listAssets,
   lookingAt,
   restoreArtifact,
   updateArtifact,
@@ -90,6 +93,33 @@ export function registerArtifactsHandlers(): void {
       await restoreArtifact((await getProject(a.data[0])).path, a.data[1])
       return null
     })
+  })
+  // A frame's saved versions, and putting one back.
+  ipcMain.handle('artifacts:versions', (_e, projectId: unknown, id: unknown) => {
+    const a = z.tuple([Id, Frame]).safeParse([projectId, id])
+    if (!a.success) return err('Unknown frame.', 'INVALID_ARTIFACT')
+    return toResult('ARTIFACTS_VERSIONS_FAILED', async () =>
+      frameVersions((await getProject(a.data[0])).path, a.data[1])
+    )
+  })
+  ipcMain.handle(
+    'artifacts:restore-version',
+    (_e, projectId: unknown, id: unknown, at: unknown) => {
+      const a = z.tuple([Id, Frame, z.number().int().positive()]).safeParse([projectId, id, at])
+      if (!a.success) return err('Unknown version.', 'INVALID_ARTIFACT')
+      return toResult('ARTIFACTS_RESTORE_VERSION_FAILED', async () => {
+        await restoreVersion((await getProject(a.data[0])).path, a.data[1], a.data[2])
+        return null
+      })
+    }
+  )
+  // The project's images and the ones saved for frames.
+  ipcMain.handle('artifacts:assets', (_e, projectId: unknown) => {
+    const id = Id.safeParse(projectId)
+    if (!id.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('ARTIFACTS_ASSETS_FAILED', async () =>
+      listAssets((await getProject(id.data)).path)
+    )
   })
   ipcMain.handle('artifacts:duplicate', (_e, projectId: unknown, id: unknown) => {
     const a = z.tuple([Id, Frame]).safeParse([projectId, id])
