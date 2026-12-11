@@ -4,6 +4,8 @@ import { previewStatus } from '../preview/dev-server'
 import type { Rect } from '../preview/inspect'
 import { previewContents, previewRect, previewShowing } from '../preview/preview-view'
 import * as page from './page-scripts'
+import * as more from './page-scripts-more'
+import { watchNetwork } from './network-log'
 import { ToolError } from './tool-error'
 
 // Finding the live preview's active tab and running page scripts in it. Tab 1 is the
@@ -44,7 +46,12 @@ export async function frameFor(
     const contents = previewContents()
     const frame = contents && !contents.isDestroyed() ? contents.mainFrame : null
     const rect = previewRect()
-    if (contents && frame && previewShowing() && rect.width > 0) return { contents, frame, rect }
+    if (contents && frame && previewShowing() && rect.width > 0) {
+      // Dialogs never freeze the page while the AI works; its requests are kept.
+      await frame.executeJavaScript(more.DIALOG_GUARD).catch(() => null)
+      void watchNetwork(contents)
+      return { contents, frame, rect }
+    }
     await sleep(150)
   }
   throw new ToolError(

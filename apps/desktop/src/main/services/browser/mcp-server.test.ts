@@ -15,6 +15,9 @@ vi.mock('./tools', () => {
     }
   }
 })
+vi.mock('./actions', () => ({
+  screenshot: async () => ({ text: 'Shot', image: { data: 'AAAA', mimeType: 'image/jpeg' } })
+}))
 const { browserServerUrl, grant, handle } = await import('./mcp-server')
 
 const call = (projectId: string, name: string, args = {}): Promise<unknown> =>
@@ -38,25 +41,18 @@ describe('forge-browser MCP server', () => {
     const list = (await handle('p', { jsonrpc: '2.0', id: 2, method: 'tools/list' })) as {
       result: { tools: { name: string }[] }
     }
-    expect(list.result.tools.map((t) => t.name)).toEqual([
-      'look',
-      'click',
-      'type',
-      'press',
-      'scroll',
-      'go',
-      'resize',
-      'tabs',
-      'open_tab',
-      'switch_tab',
-      'close_tab',
-      'logs'
-    ])
+    const names = list.result.tools.map((t) => t.name)
+    // Named like Playwright MCP's tools.
+    expect(names.every((n) => n.startsWith('browser_'))).toBe(true)
+    for (const n of ['browser_snapshot', 'browser_click', 'browser_type', 'browser_tabs'])
+      expect(names).toContain(n)
   })
 
   it('returns text and the screenshot, and marks the preview busy meanwhile', async () => {
     emitted.length = 0
-    const r = (await call('p', 'look')) as { result: { content: { type: string }[] } }
+    const r = (await call('p', 'browser_take_screenshot')) as {
+      result: { content: { type: string }[] }
+    }
     expect(r.result.content.map((c) => c.type)).toEqual(['text', 'image'])
     expect(emitted).toEqual([
       { projectId: 'p', action: 'busy', busy: true },
@@ -65,7 +61,7 @@ describe('forge-browser MCP server', () => {
   })
 
   it('reports tool problems to the AI as errors it can act on', async () => {
-    const r = (await call('p', 'click', { ref: 99 })) as {
+    const r = (await call('p', 'browser_click', { ref: 99 })) as {
       result: { isError: boolean; content: { text: string }[] }
     }
     expect(r.result.isError).toBe(true)

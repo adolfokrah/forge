@@ -44,21 +44,64 @@ export async function assertPreviewFocused(contents: WebContents): Promise<void>
     throw new ToolError('The preview does not have focus, so Forge did not type there.')
 }
 
-/** Mouse click via the DevTools protocol; falls back to Electron's input events. */
-export async function mouseClick(contents: WebContents, x: number, y: number): Promise<void> {
+/** Mouse click (or double click) via the DevTools protocol; falls back to Electron's input events. */
+export async function mouseClick(
+  contents: WebContents,
+  x: number,
+  y: number,
+  clicks: 1 | 2 = 1
+): Promise<void> {
   try {
     const send = (type: string, extra: object = {}): Promise<unknown> =>
       cdp(contents, 'Input.dispatchMouseEvent', { type, x, y, ...extra })
     await send('mouseMoved')
     await sleep(80)
-    await send('mousePressed', { button: 'left', buttons: 1, clickCount: 1 })
-    await send('mouseReleased', { button: 'left', buttons: 0, clickCount: 1 })
+    for (let n = 1; n <= clicks; n++) {
+      await send('mousePressed', { button: 'left', buttons: 1, clickCount: n })
+      await send('mouseReleased', { button: 'left', buttons: 0, clickCount: n })
+    }
   } catch {
     // DevTools may already be attached (Inspect Element open); use plain input events.
     contents.sendInputEvent({ type: 'mouseMove', x, y })
-    contents.sendInputEvent({ type: 'mouseDown', x, y, button: 'left', clickCount: 1 })
-    contents.sendInputEvent({ type: 'mouseUp', x, y, button: 'left', clickCount: 1 })
+    for (let n = 1; n <= clicks; n++) {
+      contents.sendInputEvent({ type: 'mouseDown', x, y, button: 'left', clickCount: n })
+      contents.sendInputEvent({ type: 'mouseUp', x, y, button: 'left', clickCount: n })
+    }
   }
+}
+
+/** Moves the mouse along a path (hover, or the middle of a drag). */
+export async function mouseMove(
+  contents: WebContents,
+  points: { x: number; y: number }[],
+  buttons = 0
+): Promise<void> {
+  for (const p of points) {
+    await cdp(contents, 'Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: p.x,
+      y: p.y,
+      ...(buttons ? { button: 'left', buttons } : {})
+    })
+    await sleep(16)
+  }
+}
+
+/** Presses or lets go of the left mouse button at a point (for drags). */
+export function mouseButton(
+  contents: WebContents,
+  down: boolean,
+  x: number,
+  y: number
+): Promise<unknown> {
+  return cdp(contents, 'Input.dispatchMouseEvent', {
+    type: down ? 'mousePressed' : 'mouseReleased',
+    x,
+    y,
+    button: 'left',
+    buttons: down ? 1 : 0,
+    clickCount: 1
+  })
 }
 
 // key, code and Windows key code, as the DevTools protocol wants them.
