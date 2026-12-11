@@ -1082,8 +1082,8 @@ export function ArtifactsView({
   const matchStyle = (): void =>
     ask(
       data?.style
-        ? "Update the Artifacts site style from the project's current styles: rewrite .forge/artifacts/frames/style.css and the Site style frame, and make every frame link style.css."
-        : "Match my site's style in Artifacts: create .forge/artifacts/frames/style.css from the project's real styles (colours, fonts, type scale, radii, spacing, buttons, inputs, cards) and a Site style frame that shows it. Then make the existing frames link style.css, and say in one line how many frames now use it."
+        ? "Update the Artifacts site style from the project's current styles: rewrite .forge/artifacts/frames/style.css and the Site style frame. Then make every frame follow it: link style.css, remove the frame's own copies of its variables, and use the variables instead of fixed colours and fonts. Say in one line how many frames now follow it."
+        : "Match my site's style in Artifacts: create .forge/artifacts/frames/style.css from the project's real styles (colours, fonts, type scale, radii, spacing, buttons, inputs, cards) and a Site style frame that shows it. Then make every frame follow it: link style.css, remove the frame's own copies of its variables, and use the variables instead of fixed colours and fonts. Say in one line how many frames now follow it."
     )
   /** Phone and tablet versions of a frame, in its group, laid out for each width. */
   const makeSizes = (f: ArtifactFrame): void =>
@@ -1371,7 +1371,7 @@ export function ArtifactsView({
                 )}
                 {data && (
                   <iframe
-                    key={`${reloads[f.id] ?? 0}${f.drafting ? '-live' : ''}`}
+                    key={`${reloads[f.id] ?? 0}${f.drafting ? '-live' : ''}-${data.styleVersion}`}
                     ref={(el) => {
                       if (el) frameEls.current.set(f.id, el)
                       else frameEls.current.delete(f.id)

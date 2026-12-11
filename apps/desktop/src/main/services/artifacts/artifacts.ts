@@ -259,8 +259,14 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
       changed = true
     }
   if (changed) await writeBoard(dir, board)
-  const style = (await readProjectFile(dir, `${FRAMES_DIR}/style.css`)) !== null
-  return { base: await artifactsBase(projectId), frames, style }
+  const stylePath = await projectPath(dir, `${FRAMES_DIR}/style.css`).catch(() => null)
+  const styleStat = stylePath ? await stat(stylePath).catch(() => null) : null
+  return {
+    base: await artifactsBase(projectId),
+    frames,
+    style: !!styleStat?.isFile(),
+    styleVersion: styleStat ? Math.round(styleStat.mtimeMs) : 0
+  }
 }
 
 function toFrame(

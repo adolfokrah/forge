@@ -80,6 +80,7 @@ describe('Artifacts frames', () => {
     await writeFile(join(dir, '.forge/artifacts/frames/style.css'), ':root{--ink:#111}')
     const styled = await a.listArtifacts('p1', dir)
     expect(styled.style).toBe(true)
+    expect(styled.styleVersion).toBeGreaterThan(0)
     expect(await (await fetch(`${styled.base}/style.css`)).text()).toContain('--ink')
     expect(styled.frames.map((f) => f.id).sort()).toEqual(['hero-a', 'menu-phone'])
     // .forge stays out of git.

@@ -815,6 +815,8 @@ export interface Artifacts {
   frames: ArtifactFrame[]
   /** The site's style for frames (.forge/artifacts/frames/style.css) exists. */
   style: boolean
+  /** Changes when style.css does, so every frame reloads with the new look. */
+  styleVersion: number
 }
 
 /** What the board can change about a frame. */
