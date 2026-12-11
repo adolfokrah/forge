@@ -77,7 +77,8 @@ test('Forge’s own pages: Components has its own purple icon, is fixed, and hol
   const body = sheet.locator('.art-frame-body')
   await expect(body).toHaveCSS('outline-style', 'dashed')
   await expect(body).toHaveCSS('outline-color', 'rgb(151, 71, 255)')
-  await expect(body).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  // A page behind it (the site's own colour comes from style.css), never see-through.
+  await expect(body).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   // The board's own frames never landed there.
   await expect(win.locator('[data-frame-id="alpha"]')).toHaveCount(0)
   await app.close()
