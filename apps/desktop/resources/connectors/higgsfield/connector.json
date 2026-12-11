@@ -1,0 +1,62 @@
+{
+  "id": "higgsfield",
+  "name": "Higgsfield",
+  "publisher": "Higgsfield AI",
+  "tagline": "Generate images and videos for your site",
+  "category": "Media",
+  "description": "Make the pictures and video your site needs with Higgsfield's image and video models: hero videos, product shots, backgrounds and social clips. The AI generates them with your Higgsfield plan and puts them straight into your site.",
+  "canBuild": [
+    "A looping hero video for the home page",
+    "Product photos in a consistent style",
+    "Backgrounds, banners and section images",
+    "Short clips for a launch page or social posts"
+  ],
+  "tryAsking": [
+    "Make a 6-second hero video of our sneakers floating in a dark studio",
+    "Generate four product shots of the mug on a warm beige background",
+    "Replace the placeholder images on the About page with real photos",
+    "Turn the hero image into a short looping video"
+  ],
+  "features": [
+    {
+      "icon": "link-external",
+      "title": "Connect with Higgsfield",
+      "text": "Sign in once with your Higgsfield account. Nothing to copy or paste."
+    },
+    {
+      "icon": "device-camera-video",
+      "title": "Straight into your site",
+      "text": "Generated images and videos are saved in your project and used where you asked, sized for the web."
+    },
+    {
+      "icon": "credit-card",
+      "title": "Asks before it spends",
+      "text": "Every generation uses your Higgsfield plan's credits, so Forge asks you before each one in Always ask."
+    }
+  ],
+  "actions": [
+    {
+      "text": "Save generated images and videos into your site",
+      "mode": "always"
+    },
+    {
+      "text": "Generate an image or video with your Higgsfield credits",
+      "mode": "asks"
+    }
+  ],
+  "mcp": {
+    "url": "https://mcp.higgsfield.ai/mcp",
+    "always": []
+  },
+  "oauth": true,
+  "links": [
+    {
+      "label": "Higgsfield",
+      "url": "https://higgsfield.ai"
+    },
+    {
+      "label": "Higgsfield MCP",
+      "url": "https://higgsfield.ai/mcp"
+    }
+  ]
+}

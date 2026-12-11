@@ -13,6 +13,8 @@ Connector icons show the official marks of the services they connect, only to id
 - **PostHog**: mark from Simple Icons (CC0 1.0, https://simpleicons.org) in PostHog yellow on dark, per https://posthog.com/handbook/company/brand-assets. PostHog is a trademark of PostHog Inc.
 - **Context7**: Context7's own icon (context7.com/context7-icon.svg). Context7 is a product of Upstash, Inc.
 - **Neon** and **Cashiar**: as supplied by those services.
+- **Higgsfield**: Higgsfield's own app icon (higgsfield.ai/apple-icon.png), embedded in the SVG. Higgsfield is a trademark of Higgsfield AI.
+- **Runway**: Runway's own icon (runwayml.com/icon.png), embedded in the SVG. Runway is a trademark of Runway AI, Inc.
 - **Datadog** (and Datadog (EU)): mark from Simple Icons (CC0 1.0, https://simpleicons.org) in white on Datadog purple (#632CA6). Datadog is a trademark of Datadog, Inc.
 
 Use of these marks follows each company's brand guidelines and doesn't imply endorsement.

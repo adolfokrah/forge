@@ -29,6 +29,9 @@ import {
 // The site doesn't change until then. Frame files live in .forge/artifacts (main process).
 
 type Tool = 'select' | 'hand' | 'note' | 'frame' | 'draw'
+/** Sides and corners a frame resizes by, like a design tool's frame. */
+type Edge = 'l' | 'r' | 't' | 'b' | 'lt' | 'rt' | 'lb' | 'rb'
+const EDGES: Edge[] = ['l', 'r', 't', 'b', 'lt', 'rt', 'lb', 'rb']
 /** A line drawn over a frame, in the frame's own pixels. */
 type Stroke =
   | { kind?: 'line'; color: string; size: number; pts: [number, number][] }
@@ -207,7 +210,13 @@ export function ArtifactsView({
   }
 
   // A frame being resized by its handles (board pixels), saved when the drag ends.
-  const [sizing, setSizingState] = useState<{ id: string; w: number; h: number } | null>(null)
+  const [sizing, setSizingState] = useState<{
+    id: string
+    x: number
+    y: number
+    w: number
+    h: number
+  } | null>(null)
   // Also in a ref: the drag-end handler must see the size as last dragged.
   const sizingRef = useRef<typeof sizing>(null)
   const setSizing = (v: typeof sizing): void => {
@@ -219,7 +228,7 @@ export function ArtifactsView({
     // A frame sized by hand keeps its height; others fit their page.
     ...(heights[f.id] && !f.fixed ? { h: heights[f.id] } : {}),
     ...moving[f.id],
-    ...(sizing?.id === f.id ? { w: sizing.w, h: sizing.h } : {})
+    ...(sizing?.id === f.id ? { x: sizing.x, y: sizing.y, w: sizing.w, h: sizing.h } : {})
   })
   const shown = frames.map(at)
   const selected = shown.find((f) => f.id === sel) ?? null
@@ -342,9 +351,13 @@ export function ArtifactsView({
     | {
         kind: 'size'
         id: string
-        edge: 'r' | 'b' | 'rb'
+        /** Which sides move: l(eft), r(ight), t(op), b(ottom), or a corner. */
+        edge: Edge
         x: number
         y: number
+        /** The frame as it was when the drag started (board pixels). */
+        fx: number
+        fy: number
         w: number
         h: number
       }
@@ -369,11 +382,21 @@ export function ArtifactsView({
       if (d.kind === 'size') {
         const dx = (e.clientX - d.x) / view.z,
           dy = (e.clientY - d.y) / view.z
-        setSizing({
-          id: d.id,
-          w: d.edge === 'b' ? d.w : Math.round(Math.min(2560, Math.max(320, d.w + dx))),
-          h: d.edge === 'r' ? d.h : Math.round(Math.min(20000, Math.max(160, d.h + dy)))
-        })
+        const clampW = (w: number): number => Math.round(Math.min(2560, Math.max(320, w)))
+        const clampH = (h: number): number => Math.round(Math.min(20000, Math.max(160, h)))
+        let { fx: x, fy: y, w, h } = d
+        // Dragging the left or top side moves that side: the opposite one stays put.
+        if (d.edge.includes('r')) w = clampW(d.w + dx)
+        if (d.edge.includes('l')) {
+          w = clampW(d.w - dx)
+          x = d.fx + d.w - w
+        }
+        if (d.edge.includes('b')) h = clampH(d.h + dy)
+        if (d.edge.includes('t')) {
+          h = clampH(d.h - dy)
+          y = d.fy + d.h - h
+        }
+        setSizing({ id: d.id, x: Math.round(x), y: Math.round(y), w, h })
         return
       }
       if (d.kind === 'box') {
@@ -414,14 +437,14 @@ export function ArtifactsView({
             ? {
                 ...old,
                 frames: old.frames.map((f) =>
-                  f.id === s.id ? { ...f, w: s.w, h: s.h, fixed: true } : f
+                  f.id === s.id ? { ...f, x: s.x, y: s.y, w: s.w, h: s.h, fixed: true } : f
                 )
               }
             : old
         )
         setSizing(null)
         void window.forge.artifacts
-          .update(projectId, s.id, { w: s.w, h: s.h, fixed: true })
+          .update(projectId, s.id, { x: s.x, y: s.y, w: s.w, h: s.h, fixed: true })
           .then((res) => {
             if (!res.success) setError(res.error.message)
             return queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
@@ -1248,7 +1271,7 @@ export function ArtifactsView({
               </div>
               {selIds.length === 1 && sel === f.id && tool === 'select' && (
                 <>
-                  {(['r', 'b', 'rb'] as const).map((edge) => (
+                  {EDGES.map((edge) => (
                     <span
                       key={edge}
                       className={`art-size art-size-${edge}`}
@@ -1256,9 +1279,7 @@ export function ArtifactsView({
                       title={
                         edge === 'b'
                           ? 'Drag to change the height. Double-click to fit the page again.'
-                          : edge === 'r'
-                            ? 'Drag to change the width'
-                            : 'Drag to resize'
+                          : 'Drag to resize'
                       }
                       onMouseDown={(e) => {
                         e.stopPropagation()
@@ -1270,6 +1291,8 @@ export function ArtifactsView({
                           edge,
                           x: e.clientX,
                           y: e.clientY,
+                          fx: f.x,
+                          fy: f.y,
                           w: f.w,
                           h: f.h
                         }

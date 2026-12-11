@@ -4252,58 +4252,67 @@ button.tool-row {
 .art-inks button.on {
   box-shadow: 0 0 0 2px var(--focus);
 }
-/* Resizing a frame: right edge (width), bottom edge (height), corner (both).
+/* Resizing a frame, like a design tool: any side, and white squares on the four corners.
    --k scales them so they keep the same size on screen at any zoom. */
 .art-size {
   position: absolute;
   z-index: 6;
 }
+.art-size-l,
 .art-size-r {
   top: 0;
   bottom: 0;
-  right: calc(-6px * var(--k, 1));
-  width: calc(12px * var(--k, 1));
+  width: calc(10px * var(--k, 1));
   cursor: ew-resize;
 }
+.art-size-l {
+  left: calc(-5px * var(--k, 1));
+}
+.art-size-r {
+  right: calc(-5px * var(--k, 1));
+}
+.art-size-t,
 .art-size-b {
   left: 0;
   right: 0;
-  bottom: calc(-6px * var(--k, 1));
-  height: calc(12px * var(--k, 1));
+  height: calc(10px * var(--k, 1));
   cursor: ns-resize;
 }
+.art-size-t {
+  top: calc(-5px * var(--k, 1));
+}
+.art-size-b {
+  bottom: calc(-5px * var(--k, 1));
+}
+.art-size-lt,
+.art-size-rt,
+.art-size-lb,
 .art-size-rb {
-  right: calc(-7px * var(--k, 1));
-  bottom: calc(-7px * var(--k, 1));
-  width: calc(14px * var(--k, 1));
-  height: calc(14px * var(--k, 1));
-  cursor: nwse-resize;
+  width: calc(9px * var(--k, 1));
+  height: calc(9px * var(--k, 1));
   background: #fff;
-  border: calc(2px * var(--k, 1)) solid var(--focus, #0078d4);
-  border-radius: calc(3px * var(--k, 1));
+  border: calc(1.5px * var(--k, 1)) solid var(--focus, #0078d4);
+  z-index: 7;
 }
-.art-size-r::after,
-.art-size-b::after {
-  content: '';
-  position: absolute;
-  background: var(--focus, #0078d4);
-  opacity: 0;
-  transition: opacity 0.15s;
+.art-size-lt {
+  left: calc(-4.5px * var(--k, 1));
+  top: calc(-4.5px * var(--k, 1));
+  cursor: nwse-resize;
 }
-.art-size-r::after {
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: calc(2px * var(--k, 1));
+.art-size-rb {
+  right: calc(-4.5px * var(--k, 1));
+  bottom: calc(-4.5px * var(--k, 1));
+  cursor: nwse-resize;
 }
-.art-size-b::after {
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: calc(2px * var(--k, 1));
+.art-size-rt {
+  right: calc(-4.5px * var(--k, 1));
+  top: calc(-4.5px * var(--k, 1));
+  cursor: nesw-resize;
 }
-.art-size:hover::after {
-  opacity: 1;
+.art-size-lb {
+  left: calc(-4.5px * var(--k, 1));
+  bottom: calc(-4.5px * var(--k, 1));
+  cursor: nesw-resize;
 }
 .art-size-label {
   position: absolute;
