@@ -3210,7 +3210,6 @@ function PageList({
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null)
   const [routing, setRouting] = useState<string | null>(null)
   const [dragId, setDragId] = useState<string | null>(null)
-  const [confirm, setConfirm] = useState<string | null>(null)
   const others = pages.filter((p) => !SYSTEM_PAGES.includes(p.id)).length
   /** Forge's own pages (Site style, Components): fixed name and icon, can't be dragged. */
   const own = (id: string): boolean => SYSTEM_PAGES.includes(id)
@@ -3397,17 +3396,13 @@ function PageList({
               type="button"
               className="menu-row danger"
               onClick={() => {
-                const p = pages.find((x) => x.id === menu.id)
-                if (p && p.count > 0 && confirm !== menu.id) return setConfirm(menu.id)
-                setConfirm(null)
+                // A page with frames asks in a dialog first (askRemovePage).
                 setMenu(null)
                 onRemove(menu.id)
               }}
             >
               <Icon name="trash" size={13} />
-              <span className="menu-text">
-                {confirm === menu.id ? 'Click again to delete it and its frames' : 'Delete page'}
-              </span>
+              <span className="menu-text">Delete page</span>
             </button>
           )}
         </div>
