@@ -4832,3 +4832,89 @@ button.tool-row {
   background: var(--focus, #0078d4);
   opacity: 0.6;
 }
+
+/* An empty page: a calm card with a few things to ask */
+.art-empty {
+  pointer-events: none;
+}
+.art-empty-card {
+  pointer-events: auto;
+  width: min(420px, calc(100% - 32px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 26px 22px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--widget-bg);
+  box-shadow: var(--widget-shadow, 0 12px 32px rgb(0 0 0 / 0.35));
+}
+.art-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--selection);
+  color: var(--fg);
+}
+.art-empty-card h3 {
+  margin: 2px 0 0;
+  font-size: 14px;
+  text-wrap: balance;
+}
+.art-empty-card p {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  max-width: 34ch;
+}
+.art-empty .art-examples {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+.art-empty .art-examples button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  white-space: normal;
+}
+.art-empty .art-examples button span {
+  flex: 1;
+  min-width: 0;
+}
+.art-empty .art-examples button .codicon {
+  color: var(--fg-muted);
+  flex: none;
+}
+.art-empty .art-examples button:hover {
+  background: var(--hover);
+}
+.art-empty .art-examples button:hover .codicon:last-child {
+  color: var(--fg);
+}
+/* The page list never scrolls sideways; long names end in … */
+.art-pages {
+  overflow-x: hidden;
+}
+.art-page-name {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.art-page-name small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

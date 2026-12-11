@@ -1901,25 +1901,35 @@ export function ArtifactsView({
 
         {!frames.length && data && (
           <div className="art-empty">
-            <Icon name="layout" size={28} />
-            <h3>Try ideas here before you build them</h3>
-            <p>
-              Ask in the chat and the AI sketches frames on this board: pages, sections, phone
-              versions. Your site doesn’t change until you press Build this on one.
-            </p>
-            <div className="art-examples">
-              {EXAMPLES.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => {
-                    setTarget(projectId, 'artifacts')
-                    setDraft(t)
-                  }}
-                >
-                  {t}
-                </button>
-              ))}
+            <div className="art-empty-card">
+              <span className="art-empty-icon">
+                <Icon name="layout" size={20} />
+              </span>
+              <h3>
+                {allFrames.length
+                  ? `“${pages.find((p) => p.id === page)?.name ?? 'This page'}” is empty`
+                  : 'Try ideas here before you build them'}
+              </h3>
+              <p>
+                Ask in the chat and the AI sketches frames here. Your site doesn’t change until you
+                build one.
+              </p>
+              <div className="art-examples">
+                {EXAMPLES.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => {
+                      setTarget(projectId, 'artifacts')
+                      setDraft(t)
+                    }}
+                  >
+                    <Icon name="comment" size={13} />
+                    <span>{t}</span>
+                    <Icon name="arrow-right" size={13} />
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}
