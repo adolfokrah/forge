@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import type {
   ArtifactComponent,
   ArtifactFrame,
@@ -10,6 +9,16 @@ import type {
 } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from '@renderer/components/ui/alert-dialog'
 import { cn } from '@renderer/lib/cn'
 import { queryClient, unwrap } from '@renderer/lib/query'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
@@ -3866,38 +3875,24 @@ function DeletePageDialog({
 }): React.JSX.Element | null {
   if (!page) return null
   const what = page.count === 1 ? 'frame' : `${page.count} frames`
-  return createPortal(
-    <div className="modal-overlay open" onClick={onCancel}>
-      <div
-        className="modal"
-        role="dialog"
-        aria-labelledby="art-del-page"
-        style={{ width: 420 }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="modal-head">
-          <Icon name="trash" size={20} />
-          <h2 className="h2" id="art-del-page">
-            Delete “{page.name}”?
-          </h2>
-        </div>
-        <div className="modal-body">
-          <p style={{ margin: 0 }}>
+  return (
+    <AlertDialog open onOpenChange={(open) => !open && onCancel()}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete “{page.name}”?</AlertDialogTitle>
+          <AlertDialogDescription>
             Its {what} and their notes are deleted with it. To keep them, move them to another page
             first: select them, then Move to, or ⌘X and ⌘V.
-          </p>
-        </div>
-        <div className="modal-foot">
-          <Button variant="secondary" onClick={onCancel}>
-            Cancel
-          </Button>
-          <Button className="danger" onClick={() => onDelete(page.id)}>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction className="danger" onClick={() => onDelete(page.id)}>
             Delete page and {what}
-          </Button>
-        </div>
-      </div>
-    </div>,
-    document.body
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }
 

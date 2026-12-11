@@ -36,6 +36,25 @@
   --color-destructive: var(--error);
 }
 
+/* shadcn/ui's alert dialog: a quick fade, and the card grows in slightly. */
+.alert-dialog-overlay[data-state='open'] {
+  animation: alert-fade 120ms ease-out;
+}
+.alert-dialog-content[data-state='open'] {
+  animation: alert-in 140ms ease-out;
+}
+@keyframes alert-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes alert-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+}
+
 /* shadcn/ui's scroll-fade: the content fades out at the bottom edge instead of being cut. */
 @utility scroll-fade-b {
   mask-image: linear-gradient(to bottom, black calc(100% - 24px), transparent);
