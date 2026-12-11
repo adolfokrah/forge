@@ -222,6 +222,16 @@ export function setPreviewView(s: PreviewViewState): void {
     tabs = [t]
     active = t.id
     win.once('closed', forgetPreviewTabs)
+    // Forge's own page reloading (or crashing) can't say "hide": main hides the preview
+    // itself until the page shows it again.
+    const hide = (): void => {
+      shown = false
+      layout()
+    }
+    win.webContents.on('did-start-navigation', (e) => {
+      if (e.isMainFrame && !e.isSameDocument) hide()
+    })
+    win.webContents.on('render-process-gone', hide)
   }
   if (s.bounds) box = viewBounds(s.bounds, win.webContents.getZoomFactor())
   // Another site (another project): its tabs close. Reload: the site's tab goes home.
