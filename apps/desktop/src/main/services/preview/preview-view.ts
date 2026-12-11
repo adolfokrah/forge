@@ -1,4 +1,9 @@
-import { session, WebContentsView, type WebContents } from 'electron'
+import {
+  session,
+  WebContentsView,
+  type WebContents,
+  type WebContentsViewConstructorOptions
+} from 'electron'
 import type { PreviewTab } from '@shared/ipc-types'
 import { emit } from '../../lib/events'
 import { getMainWindow } from '../../lib/main-window'
@@ -68,7 +73,12 @@ function layout(): void {
   void placePickBar(shown ? box : null)
 }
 
-function openView(url: string | null): Tab | null {
+/**
+ * A tab's view. `made`: what Chromium passes for a window.open (it carries the page it
+ * already made), so the opener gets a real window back and doesn't fall back to leaving
+ * the site itself.
+ */
+function openView(url: string | null, made?: WebContentsViewConstructorOptions): Tab | null {
   const win = getMainWindow()
   if (!win) return null
   const ses = session.fromPartition(PARTITION)
@@ -76,7 +86,9 @@ function openView(url: string | null): Tab | null {
   ses.setPermissionRequestHandler((_wc, _p, cb) => cb(false))
   ses.setPermissionCheckHandler(() => false)
   const view = new WebContentsView({
+    ...made,
     webPreferences: {
+      ...made?.webPreferences,
       partition: PARTITION,
       contextIsolation: true, // SECURITY: never disable
       sandbox: true, // SECURITY: never disable
@@ -96,10 +108,18 @@ function openView(url: string | null): Tab | null {
   wc.on('will-redirect', (e) => {
     if (e.isMainFrame && !previewMayOpen(e.url)) e.preventDefault()
   })
-  // A new window (a checkout's payment page, a link with target=_blank) opens a tab.
+  // A new window (a checkout's payment page, a link with target=_blank) opens a tab,
+  // handed back to the page as its window.
   wc.setWindowOpenHandler(({ url: to }) => {
-    if (previewMayOpen(to)) openTab(to)
-    return { action: 'deny' }
+    if (!previewMayOpen(to) || !siteTab()) return { action: 'deny' }
+    return {
+      action: 'allow',
+      createWindow: (options) => {
+        const t = addTab(null, options as WebContentsViewConstructorOptions)
+        if (!t) throw new Error('No preview window.')
+        return t.view.webContents
+      }
+    }
   })
   const changed = (): void => report()
   wc.on('did-navigate', (_e, to) => {
@@ -122,10 +142,9 @@ function closeView(t: Tab): void {
   if (!t.view.webContents.isDestroyed()) t.view.webContents.close()
 }
 
-/** Opens a page in a new tab and shows it. Returns the tab's id. */
-export function openTab(url: string): number | null {
-  if (!previewMayOpen(url) || !siteTab()) return null
-  const tab = openView(url)
+/** Adds a tab (loading `url`, or a window.open's page) and shows it. */
+function addTab(url: string | null, made?: WebContentsViewConstructorOptions): Tab | null {
+  const tab = openView(url, made)
   if (!tab) return null
   tabs.push(tab)
   // Too many: the oldest extra tab goes.
@@ -133,7 +152,13 @@ export function openTab(url: string): number | null {
   active = tab.id
   layout()
   report()
-  return tab.id
+  return tab
+}
+
+/** Opens a page in a new tab and shows it. Returns the tab's id. */
+export function openTab(url: string): number | null {
+  if (!previewMayOpen(url) || !siteTab()) return null
+  return addTab(url)?.id ?? null
 }
 
 /** Shows another tab. */
