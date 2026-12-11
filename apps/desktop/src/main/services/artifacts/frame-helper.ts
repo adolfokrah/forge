@@ -22,6 +22,23 @@ export const FRAME_HELPER = String.raw`<script>(() => {
     if (hover) hover.style.outline = hover.dataset.forgeOutline || ''
     hover = el
     if (el) { el.dataset.forgeOutline = el.style.outline; el.style.outline = '1.5px dashed ' + (instanceOf(el) ? '#9747ff' : '#0078d4'); el.style.outlineOffset = '-1px' }
+    tagFor()
+  }
+  // A component hovered or selected gets its name in a purple tag above it, like a design
+  // tool, so instances are easy to tell from plain elements.
+  const tag = document.createElement('div')
+  tag.setAttribute('data-forge-tag', '')
+  tag.style.cssText = 'position:absolute;z-index:2147483647;pointer-events:none;display:none;padding:1px 6px;border-radius:3px 3px 0 0;background:#9747ff;color:#fff;font:600 11px/16px system-ui,sans-serif;white-space:nowrap'
+  const tagFor = () => {
+    const el = (hover && instanceOf(hover) && hover) || (picked && instanceOf(picked) && picked) || null
+    if (!el) { tag.style.display = 'none'; return }
+    if (!tag.isConnected) document.body.appendChild(tag)
+    const name = instanceOf(el).localName.slice(2)
+    tag.textContent = '◇ ' + name.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())
+    const b = box(el)
+    tag.style.left = b.x + 'px'
+    tag.style.top = Math.max(0, b.y - 17) + 'px'
+    tag.style.display = 'block'
   }
   // Components (<c-button …>): the outermost one an element is drawn by, the element that
   // shows it (they're display: contents), and its place among the frame's own instances
@@ -41,7 +58,9 @@ export const FRAME_HELPER = String.raw`<script>(() => {
     if (picked === el) return
     if (picked) delete picked.dataset.forgePicked
     picked = el
-    if (el) el.dataset.forgePicked = ''
+    // A component instance is picked in purple, anything else in blue.
+    if (el) el.dataset.forgePicked = instanceOf(el) ? 'instance' : ''
+    tagFor()
   }
   const info = (el) => ({ selector: path(el), tag: el.tagName.toLowerCase(), text: (el.innerText || '').trim().slice(0, 300), html: el.outerHTML.slice(0, 4000), rect: box(el) })
   const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height } }
@@ -54,6 +73,7 @@ export const FRAME_HELPER = String.raw`<script>(() => {
   // once scrolled into view, by running them on time instead (they jump to their end).
   style.textContent = 'html,body{scrollbar-width:none;overflow:hidden!important}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}' +
     '[data-forge-picked]{outline:2px solid #0078d4!important;outline-offset:-1px!important;box-shadow:inset 0 0 0 9999px rgba(0,120,212,.07)!important}' +
+    '[data-forge-picked=instance]{outline-color:#9747ff!important;box-shadow:inset 0 0 0 9999px rgba(151,71,255,.08)!important}' +
     '@supports (animation-timeline: view()){*,*::before,*::after{animation-timeline:auto!important;animation-range:normal!important}}'
   ;(document.head || document.documentElement).appendChild(style)
   let lastH = 0, lastVh = innerHeight

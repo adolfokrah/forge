@@ -23,6 +23,8 @@ import {
   restoreArtifact,
   updateArtifact,
   moveArtifacts,
+  arrangeArtifacts,
+  tidyPage,
   writeBrief
 } from '../services/artifacts/artifacts'
 
@@ -194,6 +196,21 @@ export function registerArtifactsHandlers(): void {
       })
     }
   )
+  // Tidy up a page (returns where its frames were, for Undo), or put frames at places.
+  ipcMain.handle('artifacts:tidy', (_e, projectId: unknown, page: unknown) => {
+    const a = z.tuple([Id, PageId]).safeParse([projectId, page])
+    if (!a.success) return err('Unknown page.', 'INVALID_ARTIFACT')
+    return toResult('ARTIFACTS_TIDY_FAILED', async () =>
+      tidyPage((await getProject(a.data[0])).path, a.data[1])
+    )
+  })
+  ipcMain.handle('artifacts:arrange', (_e, projectId: unknown, positions: unknown) => {
+    const a = z.tuple([Id, z.record(Frame, Point)]).safeParse([projectId, positions])
+    if (!a.success) return err('Those places could not be saved.', 'INVALID_ARTIFACT')
+    return toResult('ARTIFACTS_ARRANGE_FAILED', async () =>
+      arrangeArtifacts((await getProject(a.data[0])).path, a.data[1])
+    )
+  })
   // Where the board is looking, so frames the AI makes land nearby.
   ipcMain.on('artifacts:looking', (_e, projectId: unknown, at: unknown, page: unknown) => {
     const a = z.tuple([Id, Point, PageId.optional()]).safeParse([projectId, at, page])

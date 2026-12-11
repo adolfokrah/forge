@@ -227,6 +227,9 @@ const forge = {
       invoke('artifacts:update', projectId, id, patch),
     move: (projectId: string, ids: string[], page: string, at?: { x: number; y: number }) =>
       invoke('artifacts:move', projectId, ids, page, at),
+    tidy: (projectId: string, page: string) => invoke('artifacts:tidy', projectId, page),
+    arrange: (projectId: string, positions: Record<string, { x: number; y: number }>) =>
+      invoke('artifacts:arrange', projectId, positions),
     remove: (projectId: string, id: string) => invoke('artifacts:delete', projectId, id),
     restore: (projectId: string, id: string) => invoke('artifacts:restore', projectId, id),
     duplicate: (projectId: string, id: string) => invoke('artifacts:duplicate', projectId, id),

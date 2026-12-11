@@ -989,7 +989,10 @@ export function ArtifactsView({
   }
 
   /** Build this: a picture of the frame first (the dialog covers the board), for the chip. */
-  const openBuild = async (ids: string[]): Promise<void> => {
+  const openBuild = async (all: string[]): Promise<void> => {
+    // Component sheets aren't built: the Components button syncs them with the site.
+    const ids = all.filter((id) => !id.startsWith('cmp-'))
+    if (!ids.length) return
     const image = await pictureOf(ids[0], null)
     setBuilding({ ids, image })
   }
@@ -1005,7 +1008,12 @@ export function ArtifactsView({
     if (id) setSel(id)
   }
   // Deleting happens at once; Undo brings the frames back for a few seconds after.
-  const [undo, setUndo] = useState<{ ids: string[]; label: string } | null>(null)
+  const [undo, setUndo] = useState<{
+    ids: string[]
+    label: string
+    /** A tidy: where the frames were, to put them back. */
+    places?: Record<string, { x: number; y: number }>
+  } | null>(null)
   const undoTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   /* ---------- pages ---------- */
   /**
@@ -1203,12 +1211,37 @@ export function ArtifactsView({
     if (!undo) return
     const ids = undo.ids
     setUndo(null)
+    if (undo.places) {
+      const res = await window.forge.artifacts.arrange(projectId, undo.places)
+      if (!res.success) setError(res.error.message)
+      void queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+      return
+    }
     for (const id of ids) {
       const res = await window.forge.artifacts.restore(projectId, id)
       if (!res.success) setError(res.error.message)
     }
     void queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
   }
+  /** Tidy up: a row per group on this page, big frames first, even gaps (Undo puts it back). */
+  const tidy = async (): Promise<void> => {
+    const res = await window.forge.artifacts.tidy(projectId, page)
+    if (!res.success) return setError(res.error.message)
+    await queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+    const ids = Object.keys(res.data)
+    if (!ids.length) return
+    clearTimeout(undoTimer.current)
+    setUndo({ ids, label: 'Tidied this page', places: res.data })
+    undoTimer.current = setTimeout(() => setUndo(null), 8000)
+    refit.current = true
+  }
+  // After a tidy, fit the view to the new layout once it's on the board.
+  const refit = useRef(false)
+  useEffect(() => {
+    if (!refit.current) return
+    refit.current = false
+    fit()
+  }, [data]) // eslint-disable-line react-hooks/exhaustive-deps
   // Delete / Backspace deletes the selected frames (Undo brings them back).
   useEffect(() => {
     if (!active) return
@@ -2412,12 +2445,13 @@ export function ArtifactsView({
                   <span className="art-count">{data!.styleChanges.length}</span>
                 )}
               </Button>
-            ) : (
+            ) : selected.id.startsWith('cmp-') ? null : (
               <Button onClick={() => void openBuild([selected.id])}>
                 <Icon name="rocket" size={14} /> Build this
               </Button>
             )}
-            <span className="sep" />
+            {/* A component sheet has no Build: the Components button syncs with the site. */}
+            {!selected.id.startsWith('cmp-') && <span className="sep" />}
             <button
               type="button"
               className="icon-btn"
@@ -2646,6 +2680,7 @@ export function ArtifactsView({
           onZoomIn={() => zoomAt(1.25)}
           onZoomOut={() => zoomAt(0.8)}
           onFit={() => fit()}
+          onTidy={page === 'components' ? undefined : () => void tidy()}
           frameSize={frameSize}
           onFrameSize={chooseSize}
           imagesOpen={imagesOpen}
@@ -2818,12 +2853,15 @@ export function ArtifactsView({
                   </div>
                 )}
               </div>
-              <Button onClick={() => void openBuild([selected.id])}>
-                <Icon name="rocket" size={14} /> Build this into my site
-              </Button>
+              {!selected.id.startsWith('cmp-') && (
+                <Button onClick={() => void openBuild([selected.id])}>
+                  <Icon name="rocket" size={14} /> Build this into my site
+                </Button>
+              )}
               <div className="muted small">
-                Frames are quick sketches. Building turns one into real pages in your project and
-                saves a version you can undo.
+                {selected.id.startsWith('cmp-')
+                  ? 'A component sheet. To put components on your site, or update them from it, use the Components button at the top of the board.'
+                  : 'Frames are quick sketches. Building turns one into real pages in your project and saves a version you can undo.'}
               </div>
               {(versions.data?.length ?? 0) > 1 && (
                 <div>
@@ -2942,6 +2980,7 @@ function Dock({
   onZoomIn,
   onZoomOut,
   onFit,
+  onTidy,
   frameSize,
   onFrameSize,
   imagesOpen,
@@ -2955,6 +2994,8 @@ function Dock({
   onZoomIn: () => void
   onZoomOut: () => void
   onFit: () => void
+  /** Tidy up this page (not on Components, whose sheets keep their grid). */
+  onTidy?: () => void
   frameSize: ArtifactSize
   onFrameSize: (s: ArtifactSize) => void
   imagesOpen: boolean
@@ -3066,6 +3107,16 @@ function Dock({
         <Icon name="comment" />
       </button>
       <span className="sep" />
+      {onTidy && (
+        <button
+          type="button"
+          className="icon-btn"
+          title="Tidy up this page: a row per group, even gaps"
+          onClick={onTidy}
+        >
+          <Icon name="layout" />
+        </button>
+      )}
       <button type="button" className="icon-btn" title="Zoom out" onClick={onZoomOut}>
         <Icon name="zoom-out" />
       </button>

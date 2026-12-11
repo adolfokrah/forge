@@ -1,6 +1,7 @@
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
+import type { ArtifactFrame } from '@shared/models'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../lib/events', () => ({ emit: () => undefined }))
@@ -392,6 +393,62 @@ describe('Forge pages and moving frames', () => {
     expect(hero.y >= there.y + there.h || hero.x >= there.x + there.w).toBe(true)
     await expect(a.moveArtifacts(dir, ['hero'], 'components')).rejects.toThrow()
     a.lookingAt('p2', { x: 0, y: 0 }, 'page-1')
+  })
+
+  it('tidies a page into a row per group, big frames first', () => {
+    const f = (
+      id: string,
+      group: string,
+      size: 'desktop' | 'phone' | 'tablet',
+      x: number,
+      y: number
+    ): Parameters<typeof a.tidyLayout>[0][number] => ({
+      id,
+      group,
+      size,
+      x,
+      y,
+      w: size === 'phone' ? 390 : size === 'tablet' ? 768 : 1280,
+      h: 800
+    })
+    const layout = a.tidyLayout([
+      f('b-phone', 'B', 'phone', 0, 5000),
+      f('a1', 'A', 'desktop', 3000, 0),
+      f('b', 'B', 'desktop', 900, 4000),
+      f('a-phone', 'A', 'phone', 0, 100)
+    ])
+    expect(layout).toEqual({
+      a1: { x: 0, y: 0 },
+      'a-phone': { x: 1400, y: 0 },
+      b: { x: 0, y: 1060 },
+      'b-phone': { x: 1400, y: 1060 }
+    })
+  })
+
+  it('tidies with Undo, and applies layouts the AI asks for', async () => {
+    await frame('one', '<!-- frame name="One" group="G" -->')
+    await frame('two', '<!-- frame name="Two" group="G" -->')
+    await a.listArtifacts('p3', dir)
+    await a.arrangeArtifacts(dir, { one: { x: 5000, y: 5000 }, two: { x: -800, y: 90 } })
+    const before = await a.tidyPage(dir, 'page-1')
+    let list = await a.listArtifacts('p3', dir)
+    const pos = (id: string): ArtifactFrame => list.frames.find((x) => x.id === id)!
+    expect([pos('two').x, pos('two').y, pos('one').x]).toEqual([0, 0, 1400])
+    await a.arrangeArtifacts(dir, before)
+    list = await a.listArtifacts('p3', dir)
+    expect([pos('one').x, pos('one').y]).toEqual([5000, 5000])
+
+    // The AI's layout file: places, and a move to a new page; then it's gone.
+    await mkdir(join(dir, '.forge/artifacts/arrange'), { recursive: true })
+    await writeFile(
+      join(dir, '.forge/artifacts/arrange/layout.json'),
+      JSON.stringify({ frames: { one: { x: 10, y: 20, page: 'Later' }, nope: { x: 1, y: 1 } } })
+    )
+    list = await a.listArtifacts('p3', dir)
+    const later = list.pages.find((p) => p.name === 'Later')!
+    expect([pos('one').x, pos('one').y, pos('one').page]).toEqual([10, 20, later.id])
+    await expect(readFile(join(dir, '.forge/artifacts/arrange/layout.json'))).rejects.toThrow()
+    a.lookingAt('p3', { x: 0, y: 0 }, 'page-1')
   })
 
   it('lays component sheets out in rows of three', () => {

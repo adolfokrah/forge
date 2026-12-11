@@ -255,6 +255,14 @@ export type IpcChannelMap = {
     args: [projectId: string, ids: string[], page: string, at?: { x: number; y: number }]
     return: IpcResult<null>
   }
+  'artifacts:tidy': {
+    args: [projectId: string, page: string]
+    return: IpcResult<Record<string, { x: number; y: number }>>
+  }
+  'artifacts:arrange': {
+    args: [projectId: string, positions: Record<string, { x: number; y: number }>]
+    return: IpcResult<Record<string, { x: number; y: number }>>
+  }
   'artifacts:delete': { args: [projectId: string, id: string]; return: IpcResult<null> }
   'artifacts:restore': { args: [projectId: string, id: string]; return: IpcResult<null> }
   'artifacts:duplicate': { args: [projectId: string, id: string]; return: IpcResult<string> }

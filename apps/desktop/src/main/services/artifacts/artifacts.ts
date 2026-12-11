@@ -40,6 +40,8 @@ export const ARTIFACTS_DIR = '.forge/artifacts'
 export const FRAMES_DIR = `${ARTIFACTS_DIR}/frames`
 const BOARD = `${ARTIFACTS_DIR}/board.json`
 const BRIEFS_DIR = `${ARTIFACTS_DIR}/briefs`
+/** The AI asks for a new layout here (one JSON file per request); Forge applies and removes it. */
+const ARRANGE_DIR = `${ARTIFACTS_DIR}/arrange`
 
 const SIZES: Record<ArtifactSize, { w: number; h: number }> = {
   desktop: { w: 1280, h: 800 },
@@ -210,6 +212,7 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
   await syncSheets(dir, components.list).catch(() => false)
   const used = new Map<string, string[]>()
   const board = await readBoard(dir)
+  const arranged = await takeArrangeRequests(dir, board)
   let pages = await readPages(dir)
   // Always a page of the person's own for sketches to go to.
   if (pages.every((p) => SYSTEM_PAGES.includes(p.id))) {
@@ -280,7 +283,7 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
     else fresh.push({ id, meta, version: Number.MAX_SAFE_INTEGER, drafting: true })
   }
   // New frames, oldest first, land next to their group (or in a new row).
-  let changed = movedToStyle
+  let changed = movedToStyle || arranged
   for (const f of fresh.sort((a, b) => a.version - b.version)) {
     const size = SIZES[f.meta.size ?? 'desktop']
     // Which page: the one its first line names (made if new), the Site style page for the
@@ -476,6 +479,132 @@ export function moveArtifacts(
       board[id] = { ...board[id], page, x: spot.x + b.x - left, y: spot.y + b.y - top }
     await writeBoard(dir, board)
   })
+}
+
+/* ---------- arranging a page ---------- */
+
+export type Positions = Record<string, { x: number; y: number }>
+
+/** Sizes in a row: the big ones first, phones last. */
+const SIZE_ORDER: ArtifactSize[] = ['desktop', 'section', 'tablet', 'phone']
+
+/**
+ * A tidy layout for one page: a row per group, in the order the groups sit now (top to
+ * bottom, then left to right); in each row, desktop and sections first, then tablet,
+ * then phone, each keeping its current order. Exported for tests.
+ */
+export function tidyLayout(
+  frames: (Box & Pick<ArtifactFrame, 'id' | 'group' | 'size'>)[]
+): Positions {
+  const groups = new Map<string, typeof frames>()
+  const byPlace = [...frames].sort((a, b) => a.y - b.y || a.x - b.x)
+  for (const f of byPlace) groups.set(f.group, [...(groups.get(f.group) ?? []), f])
+  const out: Positions = {}
+  let y = 0
+  for (const row of groups.values()) {
+    row.sort((a, b) => SIZE_ORDER.indexOf(a.size) - SIZE_ORDER.indexOf(b.size) || a.x - b.x)
+    let x = 0
+    for (const f of row) {
+      out[f.id] = { x, y }
+      x += f.w + GAP
+    }
+    y += Math.max(...row.map((f) => f.h)) + GROUP_GAP
+  }
+  return out
+}
+
+/** Sets frames' places; returns where they were (for Undo). Only frames on the board. */
+function applyPositions(board: Board, positions: Positions): Positions {
+  const before: Positions = {}
+  for (const [id, p] of Object.entries(positions)) {
+    const at = board[id]
+    if (!at || !Number.isFinite(p?.x) || !Number.isFinite(p?.y)) continue
+    before[id] = { x: at.x, y: at.y }
+    at.x = Math.round(p.x)
+    at.y = Math.round(p.y)
+  }
+  return before
+}
+
+/** Puts frames at these places (Undo of a tidy, or a layout the person chose). */
+export function arrangeArtifacts(dir: string, positions: Positions): Promise<Positions> {
+  return serial(dir, async () => {
+    const board = await readBoard(dir)
+    const before = applyPositions(board, positions)
+    await writeBoard(dir, board)
+    return before
+  })
+}
+
+/** Tidies one page (see tidyLayout); returns where its frames were, for Undo. */
+export function tidyPage(dir: string, page: string): Promise<Positions> {
+  return serial(dir, async () => {
+    const board = await readBoard(dir)
+    const home = homePage(await readPages(dir))
+    const list: Parameters<typeof tidyLayout>[0] = []
+    for (const [id, at] of Object.entries(board)) {
+      if ((at.page ?? home) !== page) continue
+      const meta = frameMeta((await readProjectFile(dir, `${FRAMES_DIR}/${id}.html`)) ?? '')
+      const size = meta.size ?? 'desktop'
+      list.push({
+        id,
+        group: meta.group ?? 'Ideas',
+        size,
+        x: at.x,
+        y: at.y,
+        w: at.w ?? SIZES[size].w,
+        h: at.h ?? meta.height ?? SIZES[size].h
+      })
+    }
+    // Component sheets keep their own grid.
+    const layout = page === COMPONENTS_PAGE.id ? {} : tidyLayout(list)
+    const before = applyPositions(board, layout)
+    await writeBoard(dir, board)
+    return before
+  })
+}
+
+/**
+ * Layouts the AI asked for: `.forge/artifacts/arrange/*.json`, each
+ * `{ "frames": { "<id>": { "x": 0, "y": 0, "page": "Pricing" } } }` (`page` optional: an
+ * existing page's name or id, or a new name, which makes the page; never Site style or
+ * Components). Applied to the board inside listNow's turn, then removed. Returns whether
+ * anything changed.
+ */
+async function takeArrangeRequests(dir: string, board: Board): Promise<boolean> {
+  let moved = false
+  let pages: BoardPage[] | null = null
+  for (const e of await readProjectDir(dir, ARRANGE_DIR).catch(() => [])) {
+    if (!e.isFile() || !e.name.endsWith('.json')) continue
+    const file = `${ARRANGE_DIR}/${e.name}`
+    try {
+      const raw = JSON.parse((await readProjectFile(dir, file)) ?? '{}') as {
+        frames?: Record<string, { x: number; y: number; page?: string }>
+      }
+      for (const [id, p] of Object.entries(raw.frames ?? {})) {
+        const at = board[id]
+        if (!at || !p || typeof p !== 'object') continue
+        // Forge's own frames stay on their pages.
+        const fixed = id.startsWith(SHEET_PREFIX) || at.page === STYLE_PAGE.id
+        if (typeof p.page === 'string' && p.page.trim() && !fixed) {
+          pages ??= await readPages(dir)
+          const want = p.page.trim().slice(0, 60)
+          let to = pages.find((x) => x.id === want || x.name.toLowerCase() === want.toLowerCase())
+          if (!to && !isSystemName(want)) {
+            to = { id: pageId(want, pages), name: want }
+            pages = [...pages, to]
+            await writePages(dir, pages)
+          }
+          if (to && !SYSTEM_PAGES.includes(to.id)) at.page = to.id
+        }
+        if (Object.keys(applyPositions(board, { [id]: p })).length) moved = true
+      }
+    } catch {
+      // Not JSON: dropped below.
+    }
+    await removeFromProject(dir, file).catch(() => undefined)
+  }
+  return moved
 }
 
 /** A frame's height before it was measured: from its first line, or its size. */
@@ -760,6 +889,7 @@ const watchers = new Map<string, FSWatcher>()
 
 function watchFrames(projectId: string, dir: string): void {
   watchFolder(projectId, dir, FRAMES_DIR)
+  watchFolder(`${projectId}:arrange`, dir, ARRANGE_DIR, projectId)
   watchFolder(`${projectId}:components`, dir, COMPONENTS_DIR, projectId)
 }
 
