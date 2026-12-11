@@ -12,6 +12,8 @@ import {
   frameVersions,
   restoreVersion,
   listAssets,
+  styleVars,
+  setStyleVar,
   lookingAt,
   restoreArtifact,
   updateArtifact,
@@ -109,6 +111,27 @@ export function registerArtifactsHandlers(): void {
       if (!a.success) return err('Unknown version.', 'INVALID_ARTIFACT')
       return toResult('ARTIFACTS_RESTORE_VERSION_FAILED', async () => {
         await restoreVersion((await getProject(a.data[0])).path, a.data[1], a.data[2])
+        return null
+      })
+    }
+  )
+  // The site's style: its variables, and changing one (every frame follows).
+  ipcMain.handle('artifacts:style-vars', (_e, projectId: unknown) => {
+    const id = Id.safeParse(projectId)
+    if (!id.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('ARTIFACTS_STYLE_FAILED', async () =>
+      styleVars((await getProject(id.data)).path)
+    )
+  })
+  ipcMain.handle(
+    'artifacts:set-style-var',
+    (_e, projectId: unknown, name: unknown, value: unknown) => {
+      const a = z
+        .tuple([Id, z.string().max(42), z.string().max(200)])
+        .safeParse([projectId, name, value])
+      if (!a.success) return err('That style value is not valid.', 'INVALID_STYLE')
+      return toResult('ARTIFACTS_STYLE_FAILED', async () => {
+        await setStyleVar((await getProject(a.data[0])).path, a.data[1], a.data[2])
         return null
       })
     }

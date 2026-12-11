@@ -1771,7 +1771,9 @@ export function ArtifactsView({
       </div>
 
       <aside className="art-inspector">
-        {many.length > 1 ? (
+        {selected && data?.style && isStyleFrame(selected) ? (
+          <StyleEditor projectId={projectId} version={data.styleVersion} />
+        ) : many.length > 1 ? (
           <>
             <h3>
               <Icon name="layout" />
@@ -2121,6 +2123,139 @@ function Dock({
         <Icon name="zoom-in" />
       </button>
     </div>
+  )
+}
+
+/* ---------- the site's style ---------- */
+
+/** The Site style frame: the one that shows style.css. */
+const isStyleFrame = (f: ArtifactFrame): boolean =>
+  f.group === 'Site style' ||
+  f.name === 'Site style' ||
+  f.id === 'style-guide' ||
+  f.id === 'site-style'
+
+type StyleVar = { name: string; value: string; note: string; kind: 'colour' | 'font' | 'size' }
+
+/**
+ * The site's look, edited directly: each variable in style.css, with a colour picker for
+ * colours. A change is written at once and every frame reloads with it, no AI involved.
+ */
+function StyleEditor({
+  projectId,
+  version
+}: {
+  projectId: string
+  version: number
+}): React.JSX.Element {
+  const vars = useQuery({
+    queryKey: ['artifact-style', projectId, version],
+    queryFn: () => unwrap(window.forge.artifacts.styleVars(projectId))
+  })
+  const [error, setError] = useState<string | null>(null)
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  const save = (name: string, value: string, wait = 300): void => {
+    clearTimeout(timers.current.get(name))
+    timers.current.set(
+      name,
+      setTimeout(() => {
+        void window.forge.artifacts.setStyleVar(projectId, name, value).then((res) => {
+          setError(res.success ? null : res.error.message)
+          if (res.success)
+            void queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+        })
+      }, wait)
+    )
+  }
+  const list = vars.data ?? []
+  const groups: [string, StyleVar[]][] = [
+    ['Colours', list.filter((v) => v.kind === 'colour')],
+    ['Fonts', list.filter((v) => v.kind === 'font')],
+    ['Sizes, corners and spacing', list.filter((v) => v.kind === 'size')]
+  ]
+  return (
+    <>
+      <h3>
+        <Icon name="symbol-color" />
+        Site style
+      </h3>
+      <div className="muted small">
+        Every frame uses these. Change one and all frames follow at once. Ask the AI in the chat for
+        bigger changes (&ldquo;make it warmer&rdquo;, &ldquo;use a serif for headings&rdquo;).
+      </div>
+      {error && <div className="msg-error">{error}</div>}
+      {groups.map(
+        ([label, items]) =>
+          items.length > 0 && (
+            <div key={label}>
+              <div className="section-label">{label}</div>
+              <div className="art-vars">
+                {items.map((v) => (
+                  <StyleRow
+                    key={v.name}
+                    v={v}
+                    onChange={(value, wait) => save(v.name, value, wait)}
+                  />
+                ))}
+              </div>
+            </div>
+          )
+      )}
+    </>
+  )
+}
+
+function StyleRow({
+  v,
+  onChange
+}: {
+  v: StyleVar
+  onChange: (value: string, wait?: number) => void
+}): React.JSX.Element {
+  // What's being typed or picked; otherwise the saved value (which the AI may change too).
+  const [draft, setDraft] = useState<string | null>(null)
+  const value = draft ?? v.value
+  const setValue = (x: string): void => setDraft(x)
+  const hex = /^#[0-9a-f]{6}$/i.test(value)
+    ? value
+    : /^#[0-9a-f]{3}$/i.test(value)
+      ? '#' + value.slice(1).replace(/./g, (c) => c + c)
+      : null
+  return (
+    <label className="art-var" title={v.name}>
+      {v.kind === 'colour' && (
+        <span className="art-swatch" style={{ background: value }}>
+          {hex && (
+            <input
+              type="color"
+              value={hex}
+              aria-label={`${v.name} colour`}
+              onChange={(e) => {
+                setValue(e.target.value)
+                onChange(e.target.value, 150)
+              }}
+            />
+          )}
+        </span>
+      )}
+      <span className="art-var-name">
+        {v.name.replace(/^--/, '')}
+        {v.note && <small>{v.note}</small>}
+      </span>
+      <input
+        className="input"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={() => {
+          if (draft !== null && draft !== v.value) onChange(draft, 0)
+          setDraft(null)
+        }}
+        onKeyDown={(e) => {
+          e.stopPropagation()
+          if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+        }}
+      />
+    </label>
   )
 }
 

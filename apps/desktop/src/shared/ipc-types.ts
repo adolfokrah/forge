@@ -262,6 +262,16 @@ export type IpcChannelMap = {
     args: [projectId: string, id: string, at: number]
     return: IpcResult<null>
   }
+  'artifacts:style-vars': {
+    args: [projectId: string]
+    return: IpcResult<
+      { name: string; value: string; note: string; kind: 'colour' | 'font' | 'size' }[]
+    >
+  }
+  'artifacts:set-style-var': {
+    args: [projectId: string, name: string, value: string]
+    return: IpcResult<null>
+  }
   'artifacts:assets': {
     args: [projectId: string]
     return: IpcResult<{ path: string; url: string; frames: boolean }[]>

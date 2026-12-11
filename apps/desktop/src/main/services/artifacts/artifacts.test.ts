@@ -217,6 +217,30 @@ describe('frame versions and images', () => {
   })
 })
 
+describe('the site style', () => {
+  it('reads style.css variables and changes one without touching the rest', async () => {
+    const css =
+      ':root {\n  --brand: #f04438; /* tags */\n  --font: "Geist", sans-serif;\n  --s1: 4px; --s2: 8px;\n}\n.btn { color: var(--brand); }\n'
+    await writeFile(join(dir, '.forge/artifacts/frames/style.css'), css)
+    const vars = await a.styleVars(dir)
+    expect(vars.map((v) => [v.name, v.kind])).toEqual([
+      ['--brand', 'colour'],
+      ['--font', 'font'],
+      ['--s1', 'size'],
+      ['--s2', 'size']
+    ])
+    expect(vars[0].note).toBe('tags')
+    await a.setStyleVar(dir, '--brand', '#ff7a00')
+    await a.setStyleVar(dir, '--s2', '10px')
+    const next = await readFile(join(dir, '.forge/artifacts/frames/style.css'), 'utf-8')
+    expect(next).toContain('--brand: #ff7a00; /* tags */')
+    expect(next).toContain('--s1: 4px; --s2: 10px;')
+    expect(next).toContain('.btn { color: var(--brand); }')
+    await expect(a.setStyleVar(dir, '--brand', 'red; } body { x')).rejects.toThrow()
+    await expect(a.setStyleVar(dir, '--nope', '1px')).rejects.toThrow('isn’t in')
+  })
+})
+
 describe('serving frames to the board', () => {
   it('serves frame pages with the helper, and nothing outside the frames folder', async () => {
     await frame('hero', '<!-- frame name="Hero" -->', '<h1>Hello</h1>')

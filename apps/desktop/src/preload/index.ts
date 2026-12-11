@@ -232,6 +232,10 @@ const forge = {
     versions: (projectId: string, id: string) => invoke('artifacts:versions', projectId, id),
     restoreVersion: (projectId: string, id: string, at: number) =>
       invoke('artifacts:restore-version', projectId, id, at),
+    /** The site's style variables, and changing one (every frame follows). */
+    styleVars: (projectId: string) => invoke('artifacts:style-vars', projectId),
+    setStyleVar: (projectId: string, name: string, value: string) =>
+      invoke('artifacts:set-style-var', projectId, name, value),
     /** The project's images and videos, and those saved for frames. */
     assets: (projectId: string) => invoke('artifacts:assets', projectId),
     create: (projectId: string, size: ArtifactSize, at?: { x: number; y: number }) =>

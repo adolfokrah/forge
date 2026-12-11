@@ -686,3 +686,61 @@ export async function listAssets(
   await walk('public', 0)
   return out
 }
+
+/* ---------- the site's style, edited directly ---------- */
+
+export interface StyleVar {
+  name: string
+  value: string
+  /** The comment after it in style.css, if any ("page", "body copy"). */
+  note: string
+  kind: 'colour' | 'font' | 'size'
+}
+
+const STYLE_FILE = `${FRAMES_DIR}/style.css`
+const VAR_NAME = /^--[a-z0-9-]{1,40}$/i
+const COLOUR = /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla|oklch|oklab|color)\(.*\))$/i
+
+/** The first `:root { … }` block of style.css: where it starts and ends. */
+function rootBlock(css: string): { start: number; end: number } | null {
+  const m = /:root\s*\{/.exec(css)
+  if (!m) return null
+  const end = css.indexOf('}', m.index)
+  return end < 0 ? null : { start: m.index + m[0].length, end }
+}
+
+/** The variables at the top of style.css (colours, fonts, sizes), in file order. */
+export async function styleVars(dir: string): Promise<StyleVar[]> {
+  const css = await readProjectFile(dir, STYLE_FILE)
+  const block = css ? rootBlock(css) : null
+  if (!css || !block) return []
+  const body = css.slice(block.start, block.end)
+  const out: StyleVar[] = []
+  const re = /(--[a-z0-9-]+)\s*:\s*([^;]+);[ \t]*(?:\/\*\s*(.*?)\s*\*\/)?/gi
+  for (let m; (m = re.exec(body));) {
+    const value = m[2].trim()
+    out.push({
+      name: m[1],
+      value,
+      note: m[3] ?? '',
+      kind: COLOUR.test(value) ? 'colour' : /font|mono|family/i.test(m[1]) ? 'font' : 'size'
+    })
+  }
+  return out
+}
+
+/** Sets one variable in style.css: every frame that uses it changes with it. */
+export async function setStyleVar(dir: string, name: string, value: string): Promise<void> {
+  if (!VAR_NAME.test(name)) throw new Error('That is not a style variable.')
+  const v = value.trim()
+  if (!v || v.length > 200 || /[;{}<>]/.test(v))
+    throw new Error('That value can’t go in the style.')
+  const css = await readProjectFile(dir, STYLE_FILE)
+  const block = css ? rootBlock(css) : null
+  if (!css || !block) throw new Error('There is no site style yet.')
+  const body = css.slice(block.start, block.end)
+  const re = new RegExp(`(${name.replace(/-/g, '\\-')}\\s*:\\s*)[^;]+;`)
+  if (!re.test(body)) throw new Error('That variable isn’t in the site style.')
+  const next = body.replace(re, (_, head: string) => `${head}${v};`)
+  await writeProjectFile(dir, STYLE_FILE, css.slice(0, block.start) + next + css.slice(block.end))
+}
