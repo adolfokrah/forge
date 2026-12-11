@@ -111,7 +111,7 @@ export function PreviewToolbar({
           <Icon name="device-mobile" />
         </button>
       </div>
-      <IconButton title="Open preview in your browser" disabled={!url} onClick={onOpenInBrowser}>
+      <IconButton title="Open this page in your browser" disabled={!url} onClick={onOpenInBrowser}>
         <Icon name="link-external" />
       </IconButton>
     </div>

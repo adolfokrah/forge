@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { addressToUrl, outsideUrl, previewMayOpen, sameAddress, viewBounds } from './view-rules'
+import {
+  addressToUrl,
+  browserAddress,
+  outsideUrl,
+  previewMayOpen,
+  sameAddress,
+  viewBounds
+} from './view-rules'
 
 describe('the live preview’s browser view', () => {
   it('opens the person’s site and https pages, nothing else', () => {
@@ -56,5 +63,13 @@ describe('the live preview’s browser view', () => {
     expect(sameAddress('https://stripe.com/docs?a=1', 'https://stripe.com/docs')).toBe(false)
     expect(sameAddress('https://stripe.com/docs', 'https://stripe.com/pricing')).toBe(false)
     expect(sameAddress('https://a.com/', 'not a url')).toBe(false)
+  })
+
+  it('opens what the tab shows in the person’s browser', () => {
+    const home = 'http://localhost:5173/'
+    expect(browserAddress('https://stripe.com/docs', home)).toBe('https://stripe.com/docs')
+    expect(browserAddress('http://localhost:5173/menu', home)).toBe('http://localhost:5173/menu')
+    expect(browserAddress('about:blank', home)).toBe(home)
+    expect(browserAddress('', home)).toBe(home)
   })
 })

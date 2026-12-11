@@ -63,3 +63,11 @@ export function sameAddress(a: string, b: string): boolean {
     return false
   }
 }
+
+/**
+ * What "Open in your browser" opens: the tab's address when it's a web page (https, or
+ * the person's own site), else the site's home page.
+ */
+export function browserAddress(tabUrl: string, home: string): string {
+  return isLocalOrigin(tabUrl) || /^https:\/\//.test(tabUrl) ? tabUrl : home
+}
