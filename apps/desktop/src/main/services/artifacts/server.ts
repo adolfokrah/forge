@@ -4,7 +4,7 @@ import { extname } from 'path'
 import { projectPath } from '../files/safe-write'
 import { LIVE_FRAME, withHelper } from './frame-helper'
 import { componentsScript, listComponents, registry } from './components'
-import { HISTORY_DIR } from './paths'
+import { frameFile } from './paths'
 
 // Shows Artifacts frames to the board: a small local server (127.0.0.1 only) that
 // serves the files in a project's .forge/artifacts/frames folder and nothing else. The
@@ -137,13 +137,9 @@ function start(): Promise<{ s: Server; port: number }> {
         }
         // ?at=<time>: one of the frame's saved versions (the Versions sheet's previews), from
         // the same address so its links to style.css and assets still work.
-        const at = /^(?:.*&)?at=(\d{1,16})(?:&|$)/.exec(search)?.[1]
-        const old = at && file.endsWith('.html')
+        const { rel, old } = frameFile(file, search)
         // Inside the project's frames folder, never through a link.
-        const path = await projectPath(
-          dir,
-          old ? `${HISTORY_DIR}/${file.slice(0, -5)}/${at}.html` : `.forge/artifacts/frames/${file}`
-        ).catch(() => null)
+        const path = await projectPath(dir, rel).catch(() => null)
         const data = path ? await readFile(path).catch(() => null) : null
         if (!data) {
           res.writeHead(404).end()

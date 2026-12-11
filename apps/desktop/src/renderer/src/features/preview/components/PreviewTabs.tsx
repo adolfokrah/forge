@@ -2,18 +2,7 @@ import type { PreviewTab } from '@shared/ipc-types'
 import { Icon } from '@renderer/components/ui/Icon'
 import { cn } from '@renderer/lib/cn'
 import { previewTab } from '@renderer/queries/preview'
-
-/** A tab's label: its page title, else its address's host. */
-function label(t: PreviewTab): string {
-  const titled = t.title && !/^(https?:|about:)/.test(t.title)
-  if (t.site) return titled ? t.title : 'Your site'
-  if (titled) return t.title
-  try {
-    return new URL(t.url).host || 'New tab'
-  } catch {
-    return 'New tab'
-  }
-}
+import { tabLabel } from '../lib/tab-label'
 
 /** The preview's browser tabs, like a browser's: tab 1 is the site; + opens a new one. */
 export function PreviewTabs({
@@ -40,7 +29,7 @@ export function PreviewTabs({
             spin={t.loading}
             size={12}
           />
-          <span className="name">{label(t)}</span>
+          <span className="name">{tabLabel(t)}</span>
           {!t.site && (
             <button
               type="button"

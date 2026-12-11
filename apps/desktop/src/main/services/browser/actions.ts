@@ -2,7 +2,7 @@ import { getProject } from '../projects/store'
 import { projectPath } from '../files/safe-write'
 import { isLocalOrigin } from '../../app/local-origin'
 import { openTab, previewContents, siteContents } from '../preview/preview-view'
-import { previewMayOpen } from '../preview/view-rules'
+import { navigateTarget } from './navigate-rules'
 import { describe, type Look } from './describe-page'
 import { cdp, insidePreview, mouseButton, mouseMove } from './input'
 import { networkLines } from './network-log'
@@ -189,24 +189,16 @@ export async function dialogsLine(projectId: string): Promise<string> {
  */
 export async function navigate(projectId: string, url: string): Promise<ToolResult> {
   const { contents } = await frameFor(projectId)
-  const base = contents.getURL()
-  let target: URL
-  try {
-    target = new URL(url, base)
-  } catch {
-    throw new ToolError('Give a page like "/menu" or a full https address.')
-  }
-  if (!previewMayOpen(target.href))
-    throw new ToolError('Forge only opens https pages and the site.')
-  const onSite = contents === siteContents()
-  if (onSite && !isLocalOrigin(target.href)) {
-    const id = openTab(target.href)
+  const to = navigateTarget(contents.getURL(), url, contents === siteContents())
+  if ('refuse' in to) throw new ToolError(to.refuse)
+  if (to.open === 'new-tab') {
+    const id = openTab(to.href)
     const after = await settle(projectId)
     return {
-      text: `Opened ${target.host} in a new tab [${id}] (the site keeps its own tab). Now on ${after.title || target.href}.`
+      text: `Opened ${new URL(to.href).host} in a new tab [${id}] (the site keeps its own tab). Now on ${after.title || to.href}.`
     }
   }
-  await contents.loadURL(target.href).catch(() => undefined)
+  await contents.loadURL(to.href).catch(() => undefined)
   const after = await settle(projectId)
   return { text: `Now on ${after.path} (${after.title}).` }
 }
