@@ -1,0 +1,72 @@
+import type { AgentStatus, ModelOption } from '@shared/models'
+import type { ClaudeModelInfo } from './claude/initialize'
+
+// Model picker entries from what each AI reports (models.ts asks them). Kept free of
+// Electron and of the AIs themselves, so it's tested on its own (models.test.ts).
+
+export const CLAUDE_FALLBACK: ClaudeModelInfo[] = [
+  { value: 'default', displayName: 'Default (recommended)' },
+  { value: 'opus', displayName: 'Opus' },
+  { value: 'sonnet', displayName: 'Sonnet' },
+  { value: 'haiku', displayName: 'Haiku' }
+]
+
+export interface CodexModel {
+  id: string
+  displayName: string
+  hidden: boolean
+  isDefault?: boolean
+}
+
+export function unavailableNote(agent: AgentStatus | undefined, product: string): string | null {
+  if (!agent?.installed) return `Set up ${product} in Settings › AI to use these models`
+  if (agent.loggedIn === false)
+    return `Give Forge access to ${product} in Settings › AI to use these models`
+  return null
+}
+
+/** A Claude model's name in the picker: "Claude Opus 5.5", or "Claude · Default (Fable 5.1)". */
+export function claudeLabel(m: ClaudeModelInfo): string {
+  if (m.value === 'default') return `Claude · Default${m.description ? ` (${m.description})` : ''}`
+  return `Claude ${m.displayName}`
+}
+
+/** Claude's models as picker entries (its own list, or the fallback), its default first. */
+export function claudeOptions(
+  agent: AgentStatus | undefined,
+  models: ClaudeModelInfo[] = CLAUDE_FALLBACK
+): ModelOption[] {
+  const note = unavailableNote(agent, 'Claude')
+  const list = models.length ? models : CLAUDE_FALLBACK
+  const sorted = [
+    ...list.filter((m) => m.value === 'default'),
+    ...list.filter((m) => m.value !== 'default')
+  ]
+  return sorted.map((m) => ({
+    id: m.value,
+    label: claudeLabel(m),
+    family: 'claude',
+    agent: 'claude',
+    available: note === null,
+    note
+  }))
+}
+
+/** Whether a model id is one of Codex's (GPT) rather than Claude's. */
+export function isGptModel(id: string): boolean {
+  return gptIds.has(id) || /^(gpt|o\d|codex)/i.test(id)
+}
+export const gptIds = new Set<string>()
+
+/** Codex's models as picker entries, its default first. */
+export function gptOptions(models: CodexModel[]): ModelOption[] {
+  const shown = models.filter((m) => !m.hidden)
+  return [...shown.filter((m) => m.isDefault), ...shown.filter((m) => !m.isDefault)].map((m) => ({
+    id: m.id,
+    label: m.displayName,
+    family: 'gpt',
+    agent: 'codex',
+    available: true,
+    note: null
+  }))
+}

@@ -1,54 +1,39 @@
+import { homedir } from 'os'
 import type { AgentStatus, ModelOption } from '@shared/models'
+import {
+  CLAUDE_FALLBACK,
+  claudeOptions,
+  gptIds,
+  gptOptions,
+  unavailableNote,
+  type CodexModel
+} from './model-options'
 import { getUserEnv } from './shell-env'
 import { agentProgram } from './locations'
 import { withAppServer } from './codex/app-server'
+import { claudeInitialize, type ClaudeModelInfo } from './claude/initialize'
 
-// Claude Code has no "list models" command, so its picker entries are fixed.
-// The aliases always resolve to the newest model of each tier; Fable has no alias yet,
-// so it goes by its full model ID. The first entry is the default for new users.
-const CLAUDE_MODELS: [id: string, label: string][] = [
-  ['opus', 'Claude Opus 5.5'],
-  ['claude-fable-5-1', 'Claude Fable 5.1'],
-  ['sonnet', 'Claude Sonnet 5.5'],
-  ['haiku', 'Claude Haiku 4.5']
-]
+export { claudeLabel, claudeOptions, gptOptions, isGptModel } from './model-options'
 
-interface CodexModel {
-  id: string
-  displayName: string
-  hidden: boolean
-}
+// The model picker lists what each AI offers this person, as the AI itself reports it:
+// Claude Code's models from its `initialize` reply, Codex's from `model/list`. Each one's
+// own default comes first, so Forge never picks models for them. A fixed Claude list is
+// only the fallback for when Claude Code can't be asked.
 
-function unavailableNote(agent: AgentStatus | undefined, product: string): string | null {
-  if (!agent?.installed) return `Set up ${product} in Settings › AI to use these models`
-  if (agent.loggedIn === false)
-    return `Give Forge access to ${product} in Settings › AI to use these models`
-  return null
-}
+/** How long Claude's list is kept (asking starts Claude Code, which takes a moment). */
+const CLAUDE_CACHE_MS = 10 * 60_000
+let claudeCache: { at: number; models: ClaudeModelInfo[] } | null = null
 
-export function claudeOptions(agent: AgentStatus | undefined): ModelOption[] {
-  const note = unavailableNote(agent, 'Claude')
-  return CLAUDE_MODELS.map(([id, label]) => ({
-    id,
-    label,
-    family: 'claude',
-    agent: 'claude',
-    available: note === null,
-    note
-  }))
-}
-
-export function gptOptions(models: CodexModel[]): ModelOption[] {
+/** Claude's models as Claude Code reports them for this account (kept 10 minutes). */
+export async function claudeModels(agent: AgentStatus | undefined): Promise<ClaudeModelInfo[]> {
+  if (!agent?.installed || agent.loggedIn === false) return CLAUDE_FALLBACK
+  if (claudeCache && Date.now() - claudeCache.at < CLAUDE_CACHE_MS) return claudeCache.models
+  const prog = await agentProgram('claude', await getUserEnv()).catch(() => null)
+  if (!prog) return CLAUDE_FALLBACK
+  const { models } = await claudeInitialize(prog.bin, prog.env, homedir())
+  if (!models.length) return CLAUDE_FALLBACK
+  claudeCache = { at: Date.now(), models }
   return models
-    .filter((m) => !m.hidden)
-    .map((m) => ({
-      id: m.id,
-      label: m.displayName,
-      family: 'gpt',
-      agent: 'codex',
-      available: true,
-      note: null
-    }))
 }
 
 async function listGpt(agent: AgentStatus | undefined): Promise<ModelOption[]> {
@@ -65,6 +50,7 @@ async function listGpt(agent: AgentStatus | undefined): Promise<ModelOption[]> {
       s.request<{ data: CodexModel[] }>('model/list', {})
     )
     const options = gptOptions(res.data)
+    for (const o of options) gptIds.add(o.id)
     return options.length ? options : placeholder
   } catch {
     return [{ ...placeholder[0], note: "Couldn't load GPT models. Try again." }]
@@ -73,5 +59,7 @@ async function listGpt(agent: AgentStatus | undefined): Promise<ModelOption[]> {
 
 export async function listModels(agents: AgentStatus[]): Promise<ModelOption[]> {
   const byId = (id: AgentStatus['id']): AgentStatus | undefined => agents.find((a) => a.id === id)
-  return [...claudeOptions(byId('claude')), ...(await listGpt(byId('codex')))]
+  const claude = byId('claude')
+  const [claudeList, gpt] = await Promise.all([claudeModels(claude), listGpt(byId('codex'))])
+  return [...claudeOptions(claude, claudeList), ...gpt]
 }

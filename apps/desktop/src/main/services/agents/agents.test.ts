@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { parseAuthStatus, parseVersion } from './claude/detect'
 import { mergePath, parseShellPath } from './shell-env'
 import { newestExtensionDir } from './locations'
-import { claudeOptions, gptOptions } from './models'
+import { claudeOptions, gptOptions } from './model-options'
 
 describe('claude detect', () => {
   it('reads the version from `claude --version`', () => {

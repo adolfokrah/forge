@@ -1,14 +1,12 @@
-import { spawnTool as spawn } from '../../lib/spawn'
-import { createInterface } from 'readline'
 import { join } from 'path'
 import type { SlashCommandInfo } from '@shared/models'
 import { getProject } from '../projects/store'
 import { listSkills } from '../settings/project-settings'
 import { FORGE_PLUGIN_DIR } from './instructions'
+import { claudeInitialize } from './claude/initialize'
 import { getUserEnv } from './shell-env'
 import { findAgentBinary } from './locations'
-import { claudeOptions } from './models'
-import { detectAgents } from './registry'
+import { isGptModel } from './models'
 import { withAppServer } from './codex/app-server'
 
 // Everything the composer's "/" menu can run: the AI's own commands and skills
@@ -31,63 +29,12 @@ function sorted(list: SlashCommandInfo[]): SlashCommandInfo[] {
     .sort((a, b) => order[a.source] - order[b.source] || a.name.localeCompare(b.name))
 }
 
-/** Claude lists its commands in reply to `initialize`, before any model call. */
-function claudeCommands(
-  binary: string,
-  env: NodeJS.ProcessEnv,
-  cwd: string
-): Promise<{ name: string; description: string }[]> {
-  return new Promise((resolve) => {
-    const proc = spawn(
-      binary,
-      [
-        '-p',
-        '--output-format',
-        'stream-json',
-        '--input-format',
-        'stream-json',
-        '--verbose',
-        '--plugin-dir',
-        FORGE_PLUGIN_DIR
-      ],
-      { cwd, env, stdio: 'pipe' }
-    )
-    const timer = setTimeout(() => finish([]), 20_000)
-    function finish(list: { name: string; description: string }[]): void {
-      clearTimeout(timer)
-      proc.kill('SIGTERM')
-      resolve(list)
-    }
-    proc.on('error', () => finish([]))
-    proc.stdin.on('error', () => null)
-    createInterface({ input: proc.stdout }).on('line', (line) => {
-      try {
-        const m = JSON.parse(line)
-        if (m.type === 'control_response' && m.response?.request_id === 'commands')
-          finish(m.response.response?.commands ?? [])
-      } catch {
-        // not JSON: ignore
-      }
-    })
-    proc.stdin.write(
-      JSON.stringify({
-        type: 'control_request',
-        request_id: 'commands',
-        request: { subtype: 'initialize' }
-      }) + '\n'
-    )
-  })
-}
-
 export async function listCommands(
   projectId: string,
   modelId: string
 ): Promise<SlashCommandInfo[]> {
   const project = await getProject(projectId)
-  const agents = await detectAgents()
-  const agent = claudeOptions(agents.find((a) => a.id === 'claude')).some((m) => m.id === modelId)
-    ? 'claude'
-    : 'codex'
+  const agent = isGptModel(modelId) ? 'codex' : 'claude'
   const key = `${projectId}:${agent}`
   const hit = cache.get(key)
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.list
@@ -102,7 +49,7 @@ export async function listCommands(
   }))
 
   if (binary && agent === 'claude') {
-    for (const c of await claudeCommands(binary, env, project.path)) {
+    for (const c of (await claudeInitialize(binary, env, project.path)).commands) {
       if (projectSkills.has(c.name)) continue
       list.push({
         name: c.name,
