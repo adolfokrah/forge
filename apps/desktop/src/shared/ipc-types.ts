@@ -251,6 +251,10 @@ export type IpcChannelMap = {
     args: [projectId: string, id: string, patch: ArtifactPatch]
     return: IpcResult<null>
   }
+  'artifacts:move': {
+    args: [projectId: string, ids: string[], page: string, at?: { x: number; y: number }]
+    return: IpcResult<null>
+  }
   'artifacts:delete': { args: [projectId: string, id: string]; return: IpcResult<null> }
   'artifacts:restore': { args: [projectId: string, id: string]; return: IpcResult<null> }
   'artifacts:duplicate': { args: [projectId: string, id: string]; return: IpcResult<string> }

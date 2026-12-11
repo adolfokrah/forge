@@ -22,6 +22,7 @@ import {
   lookingAt,
   restoreArtifact,
   updateArtifact,
+  moveArtifacts,
   writeBrief
 } from '../services/artifacts/artifacts'
 
@@ -177,6 +178,20 @@ export function registerArtifactsHandlers(): void {
       return toResult('ARTIFACTS_NEW_FAILED', async () =>
         newArtifact((await getProject(a.data[0])).path, a.data[1], a.data[2], a.data[3])
       )
+    }
+  )
+  // Frames to another page (Move to, or cut and paste), with their notes.
+  ipcMain.handle(
+    'artifacts:move',
+    (_e, projectId: unknown, ids: unknown, page: unknown, at: unknown) => {
+      const a = z
+        .tuple([Id, z.array(Frame).min(1).max(500), PageId, Point.optional()])
+        .safeParse([projectId, ids, page, at])
+      if (!a.success) return err('Those frames could not be moved.', 'INVALID_ARTIFACT')
+      return toResult('ARTIFACTS_MOVE_FAILED', async () => {
+        await moveArtifacts((await getProject(a.data[0])).path, a.data[1], a.data[2], a.data[3])
+        return null
+      })
     }
   )
   // Where the board is looking, so frames the AI makes land nearby.

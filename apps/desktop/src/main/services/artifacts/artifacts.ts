@@ -210,8 +210,13 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
   const used = new Map<string, string[]>()
   const board = await readBoard(dir)
   let pages = await readPages(dir)
-  // The first page the person made (not the style sheet's page) takes frames without one.
-  const firstPage = (pages.find((p) => p.id !== STYLE_PAGE.id) ?? pages[0]).id
+  // Always a page of the person's own for sketches to go to.
+  if (pages.every((p) => SYSTEM_PAGES.includes(p.id))) {
+    pages = [...pages, PAGE_ONE]
+    await writePages(dir, pages)
+  }
+  // The first page the person made (not Site style or Components) takes frames without one.
+  const firstPage = homePage(pages)
   let movedToStyle = false
   const frames: ArtifactFrame[] = []
   const fresh: {
@@ -247,6 +252,11 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
       at.page = STYLE_PAGE.id
       movedToStyle = true
     }
+    // Saved with its page, so a page added in front later (Components) never takes it.
+    if (!at.page) {
+      at.page = firstPage
+      movedToStyle = true
+    }
     frames.push(toFrame(id, meta, at, Math.round(s.mtimeMs), firstPage))
   }
   // Frames the AI is writing right now: on the board as soon as their first line is in.
@@ -278,11 +288,15 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
     // the page the board shows.
     let page = turnPage.get(projectId) ?? lookingPage.get(projectId)
     const styleSheet = f.meta.group === 'Site style' || f.meta.name === 'Site style'
-    const named = styleSheet ? STYLE_PAGE.name : f.meta.page
+    const sheet = f.id.startsWith(SHEET_PREFIX)
+    // Site style and Components hold only what Forge keeps there: the style frame and the
+    // component sheets. Anything else asking for them goes to the person's pages.
+    let named = styleSheet ? STYLE_PAGE.name : sheet ? COMPONENTS_PAGE.name : f.meta.page
+    if (named && !styleSheet && !sheet && isSystemName(named)) named = undefined
+    if (!styleSheet && !sheet && page && SYSTEM_PAGES.includes(page)) page = undefined
     if (named) {
       let p = pages.find((x) => x.name.toLowerCase() === named.toLowerCase())
       if (!p) {
-        const sheet = named === COMPONENTS_PAGE.name && f.id.startsWith(SHEET_PREFIX)
         p = styleSheet
           ? STYLE_PAGE
           : sheet
@@ -301,14 +315,13 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
     }
     if (!page || !pages.some((p) => p.id === page)) page = firstPage
     const onPage = frames.filter((x) => x.page === page)
+    const box = { w: size.w, h: f.meta.height ?? size.h }
     const at: BoardEntry = {
       page,
-      ...place(
-        onPage,
-        f.meta.group ?? 'Ideas',
-        { w: size.w, h: f.meta.height ?? size.h },
-        looking.get(projectId)
-      ),
+      // Sheets sit in a tidy grid of their own; sketches beside their group.
+      ...(sheet
+        ? sheetSpot(onPage, box)
+        : place(onPage, f.meta.group ?? 'Ideas', box, looking.get(projectId))),
       notes: [],
       build: null
     }
@@ -406,6 +419,61 @@ async function updateNow(dir: string, id: string, patch: ArtifactPatch): Promise
     ...(patch.page !== undefined ? { page: patch.page } : {})
   }
   await writeBoard(dir, board)
+}
+
+/**
+ * Moves frames to another page, with their notes, keeping how they sit together, into free
+ * space there: around `near` (where the person pasted) or below what's on the page.
+ * Forge's own pages (Site style, Components) take nothing.
+ */
+export function moveArtifacts(
+  dir: string,
+  ids: string[],
+  page: string,
+  near?: { x: number; y: number }
+): Promise<void> {
+  return serial(dir, async () => {
+    if (SYSTEM_PAGES.includes(page)) throw new Error('That page holds only what Forge keeps there.')
+    const pages = await readPages(dir)
+    if (!pages.some((p) => p.id === page)) throw new Error('That page is gone.')
+    const board = await readBoard(dir)
+    const home = homePage(pages)
+    const boxes = new Map<string, Box>()
+    for (const id of ids) {
+      const at = board[id]
+      if (!at) continue
+      const meta = frameMeta((await readProjectFile(dir, `${FRAMES_DIR}/${id}.html`)) ?? '')
+      // The style frame and component sheets stay where Forge keeps them.
+      if (id.startsWith(SHEET_PREFIX) || meta.group === 'Site style' || meta.name === 'Site style')
+        continue
+      const size = SIZES[meta.size ?? 'desktop']
+      boxes.set(id, { x: at.x, y: at.y, w: at.w ?? size.w, h: at.h ?? meta.height ?? size.h })
+    }
+    if (!boxes.size) return
+    const list = [...boxes.values()]
+    const left = Math.min(...list.map((b) => b.x))
+    const top = Math.min(...list.map((b) => b.y))
+    const w = Math.max(...list.map((b) => b.x + b.w)) - left
+    const h = Math.max(...list.map((b) => b.y + b.h)) - top
+    const there: Box[] = []
+    for (const [id, e] of Object.entries(board))
+      if (!boxes.has(id) && (e.page ?? home) === page) {
+        const size = SIZES.desktop
+        there.push({ x: e.x, y: e.y, w: e.w ?? size.w, h: e.h ?? size.h })
+      }
+    const want = near
+      ? { x: near.x - w / 2, y: near.y - h / 2 }
+      : there.length
+        ? {
+            x: Math.min(...there.map((b) => b.x)),
+            y: Math.max(...there.map((b) => b.y + b.h)) + GROUP_GAP
+          }
+        : { x: 0, y: 0 }
+    const spot = freeSpot(there, w, h, want)
+    for (const [id, b] of boxes)
+      board[id] = { ...board[id], page, x: spot.x + b.x - left, y: spot.y + b.y - top }
+    await writeBoard(dir, board)
+  })
 }
 
 /** A frame's height before it was measured: from its first line, or its size. */
@@ -973,6 +1041,27 @@ const PAGES = `${ARTIFACTS_DIR}/pages.json`
 const PAGE_ONE: BoardPage = { id: 'page-1', name: 'Page 1' }
 const STYLE_PAGE: BoardPage = { id: 'site-style', name: 'Site style' }
 const COMPONENTS_PAGE: BoardPage = { id: 'components', name: 'Components' }
+/** Pages Forge keeps for itself: the style frame, and the component sheets. */
+const SYSTEM_PAGES = [STYLE_PAGE.id, COMPONENTS_PAGE.id]
+const isSystemName = (name: string): boolean =>
+  [STYLE_PAGE.name, COMPONENTS_PAGE.name].some((n) => n.toLowerCase() === name.trim().toLowerCase())
+
+/** The person's first page: where frames without a page go. */
+function homePage(pages: BoardPage[]): string {
+  return (pages.find((p) => !SYSTEM_PAGES.includes(p.id)) ?? pages[0]).id
+}
+
+/** Component sheets fill rows of three, in the order they're made. Exported for tests. */
+export function sheetSpot(placed: Box[], size: { w: number; h: number }): { x: number; y: number } {
+  const n = placed.length
+  const col = n % 3
+  const above = placed.filter((_, i) => i < n - col)
+  const y = above.length ? Math.max(...above.map((f) => f.y + f.h)) + GAP : 0
+  return freeSpot(placed, size.w, size.h, {
+    x: col * (size.w + GAP),
+    y: col ? placed[n - col].y : y
+  })
+}
 
 function pageId(name: string, pages: BoardPage[]): string {
   const base =
@@ -1054,7 +1143,7 @@ export function changePages(
     if (pages.length <= 1) throw new Error('A board keeps at least one page.')
     const board = await readBoard(dir)
     const removed = Object.entries(board)
-      .filter(([, e]) => (e.page ?? pages[0].id) === change.id)
+      .filter(([, e]) => (e.page ?? homePage(pages)) === change.id)
       .map(([id]) => id)
     for (const id of removed) {
       const html = await readProjectFile(dir, `${FRAMES_DIR}/${id}.html`)
@@ -1074,10 +1163,28 @@ export function changePages(
   })
 }
 
+/**
+ * The board's pages for the AI, every message: the board is pages, not one canvas, so each
+ * frame should land on the page it's about. Empty when the board has only one page and no
+ * frames yet (nothing to choose from).
+ */
+export async function boardPagesNote(dir: string): Promise<string> {
+  const pages = (await readPages(dir)).filter((p) => !SYSTEM_PAGES.includes(p.id))
+  const board = await readBoard(dir)
+  const home = homePage(await readPages(dir))
+  const count = (id: string): number =>
+    Object.values(board).filter((e) => (e.page ?? home) === id).length
+  const list = pages
+    .map((p) => `"${p.name}"${p.route ? ` (${p.route})` : ''}: ${count(p.id)} frames`)
+    .join('; ')
+  return ` The board has pages, like a design tool: ${list}. Put each new frame on the page it belongs to with page="…" in its first line: an existing page by its name, or a new name for a new topic or site page (e.g. page="Pricing"), which the board makes. Keep one page per site page or topic; don't pile unrelated frames onto one page. "Site style" and "Components" are Forge's own pages: never put frames there.`
+}
+
 /** The name of the page the board is showing, for the AI. */
 export async function boardPageName(projectId: string, dir: string): Promise<string | null> {
   const id = lookingPage.get(projectId)
-  if (!id) return null
+  // Looking at Site style or Components: new sketches don't go there.
+  if (!id || SYSTEM_PAGES.includes(id)) return null
   return (await readPages(dir)).find((p) => p.id === id)?.name ?? null
 }
 

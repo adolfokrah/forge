@@ -46,7 +46,13 @@ import { hasSavedSession } from './claude/sessions'
 import { chatRecap } from './recap'
 import { runCodex } from './codex/run'
 import { otherFolders } from './sandbox-paths'
-import { artifactDraft, boardPageName, pageForRoute, setTurnPage } from '../artifacts/artifacts'
+import {
+  artifactDraft,
+  boardPageName,
+  boardPagesNote,
+  pageForRoute,
+  setTurnPage
+} from '../artifacts/artifacts'
 import { previewPath } from '../preview/inspect'
 import { previewStatus } from '../preview/dev-server'
 import { webContents } from 'electron'
@@ -218,6 +224,7 @@ export async function sendMessage({
   // Slash commands must stay first and alone on their line, so they get no note.
   // From the Artifacts board, a hint about where the person is looking (see "Artifacts").
   const pageName = target === 'artifacts' ? await boardPageName(projectId, project.path) : null
+  const pagesNote = await boardPagesNote(project.path).catch(() => '')
   // Sent from the Preview: sketches go to the board page whose site address the Preview is
   // showing (when one has it); otherwise to the page the board shows.
   const status = previewStatus(projectId)
@@ -232,7 +239,7 @@ export async function sendMessage({
     : ''
   const sent = /^\//.test(prompt)
     ? prompt
-    : `${prompt}\n\n(${ARTIFACTS_NOTE}${target === 'artifacts' ? ` ${ARTIFACTS_TURN}${pageName ? ` It shows the "${pageName}" page: new frames go there unless they name another page.` : ''}` : routeNote})\n\n${connectors.reminder}`
+    : `${prompt}\n\n(${ARTIFACTS_NOTE}${pagesNote}${target === 'artifacts' ? ` ${ARTIFACTS_TURN}${pageName ? ` It shows the "${pageName}" page: new frames go there unless they name another page.` : ''}` : routeNote})\n\n${connectors.reminder}`
   // A fresh AI conversation in a chat that already has messages (switched between Claude
   // and GPT, or the saved one is gone) gets a recap of the chat so far. Slash commands
   // must stay first, so they don't.

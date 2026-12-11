@@ -4377,6 +4377,18 @@ button.tool-row {
 .art-style.on .codicon {
   color: var(--success);
 }
+/* The style and components pills, side by side. */
+.art-pills {
+  position: absolute;
+  left: 12px;
+  top: 40px;
+  z-index: 20;
+  display: flex;
+  gap: 6px;
+}
+.art-pills .art-style {
+  position: static;
+}
 /* Mixing several frames */
 .art-mix {
   width: 230px;
@@ -4654,6 +4666,25 @@ button.tool-row {
   height: 24px;
   min-width: 0;
   font-size: 12px;
+}
+/* A component sheet: like a design tool's component set, no background, dashed purple */
+.art-frame.cmp-sheet .art-frame-body {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 4px;
+  outline: 1.5px dashed #9747ff;
+  outline-offset: 0;
+}
+.art-frame.cmp-sheet.sel .art-frame-body {
+  outline: 2px dashed #9747ff;
+  box-shadow: 0 0 0 4px rgb(151 71 255 / 0.18);
+}
+.art-frame.cmp-sheet .art-frame-body iframe {
+  background: transparent;
+  color-scheme: normal;
+}
+.art-frame.cmp-sheet .art-frame-head .name {
+  color: #b98aff;
 }
 /* The Site style frame: purple, like a design tool's components */
 .art-frame.style-frame .art-frame-body {

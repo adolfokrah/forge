@@ -179,13 +179,14 @@ export function sheetHtml(c: Component): string {
       .join('')
   return `<!-- frame name="${escHtml(c.title)}" size="desktop" group="Components" page="Components" -->
 <!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"><style>
-body{margin:0;padding:40px 48px 48px;font:14px/1.5 system-ui,sans-serif;background:var(--ink,#fff);color:var(--paper,#111)}
-.cmp-head{display:flex;align-items:baseline;gap:12px;margin-bottom:28px}
-.cmp-head h1{margin:0;font-size:22px;font-weight:600}
-.cmp-head small{opacity:.6;font-family:ui-monospace,monospace;font-size:12px}
+html,body{background:transparent!important}
+body{margin:0;padding:40px 48px 48px;font:14px/1.5 system-ui,sans-serif;color:var(--paper,#111)}
+.cmp-head{display:flex;align-items:baseline;gap:12px;margin-bottom:28px;color:#b98aff}
+.cmp-head h1{margin:0;font:600 22px/1.2 system-ui,sans-serif}
+.cmp-head small{opacity:.75;font-family:ui-monospace,monospace;font-size:12px}
 .cmp-grid{display:flex;flex-wrap:wrap;gap:28px 36px;align-items:flex-start}
 .cmp-cell{display:flex;flex-direction:column;gap:10px;min-width:120px}
-.cmp-cell>span{font:12px ui-monospace,monospace;opacity:.6}
+.cmp-cell>span{font:12px ui-monospace,monospace;color:#b98aff;opacity:.8}
 </style></head><body>
 <div class="cmp-head"><h1>${escHtml(c.title)}</h1><small>&lt;c-${c.name}&gt;${c.source ? ` · ${escHtml(c.source)}` : ''}</small></div>
 <div class="cmp-grid">

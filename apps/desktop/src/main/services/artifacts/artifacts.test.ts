@@ -333,6 +333,80 @@ describe('board pages', () => {
   })
 })
 
+describe('Forge pages and moving frames', () => {
+  it('keeps old frames on the person’s page when Components is added in front', async () => {
+    // A board from before pages: entries with no page.
+    await frame('hero', '<!-- frame name="Hero" -->')
+    await frame('about', '<!-- frame name="About" -->')
+    await writeFile(
+      join(dir, '.forge/artifacts/board.json'),
+      JSON.stringify({
+        frames: {
+          hero: { x: 0, y: 0, notes: [], build: null },
+          about: {
+            x: 1400,
+            y: 0,
+            notes: [{ id: 'n1', kind: 'comment', x: 1, y: 2, text: 'Hi' }],
+            build: null
+          }
+        }
+      })
+    )
+    await writeFile(
+      join(dir, '.forge/artifacts/pages.json'),
+      JSON.stringify({
+        pages: [
+          { id: 'site-style', name: 'Site style' },
+          { id: 'components', name: 'Components' },
+          { id: 'page-1', name: 'Ideas' }
+        ]
+      })
+    )
+    let list = await a.listArtifacts('p2', dir)
+    expect(list.frames.map((f) => f.page)).toEqual(['page-1', 'page-1'])
+    const saved = JSON.parse(await readFile(join(dir, '.forge/artifacts/board.json'), 'utf-8'))
+    expect(saved.frames.hero.page).toBe('page-1')
+
+    // A sketch asking for Components, or made while the board shows it, goes to the person's page.
+    a.lookingAt('p2', { x: 0, y: 0 }, 'components')
+    await frame('list', '<!-- frame name="All components" page="Components" -->')
+    await frame('more', '<!-- frame name="More" -->')
+    list = await a.listArtifacts('p2', dir)
+    expect(list.frames.find((f) => f.id === 'list')!.page).toBe('page-1')
+    expect(list.frames.find((f) => f.id === 'more')!.page).toBe('page-1')
+    expect(await a.boardPageName('p2', dir)).toBeNull()
+
+    // Moving two frames keeps their notes and how they sit, in free space on the new page.
+    const other = await a.changePages(dir, { op: 'add', name: 'Other' })
+    await frame('there', '<!-- frame name="There" page="Other" -->')
+    await a.listArtifacts('p2', dir)
+    await a.moveArtifacts(dir, ['hero', 'about'], other.id!)
+    list = await a.listArtifacts('p2', dir)
+    const hero = list.frames.find((f) => f.id === 'hero')!
+    const about = list.frames.find((f) => f.id === 'about')!
+    const there = list.frames.find((f) => f.id === 'there')!
+    expect([hero.page, about.page]).toEqual([other.id, other.id])
+    expect(about.x - hero.x).toBe(1400)
+    expect(about.y).toBe(hero.y)
+    expect(about.notes[0].text).toBe('Hi')
+    expect(hero.y >= there.y + there.h || hero.x >= there.x + there.w).toBe(true)
+    await expect(a.moveArtifacts(dir, ['hero'], 'components')).rejects.toThrow()
+    a.lookingAt('p2', { x: 0, y: 0 }, 'page-1')
+  })
+
+  it('lays component sheets out in rows of three', () => {
+    const box = { w: 1280, h: 400 }
+    const placed: { x: number; y: number; w: number; h: number }[] = []
+    for (let i = 0; i < 4; i++) placed.push({ ...a.sheetSpot(placed, box), ...box })
+    expect(placed.map((p) => [p.x, p.y])).toEqual([
+      [0, 0],
+      [1400, 0],
+      [2800, 0],
+      [0, 520]
+    ])
+  })
+})
+
 describe('serving frames to the board', () => {
   it('serves frame pages with the helper, and nothing outside the frames folder', async () => {
     await frame('hero', '<!-- frame name="Hero" -->', '<h1>Hello</h1>')

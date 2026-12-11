@@ -225,6 +225,8 @@ const forge = {
     capture: (rect: FrameRect) => invoke('artifacts:capture', rect),
     update: (projectId: string, id: string, patch: ArtifactPatch) =>
       invoke('artifacts:update', projectId, id, patch),
+    move: (projectId: string, ids: string[], page: string, at?: { x: number; y: number }) =>
+      invoke('artifacts:move', projectId, ids, page, at),
     remove: (projectId: string, id: string) => invoke('artifacts:delete', projectId, id),
     restore: (projectId: string, id: string) => invoke('artifacts:restore', projectId, id),
     duplicate: (projectId: string, id: string) => invoke('artifacts:duplicate', projectId, id),
