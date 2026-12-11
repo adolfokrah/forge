@@ -247,6 +247,36 @@ describe('the site style', () => {
   })
 })
 
+describe('style changes for the real site', () => {
+  it('counts changes since the site was matched, and carries them in a brief', async () => {
+    const file = join(dir, '.forge/artifacts/frames/style.css')
+    await writeFile(file, ':root {\n  --brand: #f04438;\n  --r-btn: 8px;\n}\n')
+    expect(await a.styleChanges(dir)).toEqual([]) // first sight: the site's look as it is
+    await a.setStyleVar(dir, '--brand', '#ff7a00')
+    await a.setStyleVar(dir, '--r-btn', '999px')
+    expect(await a.styleChanges(dir)).toEqual([
+      { name: '--brand', before: '#f04438', after: '#ff7a00' },
+      { name: '--r-btn', before: '8px', after: '999px' }
+    ])
+    await frame('hero', '<!-- frame name="Hero" -->')
+    const { frames, styleChanges } = await a.listArtifacts('p1', dir)
+    expect(styleChanges).toHaveLength(2)
+    const withStyle = await readFile(
+      join(dir, await a.writeBrief(dir, ['hero'], 'Build it', frames, true)),
+      'utf-8'
+    )
+    expect(withStyle).toContain('across the whole site')
+    expect(withStyle).toContain('`--brand`: `#f04438` → `#ff7a00`')
+    const without = await readFile(
+      join(dir, await a.writeBrief(dir, ['hero'], 'Build it', frames)),
+      'utf-8'
+    )
+    expect(without).not.toContain('across the whole site')
+    await a.styleApplied(dir)
+    expect(await a.styleChanges(dir)).toEqual([])
+  })
+})
+
 describe('serving frames to the board', () => {
   it('serves frame pages with the helper, and nothing outside the frames folder', async () => {
     await frame('hero', '<!-- frame name="Hero" -->', '<h1>Hello</h1>')

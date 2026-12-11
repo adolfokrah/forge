@@ -13,6 +13,7 @@ import {
   restoreVersion,
   listAssets,
   styleVars,
+  styleApplied,
   setStyleVar,
   lookingAt,
   restoreArtifact,
@@ -166,15 +167,27 @@ export function registerArtifactsHandlers(): void {
     const a = z.tuple([Id, Point]).safeParse([projectId, at])
     if (a.success) lookingAt(a.data[0], a.data[1])
   })
-  ipcMain.handle('artifacts:brief', (_e, projectId: unknown, ids: unknown, ask: unknown) => {
-    const a = z
-      .tuple([Id, z.array(Frame).min(1).max(20), z.string().max(4000)])
-      .safeParse([projectId, ids, ask])
-    if (!a.success) return err('Pick a frame to build.', 'INVALID_ARTIFACT')
-    return toResult('ARTIFACTS_BRIEF_FAILED', async () => {
-      const project = await getProject(a.data[0])
-      const { frames } = await listArtifacts(project.id, project.path)
-      return writeBrief(project.path, a.data[1], a.data[2], frames)
+  // The style changes are on the site now (after an apply or a build that carried them).
+  ipcMain.handle('artifacts:style-applied', (_e, projectId: unknown) => {
+    const id = Id.safeParse(projectId)
+    if (!id.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('ARTIFACTS_STYLE_FAILED', async () => {
+      await styleApplied((await getProject(id.data)).path)
+      return null
     })
   })
+  ipcMain.handle(
+    'artifacts:brief',
+    (_e, projectId: unknown, ids: unknown, ask: unknown, applyStyle: unknown) => {
+      const a = z
+        .tuple([Id, z.array(Frame).min(1).max(20), z.string().max(4000), z.boolean().optional()])
+        .safeParse([projectId, ids, ask, applyStyle])
+      if (!a.success) return err('Pick a frame to build.', 'INVALID_ARTIFACT')
+      return toResult('ARTIFACTS_BRIEF_FAILED', async () => {
+        const project = await getProject(a.data[0])
+        const { frames } = await listArtifacts(project.id, project.path)
+        return writeBrief(project.path, a.data[1], a.data[2], frames, a.data[3] ?? false)
+      })
+    }
+  )
 }

@@ -1042,6 +1042,21 @@ export function ArtifactsView({
   const onBuilt = (ids: string[]): void => {
     pending.current = ids
   }
+  // Style changes sent to the site (Apply to site, or a build that carried them): once the
+  // reply finishes well, they're the site's look and the board stops counting them.
+  const applying = useRef(false)
+  useEffect(() => {
+    if (!applying.current || lastStatus === 'working') return
+    applying.current = false
+    if (lastStatus !== 'done') return
+    void window.forge.artifacts
+      .styleApplied(projectId)
+      .then(() => queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] }))
+  }, [lastStatus, projectId])
+  const applyStyle = (): void => {
+    applying.current = true
+    ask('Apply my Artifacts site style to the whole site.')
+  }
 
   const k = 1 / view.z
 
@@ -1743,6 +1758,23 @@ export function ArtifactsView({
             {data.style ? 'Site style · Update' : "Match my site's style"}
           </button>
         )}
+        {data && data.styleChanges.length > 0 && (
+          <button
+            type="button"
+            className="art-style art-style-apply"
+            title={data.styleChanges
+              .map((c) => `${c.name}: ${c.before || 'new'} → ${c.after}`)
+              .join('\n')}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={applyStyle}
+          >
+            <Icon name="cloud-upload" size={13} />
+            {data.styleChanges.length === 1
+              ? '1 style change'
+              : `${data.styleChanges.length} style changes`}{' '}
+            · Apply to site
+          </button>
+        )}
 
         {box && (
           <div
@@ -2040,6 +2072,8 @@ export function ArtifactsView({
             <StyleEditor
               projectId={projectId}
               version={data.styleVersion}
+              changes={data.styleChanges.length}
+              onApply={applyStyle}
               live={(name, value) =>
                 frameEls.current.forEach((el) =>
                   el.contentWindow?.postMessage(
@@ -2179,8 +2213,10 @@ export function ArtifactsView({
           frames={frames}
           base={data?.base ?? ''}
           onClose={() => setBuilding(null)}
-          onStarted={(ids) => {
+          styleChanges={data?.styleChanges.length ?? 0}
+          onStarted={(ids, withStyle) => {
             onBuilt(ids)
+            if (withStyle) applying.current = true
             setBuilding(null)
           }}
         />
@@ -2393,12 +2429,16 @@ type StyleVar = { name: string; value: string; note: string; kind: 'colour' | 'f
 function StyleEditor({
   projectId,
   version,
-  live
+  live,
+  changes,
+  onApply
 }: {
   projectId: string
   version: number
   /** Sets a variable in every frame at once (no reload). */
   live: (name: string, value: string) => void
+  changes: number
+  onApply: () => void
 }): React.JSX.Element {
   const vars = useQuery({
     queryKey: ['artifact-style', projectId, version],
@@ -2436,6 +2476,14 @@ function StyleEditor({
       <div className="muted small">
         Every frame uses these. Change one and all frames follow at once. Ask the AI in the chat for
         bigger changes (&ldquo;make it warmer&rdquo;, &ldquo;use a serif for headings&rdquo;).
+      </div>
+      <Button onClick={onApply}>
+        <Icon name="cloud-upload" size={14} /> Apply to my site
+        {changes > 0 && <span className="art-count">{changes}</span>}
+      </Button>
+      <div className="muted small">
+        Changes here only affect the board. Apply to my site updates your site&apos;s own colours,
+        fonts and sizes so every page follows.
       </div>
       {error && <div className="msg-error">{error}</div>}
       {groups.map(
@@ -2732,7 +2780,8 @@ function BuildDialog({
   frames,
   base,
   onClose,
-  onStarted
+  onStarted,
+  styleChanges
 }: {
   projectId: string
   ids: string[]
@@ -2740,8 +2789,11 @@ function BuildDialog({
   frames: ArtifactFrame[]
   base: string
   onClose: () => void
-  onStarted: (ids: string[]) => void
+  onStarted: (ids: string[], withStyle: boolean) => void
+  /** Style changes on the board that aren't on the site yet. */
+  styleChanges: number
 }): React.JSX.Element {
+  const [withStyle, setWithStyle] = useState(styleChanges > 0)
   const chosen = frames.filter((f) => ids.includes(f.id))
   const linked = companions(chosen, frames)
   const first = chosen[0]
@@ -2769,7 +2821,7 @@ function BuildDialog({
     if (working) return setError('Wait for the current reply to finish first.')
     setBusy(true)
     try {
-      const brief = await unwrap(window.forge.artifacts.brief(projectId, ids, ask))
+      const brief = await unwrap(window.forge.artifacts.brief(projectId, ids, ask, withStyle))
       await Promise.all(
         ids.map((id) =>
           window.forge.artifacts.update(projectId, id, {
@@ -2778,7 +2830,7 @@ function BuildDialog({
         )
       )
       void queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
-      onStarted(ids)
+      onStarted(ids, withStyle)
       // The message is the person's words with the frame as a chip; the brief rides in
       // the chip's details for the AI.
       const bytes = image ?? new Uint8Array()
@@ -2850,6 +2902,24 @@ function BuildDialog({
               onChange={(e) => setAsk(e.target.value)}
             />
           </label>
+          {styleChanges > 0 && (
+            <label className="art-check">
+              <input
+                type="checkbox"
+                checked={withStyle}
+                onChange={(e) => setWithStyle(e.target.checked)}
+              />
+              <span>
+                Also apply my{' '}
+                {styleChanges === 1 ? 'style change' : `${styleChanges} style changes`} to the whole
+                site
+                <small>
+                  Your colours, fonts and sizes from the Site style, on every page, not just this
+                  one.
+                </small>
+              </span>
+            </label>
+          )}
           <div>
             <div className="section-label">What the AI gets</div>
             <div className="art-brief">

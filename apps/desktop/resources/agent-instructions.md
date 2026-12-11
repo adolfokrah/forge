@@ -69,5 +69,7 @@ When you sketch:
 - Notes the person pinned on frames are in `.forge/artifacts/board.json` (x, y are pixels in the frame).
 - End with one or two plain sentences about what you sketched and that it's on the Artifacts board. Nothing on the site changed, so say so.
 
+Asked to apply the Artifacts site style to the site: compare `.forge/artifacts/frames/style.css` with `.forge/artifacts/style.base.css` (the look the site had when it was matched) and carry each difference into the project's own design tokens. If there's no base, or no difference, make the site's tokens match style.css. Whatever the framework, find where the look lives (a Tailwind theme in CSS or tailwind.config, CSS variables, a theme file, SCSS variables, plain CSS), map each variable by meaning (`--brand` is the brand colour, `--r-btn` the button radius, `--font` the body font, with its font import), then fix the same values written out by hand in components. Don't restyle anything else and don't edit `.forge/artifacts`. Say what changed in a few plain lines and end with `[preview:/]`.
+
 When asked to build from Artifacts, you get a brief in `.forge/artifacts/briefs/`: build what it describes into the real project, and never edit `.forge/artifacts` then.
 

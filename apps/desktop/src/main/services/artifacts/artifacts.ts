@@ -266,7 +266,8 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
     base: await artifactsBase(projectId),
     frames,
     style: !!styleStat?.isFile(),
-    styleVersion: styleStat ? Math.round(styleStat.mtimeMs) : 0
+    styleVersion: styleStat ? Math.round(styleStat.mtimeMs) : 0,
+    styleChanges: styleStat?.isFile() ? await styleChanges(dir) : []
   }
 }
 
@@ -449,8 +450,10 @@ export async function writeBrief(
   dir: string,
   ids: string[],
   ask: string,
-  frames: ArtifactFrame[]
+  frames: ArtifactFrame[],
+  applyStyle = false
 ): Promise<string> {
+  const changes = applyStyle ? await styleChanges(dir) : []
   const chosen = frames.filter((f) => ids.includes(f.id))
   if (!chosen.length) throw new Error('Pick a frame to build.')
   // Companions: same group, another size (the phone version). Other options of the same
@@ -493,6 +496,7 @@ export async function writeBrief(
           ...linked.map(describe)
         ]
       : []),
+    ...styleSection(changes),
     '',
     `## How`,
     '',
@@ -753,4 +757,69 @@ export async function setStyleVar(dir: string, name: string, value: string): Pro
       out = `@import url("https://fonts.googleapis.com/css2?family=${param}:wght@300;400;500;600;700&display=swap");\n${out}`
   }
   await writeProjectFile(dir, STYLE_FILE, out)
+}
+
+/* ---------- style changes that aren't on the site yet ---------- */
+
+/** style.css as the site's look was when it was last on the site (matched or applied). */
+const STYLE_BASE = `${ARTIFACTS_DIR}/style.base.css`
+
+export interface StyleChange {
+  name: string
+  /** Empty for a variable that's new. */
+  before: string
+  after: string
+}
+
+/** Variables of a style sheet's first `:root` block, by name. */
+function varsOf(css: string): Map<string, string> {
+  const block = rootBlock(css)
+  const out = new Map<string, string>()
+  if (!block) return out
+  const re = /(--[a-z0-9-]+)\s*:\s*([^;]+);/gi
+  for (let m, body = css.slice(block.start, block.end); (m = re.exec(body));)
+    out.set(m[1], m[2].trim())
+  return out
+}
+
+/**
+ * What changed in the site's style since it was last on the site. The first time a style
+ * is seen, it's taken as the site's look as it is (nothing to apply).
+ */
+export async function styleChanges(dir: string): Promise<StyleChange[]> {
+  const now = await readProjectFile(dir, STYLE_FILE)
+  if (now === null) return []
+  const base = await readProjectFile(dir, STYLE_BASE)
+  if (base === null) {
+    await writeProjectFile(dir, STYLE_BASE, now)
+    return []
+  }
+  const before = varsOf(base)
+  const out: StyleChange[] = []
+  for (const [name, after] of varsOf(now))
+    if (before.get(name) !== after) out.push({ name, before: before.get(name) ?? '', after })
+  return out
+}
+
+/** The style changes are on the site now: they become the new starting point. */
+export async function styleApplied(dir: string): Promise<void> {
+  const now = await readProjectFile(dir, STYLE_FILE)
+  if (now !== null) await writeProjectFile(dir, STYLE_BASE, now)
+}
+
+/** The brief's section about style changes to carry across the whole site. */
+function styleSection(changes: StyleChange[]): string[] {
+  if (!changes.length) return []
+  return [
+    '',
+    '## Site style changes to apply across the whole site',
+    '',
+    'The person changed the site’s style on the Artifacts board. Apply these to the project’s own design tokens so every page follows, not only the page you build:',
+    '',
+    ...changes.map(
+      (c) => `- \`${c.name}\`: ${c.before ? `\`${c.before}\` → ` : 'new: '}\`${c.after}\``
+    ),
+    '',
+    'Find where this project keeps its look, whatever the framework: a Tailwind theme (`@theme` in CSS or `tailwind.config`), CSS variables in a global stylesheet, a theme file (MUI, Chakra, styled-components), SCSS variables, or plain CSS. Change the values there (map each variable to the matching token by meaning: `--brand` is the brand or primary colour, `--r-btn` the button radius, `--font` the body font), including a font’s import. Then look for the same values written out by hand in components and change them too. Don’t restyle anything else.'
+  ]
 }

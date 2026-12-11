@@ -281,9 +281,10 @@ export type IpcChannelMap = {
     return: IpcResult<string>
   }
   'artifacts:brief': {
-    args: [projectId: string, ids: string[], ask: string]
+    args: [projectId: string, ids: string[], ask: string, applyStyle?: boolean]
     return: IpcResult<string>
   }
+  'artifacts:style-applied': { args: [projectId: string]; return: IpcResult<null> }
   'history:list': { args: [projectId: string]; return: IpcResult<Version[]> }
   'changes:list': { args: [projectId: string, base: ChangeBase]; return: IpcResult<ProjectChanges> }
   'changes:base-file': {

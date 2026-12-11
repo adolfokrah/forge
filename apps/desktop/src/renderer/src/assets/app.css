@@ -4671,3 +4671,37 @@ button.tool-row {
   gap: 4px;
   color: #b98aff;
 }
+.art-style-apply {
+  top: 70px;
+  color: var(--fg);
+  border-color: var(--focus);
+}
+.art-check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.art-check input {
+  margin-top: 3px;
+}
+.art-check span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.art-check small {
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+.art-count {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.25);
+  font-size: 11px;
+}

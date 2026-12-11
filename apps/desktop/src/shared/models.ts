@@ -817,6 +817,8 @@ export interface Artifacts {
   style: boolean
   /** Changes when style.css does, so every frame reloads with the new look. */
   styleVersion: number
+  /** Style changes made on the board that aren't on the real site yet. */
+  styleChanges: { name: string; before: string; after: string }[]
 }
 
 /** What the board can change about a frame. */

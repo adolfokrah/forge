@@ -243,8 +243,10 @@ const forge = {
     /** Where the board is looking (its centre), for placing the AI's new frames. */
     looking: (projectId: string, at: { x: number; y: number }) =>
       ipcRenderer.send('artifacts:looking', projectId, at),
-    brief: (projectId: string, ids: string[], ask: string) =>
-      invoke('artifacts:brief', projectId, ids, ask),
+    brief: (projectId: string, ids: string[], ask: string, applyStyle?: boolean) =>
+      invoke('artifacts:brief', projectId, ids, ask, applyStyle),
+    /** The style changes are on the site now: they become the new starting point. */
+    styleApplied: (projectId: string) => invoke('artifacts:style-applied', projectId),
     onChanged: (cb: (p: IpcEventMap['artifacts:changed']) => void) => on('artifacts:changed', cb),
     /** A frame the AI is writing: everything that has arrived so far. */
     onDraft: (cb: (p: IpcEventMap['artifacts:draft']) => void) => on('artifacts:draft', cb)
