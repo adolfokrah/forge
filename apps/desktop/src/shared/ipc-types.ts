@@ -251,16 +251,79 @@ export type IpcChannelMap = {
     args: [projectId: string, id: string, patch: ArtifactPatch]
     return: IpcResult<null>
   }
+  'artifacts:move': {
+    args: [projectId: string, ids: string[], page: string, at?: { x: number; y: number }]
+    return: IpcResult<null>
+  }
+  'artifacts:tidy': {
+    args: [projectId: string, page: string]
+    return: IpcResult<Record<string, { x: number; y: number }>>
+  }
+  'artifacts:arrange': {
+    args: [projectId: string, positions: Record<string, { x: number; y: number }>]
+    return: IpcResult<Record<string, { x: number; y: number }>>
+  }
   'artifacts:delete': { args: [projectId: string, id: string]; return: IpcResult<null> }
   'artifacts:restore': { args: [projectId: string, id: string]; return: IpcResult<null> }
   'artifacts:duplicate': { args: [projectId: string, id: string]; return: IpcResult<string> }
+  'artifacts:versions': {
+    args: [projectId: string, id: string]
+    return: IpcResult<{ at: number }[]>
+  }
+  'artifacts:restore-version': {
+    args: [projectId: string, id: string, at: number]
+    return: IpcResult<null>
+  }
+  'artifacts:style-vars': {
+    args: [projectId: string]
+    return: IpcResult<
+      { name: string; value: string; note: string; kind: 'colour' | 'font' | 'size' }[]
+    >
+  }
+  'artifacts:set-style-var': {
+    args: [projectId: string, name: string, value: string]
+    return: IpcResult<null>
+  }
+  'artifacts:assets': {
+    args: [projectId: string]
+    return: IpcResult<{ path: string; url: string; frames: boolean }[]>
+  }
   'artifacts:new': {
-    args: [projectId: string, size: ArtifactSize, at?: { x: number; y: number }]
+    args: [projectId: string, size: ArtifactSize, at?: { x: number; y: number }, page?: string]
     return: IpcResult<string>
   }
   'artifacts:brief': {
-    args: [projectId: string, ids: string[], ask: string]
+    args: [projectId: string, ids: string[], ask: string, applyStyle?: boolean]
     return: IpcResult<string>
+  }
+  'artifacts:style-applied': { args: [projectId: string]; return: IpcResult<null> }
+  'artifacts:components-synced': { args: [projectId: string]; return: IpcResult<null> }
+  'artifacts:pages': {
+    args: [
+      projectId: string,
+      change:
+        | { op: 'add'; name: string }
+        | { op: 'rename'; id: string; name: string }
+        | { op: 'route'; id: string; route: string }
+        | { op: 'icon'; id: string; icon: string }
+        | { op: 'order'; ids: string[] }
+        | { op: 'remove'; id: string }
+    ]
+    return: IpcResult<{ id?: string; removed?: string[] }>
+  }
+  'artifacts:instance': {
+    args: [
+      projectId: string,
+      frame: string,
+      name: string,
+      index: number,
+      change: { op: 'set'; attr: string; value: string | null } | { op: 'detach'; html: string }
+    ]
+    return: IpcResult<null>
+  }
+  'artifacts:read-site-components': {
+    args: [projectId: string]
+    return: IpcResult<{ file: string; page: string; kinds: string[] } | null>
   }
   'history:list': { args: [projectId: string]; return: IpcResult<Version[]> }
   'changes:list': { args: [projectId: string, base: ChangeBase]; return: IpcResult<ProjectChanges> }

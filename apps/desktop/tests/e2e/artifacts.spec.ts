@@ -1,0 +1,275 @@
+import { expect, test, type ElectronApplication, type Locator, type Page } from '@playwright/test'
+import { mkdir, readFile, writeFile } from 'fs/promises'
+import { join } from 'path'
+import { launch, openSample, sampleDir } from './launch'
+
+// The Artifacts board: Forge's own pages, moving frames between pages (Move to, cut and
+// paste), deleting a page, Tidy up, layouts the AI asks for, syncing the style and
+// components with the site, and component sheets (no Build).
+
+type Entry = { x: number; y: number; page?: string; notes: unknown[]; build: null }
+
+const frameHtml = (name: string, extra = ''): string =>
+  `<!-- frame name="${name}" size="desktop" group="${name}"${extra} -->\n<!doctype html><html><body><h1>${name}</h1></body></html>\n`
+
+/** A board with two of the person's pages ("Ideas" with three frames, "Later" empty) and one component. */
+async function seed(home: string): Promise<string> {
+  const root = join(sampleDir(home), '.forge/artifacts')
+  await mkdir(join(root, 'frames'), { recursive: true })
+  await mkdir(join(root, 'components'), { recursive: true })
+  for (const n of ['alpha', 'bravo', 'charlie'])
+    await writeFile(join(root, 'frames', `${n}.html`), frameHtml(n[0].toUpperCase() + n.slice(1)))
+  await writeFile(
+    join(root, 'components', 'button.html'),
+    '<!-- component name="Button" kind="primitive" defaults="label=Buy" -->\n<template variant="primary"><a class="btn">{label}</a></template>\n'
+  )
+  await writeFile(
+    join(root, 'pages.json'),
+    JSON.stringify({
+      pages: [
+        { id: 'page-1', name: 'Ideas' },
+        { id: 'later', name: 'Later' }
+      ]
+    })
+  )
+  const at = (x: number, y: number): Entry => ({ x, y, page: 'page-1', notes: [], build: null })
+  await writeFile(
+    join(root, 'board.json'),
+    JSON.stringify({ frames: { alpha: at(0, 0), bravo: at(1400, 0), charlie: at(5000, 3000) } })
+  )
+  return root
+}
+
+async function openBoard(): Promise<{
+  app: ElectronApplication
+  win: Page
+  root: string
+}> {
+  const { app, win, home } = await launch()
+  const root = await seed(home)
+  await openSample(win)
+  await win.getByRole('tab', { name: /^Artifacts/ }).click()
+  await expect(win.locator('[data-frame-id="alpha"]')).toBeVisible({ timeout: 15_000 })
+  return { app, win, root }
+}
+
+const boardOf = async (root: string): Promise<Record<string, Entry>> =>
+  JSON.parse(await readFile(join(root, 'board.json'), 'utf-8')).frames
+const pageOf = async (root: string, id: string): Promise<string | undefined> =>
+  (await boardOf(root))[id]?.page
+const frame = (win: Page, id: string): Locator => win.locator(`[data-frame-id="${id}"]`)
+const head = (win: Page, id: string): Locator => frame(win, id).locator('.art-frame-head')
+const pageRow = (win: Page, id: string): Locator => win.locator(`.art-page[data-page-id="${id}"]`)
+
+test('Forge’s own pages: Components has its own purple icon, is fixed, and holds the sheets', async () => {
+  const { app, win } = await openBoard()
+  const components = pageRow(win, 'components')
+  await expect(components).toBeVisible()
+  await expect(components).toHaveClass(/components/)
+  await expect(components.locator('.codicon-symbol-class')).toHaveCSS('color', 'rgb(151, 71, 255)')
+  // Not renamable.
+  await components.dblclick()
+  await expect(components.locator('input')).toHaveCount(0)
+  // Its sheets: transparent, with a dashed purple outline.
+  await components.click()
+  const sheet = frame(win, 'cmp-button')
+  await expect(sheet).toHaveClass(/cmp-sheet/)
+  const body = sheet.locator('.art-frame-body')
+  await expect(body).toHaveCSS('outline-style', 'dashed')
+  await expect(body).toHaveCSS('outline-color', 'rgb(151, 71, 255)')
+  await expect(body).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  // The board's own frames never landed there.
+  await expect(win.locator('[data-frame-id="alpha"]')).toHaveCount(0)
+  await app.close()
+})
+
+test('a component sheet has no Build; a sketch does', async () => {
+  const { app, win } = await openBoard()
+  await head(win, 'alpha').click()
+  await expect(
+    win.locator('.art-actions').getByRole('button', { name: /Build this/ })
+  ).toBeVisible()
+  await pageRow(win, 'components').click()
+  await head(win, 'cmp-button').click()
+  await expect(win.getByRole('button', { name: /Build this/ })).toHaveCount(0)
+  await expect(win.getByText('use the Components button at the top of the board')).toBeVisible()
+  await app.close()
+})
+
+test('Move to takes several selected frames to another page, keeping their layout', async () => {
+  const { app, win, root } = await openBoard()
+  await head(win, 'alpha').click()
+  await head(win, 'bravo').click({ modifiers: ['Shift'] })
+  const before = await boardOf(root)
+  await win.locator('.art-actions select.art-move-page').selectOption('later')
+  await expect.poll(() => pageOf(root, 'alpha')).toBe('later')
+  expect(await pageOf(root, 'bravo')).toBe('later')
+  const after = await boardOf(root)
+  expect(after.bravo.x - after.alpha.x).toBe(before.bravo.x - before.alpha.x)
+  // Forge's pages aren't offered.
+  await pageRow(win, 'page-1').click()
+  await head(win, 'charlie').click()
+  const options = await win.locator('.art-actions select.art-move-page option').allTextContents()
+  expect(options).toEqual(['Move to…', 'Later', 'New page'])
+  await app.close()
+})
+
+test('Move to → New page makes a page and moves the frame there', async () => {
+  const { app, win, root } = await openBoard()
+  await head(win, 'charlie').click()
+  await win.locator('.art-actions select.art-move-page').selectOption('+')
+  await expect.poll(async () => (await pageOf(root, 'charlie')) ?? '').toMatch(/^page-3/)
+  await app.close()
+})
+
+test('cut and paste moves frames to the page you paste on', async () => {
+  const { app, win, root } = await openBoard()
+  await head(win, 'charlie').click()
+  await win.keyboard.press('ControlOrMeta+x')
+  await expect(win.getByText(/Cut a frame/)).toBeVisible()
+  await pageRow(win, 'later').click()
+  await win.keyboard.press('ControlOrMeta+v')
+  await expect.poll(() => pageOf(root, 'charlie')).toBe('later')
+  await expect(frame(win, 'charlie')).toBeVisible()
+  // Pasting on Components is refused.
+  await head(win, 'charlie').click()
+  await win.keyboard.press('ControlOrMeta+x')
+  await pageRow(win, 'components').click()
+  await win.keyboard.press('ControlOrMeta+v')
+  await expect(win.getByText('Frames can’t go on this page')).toBeVisible()
+  expect(await pageOf(root, 'charlie')).toBe('later')
+  await app.close()
+})
+
+test('deleting a page with frames asks first; an empty page goes at once', async () => {
+  const { app, win } = await openBoard()
+  // With frames: the dialog, on the first click.
+  await pageRow(win, 'page-1').click({ button: 'right' })
+  await win.locator('.menu-row', { hasText: 'Delete page' }).click()
+  const dialog = win.getByRole('alertdialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText('Delete “Ideas”?')
+  await expect(dialog).toContainText('Its 3 frames and their notes are deleted')
+  // Centred, not off to the side, once it has opened.
+  const box = (await dialog.boundingBox())!
+  const view =
+    win.viewportSize() ?? (await win.evaluate(() => ({ width: innerWidth, height: innerHeight })))
+  await expect
+    .poll(async () => {
+      const b = (await dialog.boundingBox())!
+      return Math.abs(b.x + b.width / 2 - view.width / 2)
+    })
+    .toBeLessThan(2)
+  expect(box.width).toBeGreaterThan(200)
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(pageRow(win, 'page-1')).toBeVisible()
+  // Escape closes it too.
+  await pageRow(win, 'page-1').click({ button: 'right' })
+  await win.locator('.menu-row', { hasText: 'Delete page' }).click()
+  await win.keyboard.press('Escape')
+  await expect(win.getByRole('alertdialog')).toHaveCount(0)
+  // Empty: no dialog.
+  await pageRow(win, 'later').click({ button: 'right' })
+  await win.locator('.menu-row', { hasText: 'Delete page' }).click()
+  await expect(win.getByRole('alertdialog')).toHaveCount(0)
+  await expect(pageRow(win, 'later')).toHaveCount(0)
+  // With frames, confirmed: the page and its frames go, and Undo is offered. A new page
+  // first, since the last page of the person's own can't be deleted.
+  await win.getByTitle('New page').click()
+  await expect(win.locator('.art-page')).toHaveCount(3)
+  await pageRow(win, 'page-1').click({ button: 'right' })
+  await win.locator('.menu-row', { hasText: 'Delete page' }).click()
+  await win
+    .getByRole('alertdialog')
+    .getByRole('button', { name: /Delete page and 3 frames/ })
+    .click()
+  await expect(pageRow(win, 'page-1')).toHaveCount(0)
+  await expect(win.getByText(/Deleted “Ideas” and its 3 frames/)).toBeVisible()
+  // Now the only page of the person's own: Delete isn't offered.
+  const last = win.locator('.art-page:not(.style):not(.components)')
+  await expect(last).toHaveCount(1)
+  await last.click({ button: 'right' })
+  await expect(win.locator('.menu-row', { hasText: 'Delete page' })).toHaveCount(0)
+  await app.close()
+})
+
+test('Tidy up lays the page out in rows, and Undo puts it back', async () => {
+  const { app, win, root } = await openBoard()
+  const before = await boardOf(root)
+  await win.getByTitle(/Tidy up this page/).click()
+  await expect(win.getByText('Tidied this page')).toBeVisible()
+  await expect.poll(async () => (await boardOf(root)).charlie.x).not.toBe(before.charlie.x)
+  const tidy = await boardOf(root)
+  // One row per group, each starting at the left edge.
+  expect([tidy.alpha.x, tidy.bravo.x, tidy.charlie.x]).toEqual([0, 0, 0])
+  expect(tidy.alpha.y).toBeLessThan(tidy.bravo.y)
+  expect(tidy.bravo.y).toBeLessThan(tidy.charlie.y)
+  await win.getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(async () => (await boardOf(root)).charlie.x).toBe(before.charlie.x)
+  expect((await boardOf(root)).charlie.y).toBe(before.charlie.y)
+  // Not offered on Components, whose sheets keep their grid.
+  await pageRow(win, 'components').click()
+  await expect(win.getByTitle(/Tidy up this page/)).toHaveCount(0)
+  await app.close()
+})
+
+test('a layout the AI writes is applied to the board and removed', async () => {
+  const { app, win, root } = await openBoard()
+  await mkdir(join(root, 'arrange'), { recursive: true })
+  await writeFile(
+    join(root, 'arrange', 'layout.json'),
+    JSON.stringify({ frames: { charlie: { x: 10, y: 20, page: 'Later' } } })
+  )
+  await expect.poll(() => pageOf(root, 'charlie'), { timeout: 10_000 }).toBe('later')
+  const b = await boardOf(root)
+  expect([b.charlie.x, b.charlie.y]).toEqual([10, 20])
+  await expect(frame(win, 'charlie')).toHaveCount(0)
+  await pageRow(win, 'later').click()
+  await expect(frame(win, 'charlie')).toBeVisible()
+  await expect(readFile(join(root, 'arrange', 'layout.json'))).rejects.toThrow()
+  await app.close()
+})
+
+test('the style and components sync either way with the site', async () => {
+  const { app, win, root } = await openBoard()
+  // Style: none yet, so only matching from the site is offered.
+  const style = win.locator('.art-sync').first()
+  await style.locator('.art-style').click()
+  const menu = win.locator('.art-sync-menu')
+  await expect(menu.getByRole('menuitem')).toHaveCount(1)
+  await expect(menu).toContainText("Match my site's style")
+  await win.keyboard.press('Escape')
+  await win.locator('.art-board').click({ position: { x: 5, y: 300 } })
+
+  // Components: in step with the site, so Apply is offered but there's nothing to send.
+  const comps = win.locator('.art-sync').nth(1)
+  await expect(comps.locator('.art-style')).toContainText('Components · 1')
+  await expect(comps.locator('.art-count')).toHaveCount(0)
+  await comps.locator('.art-style').click()
+  await expect(menu.getByRole('menuitem', { name: /Update from my site/ })).toBeEnabled()
+  await expect(menu.getByRole('menuitem', { name: /Apply to my site/ })).toBeDisabled()
+  await win.locator('.art-board').click({ position: { x: 5, y: 300 } })
+
+  // A component changed on the board: counted, and Apply is ready.
+  await writeFile(
+    join(root, 'components', 'button.html'),
+    '<!-- component name="Button" kind="primitive" defaults="label=Buy" -->\n<template variant="primary"><a class="btn round">{label}</a></template>\n'
+  )
+  await expect(comps.locator('.art-count')).toHaveText('1', { timeout: 10_000 })
+  await comps.locator('.art-style').click()
+  await expect(menu.getByRole('menuitem', { name: /Apply to my site/ })).toBeEnabled()
+  await menu.getByRole('menuitem', { name: /Apply to my site/ }).click()
+  // The request goes to the chat (sent, or waiting in the box), naming the component.
+  await expect
+    .poll(async () =>
+      (
+        (await win
+          .locator('.composer textarea')
+          .inputValue()
+          .catch(() => '')) + (await win.locator('.msg-body').allTextContents()).join(' ')
+      ).includes('Apply my Artifacts components to the site')
+    )
+    .toBe(true)
+  await app.close()
+})

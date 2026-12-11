@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type {
+  ArtifactComponent,
   ArtifactFrame,
   ArtifactNote,
   ArtifactNoteKind,
@@ -8,8 +9,20 @@ import type {
 } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from '@renderer/components/ui/alert-dialog'
 import { cn } from '@renderer/lib/cn'
 import { queryClient, unwrap } from '@renderer/lib/query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { FONTS, fontStack } from '@shared/fonts'
 import { useArtifacts } from '@renderer/queries/artifacts'
 import { useCurrentModel } from '@renderer/queries/models'
 import { useChat } from '@renderer/stores/chat'
@@ -29,6 +42,27 @@ import {
 // The site doesn't change until then. Frame files live in .forge/artifacts (main process).
 
 type Tool = 'select' | 'hand' | 'note' | 'frame' | 'draw'
+/** Ready-made animation notes. */
+const MOTIONS = [
+  'Fade up as it scrolls into view',
+  'Stagger: items appear one after another',
+  'Parallax: the image moves slower than the page',
+  'Lift slightly with a shadow on hover',
+  'Count up the numbers when they appear',
+  'Scroll sideways continuously (marquee)'
+]
+/** What a frame says is under a point. */
+type Hit = {
+  image: boolean
+  selector?: string
+  tag?: string
+  text?: string
+  html?: string
+  rect?: { x: number; y: number; w: number; h: number }
+}
+/** Sides and corners a frame resizes by, like a design tool's frame. */
+type Edge = 'l' | 'r' | 't' | 'b' | 'lt' | 'rt' | 'lb' | 'rb'
+const EDGES: Edge[] = ['l', 'r', 't', 'b', 'lt', 'rt', 'lb', 'rb']
 /** A line drawn over a frame, in the frame's own pixels. */
 type Stroke =
   | { kind?: 'line'; color: string; size: number; pts: [number, number][] }
@@ -121,7 +155,33 @@ export function ArtifactsView({
   active: boolean
 }): React.JSX.Element {
   const data = useArtifacts(projectId, active)
-  const frames = useMemo(() => data?.frames ?? [], [data])
+  const allFrames = useMemo(() => data?.frames ?? [], [data])
+  // Pages of the board, like a design tool's pages: one is shown at a time (remembered).
+  const pages = useMemo(() => data?.pages ?? [], [data])
+  const pageKey = `forge.artifacts.page.${projectId}`
+  const [pageSel, setPageSel] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(pageKey)
+    } catch {
+      return null
+    }
+  })
+  const page =
+    (pages.some((p) => p.id === pageSel) ? pageSel : null) ??
+    (pages.find((p) => !SYSTEM_PAGES.includes(p.id)) ?? pages[0])?.id ??
+    'page-1'
+  const showPage = (id: string): void => {
+    setPageSel(id)
+    try {
+      localStorage.setItem(pageKey, id)
+    } catch {
+      // Not remembered this time.
+    }
+  }
+  const frames = useMemo(() => allFrames.filter((f) => f.page === page), [allFrames, page])
+  // Components: the one selected in a frame, or a plain element (to make into one).
+  const [inst, setInst] = useState<Instance | null>(null)
+  const [elSel, setElSel] = useState<Spot | null>(null)
   const board = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<View>({ x: 60, y: 80, z: 0.35 })
   const [tool, setTool] = useState<Tool>('select')
@@ -206,8 +266,75 @@ export function ArtifactsView({
     )
   }
 
+  // A note being dragged to a new spot on its frame (frame pixels), saved when it's dropped.
+  const [noteAt, setNoteAtState] = useState<{ id: string; x: number; y: number } | null>(null)
+  const noteAtRef = useRef<typeof noteAt>(null)
+  const setNoteAt = (v: typeof noteAt): void => {
+    noteAtRef.current = v
+    setNoteAtState(v)
+  }
+  // The side panel's width: drag its left edge (remembered on this computer).
+  const [panelW, setPanelW] = useState(() => {
+    try {
+      const v = Number(localStorage.getItem('forge.artifacts.panelWidth'))
+      return v >= 220 && v <= 560 ? v : 280
+    } catch {
+      return 280
+    }
+  })
+  const setPanel = (w: number): void => {
+    const v = Math.round(Math.min(560, Math.max(220, w)))
+    setPanelW(v)
+    try {
+      localStorage.setItem('forge.artifacts.panelWidth', String(v))
+    } catch {
+      // Not remembered this time.
+    }
+  }
+  const startPanelResize = (e: React.MouseEvent): void => {
+    e.preventDefault()
+    const x0 = e.clientX,
+      w0 = panelW
+    const move = (m: MouseEvent): void => setPanel(w0 + (x0 - m.clientX))
+    const up = (): void => {
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseup', up)
+      setDragging(false)
+    }
+    setDragging(true)
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
+  // style.css changed (the editor or the AI): every frame swaps it in place, no reload.
+  const styleSeen = useRef<number | null>(null)
+  useEffect(() => {
+    const v = data?.styleVersion
+    if (v === undefined) return
+    if (styleSeen.current !== null && styleSeen.current !== v)
+      frameEls.current.forEach((el) =>
+        el.contentWindow?.postMessage({ forge: 'artifacts', type: 'style', v }, '*')
+      )
+    styleSeen.current = v
+  }, [data?.styleVersion])
+  // A component changed (on the board or by the AI): every frame redraws its instances.
+  const componentsSeen = useRef<number | null>(null)
+  useEffect(() => {
+    const v = data?.componentsVersion
+    if (v === undefined) return
+    if (componentsSeen.current !== null && componentsSeen.current !== v)
+      frameEls.current.forEach((el) =>
+        el.contentWindow?.postMessage({ forge: 'artifacts', type: 'components', v }, '*')
+      )
+    componentsSeen.current = v
+  }, [data?.componentsVersion])
   // A frame being resized by its handles (board pixels), saved when the drag ends.
-  const [sizing, setSizingState] = useState<{ id: string; w: number; h: number } | null>(null)
+  const [sizing, setSizingState] = useState<{
+    id: string
+    x: number
+    y: number
+    w: number
+    h: number
+  } | null>(null)
   // Also in a ref: the drag-end handler must see the size as last dragged.
   const sizingRef = useRef<typeof sizing>(null)
   const setSizing = (v: typeof sizing): void => {
@@ -219,7 +346,7 @@ export function ArtifactsView({
     // A frame sized by hand keeps its height; others fit their page.
     ...(heights[f.id] && !f.fixed ? { h: heights[f.id] } : {}),
     ...moving[f.id],
-    ...(sizing?.id === f.id ? { w: sizing.w, h: sizing.h } : {})
+    ...(sizing?.id === f.id ? { x: sizing.x, y: sizing.y, w: sizing.w, h: sizing.h } : {})
   })
   const shown = frames.map(at)
   const selected = shown.find((f) => f.id === sel) ?? null
@@ -247,17 +374,31 @@ export function ArtifactsView({
   // brought into view (with the rest of their group) as they arrive.
   const known = useRef<Set<string> | null>(null)
   useEffect(() => {
-    if (!active || !frames.length) return
+    if (!active || !allFrames.length) return
     const seen = known.current
-    known.current = new Set(frames.map((f) => f.id))
-    const added = seen ? frames.filter((f) => !seen.has(f.id)) : frames
+    known.current = new Set(allFrames.map((f) => f.id))
+    const added = seen ? allFrames.filter((f) => !seen.has(f.id)) : frames
     if (!added.length) return
+    // New frames on another page: show that page.
+    const onPage = added[0].page
+    const here = allFrames.filter((f) => f.page === onPage)
     const groups = new Set(added.map((f) => f.group))
-    const focus = seen ? frames.filter((f) => groups.has(f.group)) : frames
-    const t = setTimeout(() => fit(focus), 0)
+    const focus = seen ? here.filter((f) => groups.has(f.group)) : here
+    const t = setTimeout(() => {
+      if (seen && onPage !== page) showPage(onPage)
+      fit(focus)
+    }, 0)
     if (seen && added.length === 1) setSel(added[0].id)
     return () => clearTimeout(t)
-  }, [frames, active]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [allFrames, active]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Switching pages: fit what's on the new one.
+  const pageSeen = useRef(page)
+  useEffect(() => {
+    if (pageSeen.current === page) return
+    pageSeen.current = page
+    const t = setTimeout(() => fit(frames), 0)
+    return () => clearTimeout(t)
+  }, [page]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const zoomAt = (factor: number, cx?: number, cy?: number): void => {
     const r = board.current?.getBoundingClientRect()
@@ -274,6 +415,8 @@ export function ArtifactsView({
     const el = board.current
     if (!el) return
     const onWheel = (e: WheelEvent): void => {
+      // Panels over the board (Images, notes) scroll themselves.
+      if ((e.target as HTMLElement).closest('.art-images, .art-pop, .art-edits')) return
       e.preventDefault()
       const r = el.getBoundingClientRect()
       if (e.ctrlKey || e.metaKey)
@@ -321,13 +464,14 @@ export function ArtifactsView({
     const t = setTimeout(() => {
       const r = board.current?.getBoundingClientRect()
       if (r)
-        window.forge.artifacts.looking(projectId, {
-          x: (r.width / 2 - view.x) / view.z,
-          y: (r.height / 2 - view.y) / view.z
-        })
+        window.forge.artifacts.looking(
+          projectId,
+          { x: (r.width / 2 - view.x) / view.z, y: (r.height / 2 - view.y) / view.z },
+          page
+        )
     }, 400)
     return () => clearTimeout(t)
-  }, [view, active, projectId])
+  }, [view, active, projectId, page])
 
   /** A point on screen, in board pixels. */
   const toBoard = (e: { clientX: number; clientY: number }): { x: number; y: number } => {
@@ -335,16 +479,23 @@ export function ArtifactsView({
     return { x: (e.clientX - r.left - view.x) / view.z, y: (e.clientY - r.top - view.y) / view.z }
   }
 
+  // Set below (it needs state declared later); the drag handler calls it on drop.
+  const moveToPageRef = useRef<(ids: string[], to: string) => Promise<void>>(async () => undefined)
   /* ---------- dragging: the board, a frame, several frames, or a selection box ---------- */
   const drag = useRef<
     | { kind: 'pan'; x: number; y: number; vx: number; vy: number }
     | { kind: 'box'; x: number; y: number; base: string[] }
+    | { kind: 'note'; frame: string; id: string; x: number; y: number; nx: number; ny: number }
     | {
         kind: 'size'
         id: string
-        edge: 'r' | 'b' | 'rb'
+        /** Which sides move: l(eft), r(ight), t(op), b(ottom), or a corner. */
+        edge: Edge
         x: number
         y: number
+        /** The frame as it was when the drag started (board pixels). */
+        fx: number
+        fy: number
         w: number
         h: number
       }
@@ -366,14 +517,35 @@ export function ArtifactsView({
         setView((v) => ({ ...v, x: d.vx + e.clientX - d.x, y: d.vy + e.clientY - d.y }))
         return
       }
+      if (d.kind === 'note') {
+        const f = shown.find((x) => x.id === d.frame)
+        if (!f) return
+        // Stays inside its frame.
+        setNoteAt({
+          id: d.id,
+          x: Math.round(Math.min(f.w - 12, Math.max(0, d.nx + (e.clientX - d.x) / view.z))),
+          y: Math.round(Math.min(f.h - 12, Math.max(0, d.ny + (e.clientY - d.y) / view.z)))
+        })
+        return
+      }
       if (d.kind === 'size') {
         const dx = (e.clientX - d.x) / view.z,
           dy = (e.clientY - d.y) / view.z
-        setSizing({
-          id: d.id,
-          w: d.edge === 'b' ? d.w : Math.round(Math.min(2560, Math.max(320, d.w + dx))),
-          h: d.edge === 'r' ? d.h : Math.round(Math.min(20000, Math.max(160, d.h + dy)))
-        })
+        const clampW = (w: number): number => Math.round(Math.min(2560, Math.max(320, w)))
+        const clampH = (h: number): number => Math.round(Math.min(20000, Math.max(160, h)))
+        let { fx: x, fy: y, w, h } = d
+        // Dragging the left or top side moves that side: the opposite one stays put.
+        if (d.edge.includes('r')) w = clampW(d.w + dx)
+        if (d.edge.includes('l')) {
+          w = clampW(d.w - dx)
+          x = d.fx + d.w - w
+        }
+        if (d.edge.includes('b')) h = clampH(d.h + dy)
+        if (d.edge.includes('t')) {
+          h = clampH(d.h - dy)
+          y = d.fy + d.h - h
+        }
+        setSizing({ id: d.id, x: Math.round(x), y: Math.round(y), w, h })
         return
       }
       if (d.kind === 'box') {
@@ -400,11 +572,37 @@ export function ArtifactsView({
         Object.fromEntries(d.ids.map((id) => [id, { x: d.from[id].x + dx, y: d.from[id].y + dy }]))
       )
     }
-    const up = (): void => {
+    const up = (e?: MouseEvent): void => {
       const d = drag.current
       drag.current = null
       setDragging(false)
       setBox(null)
+      // Frames dropped on a page in the page list move to that page.
+      const target =
+        d?.kind === 'move' && d.moved && e
+          ? (document
+              .elementFromPoint(e.clientX, e.clientY)
+              ?.closest('[data-page-id]') as HTMLElement | null)
+          : null
+      if (target?.dataset.pageId && target.dataset.pageId !== page && d?.kind === 'move') {
+        setMoving({})
+        void moveToPageRef.current(d.ids, target.dataset.pageId)
+        return
+      }
+      if (d?.kind === 'note') {
+        const at = noteAtRef.current
+        setNoteAt(null)
+        const f = frames.find((x) => x.id === d.frame)
+        if (!at || !f) return
+        const notes = f.notes.map((n) => (n.id === at.id ? { ...n, x: at.x, y: at.y } : n))
+        queryClient.setQueryData<Artifacts>(['artifacts', projectId], (old) =>
+          old
+            ? { ...old, frames: old.frames.map((x) => (x.id === f.id ? { ...x, notes } : x)) }
+            : old
+        )
+        void save(projectId, f.id, { notes }).catch((e: Error) => setError(e.message))
+        return
+      }
       if (d?.kind === 'size') {
         const s = sizingRef.current
         if (!s) return
@@ -414,14 +612,14 @@ export function ArtifactsView({
             ? {
                 ...old,
                 frames: old.frames.map((f) =>
-                  f.id === s.id ? { ...f, w: s.w, h: s.h, fixed: true } : f
+                  f.id === s.id ? { ...f, x: s.x, y: s.y, w: s.w, h: s.h, fixed: true } : f
                 )
               }
             : old
         )
         setSizing(null)
         void window.forge.artifacts
-          .update(projectId, s.id, { w: s.w, h: s.h, fixed: true })
+          .update(projectId, s.id, { x: s.x, y: s.y, w: s.w, h: s.h, fixed: true })
           .then((res) => {
             if (!res.success) setError(res.error.message)
             return queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
@@ -445,16 +643,17 @@ export function ArtifactsView({
         await queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
       })()
     }
+    const lost = (): void => up()
     window.addEventListener('mousemove', move)
     window.addEventListener('mouseup', up)
     // Released outside the window (or the window lost focus): the drag ends there.
-    window.addEventListener('blur', up)
+    window.addEventListener('blur', lost)
     return () => {
       window.removeEventListener('mousemove', move)
       window.removeEventListener('mouseup', up)
-      window.removeEventListener('blur', up)
+      window.removeEventListener('blur', lost)
     }
-  }, [view, moving, projectId, shown]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [view, moving, projectId, shown, page]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const startMove = (ids: string[], e: React.MouseEvent): void => {
     e.preventDefault()
@@ -681,7 +880,7 @@ export function ArtifactsView({
     setTool('select')
     const ask = sketchAsk.trim()
     setSketchAsk('')
-    const request = `${ask ? `${ask}\n\n` : ''}Turn my sketch into a high-fidelity design. The picture shows the "${f.name}" frame with my drawing on top of it. Read boxes as images or cards, scribbles and lines as text, arrows as movement or flow, and any words I wrote as content or instructions. Rewrite .forge/artifacts/frames/${f.id}.html as a polished, finished design that follows the sketch's layout and keeps the frame's look. No sketch marks in the result.`
+    const request = ask || 'Turn my sketch into a design.'
     setTarget(projectId, 'artifacts')
     if (!model || replying) {
       await addElement(projectId, {
@@ -728,7 +927,7 @@ export function ArtifactsView({
     // A click on a frame only selects it: from then on clicks go inside it (pick an
     // element, retype text). Frames move by dragging their name.
     if (sel !== f.id) {
-      setHint('Click to highlight · double-click to add it to the chat · E to retype text')
+      setHint('Click text to retype it · double-click anything to add it to the chat')
       setTimeout(() => setHint(null), 4000)
     }
     setSel(f.id)
@@ -799,7 +998,10 @@ export function ArtifactsView({
   }
 
   /** Build this: a picture of the frame first (the dialog covers the board), for the chip. */
-  const openBuild = async (ids: string[]): Promise<void> => {
+  const openBuild = async (all: string[]): Promise<void> => {
+    // Component sheets aren't built: the Components button syncs them with the site.
+    const ids = all.filter((id) => !id.startsWith('cmp-'))
+    if (!ids.length) return
     const image = await pictureOf(ids[0], null)
     setBuilding({ ids, image })
   }
@@ -815,8 +1017,208 @@ export function ArtifactsView({
     if (id) setSel(id)
   }
   // Deleting happens at once; Undo brings the frames back for a few seconds after.
-  const [undo, setUndo] = useState<{ ids: string[]; label: string } | null>(null)
+  const [undo, setUndo] = useState<{
+    ids: string[]
+    label: string
+    /** A tidy: where the frames were, to put them back. */
+    places?: Record<string, { x: number; y: number }>
+  } | null>(null)
   const undoTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  /* ---------- pages ---------- */
+  /**
+   * Frames to another page, with their notes, keeping how they sit together, in free space
+   * there (around `at` when pasted). Site style and Components take nothing.
+   */
+  const moveToPage = async (
+    ids: string[],
+    to: string,
+    at?: { x: number; y: number }
+  ): Promise<void> => {
+    // From any page (cut on one, pasted on another), not only the one shown.
+    const list = ids.filter((id) => {
+      const f = allFrames.find((x) => x.id === id)
+      return f && !isStyleFrame(f) && !f.id.startsWith('cmp-')
+    })
+    if (!list.length || SYSTEM_PAGES.includes(to)) return
+    queryClient.setQueryData<Artifacts>(['artifacts', projectId], (old) =>
+      old
+        ? { ...old, frames: old.frames.map((f) => (list.includes(f.id) ? { ...f, page: to } : f)) }
+        : old
+    )
+    setSelIds([])
+    const res = await window.forge.artifacts.move(projectId, list, to, at)
+    if (!res.success) setError(res.error.message)
+    await queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+    const name = pages.find((p) => p.id === to)?.name ?? 'that page'
+    setHint(`Moved ${list.length === 1 ? 'the frame' : `${list.length} frames`} to ${name}.`)
+    setTimeout(() => setHint(null), 2500)
+  }
+  // Cut and paste: ⌘X takes the selected frames, ⌘V on another page puts them there
+  // (around the middle of the view), notes and all. The app's Edit menu turns ⌘X and ⌘V
+  // into cut and paste events (the keys never arrive), so those are handled too.
+  const [cut, setCut] = useState<string[]>([])
+  useEffect(() => {
+    if (!active) return
+    const typing = (t: EventTarget | null): boolean =>
+      !!(t as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable]')
+    const doCut = (): boolean => {
+      const ids = selIds.filter((id) => {
+        const f = frames.find((x) => x.id === id)
+        return f && !isStyleFrame(f) && !f.id.startsWith('cmp-')
+      })
+      if (!ids.length) return false
+      setCut(ids)
+      setHint(
+        `Cut ${ids.length === 1 ? 'a frame' : `${ids.length} frames`}. Open another page and press ⌘V.`
+      )
+      setTimeout(() => setHint(null), 3500)
+      return true
+    }
+    const doPaste = (): boolean => {
+      if (!cut.length) return false
+      if (SYSTEM_PAGES.includes(page)) {
+        setHint('Frames can’t go on this page. Paste them on one of your pages.')
+        setTimeout(() => setHint(null), 2500)
+        return true
+      }
+      // The cut frames are on another page: look them up across the board.
+      const ids = cut.filter((id) => allFrames.some((f) => f.id === id && f.page !== page))
+      setCut([])
+      const r = board.current?.getBoundingClientRect()
+      const mid = r
+        ? { x: (r.width / 2 - view.x) / view.z, y: (r.height / 2 - view.y) / view.z }
+        : undefined
+      if (ids.length) void moveToPage(ids, page, mid)
+      return true
+    }
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') return setCut([])
+      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || typing(e.target)) return
+      const key = e.key.toLowerCase()
+      if ((key === 'x' && doCut()) || (key === 'v' && doPaste())) e.preventDefault()
+    }
+    const onCut = (e: ClipboardEvent): void => {
+      if (!typing(e.target) && doCut()) e.preventDefault()
+    }
+    const onPaste = (e: ClipboardEvent): void => {
+      if (!typing(e.target) && doPaste()) e.preventDefault()
+    }
+    window.addEventListener('keydown', onKey)
+    document.addEventListener('cut', onCut)
+    document.addEventListener('paste', onPaste)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.removeEventListener('cut', onCut)
+      document.removeEventListener('paste', onPaste)
+    }
+  })
+  useEffect(() => {
+    moveToPageRef.current = moveToPage
+  })
+  const pageOp = async (
+    change: Parameters<typeof window.forge.artifacts.pages>[1]
+  ): Promise<{ id?: string; removed?: string[] } | null> => {
+    const res = await window.forge.artifacts.pages(projectId, change)
+    await queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+    if (!res.success) {
+      setError(res.error.message)
+      return null
+    }
+    return res.data
+  }
+  const addPage = async (): Promise<void> => {
+    const made = await pageOp({
+      op: 'add',
+      name: `Page ${pages.filter((p) => !SYSTEM_PAGES.includes(p.id)).length + 1}`
+    })
+    if (made?.id) {
+      showPage(made.id)
+      setRenaming(made.id)
+    }
+  }
+  /** Move to → New page: a page to move frames to; it opens to be renamed. */
+  const newPageFor = async (): Promise<string | null> => {
+    const made = await pageOp({
+      op: 'add',
+      name: `Page ${pages.filter((p) => !SYSTEM_PAGES.includes(p.id)).length + 1}`
+    })
+    if (!made?.id) return null
+    setTimeout(() => {
+      showPage(made.id!)
+      setRenaming(made.id!)
+    }, 0)
+    return made.id
+  }
+  const removePage = async (id: string): Promise<void> => {
+    const p = pages.find((x) => x.id === id)
+    const made = await pageOp({ op: 'remove', id })
+    if (!made) return
+    if (id === page) setPageSel(null)
+    if (made.removed?.length) {
+      clearTimeout(undoTimer.current)
+      setUndo({
+        ids: made.removed,
+        label: `Deleted “${p?.name ?? 'page'}” and its ${made.removed.length} frames`
+      })
+      undoTimer.current = setTimeout(() => setUndo(null), 8000)
+    }
+  }
+  // A page with frames asks first; an empty one goes at once.
+  const [confirmPage, setConfirmPage] = useState<string | null>(null)
+  const askRemovePage = (id: string): void => {
+    const p = pages.find((x) => x.id === id)
+    if (p?.count) setConfirmPage(id)
+    else void removePage(id)
+  }
+  const [renaming, setRenaming] = useState<string | null>(null)
+  // The page list's width (drag its right edge; remembered on this computer).
+  const [pagesW, setPagesW] = useState(() => {
+    try {
+      const v = Number(localStorage.getItem('forge.artifacts.pagesWidth'))
+      return v >= 150 && v <= 360 ? v : 190
+    } catch {
+      return 190
+    }
+  })
+  const startPagesResize = (e: React.MouseEvent): void => {
+    e.preventDefault()
+    const x0 = e.clientX,
+      w0 = pagesW
+    let last = w0
+    const move = (m: MouseEvent): void => {
+      last = Math.round(Math.min(360, Math.max(150, w0 + m.clientX - x0)))
+      setPagesW(last)
+    }
+    const up = (): void => {
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseup', up)
+      try {
+        localStorage.setItem('forge.artifacts.pagesWidth', String(last))
+      } catch {
+        // Not remembered this time.
+      }
+    }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
+  const [pagesOpen, setPagesOpen] = useState(() => {
+    try {
+      return localStorage.getItem('forge.artifacts.pagesOpen') !== '0'
+    } catch {
+      return true
+    }
+  })
+  const togglePages = (): void => {
+    setPagesOpen((o) => {
+      try {
+        localStorage.setItem('forge.artifacts.pagesOpen', o ? '0' : '1')
+      } catch {
+        // Not remembered this time.
+      }
+      return !o
+    })
+  }
+
   const removeFrames = async (list: ArtifactFrame[], label: string): Promise<void> => {
     if (!list.length) return
     // Gone from the board right away.
@@ -838,12 +1240,37 @@ export function ArtifactsView({
     if (!undo) return
     const ids = undo.ids
     setUndo(null)
+    if (undo.places) {
+      const res = await window.forge.artifacts.arrange(projectId, undo.places)
+      if (!res.success) setError(res.error.message)
+      void queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+      return
+    }
     for (const id of ids) {
       const res = await window.forge.artifacts.restore(projectId, id)
       if (!res.success) setError(res.error.message)
     }
     void queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
   }
+  /** Tidy up: a row per group on this page, big frames first, even gaps (Undo puts it back). */
+  const tidy = async (): Promise<void> => {
+    const res = await window.forge.artifacts.tidy(projectId, page)
+    if (!res.success) return setError(res.error.message)
+    await queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+    const ids = Object.keys(res.data)
+    if (!ids.length) return
+    clearTimeout(undoTimer.current)
+    setUndo({ ids, label: 'Tidied this page', places: res.data })
+    undoTimer.current = setTimeout(() => setUndo(null), 8000)
+    refit.current = true
+  }
+  // After a tidy, fit the view to the new layout once it's on the board.
+  const refit = useRef(false)
+  useEffect(() => {
+    if (!refit.current) return
+    refit.current = false
+    fit()
+  }, [data]) // eslint-disable-line react-hooks/exhaustive-deps
   // Delete / Backspace deletes the selected frames (Undo brings them back).
   useEffect(() => {
     if (!active) return
@@ -869,7 +1296,7 @@ export function ArtifactsView({
     return () => window.removeEventListener('keydown', onKey)
   })
   const addFrame = async (size: ArtifactSize, at?: { x: number; y: number }): Promise<void> => {
-    const id = await unwrap(window.forge.artifacts.create(projectId, size, at)).catch(
+    const id = await unwrap(window.forge.artifacts.create(projectId, size, at, page)).catch(
       (e: Error) => {
         setError(e.message)
         return null
@@ -921,6 +1348,34 @@ export function ArtifactsView({
   const onBuilt = (ids: string[]): void => {
     pending.current = ids
   }
+  // Syncing with the site, either way (from the site, or applied to it, or a build that
+  // carried style changes): once the reply finishes well, the board and the site match, so
+  // the board stops counting changes.
+  const syncing = useRef<{ style?: boolean; components?: boolean } | null>(null)
+  useEffect(() => {
+    const what = syncing.current
+    if (!what || lastStatus === 'working') return
+    syncing.current = null
+    if (lastStatus !== 'done') return
+    void Promise.all([
+      what.style ? window.forge.artifacts.styleApplied(projectId) : null,
+      what.components ? window.forge.artifacts.componentsSynced(projectId) : null
+    ]).then(() => queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] }))
+  }, [lastStatus, projectId])
+  /** Board → site: the style changes go into the project's own design tokens. */
+  const applyStyle = (): void => {
+    syncing.current = { ...syncing.current, style: true }
+    ask('Apply my Artifacts site style to the whole site.')
+  }
+  /** Board → site: added and changed components go into the project's real components. */
+  const applyComponents = (): void => {
+    const list = data?.componentChanges ?? []
+    if (!list.length) return
+    syncing.current = { ...syncing.current, components: true }
+    const line = (c: (typeof list)[number]): string =>
+      `- ${c.title} (\`.forge/artifacts/components/${c.name}.html\`${c.source ? `, the site's \`${c.source}\`` : ''}): ${c.change === 'added' ? 'new on the board' : c.change === 'changed' ? 'changed on the board' : 'removed from the board'}`
+    ask(`Apply my Artifacts components to the site:\n${list.map(line).join('\n')}`)
+  }
 
   const k = 1 / view.z
 
@@ -941,6 +1396,14 @@ export function ArtifactsView({
       if (d?.forge !== 'artifacts') return
       // Page heights come from every frame (matched by which iframe sent it).
       // A frame being written opened its live page: send what has arrived so far.
+      // A frame answering "what's under this point?" (an image dragged over it).
+      if (d.type === 'hit') {
+        const id = (d as { id?: unknown }).id
+        if (typeof id !== 'number') return
+        hits.current.get(id)?.(d as unknown as Hit)
+        hits.current.delete(id)
+        return
+      }
       if (d.type === 'live-ready') {
         for (const [id, el] of frameEls.current)
           if (el.contentWindow === e.source && liveHtml.current.has(id))
@@ -979,7 +1442,29 @@ export function ArtifactsView({
           setTimeout(() => setHint(null), 2500)
         })
       }
-      if (d.type === 'escape') setPicked(null)
+      // A component in the frame was clicked: its variant and properties show in the panel.
+      if (d.type === 'instance') {
+        const m = d as unknown as Omit<Instance, 'frame'>
+        setElSel(null)
+        setInst(typeof m.name === 'string' ? { ...m, frame: sel } : null)
+      }
+      // Any other element: the panel offers to make it a component.
+      if (d.type === 'selected' && typeof d.selector === 'string' && d.rect) {
+        setInst(null)
+        setElSel({
+          frame: sel,
+          selector: d.selector.slice(0, 500),
+          tag: String(d.tag ?? '').slice(0, 20) || 'div',
+          text: String(d.text ?? '').slice(0, 300),
+          html: String(d.html ?? '').slice(0, 4000),
+          rect: d.rect
+        })
+      }
+      if (d.type === 'escape') {
+        setPicked(null)
+        setInst(null)
+        setElSel(null)
+      }
       // Scrolling or pinching over the selected frame moves the board, as anywhere else.
       if (d.type === 'wheel') {
         const w = d as unknown as { dx: number; dy: number; zoom: boolean; x: number; y: number }
@@ -1020,6 +1505,351 @@ export function ArtifactsView({
     const m = chatIdNow ? s.messages[chatIdNow]?.at(-1) : undefined
     return m?.role === 'assistant' && m.status === 'working'
   })
+
+  /** Sends a request to the AI now, or leaves it in the chat box while a reply runs. */
+  const ask = (text: string): void => {
+    setTarget(projectId, 'artifacts')
+    if (!model || replying) {
+      setDraft(text)
+      if (replying) setError('Forge is still replying, so your request is waiting in the chat box.')
+      return
+    }
+    void useChat.getState().send(projectId, text, model.id, undefined, { target: 'artifacts' })
+  }
+  /**
+   * Sends a short request with frames as chips (each with its picture; the file path
+   * travels in the chip for the AI), like picking on the Preview. Extra chips (an image)
+   * can ride along.
+   */
+  const askWith = async (
+    list: { id: string; name: string }[],
+    text: string,
+    pictures = true,
+    extra: (Parameters<typeof addElement>[1] & { frame: string })[] = []
+  ): Promise<void> => {
+    const elements = [
+      ...(await Promise.all(
+        list.map(async (f) => ({
+          selector: 'body',
+          tag: 'frame',
+          text: f.name,
+          html: '',
+          frame: f.id,
+          image: (pictures ? await pictureOf(f.id, null) : null) ?? new Uint8Array()
+        }))
+      )),
+      ...extra
+    ]
+    setTarget(projectId, 'artifacts')
+    if (!model || replying) {
+      for (const el of elements) await addElement(projectId, el)
+      setDraft(text)
+      if (replying) setError('Forge is still replying, so your request is waiting in the chat box.')
+      return
+    }
+    const drafts = await Promise.all(
+      elements.map((el) => draftFor(el.frame, el, el.image.length ? el.image : null))
+    )
+    void useChat
+      .getState()
+      .send(
+        projectId,
+        text,
+        model.id,
+        { inputs: toInputs(drafts), shown: toSent(drafts) },
+        { target: 'artifacts' }
+      )
+  }
+  /** The site's style for frames: created (or refreshed) from the project's real styles. */
+  /** Site → board: the site's style for frames, created or refreshed from its real styles. */
+  const matchStyle = (): void => {
+    syncing.current = { ...syncing.current, style: true }
+    ask(
+      data?.style
+        ? 'Update the site style in Artifacts from my site.'
+        : "Match my site's style in Artifacts."
+    )
+  }
+  /** Phone and tablet versions of a frame, in its group, laid out for each width. */
+  const makeSizes = (f: ArtifactFrame): void =>
+    void askWith([f], 'Make phone and tablet versions of this frame.')
+
+  /** Mix several frames into a new one, taking what the person says from each. */
+  const [mixWhat, setMixWhat] = useState('')
+  const mix = (list: ArtifactFrame[]): void => {
+    void askWith(
+      list,
+      `Mix these into a new frame${mixWhat.trim() ? `: ${mixWhat.trim()}` : ': take the strongest parts of each'}.`
+    )
+    setMixWhat('')
+  }
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setInst(null)
+      setElSel(null)
+    })
+    return () => clearTimeout(t)
+  }, [sel])
+  const components = data?.components ?? []
+  const [componentsOpen, setComponentsOpen] = useState(false)
+  /** Changes a component instance's variant or property: shown at once, then saved. */
+  const setInstance = async (attr: string, value: string | null): Promise<void> => {
+    if (!inst) return
+    frameEls.current.get(inst.frame)?.contentWindow?.postMessage(
+      {
+        forge: 'artifacts',
+        type: 'set-instance',
+        name: inst.name,
+        index: inst.index,
+        attr,
+        value
+      },
+      '*'
+    )
+    const attrs = { ...inst.attrs }
+    if (value === null) delete attrs[attr]
+    else attrs[attr] = value
+    setInst({ ...inst, attrs })
+    const res = await window.forge.artifacts.instance(
+      projectId,
+      inst.frame,
+      inst.name,
+      inst.index,
+      {
+        op: 'set',
+        attr,
+        value
+      }
+    )
+    if (!res.success) setError(res.error.message)
+  }
+  /** Detach: the instance becomes plain HTML in this frame only. */
+  const detach = async (): Promise<void> => {
+    if (!inst) return
+    const res = await window.forge.artifacts.instance(
+      projectId,
+      inst.frame,
+      inst.name,
+      inst.index,
+      {
+        op: 'detach',
+        html: inst.html
+      }
+    )
+    if (!res.success) return setError(res.error.message)
+    setInst(null)
+    setHint('Detached. It’s plain HTML in this frame now.')
+    setTimeout(() => setHint(null), 2500)
+  }
+  /** Shows a component's main sheet on the Components page. */
+  const goToComponent = (name: string): void => {
+    const sheet = allFrames.find((f) => f.id === `cmp-${name}`)
+    if (!sheet) return
+    showPage(sheet.page)
+    setSel(sheet.id)
+  }
+  const componentChip = (c: { name: string; title: string }, frame: string): Chip => ({
+    selector: `c-${c.name}`,
+    tag: 'component',
+    text: c.title,
+    html: `<c-${c.name}>`,
+    image: new Uint8Array(),
+    frame
+  })
+  /** A component dropped on a frame: placed at the element under the pointer. */
+  const dropComponent = async (
+    c: { name: string; title: string },
+    f: ArtifactFrame,
+    [x, y]: [number, number]
+  ): Promise<void> => {
+    setDropOn(null)
+    const hit = await hitAt(f, x, y)
+    if (!hit?.selector || hit.selector === 'body')
+      return void askWith(
+        [f],
+        `Use the ${c.title} component in this frame, where it fits best.`,
+        true,
+        [componentChip(c, f.id)]
+      )
+    const picture = hit.rect ? await pictureOf(f.id, hit.rect) : null
+    void askWith(
+      [],
+      `Put the ${c.title} component here: replace this element with it if they're the same kind of thing, otherwise add it right after it. Fill its properties to fit.`,
+      false,
+      [
+        {
+          selector: hit.selector,
+          tag: hit.tag ?? 'div',
+          text: hit.text ?? '',
+          html: hit.html ?? '',
+          image: picture ?? new Uint8Array(),
+          frame: f.id
+        },
+        componentChip(c, f.id)
+      ]
+    )
+  }
+  /** Clicked in the Components panel: into the selected frame, or into the chat box. */
+  const componentInto = async (c: { name: string; title: string }): Promise<void> => {
+    if (selected && !selected.id.startsWith('cmp-'))
+      return void askWith(
+        [selected],
+        `Use the ${c.title} component in this frame, where it fits best.`,
+        true,
+        [componentChip(c, selected.id)]
+      )
+    await addElement(projectId, componentChip(c, `cmp-${c.name}`))
+    setTarget(projectId, 'artifacts')
+    setHint('Added to your message. Say where to use it.')
+    setTimeout(() => setHint(null), 2500)
+  }
+  /** Make component: the selected element becomes a reusable component, used where it was. */
+  const makeComponent = async (): Promise<void> => {
+    if (!elSel) return
+    const picture = await pictureOf(elSel.frame, elSel.rect)
+    const { rect: _rect, ...spot } = elSel
+    void _rect
+    setElSel(null)
+    void askWith(
+      [],
+      'Make this a reusable component: give it a fitting name, variants if it has them, and properties for its text and images. Then use it here in place of this element.',
+      false,
+      [{ ...spot, image: picture ?? new Uint8Array() }]
+    )
+  }
+  /** The page Forge keeps component sheets on (matched by name, like the sheets are). */
+  const onComponentsPage = pages.find((p) => p.id === page)?.name.toLowerCase() === 'components'
+  /** Rebuild components from the site: its code, and how the preview draws it. */
+  const rebuildComponents = async (): Promise<void> => {
+    setTarget(projectId, 'artifacts')
+    syncing.current = { style: syncing.current?.style || !data?.style, components: true }
+    const read = await window.forge.artifacts.readSiteComponents(projectId)
+    const seen = read.success ? read.data : null
+    const text =
+      (data?.style
+        ? ''
+        : `There's no site style in Artifacts yet: match my site's style first (style.css and the Site style frame), then build the components on it. `) +
+      `Make components for the board from every reusable piece you can find, however many there are: the small ones first (buttons, links, fields, badges, cards, text styles…), then the bigger ones built from them (header, nav, footer, and every block that repeats or could be reused). No fixed list: look through the site's code and the frames on my board, and when the site has little or nothing yet, take them from the frames. ` +
+      `Read how the project defines its components in code (whatever the framework) for their variants and properties` +
+      (seen
+        ? `, and match their exact look to how the site really draws them: ${seen.file} (read from ${seen.page}; found ${seen.kinds.join(', ') || 'little'}).`
+        : '. The preview isn’t running, so take the look from the code and styles.') +
+      ` Keep components I already changed on the board unless they're missing variants. Tell me in one short list what you made and anything you couldn't rebuild.`
+    if (!model || replying) {
+      setDraft(text)
+      if (replying) setError('Forge is still replying, so your request is waiting in the chat box.')
+      return
+    }
+    void useChat.getState().send(projectId, text, model.id, undefined, { target: 'artifacts' })
+  }
+  // The Images panel (from the dock): drag the site's images onto frames.
+  const [imagesOpen, setImagesOpen] = useState(false)
+  /** Images and videos frames can use: the site's own and those saved for frames. */
+  const assets = useQuery({
+    queryKey: ['artifact-assets', projectId],
+    queryFn: () => unwrap(window.forge.artifacts.assets(projectId)),
+    enabled: active,
+    staleTime: 10_000
+  })
+  const assetInto = (a: { path: string; url: string }, f: ArtifactFrame, where?: string): void =>
+    void askWith(
+      [f],
+      `Use this image here${where ? `, ${where}` : ', where it fits best'}.`,
+      true,
+      [
+        {
+          selector: a.path,
+          tag: 'site-image',
+          text: a.path.split('/').pop() ?? a.path,
+          html: '',
+          image: new Uint8Array(),
+          frame: f.id
+        }
+      ]
+    )
+
+  // Dragging an image over a frame: ask the frame what's under the pointer (throttled), so
+  // the board can say whether the drop replaces an image or adds one there.
+  const hits = useRef(new Map<number, (h: Hit | null) => void>())
+  const hitSeq = useRef(0)
+  const hitAt = (f: ArtifactFrame, x: number, y: number): Promise<Hit | null> =>
+    new Promise((resolve) => {
+      const id = ++hitSeq.current
+      hits.current.set(id, resolve)
+      frameEls.current
+        .get(f.id)
+        ?.contentWindow?.postMessage({ forge: 'artifacts', type: 'hit', id, x, y }, '*')
+      setTimeout(() => {
+        if (hits.current.delete(id)) resolve(null)
+      }, 400)
+    })
+  const [dropOn, setDropOn] = useState<{
+    frame: string
+    x: number
+    y: number
+    hit: Hit | null
+    component?: boolean
+  } | null>(null)
+  const lastHit = useRef(0)
+  const dragOver = (
+    f: ArtifactFrame,
+    [x, y]: [number, number],
+    at: number,
+    component = false
+  ): void => {
+    setDropOn((d) =>
+      d?.frame === f.id ? { ...d, x, y } : { frame: f.id, x, y, hit: null, component }
+    )
+    if (at - lastHit.current < 120) return
+    lastHit.current = at
+    void hitAt(f, x, y).then((hit) => setDropOn((d) => (d?.frame === f.id ? { ...d, hit } : d)))
+  }
+  /** Dropped: replace the image under the pointer, or use the image at that spot. */
+  const dropAsset = async (
+    a: { path: string; url: string },
+    f: ArtifactFrame,
+    [x, y]: [number, number]
+  ): Promise<void> => {
+    setDropOn(null)
+    const hit = await hitAt(f, x, y)
+    const asset = {
+      selector: a.path,
+      tag: 'site-image',
+      text: a.path.split('/').pop() ?? a.path,
+      html: '',
+      image: new Uint8Array(),
+      frame: f.id
+    }
+    if (!hit?.selector || hit.selector === 'body') return assetInto(a, f)
+    const picture = hit.rect ? await pictureOf(f.id, hit.rect) : null
+    const spot = {
+      selector: hit.selector,
+      tag: hit.tag ?? 'div',
+      text: hit.text ?? '',
+      html: hit.html ?? '',
+      image: picture ?? new Uint8Array(),
+      frame: f.id
+    }
+    void askWith(
+      [],
+      hit.image ? 'Replace this image with the new one.' : 'Use this image here.',
+      false,
+      [spot, asset]
+    )
+  }
+  /** The selected frame's saved versions. */
+  const versions = useQuery({
+    queryKey: ['artifact-versions', projectId, sel, selected?.version],
+    queryFn: () => unwrap(window.forge.artifacts.versions(projectId, sel!)),
+    enabled: !!sel && active
+  })
+  const restoreAt = async (id: string, at: number): Promise<void> => {
+    const res = await window.forge.artifacts.restoreVersion(projectId, id, at)
+    if (!res.success) setError(res.error.message)
+    await queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+    setHint('Version restored. The one before it is still in Versions.')
+    setTimeout(() => setHint(null), 3000)
+  }
 
   /** Sends "change this" with the picked element as a chip (picture + where it is), not pasted HTML. */
   const askChange = async (p: Picked, request: string): Promise<void> => {
@@ -1092,7 +1922,49 @@ export function ArtifactsView({
         : 'default'
 
   return (
-    <div className="art">
+    <div
+      className={cn(
+        'art',
+        (selected || many.length > 1) && 'with-panel',
+        pagesOpen && 'with-pages'
+      )}
+      style={{ '--panel-w': `${panelW}px`, '--pages-w': `${pagesW}px` } as React.CSSProperties}
+    >
+      {pagesOpen ? (
+        <PageList
+          pages={pages}
+          current={page}
+          renaming={renaming}
+          onShow={showPage}
+          onAdd={() => void addPage()}
+          onRename={(id, name) => {
+            setRenaming(null)
+            if (name.trim()) void pageOp({ op: 'rename', id, name })
+          }}
+          onStartRename={setRenaming}
+          onRoute={(id, route) => void pageOp({ op: 'route', id, route })}
+          onIcon={(id, icon) => void pageOp({ op: 'icon', id, icon })}
+          onRemove={askRemovePage}
+          onOrder={(ids) => void pageOp({ op: 'order', ids })}
+          onClose={togglePages}
+          onResize={startPagesResize}
+        />
+      ) : (
+        <button type="button" className="art-pages-open" title="Show pages" onClick={togglePages}>
+          <Icon name="layers" size={14} />
+          {pages.find((p) => p.id === page)?.name}
+        </button>
+      )}
+      {confirmPage && (
+        <DeletePageDialog
+          page={pages.find((x) => x.id === confirmPage) ?? null}
+          onCancel={() => setConfirmPage(null)}
+          onDelete={(id) => {
+            setConfirmPage(null)
+            void removePage(id)
+          }}
+        />
+      )}
       <div
         ref={board}
         className={cn('art-board', dragging && 'dragging')}
@@ -1108,14 +1980,48 @@ export function ArtifactsView({
           {shown.map((f) => (
             <div
               key={f.id}
+              data-frame-id={f.id}
               className={cn(
                 'art-frame',
                 f.size === 'phone' && 'phone',
+                // The Site style frame stands out, like a design tool's components.
+                isStyleFrame(f) && 'style-frame',
+                // A component sheet: no page behind it, a dashed purple outline.
+                f.id.startsWith('cmp-') && 'cmp-sheet',
                 selIds.includes(f.id) && 'sel',
                 f.id === sel && live && 'live'
               )}
               style={{ left: f.x, top: f.y, width: f.w }}
               onMouseDown={(e) => onFrameDown(f, e)}
+              onDragOver={(e) => {
+                const types = e.dataTransfer.types
+                if (
+                  !types.includes('application/x-forge-asset') &&
+                  !types.includes('application/x-forge-component')
+                )
+                  return
+                e.preventDefault()
+                dragOver(
+                  f,
+                  framePoint(f, e),
+                  e.timeStamp,
+                  types.includes('application/x-forge-component')
+                )
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropOn(null)
+              }}
+              onDrop={(e) => {
+                const comp = e.dataTransfer.getData('application/x-forge-component')
+                if (comp) {
+                  e.preventDefault()
+                  return void dropComponent(JSON.parse(comp), f, framePoint(f, e))
+                }
+                const raw = e.dataTransfer.getData('application/x-forge-asset')
+                if (!raw) return
+                e.preventDefault()
+                void dropAsset(JSON.parse(raw), f, framePoint(f, e))
+              }}
             >
               <div
                 className="art-frame-head"
@@ -1131,7 +2037,10 @@ export function ArtifactsView({
                   startMove([f.id], e)
                 }}
               >
-                <span className="name">{f.name}</span>
+                <span className="name">
+                  {isStyleFrame(f) && <Icon name="symbol-color" size={12} />}
+                  {f.name}
+                </span>
                 <span className="size">{SIZE_LABEL[f.size]}</span>
                 {f.drafting && <span className="pill sketching">Sketching…</span>}
                 {f.updating && <span className="pill sketching">Updating…</span>}
@@ -1201,6 +2110,34 @@ export function ArtifactsView({
                       })()}
                   </svg>
                 )}
+                {dropOn?.frame === f.id && (
+                  <>
+                    <span className="art-drop" />
+                    {(dropOn.component || dropOn.hit?.image) && dropOn.hit?.rect && (
+                      <span
+                        className="art-drop-target"
+                        style={{
+                          left: dropOn.hit.rect.x,
+                          top: dropOn.hit.rect.y,
+                          width: dropOn.hit.rect.w,
+                          height: dropOn.hit.rect.h
+                        }}
+                      />
+                    )}
+                    <span
+                      className="art-drop-label"
+                      style={{ left: dropOn.x, top: dropOn.y, transform: `scale(${k})` }}
+                    >
+                      {dropOn.component
+                        ? dropOn.hit?.selector && dropOn.hit.selector !== 'body'
+                          ? 'Put the component here'
+                          : 'Add the component to this frame'
+                        : dropOn.hit?.image
+                          ? 'Replace this image'
+                          : 'Use this image here'}
+                    </span>
+                  </>
+                )}
                 {typing?.frame === f.id && (
                   <input
                     className="art-sketch-type"
@@ -1248,7 +2185,7 @@ export function ArtifactsView({
               </div>
               {selIds.length === 1 && sel === f.id && tool === 'select' && (
                 <>
-                  {(['r', 'b', 'rb'] as const).map((edge) => (
+                  {EDGES.map((edge) => (
                     <span
                       key={edge}
                       className={`art-size art-size-${edge}`}
@@ -1256,9 +2193,7 @@ export function ArtifactsView({
                       title={
                         edge === 'b'
                           ? 'Drag to change the height. Double-click to fit the page again.'
-                          : edge === 'r'
-                            ? 'Drag to change the width'
-                            : 'Drag to resize'
+                          : 'Drag to resize'
                       }
                       onMouseDown={(e) => {
                         e.stopPropagation()
@@ -1270,6 +2205,8 @@ export function ArtifactsView({
                           edge,
                           x: e.clientX,
                           y: e.clientY,
+                          fx: f.x,
+                          fy: f.y,
                           w: f.w,
                           h: f.h
                         }
@@ -1299,8 +2236,28 @@ export function ArtifactsView({
               {f.notes.map((n) => (
                 <div
                   key={n.id}
-                  className="art-pin"
-                  style={{ left: n.x, top: n.y, transform: `scale(${k})` }}
+                  className={cn('art-pin', noteAt?.id === n.id && 'dragging')}
+                  style={{
+                    left: noteAt?.id === n.id ? noteAt.x : n.x,
+                    top: noteAt?.id === n.id ? noteAt.y : n.y,
+                    transform: `scale(${k})`
+                  }}
+                  title="Drag to move this note"
+                  onMouseDown={(e) => {
+                    if (space || tool === 'hand') return
+                    e.stopPropagation()
+                    e.preventDefault()
+                    setDragging(true)
+                    drag.current = {
+                      kind: 'note',
+                      frame: f.id,
+                      id: n.id,
+                      x: e.clientX,
+                      y: e.clientY,
+                      nx: n.x,
+                      ny: n.y
+                    }
+                  }}
                 >
                   <span className={cn('dot', `kind-${n.kind}`)}>
                     <Icon name={KIND[n.kind].icon} size={14} />
@@ -1333,25 +2290,47 @@ export function ArtifactsView({
 
         {!frames.length && data && (
           <div className="art-empty">
-            <Icon name="layout" size={28} />
-            <h3>Try ideas here before you build them</h3>
-            <p>
-              Ask in the chat and the AI sketches frames on this board: pages, sections, phone
-              versions. Your site doesn’t change until you press Build this on one.
-            </p>
-            <div className="art-examples">
-              {EXAMPLES.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => {
-                    setTarget(projectId, 'artifacts')
-                    setDraft(t)
-                  }}
-                >
-                  {t}
-                </button>
-              ))}
+            <div className="art-empty-card">
+              <span className="art-empty-icon">
+                <Icon name="layout" size={20} />
+              </span>
+              <h3>
+                {allFrames.length
+                  ? `“${pages.find((p) => p.id === page)?.name ?? 'This page'}” is empty`
+                  : 'Try ideas here before you build them'}
+              </h3>
+              {onComponentsPage ? (
+                <>
+                  <p>
+                    Components are your site’s buttons, inputs, cards and bigger pieces, built on
+                    your site style. Each gets a sheet here with all its variants.
+                  </p>
+                  <button type="button" className="btn" onClick={() => void rebuildComponents()}>
+                    <Icon name="refresh" size={13} /> Rebuild from my site
+                  </button>
+                </>
+              ) : (
+                <p>
+                  Ask in the chat and the AI sketches frames here. Your site doesn’t change until
+                  you build one.
+                </p>
+              )}
+              <div className="art-examples" hidden={onComponentsPage}>
+                {EXAMPLES.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => {
+                      setTarget(projectId, 'artifacts')
+                      setDraft(t)
+                    }}
+                  >
+                    <Icon name="comment" size={13} />
+                    <span>{t}</span>
+                    <Icon name="arrow-right" size={13} />
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}
@@ -1359,6 +2338,64 @@ export function ArtifactsView({
         <span className="art-note">
           <Icon name="lock" size={12} /> Sketches only · your site is unchanged
         </span>
+        {data && (
+          <div className="art-pills" onMouseDown={(e) => e.stopPropagation()}>
+            <SyncPill
+              icon={data.style ? 'pass-filled' : 'symbol-color'}
+              on={data.style}
+              label={data.style ? 'Site style' : "Match my site's style"}
+              changes={data.styleChanges.length}
+              changesTitle={data.styleChanges
+                .map((c) => `${c.name}: ${c.before || 'new'} → ${c.after}`)
+                .join('\n')}
+              pull={{
+                label: data.style ? 'Update from my site' : "Match my site's style",
+                detail: data.styleChanges.length
+                  ? `Replaces the board's style with the site's, including ${data.styleChanges.length} change${data.styleChanges.length === 1 ? '' : 's'} not on the site yet.`
+                  : "Copies the site's colours, fonts, corners and spacing onto the board.",
+                run: matchStyle
+              }}
+              push={
+                data.style
+                  ? {
+                      label: 'Apply to my site',
+                      detail: data.styleChanges.length
+                        ? `Puts ${data.styleChanges.length} style change${data.styleChanges.length === 1 ? '' : 's'} from the board into the site's own design tokens.`
+                        : 'The board and the site already match.',
+                      run: applyStyle,
+                      disabled: !data.styleChanges.length
+                    }
+                  : null
+              }
+            />
+            <SyncPill
+              icon={components.length ? 'pass-filled' : 'symbol-class'}
+              on={components.length > 0}
+              label={components.length ? `Components · ${components.length}` : 'Make components'}
+              changes={data.componentChanges.length}
+              changesTitle={data.componentChanges.map((c) => `${c.title}: ${c.change}`).join('\n')}
+              pull={{
+                label: components.length ? 'Update from my site' : 'Make components from my site',
+                detail: data.componentChanges.length
+                  ? `Rebuilds them from the site. Components you changed here are kept unless they miss variants.`
+                  : 'Every reusable piece of the site and your frames, built on the site style.',
+                run: () => void rebuildComponents()
+              }}
+              push={
+                components.length
+                  ? {
+                      label: 'Apply to my site',
+                      detail: data.componentChanges.length
+                        ? `Updates the site's real components to match ${data.componentChanges.length} change${data.componentChanges.length === 1 ? '' : 's'} on the board, and adds new ones.`
+                        : 'The board and the site already match.',
+                      run: applyComponents,
+                      disabled: !data.componentChanges.length
+                    }
+                  : null
+              }
+            />
+          </div>
+        )}
 
         {box && (
           <div
@@ -1385,6 +2422,31 @@ export function ArtifactsView({
               <Icon name="rocket" size={14} /> Build {many.length} frames
             </Button>
             <span className="sep" />
+            <input
+              className="input art-mix"
+              placeholder="Mix: e.g. this layout with that one's colours"
+              value={mixWhat}
+              onChange={(e) => setMixWhat(e.target.value)}
+              onKeyDown={(e) => {
+                e.stopPropagation()
+                if (e.key === 'Enter') mix(many)
+              }}
+            />
+            <Button variant="secondary" onClick={() => mix(many)}>
+              <Icon name="git-merge" size={14} /> Mix
+            </Button>
+            <span className="sep" />
+            <MovePicker
+              pages={pages}
+              page={page}
+              onMove={(to) =>
+                moveToPage(
+                  many.map((f) => f.id),
+                  to
+                )
+              }
+              onNew={newPageFor}
+            />
             <button
               type="button"
               className="icon-btn"
@@ -1405,10 +2467,21 @@ export function ArtifactsView({
             }}
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <Button onClick={() => void openBuild([selected.id])}>
-              <Icon name="rocket" size={14} /> Build this
-            </Button>
-            <span className="sep" />
+            {/* The Site style frame isn't a page: it applies to the site instead of building. */}
+            {isStyleFrame(selected) ? (
+              <Button onClick={applyStyle}>
+                <Icon name="cloud-upload" size={14} /> Apply to my site
+                {(data?.styleChanges.length ?? 0) > 0 && (
+                  <span className="art-count">{data!.styleChanges.length}</span>
+                )}
+              </Button>
+            ) : selected.id.startsWith('cmp-') ? null : (
+              <Button onClick={() => void openBuild([selected.id])}>
+                <Icon name="rocket" size={14} /> Build this
+              </Button>
+            )}
+            {/* A component sheet has no Build: the Components button syncs with the site. */}
+            {!selected.id.startsWith('cmp-') && <span className="sep" />}
             <button
               type="button"
               className="icon-btn"
@@ -1417,14 +2490,34 @@ export function ArtifactsView({
             >
               <Icon name="comment-discussion" />
             </button>
-            <button
-              type="button"
-              className="icon-btn"
-              title="Duplicate"
-              onClick={() => void duplicate(selected)}
-            >
-              <Icon name="copy" />
-            </button>
+            {!isStyleFrame(selected) && selected.size !== 'phone' && selected.size !== 'tablet' && (
+              <button
+                type="button"
+                className="icon-btn"
+                title="Make phone and tablet versions"
+                onClick={() => makeSizes(selected)}
+              >
+                <Icon name="device-mobile" />
+              </button>
+            )}
+            {!isStyleFrame(selected) && !selected.id.startsWith('cmp-') && (
+              <MovePicker
+                pages={pages}
+                page={page}
+                onMove={(to) => moveToPage([selected.id], to)}
+                onNew={newPageFor}
+              />
+            )}
+            {!isStyleFrame(selected) && (
+              <button
+                type="button"
+                className="icon-btn"
+                title="Duplicate"
+                onClick={() => void duplicate(selected)}
+              >
+                <Icon name="copy" />
+              </button>
+            )}
             <button
               type="button"
               className="icon-btn"
@@ -1569,6 +2662,47 @@ export function ArtifactsView({
           />
         )}
 
+        {imagesOpen && (
+          <div className="art-images" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="art-images-head">
+              <b>Images</b>
+              <button
+                type="button"
+                className="icon-btn"
+                title="Close"
+                onClick={() => setImagesOpen(false)}
+              >
+                <Icon name="close" size={14} />
+              </button>
+            </div>
+            {(assets.data?.length ?? 0) > 0 ? (
+              <AssetGrid
+                assets={assets.data ?? []}
+                base={data?.base ?? ''}
+                hint={
+                  selected
+                    ? 'Click to use one in the selected frame, or drag it onto any frame.'
+                    : 'Drag an image onto a frame to use it there.'
+                }
+                onPick={selected ? (a) => assetInto(a, selected) : undefined}
+              />
+            ) : (
+              <div className="muted small">
+                No images yet. Add some to your site’s public folder, or ask the AI to make some.
+              </div>
+            )}
+          </div>
+        )}
+        {componentsOpen && (
+          <ComponentsPanel
+            components={components}
+            onClose={() => setComponentsOpen(false)}
+            onUse={(c) => void componentInto(c)}
+            onGoTo={goToComponent}
+            onRebuild={() => void rebuildComponents()}
+            selectedName={selected && !selected.id.startsWith('cmp-') ? selected.name : null}
+          />
+        )}
         <Dock
           tool={tool}
           setTool={setTool}
@@ -1576,8 +2710,13 @@ export function ArtifactsView({
           onZoomIn={() => zoomAt(1.25)}
           onZoomOut={() => zoomAt(0.8)}
           onFit={() => fit()}
+          onTidy={page === 'components' ? undefined : () => void tidy()}
           frameSize={frameSize}
           onFrameSize={chooseSize}
+          imagesOpen={imagesOpen}
+          onImages={() => setImagesOpen((o) => !o)}
+          componentsOpen={componentsOpen}
+          onComponents={() => setComponentsOpen((o) => !o)}
         />
         {error && (
           <div className="art-error msg-error" onClick={() => setError(null)}>
@@ -1586,114 +2725,209 @@ export function ArtifactsView({
         )}
       </div>
 
-      <aside className="art-inspector">
-        {many.length > 1 ? (
-          <>
-            <h3>
-              <Icon name="layout" />
-              {many.length} frames selected
-            </h3>
-            <div className="art-notes">
-              {many.map((f) => (
-                <div key={f.id} className="art-note-item">
-                  <Icon name={f.size === 'phone' ? 'device-mobile' : 'browser'} size={12} />
-                  <span className="grow">
-                    {f.name}
-                    <small>{SIZE_LABEL[f.size]}</small>
-                  </span>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    title="Leave out"
-                    onClick={() => toggleSel(f.id)}
-                  >
-                    <Icon name="close" size={12} />
-                  </button>
-                </div>
-              ))}
+      {/* The inspector: only while something is selected. */}
+      {(selected || many.length > 1) && (
+        <aside className="art-inspector">
+          <span
+            className="art-panel-edge"
+            title="Drag to resize. Double-click to reset."
+            onMouseDown={startPanelResize}
+            onDoubleClick={() => setPanel(280)}
+          />
+          {selected && inst ? (
+            <InstancePanel
+              inst={inst}
+              component={components.find((c) => c.name === inst.name)}
+              onSet={(attr, value) => void setInstance(attr, value)}
+              onGoTo={() => goToComponent(inst.name)}
+              onDetach={() => void detach()}
+              onChat={() =>
+                void (async () => {
+                  const c = components.find((x) => x.name === inst.name)
+                  await addElement(projectId, {
+                    ...componentChip({ name: inst.name, title: c?.title ?? inst.name }, inst.frame),
+                    html: `<c-${inst.name}${Object.entries(inst.attrs)
+                      .map(([k, v]) => ` ${k}="${v.replace(/"/g, '&quot;')}"`)
+                      .join('')}>`
+                  })
+                  setTarget(projectId, 'artifacts')
+                })()
+              }
+              onBack={() => setInst(null)}
+            />
+          ) : selected && elSel ? (
+            <div className="art-element">
+              <h3>
+                <Icon name="symbol-field" />
+                {`<${elSel.tag}>`}
+                <button
+                  type="button"
+                  className="icon-btn"
+                  title="Back to the frame"
+                  onClick={() => setElSel(null)}
+                >
+                  <Icon name="close" size={13} />
+                </button>
+              </h3>
+              {elSel.text && <div className="muted small art-element-text">{elSel.text}</div>}
+              <button type="button" className="btn primary" onClick={() => void makeComponent()}>
+                <Icon name="symbol-class" size={13} /> Make component
+              </button>
+              <div className="muted small">
+                Turns this into a reusable component on the Components page, used here in its place.
+              </div>
             </div>
-            <Button onClick={() => void openBuild(many.map((f) => f.id))}>
-              <Icon name="rocket" size={14} /> Build these into my site
-            </Button>
-            <div className="muted small">
-              Shift-click a frame to add it or leave it out. The AI builds them together, with their
-              notes.
-            </div>
-          </>
-        ) : selected ? (
-          <>
-            <h3>
-              <Icon name={selected.size === 'phone' ? 'device-mobile' : 'browser'} />
-              {selected.name}
-            </h3>
-            <div className="muted">
-              {SIZE_LABEL[selected.size]} · {selected.group}
-              <br />
-              {selected.build?.state === 'built'
-                ? 'Built into your site.'
-                : selected.build?.state === 'building'
-                  ? 'Being built into your site…'
-                  : 'Not on your site yet.'}
-            </div>
-            <div>
-              <div className="section-label">Notes for the AI</div>
-              {selected.notes.length ? (
-                <div className="art-notes">
-                  {selected.notes.map((n) => (
-                    <div key={n.id} className="art-note-item">
-                      <span className={cn('dot', `kind-${n.kind}`)}>
-                        <Icon name={KIND[n.kind].icon} size={11} />
-                      </span>
-                      <span className="grow">
-                        {n.text}
-                        <small>{KIND[n.kind].label}</small>
-                      </span>
+          ) : selected && data?.style && isStyleFrame(selected) ? (
+            <StyleEditor
+              projectId={projectId}
+              version={data.styleVersion}
+              changes={data.styleChanges.length}
+              onApply={applyStyle}
+              live={(name, value) =>
+                frameEls.current.forEach((el) =>
+                  el.contentWindow?.postMessage(
+                    { forge: 'artifacts', type: 'var', name, value },
+                    '*'
+                  )
+                )
+              }
+            />
+          ) : many.length > 1 ? (
+            <>
+              <h3>
+                <Icon name="layout" />
+                {many.length} frames selected
+              </h3>
+              <div className="art-notes">
+                {many.map((f) => (
+                  <div key={f.id} className="art-note-item">
+                    <Icon name={f.size === 'phone' ? 'device-mobile' : 'browser'} size={12} />
+                    <span className="grow">
+                      {f.name}
+                      <small>{SIZE_LABEL[f.size]}</small>
+                    </span>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      title="Leave out"
+                      onClick={() => toggleSel(f.id)}
+                    >
+                      <Icon name="close" size={12} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <Button onClick={() => void openBuild(many.map((f) => f.id))}>
+                <Icon name="rocket" size={14} /> Build these into my site
+              </Button>
+              <MovePicker
+                pages={pages}
+                page={page}
+                onMove={(to) =>
+                  moveToPage(
+                    many.map((f) => f.id),
+                    to
+                  )
+                }
+                onNew={newPageFor}
+              />
+              <div className="muted small">
+                Shift-click a frame to add it or leave it out. The AI builds them together, with
+                their notes. To move them to another page: Move to, drag them onto a page in the
+                list, or ⌘X here and ⌘V there.
+              </div>
+            </>
+          ) : selected ? (
+            <>
+              <h3>
+                <Icon name={selected.size === 'phone' ? 'device-mobile' : 'browser'} />
+                {selected.name}
+              </h3>
+              <div className="muted">
+                {SIZE_LABEL[selected.size]} · {selected.group}
+                <br />
+                {selected.build?.state === 'built'
+                  ? 'Built into your site.'
+                  : selected.build?.state === 'building'
+                    ? 'Being built into your site…'
+                    : 'Not on your site yet.'}
+              </div>
+              <div>
+                <div className="section-label">Notes for the AI</div>
+                {selected.notes.length ? (
+                  <div className="art-notes">
+                    {selected.notes.map((n) => (
+                      <div key={n.id} className="art-note-item">
+                        <span className={cn('dot', `kind-${n.kind}`)}>
+                          <Icon name={KIND[n.kind].icon} size={11} />
+                        </span>
+                        <span className="grow">
+                          {n.text}
+                          <small>{KIND[n.kind].label}</small>
+                        </span>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          title="Remove note"
+                          onClick={() => removeNote(selected, n.id)}
+                        >
+                          <Icon name="close" size={12} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="muted small">
+                    None yet. Pick the note tool in the dock, then click where something should
+                    move, what a form should check, or anything else.
+                  </div>
+                )}
+              </div>
+              {!selected.id.startsWith('cmp-') && (
+                <Button onClick={() => void openBuild([selected.id])}>
+                  <Icon name="rocket" size={14} /> Build this into my site
+                </Button>
+              )}
+              <div className="muted small">
+                {selected.id.startsWith('cmp-')
+                  ? 'A component sheet. To put components on your site, or update them from it, use the Components button at the top of the board.'
+                  : 'Frames are quick sketches. Building turns one into real pages in your project and saves a version you can undo.'}
+              </div>
+              {(versions.data?.length ?? 0) > 1 && (
+                <div>
+                  <div className="section-label">Versions</div>
+                  <div className="art-versions">
+                    {versions.data!.map((v, i) => (
                       <button
+                        key={v.at}
                         type="button"
-                        className="icon-btn"
-                        title="Remove note"
-                        onClick={() => removeNote(selected, n.id)}
+                        disabled={i === 0}
+                        title={i === 0 ? 'What the frame shows now' : 'Put this version back'}
+                        onClick={() => void restoreAt(selected.id, v.at)}
                       >
-                        <Icon name="close" size={12} />
+                        <Icon name={i === 0 ? 'circle-filled' : 'history'} size={12} />
+                        {i === 0
+                          ? 'Now'
+                          : new Date(v.at).toLocaleString([], {
+                              dateStyle: 'short',
+                              timeStyle: 'short'
+                            })}
+                        {i > 0 && <small>Restore</small>}
                       </button>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="muted small">
-                  None yet. Pick the note tool in the dock, then click where something should move,
-                  what a form should check, or anything else.
+                    ))}
+                  </div>
                 </div>
               )}
-            </div>
-            <Button onClick={() => void openBuild([selected.id])}>
-              <Icon name="rocket" size={14} /> Build this into my site
-            </Button>
-            <div className="muted small">
-              Frames are quick sketches. Building turns one into real pages in your project and
-              saves a version you can undo.
-            </div>
-          </>
-        ) : (
-          <>
-            <h3>
-              <Icon name="layout" />
-              Artifacts
-            </h3>
-            <div className="muted small">
-              Sketch ideas here before changing your site.
-              <ul>
-                <li>Ask in the chat: “3 directions for the hero”</li>
-                <li>Drag frames to arrange them, pin notes on them</li>
-                <li>
-                  Press <b>Build this</b> on the one you want
-                </li>
-              </ul>
-              Nothing here touches your site until then.
-            </div>
-          </>
-        )}
-      </aside>
+              <AssetGrid
+                assets={assets.data ?? []}
+                base={data?.base ?? ''}
+                hint="Click an image to use it in this frame, or drag it onto any frame."
+                onPick={(a) => assetInto(a, selected)}
+              />
+            </>
+          ) : null}
+        </aside>
+      )}
 
       {building && (
         <BuildDialog
@@ -1703,8 +2937,10 @@ export function ArtifactsView({
           frames={frames}
           base={data?.base ?? ''}
           onClose={() => setBuilding(null)}
-          onStarted={(ids) => {
+          styleChanges={data?.styleChanges.length ?? 0}
+          onStarted={(ids, withStyle) => {
             onBuilt(ids)
+            if (withStyle) syncing.current = { ...syncing.current, style: true }
             setBuilding(null)
           }}
         />
@@ -1774,8 +3010,13 @@ function Dock({
   onZoomIn,
   onZoomOut,
   onFit,
+  onTidy,
   frameSize,
-  onFrameSize
+  onFrameSize,
+  imagesOpen,
+  onImages,
+  componentsOpen,
+  onComponents
 }: {
   tool: Tool
   setTool: (t: Tool) => void
@@ -1783,8 +3024,14 @@ function Dock({
   onZoomIn: () => void
   onZoomOut: () => void
   onFit: () => void
+  /** Tidy up this page (not on Components, whose sheets keep their grid). */
+  onTidy?: () => void
   frameSize: ArtifactSize
   onFrameSize: (s: ArtifactSize) => void
+  imagesOpen: boolean
+  onImages: () => void
+  componentsOpen: boolean
+  onComponents: () => void
 }): React.JSX.Element {
   const [menu, setMenu] = useState(false)
   return (
@@ -1859,6 +3106,22 @@ function Dock({
       </div>
       <button
         type="button"
+        className={cn('icon-btn', imagesOpen && 'on')}
+        title="Images: drag your site's images onto frames"
+        onClick={onImages}
+      >
+        <Icon name="file-media" />
+      </button>
+      <button
+        type="button"
+        className={cn('icon-btn', componentsOpen && 'on')}
+        title="Components: drag them onto frames"
+        onClick={onComponents}
+      >
+        <Icon name="symbol-class" />
+      </button>
+      <button
+        type="button"
         className={cn('icon-btn', tool === 'draw' && 'on')}
         title="Draw on a frame, then turn it into a design (D)"
         onClick={() => setTool('draw')}
@@ -1874,6 +3137,16 @@ function Dock({
         <Icon name="comment" />
       </button>
       <span className="sep" />
+      {onTidy && (
+        <button
+          type="button"
+          className="icon-btn"
+          title="Tidy up this page: a row per group, even gaps"
+          onClick={onTidy}
+        >
+          <Icon name="layout" />
+        </button>
+      )}
       <button type="button" className="icon-btn" title="Zoom out" onClick={onZoomOut}>
         <Icon name="zoom-out" />
       </button>
@@ -1883,6 +3156,580 @@ function Dock({
       <button type="button" className="icon-btn" title="Zoom in" onClick={onZoomIn}>
         <Icon name="zoom-in" />
       </button>
+    </div>
+  )
+}
+
+/* ---------- pages ---------- */
+
+type PageItem = { id: string; name: string; route?: string; icon?: string; count: number }
+/** Icons a page can have (codicons). */
+const PAGE_ICONS = [
+  'file',
+  'home',
+  'tag',
+  'credit-card',
+  'package',
+  'account',
+  'organization',
+  'mail',
+  'info',
+  'book',
+  'note',
+  'question',
+  'star-full',
+  'heart',
+  'rocket',
+  'globe',
+  'calendar',
+  'gift',
+  'graph',
+  'device-mobile',
+  'shield',
+  'lock',
+  'settings-gear',
+  'comment-discussion',
+  'bell',
+  'location',
+  'megaphone',
+  'briefcase',
+  'mortar-board',
+  'beaker'
+]
+
+/** The board's pages, like a design tool's: click to show, drag to reorder, right-click for more. */
+function PageList({
+  pages,
+  current,
+  renaming,
+  onShow,
+  onAdd,
+  onRename,
+  onStartRename,
+  onRoute,
+  onRemove,
+  onOrder,
+  onClose,
+  onResize,
+  onIcon
+}: {
+  pages: PageItem[]
+  current: string
+  renaming: string | null
+  onShow: (id: string) => void
+  onAdd: () => void
+  onRename: (id: string, name: string) => void
+  onStartRename: (id: string) => void
+  onRoute: (id: string, route: string) => void
+  onRemove: (id: string) => void
+  onOrder: (ids: string[]) => void
+  onClose: () => void
+  onResize: (e: React.MouseEvent) => void
+  onIcon: (id: string, icon: string) => void
+}): React.JSX.Element {
+  const [picking, setPicking] = useState<{ id: string; x: number; y: number } | null>(null)
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null)
+  const [routing, setRouting] = useState<string | null>(null)
+  const [dragId, setDragId] = useState<string | null>(null)
+  const others = pages.filter((p) => !SYSTEM_PAGES.includes(p.id)).length
+  /** Forge's own pages (Site style, Components): fixed name and icon, can't be dragged. */
+  const own = (id: string): boolean => SYSTEM_PAGES.includes(id)
+  return (
+    <nav
+      className="art-pages"
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={() => setMenu(null)}
+    >
+      <div className="art-pages-head">
+        <span>Pages</span>
+        <button type="button" className="icon-btn" title="New page" onClick={onAdd}>
+          <Icon name="add" size={14} />
+        </button>
+        <button type="button" className="icon-btn" title="Hide pages" onClick={onClose}>
+          <Icon name="layout-sidebar-left-off" size={14} />
+        </button>
+      </div>
+      {pages.map((p) => (
+        <div
+          key={p.id}
+          data-page-id={p.id}
+          className={cn(
+            'art-page',
+            p.id === current && 'on',
+            p.id === 'site-style' && 'style',
+            p.id === 'components' && 'components',
+            dragId === p.id && 'dragging'
+          )}
+          draggable={renaming !== p.id && !own(p.id)}
+          onDragStart={(e) => {
+            setDragId(p.id)
+            e.dataTransfer.effectAllowed = 'move'
+            e.dataTransfer.setData('application/x-forge-page', p.id)
+          }}
+          onDragEnd={() => setDragId(null)}
+          onDragOver={(e) => {
+            if (e.dataTransfer.types.includes('application/x-forge-page')) e.preventDefault()
+          }}
+          onDrop={(e) => {
+            const from = e.dataTransfer.getData('application/x-forge-page')
+            if (!from || from === p.id) return
+            const ids = pages.map((x) => x.id).filter((id) => id !== from)
+            ids.splice(ids.indexOf(p.id), 0, from)
+            onOrder(ids)
+          }}
+          onClick={() => onShow(p.id)}
+          onDoubleClick={() => !own(p.id) && onStartRename(p.id)}
+          onContextMenu={(e) => {
+            e.preventDefault()
+            setMenu({ id: p.id, x: e.clientX, y: e.clientY })
+          }}
+        >
+          <button
+            type="button"
+            className="art-page-icon"
+            title={own(p.id) ? undefined : 'Change icon'}
+            disabled={own(p.id)}
+            onClick={(e) => {
+              e.stopPropagation()
+              const r = e.currentTarget.getBoundingClientRect()
+              setPicking({ id: p.id, x: r.left, y: r.bottom + 4 })
+            }}
+          >
+            <Icon
+              name={
+                p.id === 'site-style'
+                  ? 'symbol-color'
+                  : p.id === 'components'
+                    ? 'symbol-class'
+                    : (p.icon ?? 'file')
+              }
+              size={13}
+            />
+          </button>
+          {renaming === p.id ? (
+            <input
+              className="input"
+              autoFocus
+              defaultValue={p.name}
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => {
+                e.stopPropagation()
+                if (e.key === 'Enter') onRename(p.id, (e.target as HTMLInputElement).value)
+                if (e.key === 'Escape') onRename(p.id, '')
+              }}
+              onBlur={(e) => onRename(p.id, e.target.value)}
+            />
+          ) : routing === p.id ? (
+            <input
+              className="input"
+              autoFocus
+              placeholder="/pricing"
+              defaultValue={p.route ?? ''}
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => {
+                e.stopPropagation()
+                if (e.key === 'Enter') {
+                  onRoute(p.id, (e.target as HTMLInputElement).value)
+                  setRouting(null)
+                }
+                if (e.key === 'Escape') setRouting(null)
+              }}
+              onBlur={(e) => {
+                onRoute(p.id, e.target.value)
+                setRouting(null)
+              }}
+            />
+          ) : (
+            <span className="art-page-name">
+              {p.name}
+              {p.route && <small>{p.route}</small>}
+            </span>
+          )}
+          <span className="art-page-count">{p.count}</span>
+        </div>
+      ))}
+      {picking && (
+        <div
+          className="menu art-page-menu art-icon-pick"
+          style={{ left: picking.x, top: picking.y }}
+          onClick={(e) => e.stopPropagation()}
+          onMouseLeave={() => setPicking(null)}
+        >
+          {PAGE_ICONS.map((name) => (
+            <button
+              key={name}
+              type="button"
+              title={name.replace(/-/g, ' ')}
+              className={cn(pages.find((x) => x.id === picking.id)?.icon === name && 'on')}
+              onClick={() => {
+                onIcon(picking.id, name === 'file' ? '' : name)
+                setPicking(null)
+              }}
+            >
+              <Icon name={name} size={15} />
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="art-pages-hint">Drag frames onto a page to move them there.</div>
+      <span className="art-pages-edge" title="Drag to resize" onMouseDown={onResize} />
+      {menu && (
+        <div
+          className="menu art-page-menu"
+          style={{ left: menu.x, top: menu.y }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {!own(menu.id) && (
+            <>
+              <button
+                type="button"
+                className="menu-row"
+                onClick={() => (onStartRename(menu.id), setMenu(null))}
+              >
+                <Icon name="edit" size={13} />
+                <span className="menu-text">Rename</span>
+              </button>
+              <button
+                type="button"
+                className="menu-row"
+                onClick={() => {
+                  setPicking({ id: menu.id, x: menu.x, y: menu.y })
+                  setMenu(null)
+                }}
+              >
+                <Icon name="symbol-misc" size={13} />
+                <span className="menu-text">Icon…</span>
+              </button>
+              <button
+                type="button"
+                className="menu-row"
+                onClick={() => (setRouting(menu.id), setMenu(null))}
+              >
+                <Icon name="link" size={13} />
+                <span className="menu-text">
+                  Site address<small>The page on your site it stands for, like /pricing</small>
+                </span>
+              </button>
+            </>
+          )}
+          {(own(menu.id) || others > 1) && (
+            <button
+              type="button"
+              className="menu-row danger"
+              onClick={() => {
+                // A page with frames asks in a dialog first (askRemovePage).
+                setMenu(null)
+                onRemove(menu.id)
+              }}
+            >
+              <Icon name="trash" size={13} />
+              <span className="menu-text">Delete page</span>
+            </button>
+          )}
+        </div>
+      )}
+    </nav>
+  )
+}
+
+/* ---------- the site's style ---------- */
+
+/** The Site style frame: the one that shows style.css. */
+const isStyleFrame = (f: ArtifactFrame): boolean =>
+  f.group === 'Site style' ||
+  f.name === 'Site style' ||
+  f.id === 'style-guide' ||
+  f.id === 'site-style'
+
+type StyleVar = { name: string; value: string; note: string; kind: 'colour' | 'font' | 'size' }
+
+/**
+ * The site's look, edited directly: each variable in style.css, with a colour picker for
+ * colours. A change is written at once and every frame reloads with it, no AI involved.
+ */
+function StyleEditor({
+  projectId,
+  version,
+  live,
+  changes,
+  onApply
+}: {
+  projectId: string
+  version: number
+  /** Sets a variable in every frame at once (no reload). */
+  live: (name: string, value: string) => void
+  changes: number
+  onApply: () => void
+}): React.JSX.Element {
+  const vars = useQuery({
+    queryKey: ['artifact-style', projectId, version],
+    queryFn: () => unwrap(window.forge.artifacts.styleVars(projectId)),
+    // Keep the rows (and an open colour picker) while the new values load.
+    placeholderData: keepPreviousData
+  })
+  const [error, setError] = useState<string | null>(null)
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  const save = (name: string, value: string, wait = 300): void => {
+    clearTimeout(timers.current.get(name))
+    timers.current.set(
+      name,
+      setTimeout(() => {
+        void window.forge.artifacts.setStyleVar(projectId, name, value).then((res) => {
+          setError(res.success ? null : res.error.message)
+          if (res.success)
+            void queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
+        })
+      }, wait)
+    )
+  }
+  const list = vars.data ?? []
+  const groups: [string, StyleVar[]][] = [
+    ['Colours', list.filter((v) => v.kind === 'colour')],
+    ['Fonts', list.filter((v) => v.kind === 'font')],
+    ['Sizes, corners and spacing', list.filter((v) => v.kind === 'size')]
+  ]
+  return (
+    <>
+      <h3>
+        <Icon name="symbol-color" />
+        Site style
+      </h3>
+      <div className="muted small">
+        Every frame uses these. Change one and all frames follow at once. Ask the AI in the chat for
+        bigger changes (&ldquo;make it warmer&rdquo;, &ldquo;use a serif for headings&rdquo;).
+      </div>
+      <Button onClick={onApply}>
+        <Icon name="cloud-upload" size={14} /> Apply to my site
+        {changes > 0 && <span className="art-count">{changes}</span>}
+      </Button>
+      <div className="muted small">
+        Changes here only affect the board. Apply to my site updates your site&apos;s own colours,
+        fonts and sizes so every page follows.
+      </div>
+      {error && <div className="msg-error">{error}</div>}
+      {groups.map(
+        ([label, items]) =>
+          items.length > 0 && (
+            <div key={label}>
+              <div className="section-label">{label}</div>
+              <div className="art-vars">
+                {items.map((v) => (
+                  <StyleRow
+                    key={v.name}
+                    v={v}
+                    onChange={(value, wait) => save(v.name, value, wait)}
+                    onLive={(value) => live(v.name, value)}
+                  />
+                ))}
+              </div>
+            </div>
+          )
+      )}
+    </>
+  )
+}
+
+function StyleRow({
+  v,
+  onChange,
+  onLive
+}: {
+  v: StyleVar
+  onChange: (value: string, wait?: number) => void
+  /** Shows a value in every frame at once, before it's saved. */
+  onLive: (value: string) => void
+}): React.JSX.Element {
+  // What's being typed or picked; otherwise the saved value (which the AI may change too).
+  const [draft, setDraft] = useState<string | null>(null)
+  const [other, setOther] = useState(false)
+  const value = draft ?? v.value
+  const set = (x: string, wait = 300): void => {
+    setDraft(x)
+    onLive(x)
+    onChange(x, wait)
+  }
+  const label = (
+    <span className="art-var-name">
+      {v.name.replace(/^--/, '')}
+      {v.note && <small>{v.note}</small>}
+    </span>
+  )
+  const text = (
+    <input
+      className="input"
+      value={value}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => {
+        if (draft !== null && draft !== v.value) {
+          onLive(draft)
+          onChange(draft, 0)
+        }
+        setDraft(null)
+      }}
+      onKeyDown={(e) => {
+        e.stopPropagation()
+        if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+      }}
+    />
+  )
+
+  if (v.kind === 'colour') {
+    const hex = /^#[0-9a-f]{6}$/i.test(value)
+      ? value
+      : /^#[0-9a-f]{3}$/i.test(value)
+        ? '#' + value.slice(1).replace(/./g, (c) => c + c)
+        : null
+    return (
+      <label className="art-var" title={v.name}>
+        <span className="art-swatch" style={{ background: value }}>
+          {hex && (
+            <input
+              type="color"
+              value={hex}
+              aria-label={`${v.name} colour`}
+              onChange={(e) => set(e.target.value, 200)}
+            />
+          )}
+        </span>
+        {label}
+        {text}
+      </label>
+    )
+  }
+
+  if (v.kind === 'font' && !other) {
+    const current = /^["']?([^"',]+)/.exec(value)?.[1]?.trim() ?? ''
+    const known = FONTS.some((f) => f.family === current)
+    const groups: [string, typeof FONTS][] = [
+      ['Sans', FONTS.filter((f) => f.kind === 'sans')],
+      ['Display', FONTS.filter((f) => f.kind === 'display')],
+      ['Serif', FONTS.filter((f) => f.kind === 'serif')],
+      ['Mono', FONTS.filter((f) => f.kind === 'mono')]
+    ]
+    return (
+      <label className="art-var" title={value}>
+        {label}
+        <select
+          className="input"
+          value={current}
+          style={{ fontFamily: value }}
+          onChange={(e) => {
+            if (e.target.value === '__other') return setOther(true)
+            set(fontStack(e.target.value), 0)
+          }}
+        >
+          {!known && current && <option value={current}>{current}</option>}
+          {groups.map(([g, list]) => (
+            <optgroup key={g} label={g}>
+              {list.map((f) => (
+                <option key={f.family} value={f.family}>
+                  {f.family}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+          <option value="__other">Other…</option>
+        </select>
+      </label>
+    )
+  }
+
+  // Sizes: a number with its unit, stepped with the arrows.
+  const m = /^(-?\d*\.?\d+)(px|rem|em|%|vw|vh|ch)?$/.exec(value)
+  if (v.kind === 'size' && m) {
+    const unit = m[2] ?? ''
+    return (
+      <label className="art-var" title={v.name}>
+        {label}
+        <span className="art-num">
+          <input
+            className="input"
+            type="number"
+            value={m[1]}
+            step={unit === 'rem' || unit === 'em' ? 0.125 : 1}
+            onChange={(e) => e.target.value !== '' && set(`${e.target.value}${unit}`)}
+            onKeyDown={(e) => e.stopPropagation()}
+          />
+          <select
+            className="input art-unit"
+            value={unit}
+            aria-label={`${v.name} unit`}
+            onChange={(e) => {
+              const to = e.target.value
+              const n = Number(m[1])
+              // px, rem and em convert (16px = 1rem), so the size stays the same.
+              const px = unit === 'rem' || unit === 'em' ? n * 16 : n
+              const next =
+                (unit === 'px' || unit === 'rem' || unit === 'em') &&
+                (to === 'px' || to === 'rem' || to === 'em')
+                  ? to === 'px'
+                    ? Math.round(px)
+                    : Math.round((px / 16) * 1000) / 1000
+                  : n
+              set(`${next}${to}`, 0)
+            }}
+          >
+            {(['px', 'rem', 'em', '%', 'vw', 'ch'] as const).map((u) => (
+              <option key={u} value={u}>
+                {u}
+              </option>
+            ))}
+            {unit && !['px', 'rem', 'em', '%', 'vw', 'ch'].includes(unit) && (
+              <option value={unit}>{unit}</option>
+            )}
+          </select>
+        </span>
+      </label>
+    )
+  }
+
+  return (
+    <label className="art-var" title={v.name}>
+      {label}
+      {text}
+    </label>
+  )
+}
+
+/* ---------- images frames can use ---------- */
+
+function AssetGrid({
+  assets,
+  base,
+  hint,
+  onPick
+}: {
+  assets: { path: string; url: string; frames: boolean }[]
+  base: string
+  hint: string
+  onPick?: (a: { path: string; url: string }) => void
+}): React.JSX.Element | null {
+  if (!assets.length || !base) return null
+  return (
+    <div>
+      <div className="section-label">Images</div>
+      <div className="art-assets">
+        {assets.slice(0, 60).map((a) => (
+          <button
+            key={a.path}
+            type="button"
+            title={a.path}
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.setData('application/x-forge-asset', JSON.stringify(a))
+              e.dataTransfer.effectAllowed = 'copy'
+            }}
+            onClick={() => onPick?.(a)}
+          >
+            {/\.(mp4|webm)$/i.test(a.path) ? (
+              <video src={`${base}/${a.url}`} muted preload="metadata" />
+            ) : (
+              <img src={`${base}/${a.url}`} alt="" loading="lazy" />
+            )}
+          </button>
+        ))}
+      </div>
+      <div className="muted small">{hint}</div>
     </div>
   )
 }
@@ -1917,6 +3764,15 @@ function NotePopover({
           </button>
         ))}
       </div>
+      {kind === 'animation' && (
+        <div className="art-motions">
+          {MOTIONS.map((m) => (
+            <button key={m} type="button" onClick={() => setText(m)}>
+              {m.split(':')[0].replace(/ as it.*| with .*| when .*| continuously.*/, '')}
+            </button>
+          ))}
+        </div>
+      )}
       <textarea
         autoFocus
         value={text}
@@ -1936,6 +3792,167 @@ function NotePopover({
   )
 }
 
+interface SyncAction {
+  label: string
+  detail: string
+  run: () => void
+  disabled?: boolean
+}
+
+/**
+ * The site style or the components, synced either way: from the site onto the board, or
+ * from the board into the site. Shows how many board changes aren't on the site yet.
+ */
+function SyncPill({
+  icon,
+  on,
+  label,
+  changes,
+  changesTitle,
+  pull,
+  push
+}: {
+  icon: string
+  on: boolean
+  label: string
+  changes: number
+  changesTitle: string
+  pull: SyncAction
+  push: SyncAction | null
+}): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e: MouseEvent): void => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    window.addEventListener('mousedown', away)
+    return () => window.removeEventListener('mousedown', away)
+  }, [open])
+  const pick = (a: SyncAction): void => {
+    setOpen(false)
+    a.run()
+  }
+  return (
+    <div className="art-sync" ref={ref}>
+      <button
+        type="button"
+        className={cn('art-style', on && 'on', changes > 0 && 'changed')}
+        title={changes ? `Not on the site yet:\n${changesTitle}` : undefined}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <Icon name={icon} size={13} />
+        {label}
+        {changes > 0 && <span className="art-count">{changes}</span>}
+        <Icon name="chevron-down" size={12} />
+      </button>
+      {open && (
+        <div className="menu art-sync-menu" role="menu">
+          <button type="button" role="menuitem" className="menu-row" onClick={() => pick(pull)}>
+            <Icon name="cloud-download" size={14} />
+            <span className="menu-text">
+              {pull.label}
+              <small>{pull.detail}</small>
+            </span>
+          </button>
+          {push && (
+            <button
+              type="button"
+              role="menuitem"
+              className="menu-row"
+              disabled={push.disabled}
+              onClick={() => pick(push)}
+            >
+              <Icon name="cloud-upload" size={14} />
+              <span className="menu-text">
+                {push.label}
+                <small>{push.detail}</small>
+              </span>
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Deleting a page that has frames: say what goes with it, and how to keep them. */
+function DeletePageDialog({
+  page,
+  onCancel,
+  onDelete
+}: {
+  page: Artifacts['pages'][number] | null
+  onCancel: () => void
+  onDelete: (id: string) => void
+}): React.JSX.Element | null {
+  if (!page) return null
+  const what = page.count === 1 ? 'frame' : `${page.count} frames`
+  return (
+    <AlertDialog open onOpenChange={(open) => !open && onCancel()}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete “{page.name}”?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Its {what} and their notes are deleted with it. To keep them, move them to another page
+            first: select them, then Move to, or ⌘X and ⌘V.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction className="danger" onClick={() => onDelete(page.id)}>
+            Delete page and {what}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
+/** Pages Forge keeps for itself: frames can't be moved there. */
+const SYSTEM_PAGES = ['site-style', 'components']
+
+/** Move to…: the person's other pages, and a new one. Notes go with the frames. */
+function MovePicker({
+  pages,
+  page,
+  onMove,
+  onNew
+}: {
+  pages: Artifacts['pages']
+  page: string
+  onMove: (to: string) => Promise<void>
+  /** Makes a new page and returns its id. */
+  onNew: () => Promise<string | null>
+}): React.JSX.Element {
+  const to = pages.filter((p) => p.id !== page && !SYSTEM_PAGES.includes(p.id))
+  return (
+    <select
+      className="input art-move-page"
+      value=""
+      title="Move to page (or ⌘X, then ⌘V on the page)"
+      aria-label="Move to page"
+      onChange={async (e) => {
+        const v = e.target.value
+        if (!v) return
+        const id = v === '+' ? await onNew() : v
+        if (id) await onMove(id)
+      }}
+    >
+      <option value="">Move to…</option>
+      {to.map((p) => (
+        <option key={p.id} value={p.id}>
+          {p.name}
+        </option>
+      ))}
+      <option value="+">New page</option>
+    </select>
+  )
+}
+
 /* ---------- Build this ---------- */
 
 function BuildDialog({
@@ -1945,7 +3962,8 @@ function BuildDialog({
   frames,
   base,
   onClose,
-  onStarted
+  onStarted,
+  styleChanges
 }: {
   projectId: string
   ids: string[]
@@ -1953,15 +3971,22 @@ function BuildDialog({
   frames: ArtifactFrame[]
   base: string
   onClose: () => void
-  onStarted: (ids: string[]) => void
+  onStarted: (ids: string[], withStyle: boolean) => void
+  /** Style changes on the board that aren't on the site yet. */
+  styleChanges: number
 }): React.JSX.Element {
+  const [withStyle, setWithStyle] = useState(styleChanges > 0)
   const chosen = frames.filter((f) => ids.includes(f.id))
   const linked = companions(chosen, frames)
   const first = chosen[0]
+  // Several frames (not just one with its phone version): one page, top to bottom.
+  const inOrder = [...chosen].sort((a, b) => a.y - b.y || a.x - b.x)
   const [ask, setAsk] = useState(
-    first?.size === 'section'
-      ? 'Add this section to the Home page, with our real content.'
-      : 'Build this into the site, replacing what it replaces, and use its colors and fonts across the site.'
+    chosen.length > 1
+      ? `Build these as one page, top to bottom in this order: ${inOrder.map((f) => f.name).join(', ')}.`
+      : first?.size === 'section'
+        ? 'Add this section to the Home page, with our real content.'
+        : 'Build this into the site, replacing what it replaces, and use its colors and fonts across the site.'
   )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -1978,7 +4003,7 @@ function BuildDialog({
     if (working) return setError('Wait for the current reply to finish first.')
     setBusy(true)
     try {
-      const brief = await unwrap(window.forge.artifacts.brief(projectId, ids, ask))
+      const brief = await unwrap(window.forge.artifacts.brief(projectId, ids, ask, withStyle))
       await Promise.all(
         ids.map((id) =>
           window.forge.artifacts.update(projectId, id, {
@@ -1987,7 +4012,7 @@ function BuildDialog({
         )
       )
       void queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
-      onStarted(ids)
+      onStarted(ids, withStyle)
       // The message is the person's words with the frame as a chip; the brief rides in
       // the chip's details for the AI.
       const bytes = image ?? new Uint8Array()
@@ -2059,6 +4084,25 @@ function BuildDialog({
               onChange={(e) => setAsk(e.target.value)}
             />
           </label>
+          {styleChanges > 0 && (
+            <label className="art-check">
+              <input
+                type="checkbox"
+                checked={withStyle}
+                onChange={(e) => setWithStyle(e.target.checked)}
+              />
+              <span>
+                Also apply my{' '}
+                {styleChanges === 1 ? 'style change' : `${styleChanges} style changes`} to the whole
+                site
+                <small>
+                  {withStyle
+                    ? 'Your new colours, fonts and sizes go on every page, not just this one.'
+                    : 'This page is built with your site’s current look, so it matches the rest. Your style changes stay on the board until you apply them.'}
+                </small>
+              </span>
+            </label>
+          )}
           <div>
             <div className="section-label">What the AI gets</div>
             <div className="art-brief">
@@ -2114,5 +4158,254 @@ function BuildDialog({
         </div>
       </div>
     </div>
+  )
+}
+
+/* ---------- components ---------- */
+
+/** An element in a frame (what the chat box gets as a chip). */
+type Chip = {
+  selector: string
+  tag: string
+  text: string
+  html: string
+  image: Uint8Array
+  frame: string
+}
+type Spot = Omit<Chip, 'image'> & { rect: Rect }
+
+type Instance = {
+  frame: string
+  name: string
+  index: number
+  attrs: Record<string, string>
+  /** What it draws (for Detach). */
+  html: string
+  rect: Rect
+}
+
+/** The Components panel (from the dock): drag a component onto a frame, or click it. */
+function ComponentsPanel({
+  components,
+  onClose,
+  onUse,
+  onGoTo,
+  onRebuild,
+  selectedName
+}: {
+  components: ArtifactComponent[]
+  onClose: () => void
+  onUse: (c: ArtifactComponent) => void
+  onGoTo: (name: string) => void
+  onRebuild: () => void
+  selectedName: string | null
+}): React.JSX.Element {
+  const [q, setQ] = useState('')
+  const shown = components.filter(
+    (c) => !q.trim() || `${c.title} ${c.name}`.toLowerCase().includes(q.trim().toLowerCase())
+  )
+  const group = (kind: ArtifactComponent['kind'], label: string): React.JSX.Element | null => {
+    const list = shown.filter((c) => c.kind === kind)
+    if (!list.length) return null
+    return (
+      <>
+        <div className="section-label">{label}</div>
+        {list.map((c) => (
+          <div
+            key={c.name}
+            className="art-comp"
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.setData(
+                'application/x-forge-component',
+                JSON.stringify({ name: c.name, title: c.title })
+              )
+              e.dataTransfer.effectAllowed = 'copy'
+            }}
+            onClick={() => onUse(c)}
+            title={selectedName ? `Use it in “${selectedName}”` : 'Add to your message'}
+          >
+            <Icon name="symbol-class" size={13} />
+            <span className="grow">
+              {c.title}
+              <small>
+                {c.variants.length > 1 ? `${c.variants.length} variants` : 'one variant'}
+                {c.usedIn.length
+                  ? ` · in ${c.usedIn.length} frame${c.usedIn.length > 1 ? 's' : ''}`
+                  : ''}
+              </small>
+            </span>
+            <button
+              type="button"
+              className="icon-btn"
+              title="Show the main component"
+              onClick={(e) => {
+                e.stopPropagation()
+                onGoTo(c.name)
+              }}
+            >
+              <Icon name="go-to-file" size={13} />
+            </button>
+          </div>
+        ))}
+      </>
+    )
+  }
+  return (
+    <div className="art-images art-components" onMouseDown={(e) => e.stopPropagation()}>
+      <div className="art-images-head">
+        <b>Components</b>
+        <button type="button" className="icon-btn" title="Close" onClick={onClose}>
+          <Icon name="close" size={14} />
+        </button>
+      </div>
+      {components.length > 0 && (
+        <input
+          className="input art-comp-search"
+          placeholder="Find a component"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+      )}
+      <div className="art-comp-list">
+        {group('primitive', 'Primitives')}
+        {group('composite', 'Built from them')}
+        {!components.length && (
+          <div className="muted small">
+            No components yet. Rebuild them from your site, or select an element in a frame and
+            press Make component.
+          </div>
+        )}
+      </div>
+      <button type="button" className="btn" onClick={onRebuild}>
+        <Icon name="refresh" size={13} /> Rebuild from my site
+      </button>
+      <div className="muted small">
+        {selectedName
+          ? `Click one to use it in “${selectedName}”, or drag it onto any frame.`
+          : 'Drag one onto a frame, or click it to add it to your message.'}
+      </div>
+    </div>
+  )
+}
+
+/** A component selected in a frame: its variant and properties, like a design tool. */
+function InstancePanel({
+  inst,
+  component,
+  onSet,
+  onGoTo,
+  onDetach,
+  onChat,
+  onBack
+}: {
+  inst: Instance
+  component: ArtifactComponent | undefined
+  onSet: (attr: string, value: string | null) => void
+  onGoTo: () => void
+  onDetach: () => void
+  onChat: () => void
+  onBack: () => void
+}): React.JSX.Element {
+  const variants = component?.variants ?? []
+  return (
+    <div className="art-instance">
+      <h3>
+        <Icon name="symbol-class" />
+        <span className="grow">{component?.title ?? inst.name}</span>
+        <button type="button" className="icon-btn" title="Back to the frame" onClick={onBack}>
+          <Icon name="close" size={13} />
+        </button>
+      </h3>
+      <div className="muted small">
+        {`<c-${inst.name}>`}
+        {component?.source ? ` · ${component.source}` : ''}
+      </div>
+      {!component && (
+        <div className="msg-error small">
+          This component is gone. Detach it to keep what it shows.
+        </div>
+      )}
+      {variants.length > 1 && (
+        <label className="art-field">
+          <span>Variant</span>
+          <select
+            className="input"
+            value={inst.attrs.variant ?? variants[0]}
+            onChange={(e) =>
+              onSet('variant', e.target.value === variants[0] ? null : e.target.value)
+            }
+          >
+            {variants.map((v) => (
+              <option key={v} value={v}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {(component?.props ?? []).map((p) => (
+        <InstanceProp
+          key={`${inst.frame}-${inst.index}-${p}`}
+          name={p}
+          value={inst.attrs[p]}
+          fallback={component?.defaults[p] ?? ''}
+          onSet={(v) => onSet(p, v)}
+        />
+      ))}
+      <div className="art-instance-actions">
+        <button type="button" className="btn" onClick={onGoTo} disabled={!component}>
+          <Icon name="go-to-file" size={13} /> Go to main component
+        </button>
+        <button type="button" className="btn" onClick={onChat}>
+          <Icon name="comment" size={13} /> Add to chat
+        </button>
+        <button
+          type="button"
+          className="btn"
+          onClick={onDetach}
+          title="Make it plain HTML in this frame only"
+        >
+          <Icon name="debug-disconnect" size={13} /> Detach
+        </button>
+      </div>
+      <div className="muted small">
+        Changes to the main component show up in every frame that uses it.
+      </div>
+    </div>
+  )
+}
+
+function InstanceProp({
+  name,
+  value,
+  fallback,
+  onSet
+}: {
+  name: string
+  value: string | undefined
+  fallback: string
+  onSet: (value: string | null) => void
+}): React.JSX.Element {
+  const [text, setText] = useState(value ?? '')
+  const commit = (): void => {
+    if (text === (value ?? '')) return
+    onSet(text === '' ? null : text)
+  }
+  return (
+    <label className="art-field">
+      <span>{name.replace(/[-_]/g, ' ')}</span>
+      <input
+        className="input"
+        value={text}
+        placeholder={fallback}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+          if (e.key === 'Escape') setText(value ?? '')
+        }}
+      />
+    </label>
   )
 }

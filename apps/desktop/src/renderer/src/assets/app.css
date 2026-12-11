@@ -36,6 +36,27 @@
   --color-destructive: var(--error);
 }
 
+/* shadcn/ui's alert dialog: a quick fade, and the card grows in slightly. */
+.alert-dialog-overlay[data-state='open'] {
+  animation: alert-fade 120ms ease-out;
+}
+.alert-dialog-content[data-state='open'] {
+  animation: alert-in 140ms ease-out;
+}
+@keyframes alert-fade {
+  from {
+    opacity: 0;
+  }
+}
+/* Only scale: the card is centred with Tailwind's translate property, which a transform
+   here would add to (and slide it in from the side). */
+@keyframes alert-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
 /* shadcn/ui's scroll-fade: the content fades out at the bottom edge instead of being cut. */
 @utility scroll-fade-b {
   mask-image: linear-gradient(to bottom, black calc(100% - 24px), transparent);
@@ -3445,7 +3466,7 @@ button.tool-row {
 .art {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 280px;
+  grid-template-columns: 1fr;
   height: 100%;
   min-height: 0;
 }
@@ -4252,58 +4273,67 @@ button.tool-row {
 .art-inks button.on {
   box-shadow: 0 0 0 2px var(--focus);
 }
-/* Resizing a frame: right edge (width), bottom edge (height), corner (both).
+/* Resizing a frame, like a design tool: any side, and white squares on the four corners.
    --k scales them so they keep the same size on screen at any zoom. */
 .art-size {
   position: absolute;
   z-index: 6;
 }
+.art-size-l,
 .art-size-r {
   top: 0;
   bottom: 0;
-  right: calc(-6px * var(--k, 1));
-  width: calc(12px * var(--k, 1));
+  width: calc(10px * var(--k, 1));
   cursor: ew-resize;
 }
+.art-size-l {
+  left: calc(-5px * var(--k, 1));
+}
+.art-size-r {
+  right: calc(-5px * var(--k, 1));
+}
+.art-size-t,
 .art-size-b {
   left: 0;
   right: 0;
-  bottom: calc(-6px * var(--k, 1));
-  height: calc(12px * var(--k, 1));
+  height: calc(10px * var(--k, 1));
   cursor: ns-resize;
 }
+.art-size-t {
+  top: calc(-5px * var(--k, 1));
+}
+.art-size-b {
+  bottom: calc(-5px * var(--k, 1));
+}
+.art-size-lt,
+.art-size-rt,
+.art-size-lb,
 .art-size-rb {
-  right: calc(-7px * var(--k, 1));
-  bottom: calc(-7px * var(--k, 1));
-  width: calc(14px * var(--k, 1));
-  height: calc(14px * var(--k, 1));
-  cursor: nwse-resize;
+  width: calc(9px * var(--k, 1));
+  height: calc(9px * var(--k, 1));
   background: #fff;
-  border: calc(2px * var(--k, 1)) solid var(--focus, #0078d4);
-  border-radius: calc(3px * var(--k, 1));
+  border: calc(1.5px * var(--k, 1)) solid var(--focus, #0078d4);
+  z-index: 7;
 }
-.art-size-r::after,
-.art-size-b::after {
-  content: '';
-  position: absolute;
-  background: var(--focus, #0078d4);
-  opacity: 0;
-  transition: opacity 0.15s;
+.art-size-lt {
+  left: calc(-4.5px * var(--k, 1));
+  top: calc(-4.5px * var(--k, 1));
+  cursor: nwse-resize;
 }
-.art-size-r::after {
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: calc(2px * var(--k, 1));
+.art-size-rb {
+  right: calc(-4.5px * var(--k, 1));
+  bottom: calc(-4.5px * var(--k, 1));
+  cursor: nwse-resize;
 }
-.art-size-b::after {
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: calc(2px * var(--k, 1));
+.art-size-rt {
+  right: calc(-4.5px * var(--k, 1));
+  top: calc(-4.5px * var(--k, 1));
+  cursor: nesw-resize;
 }
-.art-size:hover::after {
-  opacity: 1;
+.art-size-lb {
+  left: calc(-4.5px * var(--k, 1));
+  bottom: calc(-4.5px * var(--k, 1));
+  cursor: nesw-resize;
 }
 .art-size-label {
   position: absolute;
@@ -4341,4 +4371,792 @@ button.tool-row {
 }
 .art-pens .icon-btn.on {
   background: var(--selection);
+}
+/* The site's style for frames: a pill next to "Sketches only". */
+.art-style {
+  position: absolute;
+  left: 12px;
+  top: 40px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--widget-bg);
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.art-style:hover {
+  color: var(--fg);
+  border-color: var(--focus);
+}
+.art-style.on .codicon {
+  color: var(--success);
+}
+/* The style and components pills, side by side. */
+.art-pills {
+  position: absolute;
+  left: 12px;
+  top: 40px;
+  z-index: 20;
+  display: flex;
+  gap: 6px;
+}
+.art-pills .art-style {
+  position: static;
+}
+/* Syncing the style or components with the site, either way */
+.art-sync {
+  position: relative;
+}
+.art-style.changed {
+  color: var(--fg);
+  border-color: var(--focus);
+}
+.menu.art-sync-menu {
+  left: 0;
+  right: auto;
+  width: 300px;
+}
+.menu.art-sync-menu .menu-text small {
+  display: block;
+  white-space: normal;
+}
+/* Mixing several frames */
+.art-mix {
+  width: 230px;
+  height: 24px;
+}
+/* Ready-made animation notes */
+.art-motions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.art-motions button {
+  padding: 3px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.art-motions button:hover {
+  color: var(--fg);
+  border-color: var(--focus);
+}
+/* A frame's versions */
+.art-versions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 180px;
+  overflow: auto;
+}
+.art-versions button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.art-versions button:hover:not(:disabled) {
+  background: var(--hover);
+}
+.art-versions button:disabled {
+  cursor: default;
+  color: var(--fg-muted);
+}
+.art-versions small {
+  margin-left: auto;
+  color: var(--link);
+}
+/* Images frames can use */
+.art-assets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  max-height: 220px;
+  overflow: auto;
+  margin-bottom: 4px;
+}
+.art-assets button {
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--editor-bg);
+  aspect-ratio: 1;
+  overflow: hidden;
+  cursor: grab;
+}
+.art-assets img,
+.art-assets video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+.art-assets button:hover {
+  border-color: var(--focus);
+}
+/* The site's style editor (side panel, Site style frame selected) */
+.art-vars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.art-var {
+  display: grid;
+  grid-template-columns: auto 1fr 120px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.art-var:not(:has(.art-swatch)) {
+  grid-template-columns: 1fr 150px;
+}
+.art-var .input {
+  height: 24px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  min-width: 0;
+}
+.art-var-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--fg);
+}
+.art-var-name small {
+  color: var(--fg-muted);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.art-swatch {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.4);
+  overflow: hidden;
+}
+.art-swatch input {
+  position: absolute;
+  inset: -4px;
+  width: 30px;
+  height: 30px;
+  opacity: 0;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+}
+.art.with-panel {
+  grid-template-columns: 1fr var(--panel-w, 280px);
+}
+/* The Images panel, floating over the board from the dock */
+.art-images {
+  position: absolute;
+  left: 50%;
+  bottom: 64px;
+  transform: translateX(-50%);
+  z-index: 25;
+  width: min(420px, calc(100% - 32px));
+  padding: 10px 12px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--widget-bg);
+  box-shadow: var(--widget-shadow, 0 8px 24px rgb(0 0 0 / 0.4));
+}
+.art-images-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.art-images .art-assets {
+  grid-template-columns: repeat(5, 1fr);
+  max-height: 200px;
+}
+.art-images .section-label {
+  display: none;
+}
+/* Dropping an image on a frame: the frame lights up, the image it would replace is outlined */
+.art-drop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  outline: 3px dashed var(--focus, #0078d4);
+  outline-offset: -3px;
+  background: rgb(0 120 212 / 0.06);
+}
+.art-drop-target {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  outline: 4px solid var(--focus, #0078d4);
+  background: rgb(0 120 212 / 0.18);
+}
+.art-drop-label {
+  position: absolute;
+  z-index: 7;
+  pointer-events: none;
+  transform-origin: 0 0;
+  margin: 14px 0 0 14px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--focus, #0078d4);
+  color: #fff;
+  font: 600 12px var(--font-ui);
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.3);
+}
+/* Notes can be dragged around their frame */
+.art-pin {
+  z-index: 4;
+  cursor: grab;
+}
+.art-pin.dragging {
+  cursor: grabbing;
+}
+.art-pin.dragging .dot {
+  box-shadow:
+    0 0 0 3px rgb(0 120 212 / 0.4),
+    0 6px 14px rgb(0 0 0 / 0.4);
+}
+.art-inspector {
+  position: relative;
+}
+.art-panel-edge {
+  position: absolute;
+  left: -3px;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: ew-resize;
+  z-index: 5;
+}
+.art-panel-edge:hover {
+  background: var(--focus, #0078d4);
+  opacity: 0.6;
+}
+.art-var {
+  grid-template-columns: auto minmax(0, 1fr) minmax(110px, 45%);
+}
+.art-var:not(:has(.art-swatch)) {
+  grid-template-columns: minmax(0, 1fr) minmax(120px, 55%);
+}
+.art-num {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.art-num .input {
+  flex: 1;
+  min-width: 0;
+}
+.art-num small {
+  color: var(--fg-muted);
+  font-size: 11px;
+  width: 22px;
+}
+.art-var select.input {
+  height: 24px;
+  min-width: 0;
+  font-size: 12px;
+}
+.art-num {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.art-num .input {
+  flex: 1;
+  min-width: 0;
+}
+.art-num small {
+  color: var(--fg-muted);
+  font-size: 11px;
+  width: 22px;
+}
+.art-var select.input {
+  height: 24px;
+  min-width: 0;
+  font-size: 12px;
+}
+/* A component sheet: like a design tool's component set, no background, dashed purple */
+.art-frame.cmp-sheet .art-frame-body {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 4px;
+  outline: 1.5px dashed #9747ff;
+  outline-offset: 0;
+}
+.art-frame.cmp-sheet.sel .art-frame-body {
+  outline: 2px dashed #9747ff;
+  box-shadow: 0 0 0 4px rgb(151 71 255 / 0.18);
+}
+.art-frame.cmp-sheet .art-frame-body iframe {
+  background: transparent;
+  color-scheme: normal;
+}
+.art-frame.cmp-sheet .art-frame-head .name {
+  color: #b98aff;
+}
+/* The Site style frame: purple, like a design tool's components */
+.art-frame.style-frame .art-frame-body {
+  outline: 2px solid #9747ff;
+}
+.art-frame.style-frame.sel .art-frame-body {
+  outline: 2px solid #9747ff;
+  box-shadow:
+    0 0 0 4px rgb(151 71 255 / 0.25),
+    0 10px 30px rgb(0 0 0 / 0.45);
+}
+.art-frame.style-frame .art-frame-head .name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #b98aff;
+}
+.art-style-apply {
+  top: 70px;
+  color: var(--fg);
+  border-color: var(--focus);
+}
+.art-check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.art-check input {
+  margin-top: 3px;
+}
+.art-check span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.art-check small {
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+.art-count {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.25);
+  font-size: 11px;
+}
+/* Board pages, like a design tool's: a list on the left */
+.art.with-pages {
+  grid-template-columns: var(--pages-w, 190px) 1fr;
+}
+.art.with-pages.with-panel {
+  grid-template-columns: var(--pages-w, 190px) 1fr var(--panel-w, 280px);
+}
+.art-pages {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 6px;
+  border-right: 1px solid var(--border);
+  background: var(--sideBar-bg, #181818);
+  overflow: auto;
+  font-size: 12.5px;
+  position: relative;
+}
+.art-pages-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 8px 8px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--fg-muted);
+}
+.art-pages-head span {
+  flex: 1;
+}
+.art-page {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  color: var(--fg);
+  user-select: none;
+}
+.art-page:hover {
+  background: var(--hover);
+}
+.art-page.on {
+  background: var(--selection);
+}
+.art-page.dragging {
+  opacity: 0.4;
+}
+.art-page.style .codicon {
+  color: #b98aff;
+}
+/* Components: purple, like a design tool's components (and the sheets on its page) */
+.art-page.components .codicon {
+  color: #9747ff;
+}
+.art-page .input {
+  height: 22px;
+  flex: 1;
+  min-width: 0;
+}
+.art-page-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.art-page-name small {
+  color: var(--fg-muted);
+  font-size: 11px;
+  font-family: var(--font-mono);
+}
+.art-page-count {
+  font-size: 11px;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+.art-pages-hint {
+  margin-top: auto;
+  padding: 10px 8px 4px;
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+.art-page-menu {
+  position: fixed;
+  z-index: 80;
+  min-width: 220px;
+}
+.art-pages-open {
+  position: absolute;
+  left: 12px;
+  bottom: 16px;
+  z-index: 22;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--widget-bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.art-move-page {
+  height: 22px;
+  width: 92px;
+  font-size: 11.5px;
+  padding: 0 4px;
+}
+.dragging-frames .art-page:hover,
+.art-board.dragging ~ .art-pages .art-page:hover {
+  outline: 1px dashed var(--focus);
+}
+.art-pages-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -3px;
+  width: 6px;
+  cursor: ew-resize;
+  z-index: 5;
+}
+.art-pages-edge:hover {
+  background: var(--focus, #0078d4);
+  opacity: 0.6;
+}
+
+/* An empty page: a calm card with a few things to ask */
+.art-empty {
+  pointer-events: none;
+}
+.art-empty-card {
+  pointer-events: auto;
+  width: min(420px, calc(100% - 32px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 26px 22px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--widget-bg);
+  box-shadow: var(--widget-shadow, 0 12px 32px rgb(0 0 0 / 0.35));
+}
+.art-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--selection);
+  color: var(--fg);
+}
+.art-empty-card h3 {
+  margin: 2px 0 0;
+  font-size: 14px;
+  text-wrap: balance;
+}
+.art-empty-card p {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  max-width: 34ch;
+}
+.art-empty .art-examples {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+.art-empty .art-examples button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  white-space: normal;
+}
+.art-empty .art-examples button span {
+  flex: 1;
+  min-width: 0;
+}
+.art-empty .art-examples button .codicon {
+  color: var(--fg-muted);
+  flex: none;
+}
+.art-empty .art-examples button:hover {
+  background: var(--hover);
+}
+.art-empty .art-examples button:hover .codicon:last-child {
+  color: var(--fg);
+}
+/* The page list never scrolls sideways; long names end in … */
+.art-pages {
+  overflow-x: hidden;
+}
+.art-page-name {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.art-page-name small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The page menu: its own size, not the app menus' full width */
+.menu.art-page-menu {
+  right: auto;
+  bottom: auto;
+  width: 250px;
+  min-width: 0;
+  max-width: 250px;
+  padding: 4px;
+}
+.menu.art-page-menu .menu-row {
+  width: 100%;
+}
+.menu.art-page-menu .menu-text small {
+  display: block;
+  white-space: normal;
+}
+/* Page icons: click one to pick another */
+.art-page-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: -2px 0 -2px -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.art-page-icon:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--fg);
+}
+.art-page-icon:disabled {
+  cursor: default;
+}
+.art-page.on .art-page-icon {
+  color: var(--fg);
+}
+.menu.art-icon-pick {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+  width: 216px;
+  max-width: 216px;
+}
+.art-icon-pick button {
+  display: grid;
+  place-items: center;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+.art-icon-pick button:hover {
+  background: var(--hover);
+}
+.art-icon-pick button.on {
+  background: var(--selection);
+}
+/* Components: the dock panel, and a selected instance in the side panel */
+.art-components {
+  max-height: min(560px, calc(100% - 120px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.art-comp-list {
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.art-comp-search {
+  width: 100%;
+}
+.art-comp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px;
+  border-radius: 6px;
+  cursor: grab;
+  color: var(--fg);
+}
+.art-comp:hover {
+  background: var(--hover);
+}
+.art-comp .codicon-symbol-class {
+  color: #9747ff;
+  flex: none;
+}
+.art-comp .grow {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.art-comp small {
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+.art-comp .icon-btn {
+  opacity: 0;
+}
+.art-comp:hover .icon-btn {
+  opacity: 1;
+}
+.art-instance,
+.art-element {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.art-instance h3,
+.art-element h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.art-instance h3 .codicon-symbol-class {
+  color: #9747ff;
+}
+.art-instance h3 .grow {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.art-element h3 .icon-btn {
+  margin-left: auto;
+}
+.art-element-text {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+.art-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+.art-field > span {
+  color: var(--fg-muted);
+  text-transform: capitalize;
+}
+.art-instance-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.art-instance-actions .btn,
+.art-element .btn {
+  justify-content: flex-start;
+  gap: 6px;
 }

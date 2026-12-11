@@ -225,16 +225,47 @@ const forge = {
     capture: (rect: FrameRect) => invoke('artifacts:capture', rect),
     update: (projectId: string, id: string, patch: ArtifactPatch) =>
       invoke('artifacts:update', projectId, id, patch),
+    move: (projectId: string, ids: string[], page: string, at?: { x: number; y: number }) =>
+      invoke('artifacts:move', projectId, ids, page, at),
+    tidy: (projectId: string, page: string) => invoke('artifacts:tidy', projectId, page),
+    arrange: (projectId: string, positions: Record<string, { x: number; y: number }>) =>
+      invoke('artifacts:arrange', projectId, positions),
     remove: (projectId: string, id: string) => invoke('artifacts:delete', projectId, id),
     restore: (projectId: string, id: string) => invoke('artifacts:restore', projectId, id),
     duplicate: (projectId: string, id: string) => invoke('artifacts:duplicate', projectId, id),
-    create: (projectId: string, size: ArtifactSize, at?: { x: number; y: number }) =>
-      invoke('artifacts:new', projectId, size, at),
+    /** A frame's saved versions (newest first), and putting one back. */
+    versions: (projectId: string, id: string) => invoke('artifacts:versions', projectId, id),
+    restoreVersion: (projectId: string, id: string, at: number) =>
+      invoke('artifacts:restore-version', projectId, id, at),
+    /** The site's style variables, and changing one (every frame follows). */
+    styleVars: (projectId: string) => invoke('artifacts:style-vars', projectId),
+    setStyleVar: (projectId: string, name: string, value: string) =>
+      invoke('artifacts:set-style-var', projectId, name, value),
+    /** The project's images and videos, and those saved for frames. */
+    assets: (projectId: string) => invoke('artifacts:assets', projectId),
+    create: (projectId: string, size: ArtifactSize, at?: { x: number; y: number }, page?: string) =>
+      invoke('artifacts:new', projectId, size, at, page),
+    /** The board's pages: add, rename, set the site address, reorder, remove. */
+    pages: (projectId: string, change: IpcChannelMap['artifacts:pages']['args'][1]) =>
+      invoke('artifacts:pages', projectId, change),
+    /** A component in a frame: set its variant or a property, or detach it. */
+    instance: (
+      projectId: string,
+      frame: string,
+      name: string,
+      index: number,
+      change: IpcChannelMap['artifacts:instance']['args'][4]
+    ) => invoke('artifacts:instance', projectId, frame, name, index, change),
+    /** Reads the site's components from the preview into a brief file for the AI. */
+    readSiteComponents: (projectId: string) => invoke('artifacts:read-site-components', projectId),
     /** Where the board is looking (its centre), for placing the AI's new frames. */
-    looking: (projectId: string, at: { x: number; y: number }) =>
-      ipcRenderer.send('artifacts:looking', projectId, at),
-    brief: (projectId: string, ids: string[], ask: string) =>
-      invoke('artifacts:brief', projectId, ids, ask),
+    looking: (projectId: string, at: { x: number; y: number }, page?: string) =>
+      ipcRenderer.send('artifacts:looking', projectId, at, page),
+    brief: (projectId: string, ids: string[], ask: string, applyStyle?: boolean) =>
+      invoke('artifacts:brief', projectId, ids, ask, applyStyle),
+    /** The style changes are on the site now: they become the new starting point. */
+    styleApplied: (projectId: string) => invoke('artifacts:style-applied', projectId),
+    componentsSynced: (projectId: string) => invoke('artifacts:components-synced', projectId),
     onChanged: (cb: (p: IpcEventMap['artifacts:changed']) => void) => on('artifacts:changed', cb),
     /** A frame the AI is writing: everything that has arrived so far. */
     onDraft: (cb: (p: IpcEventMap['artifacts:draft']) => void) => on('artifacts:draft', cb)

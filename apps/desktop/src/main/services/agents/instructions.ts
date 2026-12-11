@@ -26,6 +26,14 @@ export const FORGE_SKILLS = [
     when: 'when building app screens (dashboards, admin, forms, tables, settings, sign-in)'
   },
   {
+    name: 'forge-styles',
+    when: 'in Artifacts, to make, match, update or change the site style, and before sketching when .forge/artifacts/frames/style.css is missing'
+  },
+  {
+    name: 'forge-components',
+    when: 'in Artifacts, to make or rebuild components (from the site, the frames, or from scratch, as many as there are), make an element a component, or write or change a component'
+  },
+  {
     name: 'forge-review',
     when: 'at the end of every request that changed how a page looks or reads, before your summary'
   }

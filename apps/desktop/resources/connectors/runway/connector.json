@@ -1,0 +1,68 @@
+{
+  "id": "runway",
+  "name": "Runway",
+  "publisher": "Runway",
+  "tagline": "Generate video and images with Runway",
+  "category": "Media",
+  "description": "Use Runway's video and image models to make your site's media: a hero video from a still, product clips, illustrations and backgrounds. The AI generates them with your Runway API key and saves them into your site. It can also build features that generate media for your visitors.",
+  "canBuild": [
+    "A hero video made from your product photo",
+    "Images for sections, banners and blog posts",
+    "A short clip for a launch or product page",
+    "A feature where visitors generate their own images"
+  ],
+  "tryAsking": [
+    "Turn the hero photo into a slow 5-second looping video",
+    "Generate a banner image for the pricing page in our colours",
+    "Make product videos for the three bestsellers",
+    "Let visitors type a prompt and get an image back"
+  ],
+  "features": [
+    {
+      "icon": "key",
+      "title": "Your Runway key",
+      "text": "Paste an API key from Runway's developer portal. Forge keeps it in the project's secrets."
+    },
+    {
+      "icon": "device-camera-video",
+      "title": "Straight into your site",
+      "text": "Results are downloaded into your project (Runway's links expire) and used where you asked."
+    },
+    {
+      "icon": "credit-card",
+      "title": "Billed by Runway",
+      "text": "Each generation uses credits on your Runway developer account."
+    }
+  ],
+  "actions": [
+    {
+      "text": "Generate images and videos with your Runway key while building",
+      "mode": "always"
+    },
+    {
+      "text": "Call Runway from your site's server for visitor features",
+      "mode": "always"
+    }
+  ],
+  "secrets": [
+    {
+      "name": "RUNWAYML_API_SECRET",
+      "label": "Runway API key",
+      "help": "In Runway's developer portal, open API Keys and create a key (you need API credits on the account). It's kept in this project's secrets and only used on the server or while building.",
+      "url": "https://dev.runwayml.com",
+      "placeholder": "key_...",
+      "pattern": "^key_[0-9A-Za-z]{16,}$",
+      "patternHint": "A Runway API key starts with key_."
+    }
+  ],
+  "links": [
+    {
+      "label": "Runway developer portal",
+      "url": "https://dev.runwayml.com"
+    },
+    {
+      "label": "API docs",
+      "url": "https://docs.dev.runwayml.com"
+    }
+  ]
+}
