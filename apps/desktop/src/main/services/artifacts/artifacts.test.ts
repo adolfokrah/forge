@@ -272,6 +272,8 @@ describe('style changes for the real site', () => {
       'utf-8'
     )
     expect(without).not.toContain('across the whole site')
+    expect(without).toContain('keep the site’s current look')
+    expect(without).toContain('use the site’s `#f04438`, not the board’s `#ff7a00`')
     await a.styleApplied(dir)
     expect(await a.styleChanges(dir)).toEqual([])
   })
