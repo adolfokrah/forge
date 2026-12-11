@@ -813,6 +813,8 @@ export interface Artifacts {
   /** Where the frames are served (a local address only Forge uses). */
   base: string
   frames: ArtifactFrame[]
+  /** The site's style for frames (.forge/artifacts/frames/style.css) exists. */
+  style: boolean
 }
 
 /** What the board can change about a frame. */

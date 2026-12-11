@@ -185,7 +185,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#fff}iframe{display:bl
     if (!doc || !html.startsWith(written)) {
       doc = f.contentDocument
       doc.open()
-      doc.write('<style>html,body{scrollbar-width:none;overflow:hidden}</style>')
+      // Relative links (style.css, images) resolve from the frames folder, as in the saved frame.
+      doc.write('<base href="../"><style>html,body{scrollbar-width:none;overflow:hidden}</style>')
       written = ''
     }
     doc.write(html.slice(written.length))

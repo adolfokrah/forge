@@ -257,7 +257,8 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
       changed = true
     }
   if (changed) await writeBoard(dir, board)
-  return { base: await artifactsBase(projectId), frames }
+  const style = (await readProjectFile(dir, `${FRAMES_DIR}/style.css`)) !== null
+  return { base: await artifactsBase(projectId), frames, style }
 }
 
 function toFrame(
@@ -488,7 +489,7 @@ export async function writeBrief(
     '',
     '- Read each frame file. It is a sketch: rebuild it properly in the real project (its framework, components, routes and data), matching the look closely. Do not copy the file into the site.',
     '- Do every note: animations, rules (validation, opening hours, conditions) and comments.',
-    '- Keep the frame’s colors, fonts and spacing; add them to the project’s design notes (AGENTS.md) so later pages match.',
+    '- Keep the frame’s colors, fonts and spacing; add them to the project’s design notes (AGENTS.md) so later pages match. Frames link `.forge/artifacts/frames/style.css`, a copy of the site’s style for sketches: use the project’s own styles and components, not that file.',
     '- Only change what the person asked for. Do not edit anything in .forge/artifacts.',
     '- When it’s built, end your reply with the page it shows on, alone on its own line, like `[preview:/]`, or `[preview:/#pricing]` for one section (the section needs that id); one line for each page or section you built, at most 4.'
   ].join('\n')

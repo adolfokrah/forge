@@ -75,6 +75,13 @@ describe('Artifacts frames', () => {
     const again = await a.listArtifacts('p1', dir)
     expect(again.frames.map((f) => f.id).sort()).toEqual(['hero-a', 'menu-phone'])
     expect(again.frames.find((f) => f.id === 'hero-a')).toMatchObject({ x: 500, y: -200 })
+    // No site style yet; once style.css is written, the board knows (and serves it).
+    expect(again.style).toBe(false)
+    await writeFile(join(dir, '.forge/artifacts/frames/style.css'), ':root{--ink:#111}')
+    const styled = await a.listArtifacts('p1', dir)
+    expect(styled.style).toBe(true)
+    expect(await (await fetch(`${styled.base}/style.css`)).text()).toContain('--ink')
+    expect(styled.frames.map((f) => f.id).sort()).toEqual(['hero-a', 'menu-phone'])
     // .forge stays out of git.
     expect(await readFile(join(dir, '.gitignore'), 'utf-8')).toContain('.forge/')
   })

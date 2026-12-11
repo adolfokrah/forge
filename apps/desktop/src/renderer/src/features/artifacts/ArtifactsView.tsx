@@ -1044,6 +1044,29 @@ export function ArtifactsView({
     return m?.role === 'assistant' && m.status === 'working'
   })
 
+  /** Sends a request to the AI now, or leaves it in the chat box while a reply runs. */
+  const ask = (text: string): void => {
+    setTarget(projectId, 'artifacts')
+    if (!model || replying) {
+      setDraft(text)
+      if (replying) setError('Forge is still replying, so your request is waiting in the chat box.')
+      return
+    }
+    void useChat.getState().send(projectId, text, model.id, undefined, { target: 'artifacts' })
+  }
+  /** The site's style for frames: created (or refreshed) from the project's real styles. */
+  const matchStyle = (): void =>
+    ask(
+      data?.style
+        ? "Update the Artifacts site style from the project's current styles: rewrite .forge/artifacts/frames/style.css and the Site style frame, and make every frame link style.css."
+        : "Match my site's style in Artifacts: create .forge/artifacts/frames/style.css from the project's real styles (colours, fonts, type scale, radii, spacing, buttons, inputs, cards) and a Site style frame that shows it. Then make the existing frames link style.css."
+    )
+  /** Phone and tablet versions of a frame, in its group, laid out for each width. */
+  const makeSizes = (f: ArtifactFrame): void =>
+    ask(
+      `Make phone and tablet versions of the "${f.name}" frame (.forge/artifacts/frames/${f.id}.html): ${f.id}-tablet.html and ${f.id}-phone.html in the same group, with the same content, laid out properly for each width.`
+    )
+
   /** Sends "change this" with the picked element as a chip (picture + where it is), not pasted HTML. */
   const askChange = async (p: Picked, request: string): Promise<void> => {
     setPicked(null)
@@ -1382,6 +1405,22 @@ export function ArtifactsView({
         <span className="art-note">
           <Icon name="lock" size={12} /> Sketches only · your site is unchanged
         </span>
+        {data && (
+          <button
+            type="button"
+            className={cn('art-style', data.style && 'on')}
+            title={
+              data.style
+                ? "Frames use your site's style. Click to update it from the site."
+                : "Frames don't follow your site's style yet. Click to match it."
+            }
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={matchStyle}
+          >
+            <Icon name={data.style ? 'pass-filled' : 'symbol-color'} size={13} />
+            {data.style ? 'Site style · Update' : "Match my site's style"}
+          </button>
+        )}
 
         {box && (
           <div
@@ -1440,6 +1479,16 @@ export function ArtifactsView({
             >
               <Icon name="comment-discussion" />
             </button>
+            {selected.size !== 'phone' && selected.size !== 'tablet' && (
+              <button
+                type="button"
+                className="icon-btn"
+                title="Make phone and tablet versions"
+                onClick={() => makeSizes(selected)}
+              >
+                <Icon name="device-mobile" />
+              </button>
+            )}
             <button
               type="button"
               className="icon-btn"
