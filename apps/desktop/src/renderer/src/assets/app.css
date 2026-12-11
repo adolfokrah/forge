@@ -3445,7 +3445,7 @@ button.tool-row {
 .art {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 280px;
+  grid-template-columns: 1fr;
   height: 100%;
   min-height: 0;
 }
@@ -4537,4 +4537,35 @@ button.tool-row {
   cursor: pointer;
   border: 0;
   padding: 0;
+}
+.art.with-panel {
+  grid-template-columns: 1fr 280px;
+}
+/* The Images panel, floating over the board from the dock */
+.art-images {
+  position: absolute;
+  left: 50%;
+  bottom: 64px;
+  transform: translateX(-50%);
+  z-index: 25;
+  width: min(420px, calc(100% - 32px));
+  padding: 10px 12px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--widget-bg);
+  box-shadow: var(--widget-shadow, 0 8px 24px rgb(0 0 0 / 0.4));
+}
+.art-images-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.art-images .art-assets {
+  grid-template-columns: repeat(5, 1fr);
+  max-height: 200px;
+}
+.art-images .section-label {
+  display: none;
 }

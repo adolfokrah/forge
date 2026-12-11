@@ -1121,6 +1121,8 @@ export function ArtifactsView({
     )
     setMixWhat('')
   }
+  // The Images panel (from the dock): drag the site's images onto frames.
+  const [imagesOpen, setImagesOpen] = useState(false)
   /** Images and videos frames can use: the site's own and those saved for frames. */
   const assets = useQuery({
     queryKey: ['artifact-assets', projectId],
@@ -1217,7 +1219,7 @@ export function ArtifactsView({
         : 'default'
 
   return (
-    <div className="art">
+    <div className={cn('art', (selected || many.length > 1) && 'with-panel')}>
       <div
         ref={board}
         className={cn('art-board', dragging && 'dragging')}
@@ -1752,6 +1754,37 @@ export function ArtifactsView({
           />
         )}
 
+        {imagesOpen && (
+          <div className="art-images" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="art-images-head">
+              <b>Images</b>
+              <button
+                type="button"
+                className="icon-btn"
+                title="Close"
+                onClick={() => setImagesOpen(false)}
+              >
+                <Icon name="close" size={14} />
+              </button>
+            </div>
+            {(assets.data?.length ?? 0) > 0 ? (
+              <AssetGrid
+                assets={assets.data ?? []}
+                base={data?.base ?? ''}
+                hint={
+                  selected
+                    ? 'Click to use one in the selected frame, or drag it onto any frame.'
+                    : 'Drag an image onto a frame to use it there.'
+                }
+                onPick={selected ? (a) => assetInto(a, selected) : undefined}
+              />
+            ) : (
+              <div className="muted small">
+                No images yet. Add some to your site’s public folder, or ask the AI to make some.
+              </div>
+            )}
+          </div>
+        )}
         <Dock
           tool={tool}
           setTool={setTool}
@@ -1762,6 +1795,8 @@ export function ArtifactsView({
           frameSize={frameSize}
           onFrameSize={chooseSize}
           onSection={(kind, what) => void addSection(kind, what)}
+          imagesOpen={imagesOpen}
+          onImages={() => setImagesOpen((o) => !o)}
         />
         {error && (
           <div className="art-error msg-error" onClick={() => setError(null)}>
@@ -1770,152 +1805,132 @@ export function ArtifactsView({
         )}
       </div>
 
-      <aside className="art-inspector">
-        {selected && data?.style && isStyleFrame(selected) ? (
-          <StyleEditor projectId={projectId} version={data.styleVersion} />
-        ) : many.length > 1 ? (
-          <>
-            <h3>
-              <Icon name="layout" />
-              {many.length} frames selected
-            </h3>
-            <div className="art-notes">
-              {many.map((f) => (
-                <div key={f.id} className="art-note-item">
-                  <Icon name={f.size === 'phone' ? 'device-mobile' : 'browser'} size={12} />
-                  <span className="grow">
-                    {f.name}
-                    <small>{SIZE_LABEL[f.size]}</small>
-                  </span>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    title="Leave out"
-                    onClick={() => toggleSel(f.id)}
-                  >
-                    <Icon name="close" size={12} />
-                  </button>
-                </div>
-              ))}
-            </div>
-            <Button onClick={() => void openBuild(many.map((f) => f.id))}>
-              <Icon name="rocket" size={14} /> Build these into my site
-            </Button>
-            <div className="muted small">
-              Shift-click a frame to add it or leave it out. The AI builds them together, with their
-              notes.
-            </div>
-          </>
-        ) : selected ? (
-          <>
-            <h3>
-              <Icon name={selected.size === 'phone' ? 'device-mobile' : 'browser'} />
-              {selected.name}
-            </h3>
-            <div className="muted">
-              {SIZE_LABEL[selected.size]} · {selected.group}
-              <br />
-              {selected.build?.state === 'built'
-                ? 'Built into your site.'
-                : selected.build?.state === 'building'
-                  ? 'Being built into your site…'
-                  : 'Not on your site yet.'}
-            </div>
-            <div>
-              <div className="section-label">Notes for the AI</div>
-              {selected.notes.length ? (
-                <div className="art-notes">
-                  {selected.notes.map((n) => (
-                    <div key={n.id} className="art-note-item">
-                      <span className={cn('dot', `kind-${n.kind}`)}>
-                        <Icon name={KIND[n.kind].icon} size={11} />
-                      </span>
-                      <span className="grow">
-                        {n.text}
-                        <small>{KIND[n.kind].label}</small>
-                      </span>
+      {/* The inspector: only while something is selected. */}
+      {(selected || many.length > 1) && (
+        <aside className="art-inspector">
+          {selected && data?.style && isStyleFrame(selected) ? (
+            <StyleEditor projectId={projectId} version={data.styleVersion} />
+          ) : many.length > 1 ? (
+            <>
+              <h3>
+                <Icon name="layout" />
+                {many.length} frames selected
+              </h3>
+              <div className="art-notes">
+                {many.map((f) => (
+                  <div key={f.id} className="art-note-item">
+                    <Icon name={f.size === 'phone' ? 'device-mobile' : 'browser'} size={12} />
+                    <span className="grow">
+                      {f.name}
+                      <small>{SIZE_LABEL[f.size]}</small>
+                    </span>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      title="Leave out"
+                      onClick={() => toggleSel(f.id)}
+                    >
+                      <Icon name="close" size={12} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <Button onClick={() => void openBuild(many.map((f) => f.id))}>
+                <Icon name="rocket" size={14} /> Build these into my site
+              </Button>
+              <div className="muted small">
+                Shift-click a frame to add it or leave it out. The AI builds them together, with
+                their notes.
+              </div>
+            </>
+          ) : selected ? (
+            <>
+              <h3>
+                <Icon name={selected.size === 'phone' ? 'device-mobile' : 'browser'} />
+                {selected.name}
+              </h3>
+              <div className="muted">
+                {SIZE_LABEL[selected.size]} · {selected.group}
+                <br />
+                {selected.build?.state === 'built'
+                  ? 'Built into your site.'
+                  : selected.build?.state === 'building'
+                    ? 'Being built into your site…'
+                    : 'Not on your site yet.'}
+              </div>
+              <div>
+                <div className="section-label">Notes for the AI</div>
+                {selected.notes.length ? (
+                  <div className="art-notes">
+                    {selected.notes.map((n) => (
+                      <div key={n.id} className="art-note-item">
+                        <span className={cn('dot', `kind-${n.kind}`)}>
+                          <Icon name={KIND[n.kind].icon} size={11} />
+                        </span>
+                        <span className="grow">
+                          {n.text}
+                          <small>{KIND[n.kind].label}</small>
+                        </span>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          title="Remove note"
+                          onClick={() => removeNote(selected, n.id)}
+                        >
+                          <Icon name="close" size={12} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="muted small">
+                    None yet. Pick the note tool in the dock, then click where something should
+                    move, what a form should check, or anything else.
+                  </div>
+                )}
+              </div>
+              <Button onClick={() => void openBuild([selected.id])}>
+                <Icon name="rocket" size={14} /> Build this into my site
+              </Button>
+              <div className="muted small">
+                Frames are quick sketches. Building turns one into real pages in your project and
+                saves a version you can undo.
+              </div>
+              {(versions.data?.length ?? 0) > 1 && (
+                <div>
+                  <div className="section-label">Versions</div>
+                  <div className="art-versions">
+                    {versions.data!.map((v, i) => (
                       <button
+                        key={v.at}
                         type="button"
-                        className="icon-btn"
-                        title="Remove note"
-                        onClick={() => removeNote(selected, n.id)}
+                        disabled={i === 0}
+                        title={i === 0 ? 'What the frame shows now' : 'Put this version back'}
+                        onClick={() => void restoreAt(selected.id, v.at)}
                       >
-                        <Icon name="close" size={12} />
+                        <Icon name={i === 0 ? 'circle-filled' : 'history'} size={12} />
+                        {i === 0
+                          ? 'Now'
+                          : new Date(v.at).toLocaleString([], {
+                              dateStyle: 'short',
+                              timeStyle: 'short'
+                            })}
+                        {i > 0 && <small>Restore</small>}
                       </button>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="muted small">
-                  None yet. Pick the note tool in the dock, then click where something should move,
-                  what a form should check, or anything else.
+                    ))}
+                  </div>
                 </div>
               )}
-            </div>
-            <Button onClick={() => void openBuild([selected.id])}>
-              <Icon name="rocket" size={14} /> Build this into my site
-            </Button>
-            <div className="muted small">
-              Frames are quick sketches. Building turns one into real pages in your project and
-              saves a version you can undo.
-            </div>
-            {(versions.data?.length ?? 0) > 1 && (
-              <div>
-                <div className="section-label">Versions</div>
-                <div className="art-versions">
-                  {versions.data!.map((v, i) => (
-                    <button
-                      key={v.at}
-                      type="button"
-                      disabled={i === 0}
-                      title={i === 0 ? 'What the frame shows now' : 'Put this version back'}
-                      onClick={() => void restoreAt(selected.id, v.at)}
-                    >
-                      <Icon name={i === 0 ? 'circle-filled' : 'history'} size={12} />
-                      {i === 0
-                        ? 'Now'
-                        : new Date(v.at).toLocaleString([], {
-                            dateStyle: 'short',
-                            timeStyle: 'short'
-                          })}
-                      {i > 0 && <small>Restore</small>}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-            <AssetGrid
-              assets={assets.data ?? []}
-              base={data?.base ?? ''}
-              hint="Click an image to use it in this frame, or drag it onto any frame."
-              onPick={(a) => assetInto(a, selected)}
-            />
-          </>
-        ) : (
-          <>
-            <h3>
-              <Icon name="layout" />
-              Artifacts
-            </h3>
-            <div className="muted small">
-              Sketch ideas here before changing your site.
-              <ul>
-                <li>Ask in the chat: “3 directions for the hero”</li>
-                <li>Drag frames to arrange them, pin notes on them</li>
-                <li>
-                  Press <b>Build this</b> on the one you want
-                </li>
-              </ul>
-              Nothing here touches your site until then.
-            </div>
-            <AssetGrid
-              assets={assets.data ?? []}
-              base={data?.base ?? ''}
-              hint="Drag an image onto a frame to use it there."
-            />
-          </>
-        )}
-      </aside>
+              <AssetGrid
+                assets={assets.data ?? []}
+                base={data?.base ?? ''}
+                hint="Click an image to use it in this frame, or drag it onto any frame."
+                onPick={(a) => assetInto(a, selected)}
+              />
+            </>
+          ) : null}
+        </aside>
+      )}
 
       {building && (
         <BuildDialog
@@ -1998,7 +2013,9 @@ function Dock({
   onFit,
   frameSize,
   onFrameSize,
-  onSection
+  onSection,
+  imagesOpen,
+  onImages
 }: {
   tool: Tool
   setTool: (t: Tool) => void
@@ -2009,6 +2026,8 @@ function Dock({
   frameSize: ArtifactSize
   onFrameSize: (s: ArtifactSize) => void
   onSection: (kind: string, what: string) => void
+  imagesOpen: boolean
+  onImages: () => void
 }): React.JSX.Element {
   const [menu, setMenu] = useState(false)
   return (
@@ -2096,6 +2115,14 @@ function Dock({
           </div>
         )}
       </div>
+      <button
+        type="button"
+        className={cn('icon-btn', imagesOpen && 'on')}
+        title="Images: drag your site's images onto frames"
+        onClick={onImages}
+      >
+        <Icon name="file-media" />
+      </button>
       <button
         type="button"
         className={cn('icon-btn', tool === 'draw' && 'on')}
