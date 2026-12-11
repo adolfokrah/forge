@@ -1,11 +1,11 @@
 // Added to each frame page when the board shows it (never saved into the file). While the
-// board says the frame is selected, hovering outlines elements, a click highlights one, a
-// double-click sends it to the chat box as a chip, and E or Enter lets the person retype
-// highlighted text (the board sends the change to the AI). It only talks to the board through
+// board says the frame is selected, hovering outlines elements, a click highlights one (and
+// on text, starts retyping it), a double-click sends it to the chat box as a chip, and E or
+// Enter retypes highlighted text (the board sends the change to the AI). It only talks to the board through
 // postMessage and only sends what's on the page.
 
 export const FRAME_HELPER = String.raw`<script>(() => {
-  let on = false, hover = null, editing = null, picked = null
+  let on = false, hover = null, editing = null, picked = null, clickTimer = 0
   const send = (m) => parent.postMessage(Object.assign({ forge: 'artifacts' }, m), '*')
   const path = (el) => {
     const parts = []
@@ -120,11 +120,16 @@ export const FRAME_HELPER = String.raw`<script>(() => {
     if (!on) return
     e.preventDefault(); e.stopPropagation()
     if (editing || !usable(e.target)) return
-    pick(e.target)
+    const el = e.target
+    pick(el)
+    // A single click on text retypes it; wait a moment in case it's a double-click.
+    clearTimeout(clickTimer)
+    if (retypable(el)) clickTimer = setTimeout(() => { if (picked === el && !editing) retype(el) }, 260)
   }, true)
   addEventListener('dblclick', (e) => {
     if (!on || editing || !usable(e.target)) return
     e.preventDefault(); e.stopPropagation()
+    clearTimeout(clickTimer)
     pick(e.target)
     send(Object.assign({ type: 'pick' }, info(e.target)))
   }, true)

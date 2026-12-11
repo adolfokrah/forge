@@ -772,7 +772,7 @@ export function ArtifactsView({
     // A click on a frame only selects it: from then on clicks go inside it (pick an
     // element, retype text). Frames move by dragging their name.
     if (sel !== f.id) {
-      setHint('Click to highlight · double-click to add it to the chat · E to retype text')
+      setHint('Click text to retype it · double-click anything to add it to the chat')
       setTimeout(() => setHint(null), 4000)
     }
     setSel(f.id)
