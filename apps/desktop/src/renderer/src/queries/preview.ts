@@ -214,3 +214,8 @@ export function useApproveRun(projectId: string): UseMutationResult<unknown, Err
       void queryClient.invalidateQueries({ queryKey: ['projects', projectId, 'run-approval'] })
   })
 }
+
+/** Listens for the site showing an error (or being fine again); returns the unsubscribe. */
+export function onPreviewPageError(cb: Parameters<Preview['onPageError']>[0]): () => void {
+  return window.forge.preview.onPageError(cb)
+}

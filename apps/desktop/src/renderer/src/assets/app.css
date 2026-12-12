@@ -5300,6 +5300,23 @@ button.art-versions-label:hover {
 }
 
 /* The preview on another website (a checkout's payment page): where it is, and the way back. */
+.preview-error-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--tag-red-bg);
+  color: var(--tag-red-fg);
+  font-size: var(--fs-sm);
+}
+.preview-error-bar > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .preview-outside {
   display: flex;
   align-items: center;

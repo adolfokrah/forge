@@ -10,6 +10,7 @@ import { getMainWindow } from '../../lib/main-window'
 import type { Rect } from './rect'
 import { addressToUrl, outsideUrl, previewMayOpen, sameAddress, viewBounds } from './view-rules'
 import { placePickBar } from './pick-bar'
+import { clearPageError, watchPageErrors } from './page-error'
 
 // The live preview is a real browser, with tabs, over Forge's window (not an iframe):
 // the site runs as a top-level page, so payment pages, sign-ins and card checks work as
@@ -122,6 +123,7 @@ function openView(url: string | null, made?: WebContentsViewConstructorOptions):
     }
   })
   const changed = (): void => report()
+  watchPageErrors(wc, () => tab === siteTab())
   wc.on('did-navigate', (_e, to) => {
     if (tab === siteTab()) emit('preview:outside', { url: outsideUrl(to) })
     changed()
@@ -260,6 +262,7 @@ export function setPreviewView(s: PreviewViewState): void {
   // Another site (another project): its tabs close. Reload: the site's tab goes home.
   if (s.url !== home || s.reload !== reloads) {
     if (s.url !== home) for (const t of tabs.splice(1)) closeView(t)
+    if (s.url !== home) clearPageError()
     home = s.url
     reloads = s.reload
     active = tabs[0].id
@@ -313,6 +316,7 @@ export async function previewSnapshot(): Promise<string | null> {
 
 /** Forgets the tabs when Forge's window closes. */
 export function forgetPreviewTabs(): void {
+  clearPageError()
   tabs = []
   active = 0
   home = ''

@@ -456,6 +456,8 @@ export type IpcEventMap = {
   'app:open-link': { url: string }
   /** The preview left the site for another website (a checkout), or came back (null). */
   'preview:outside': { url: string | null }
+  /** The site loaded but shows an error (null once it's fine again). */
+  'preview:page-error': { message: string | null }
   /** The preview's tabs changed (opened, closed, switched, a title or address). */
   'preview:tabs': { tabs: PreviewTab[]; active: number }
   /** A button on Select's floating bar was pressed. */
