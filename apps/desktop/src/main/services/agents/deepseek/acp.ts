@@ -65,7 +65,7 @@ interface Message {
   id?: number
   method?: string
   result?: unknown
-  error?: { message?: string }
+  error?: { code?: number; message?: string; data?: { details?: unknown } }
   params?: unknown
 }
 
@@ -183,8 +183,11 @@ export class DeepSeekAcp {
       const pending = this.pending.get(message.id)
       if (!pending) return
       this.pending.delete(message.id)
-      if (message.error) pending.reject(new Error(message.error.message ?? 'DeepSeek refused.'))
-      else pending.resolve(message.result)
+      if (message.error) {
+        const reason = message.error.message ?? 'DeepSeek refused.'
+        const details = message.error.data?.details
+        pending.reject(new Error(details ? `${reason}: ${String(details)}` : reason))
+      } else pending.resolve(message.result)
       return
     }
     // A request from the agent: permission for a tool, or something Forge doesn't serve.

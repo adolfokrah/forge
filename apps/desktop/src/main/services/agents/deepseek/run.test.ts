@@ -15,22 +15,31 @@ const log = process.env.DEEPSEEK_TEST_LOG
 const rl = readline.createInterface({ input: process.stdin })
 const send = (m) => process.stdout.write(JSON.stringify(m) + '\\n')
 let promptId = null
+let resumed = false
+let newCount = 0
+let prompts = 0
 rl.on('line', (line) => {
   let m
   try { m = JSON.parse(line) } catch { return }
   if (m.method === 'initialize') send({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: 1, agentInfo: { name: 'deepseek-harness-acp', version: '0' }, authMethods: [] } })
   else if (m.method === 'session/new') {
     if (log) fs.appendFileSync(log, JSON.stringify({ newSession: m.params }) + '\\n')
-    if (process.env.FAKE_REJECT_MCP && (m.params.mcpServers ?? []).length)
+    if (process.env.FAKE_REJECT_MCP && (m.params.mcpServers ?? []).length) {
       send({ jsonrpc: '2.0', id: m.id, error: { code: -32602, message: 'Invalid params' } })
-    else
-      send({ jsonrpc: '2.0', id: m.id, result: { sessionId: 's1', configOptions: [{ id: 'model', name: 'Model', category: 'model', type: 'select', currentValue: 'a', options: [{ group: 'deepseek-account', name: 'DeepSeek Account', options: [{ value: '["deepseek-account","deepseek-flash"]', name: 'deepseek-flash' }, { value: '["deepseek-account","deepseek-v4-pro"]', name: 'deepseek-v4-pro' }] }] }] } })
+    } else {
+      newCount++
+      send({ jsonrpc: '2.0', id: m.id, result: { sessionId: 's' + newCount, configOptions: [{ id: 'model', name: 'Model', category: 'model', type: 'select', currentValue: 'a', options: [{ group: 'deepseek-account', name: 'DeepSeek Account', options: [{ value: '["deepseek-account","deepseek-flash"]', name: 'deepseek-flash' }, { value: '["deepseek-account","deepseek-v4-pro"]', name: 'deepseek-v4-pro' }] }] }] } })
+    }
   }
-  else if (m.method === 'session/resume') send({ jsonrpc: '2.0', id: m.id, result: { sessionId: m.params.sessionId } })
+  else if (m.method === 'session/resume') { resumed = true; send({ jsonrpc: '2.0', id: m.id, result: { sessionId: m.params.sessionId } }) }
   else if (m.method === 'session/set_config_option') { if (log) fs.appendFileSync(log, JSON.stringify(m.params) + '\\n'); send({ jsonrpc: '2.0', id: m.id, result: {} }) }
   else if (m.method === 'session/close') send({ jsonrpc: '2.0', id: m.id, result: {} })
   else if (m.method === 'session/prompt') {
     if (log) fs.appendFileSync(log, JSON.stringify({ prompt: m.params.prompt }) + '\\n')
+    if (process.env.FAKE_FAIL_RESUMED_PROMPT && resumed && ++prompts === 1) {
+      send({ jsonrpc: '2.0', id: m.id, error: { code: -32602, message: 'Invalid params', data: { details: 'unknown session: ' + m.params.sessionId } } })
+      return
+    }
     promptId = m.id
     send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 's1', update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Hello' } } } })
     send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 's1', update: { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: 'Thinking' } } } })
@@ -270,5 +279,26 @@ describe('a connector that cannot connect', () => {
       .map((l) => JSON.parse(l))
     const sizes = lines.filter((l) => l.newSession).map((l) => l.newSession.mcpServers.length)
     expect(sizes).toEqual([1, 0])
+  }, 20_000)
+})
+
+describe('a resumed session that refuses the message', () => {
+  it('is retried in a fresh session instead of failing', async () => {
+    const events: AgentEvent[] = []
+    const run = runDeepSeek({
+      command: process.execPath,
+      args: ['-e', FAKE_AGENT],
+      env: { ...process.env, FAKE_FAIL_RESUMED_PROMPT: '1' },
+      cwd: '/tmp',
+      prompt: 'Hello',
+      sessionId: 'r1',
+      permissions: 'skip',
+      ask: asking([]),
+      onEvent: (e) => events.push(e)
+    })
+    await run.done
+    expect(events.at(-1)).toMatchObject({ type: 'done', ok: true })
+    expect(events.filter((e) => e.type === 'session').map((e) => e.sessionId)).toEqual(['r1', 's1'])
+    expect(events.some((e) => e.type === 'text')).toBe(true)
   }, 20_000)
 })

@@ -1,7 +1,7 @@
 import type { AgentEvent, AgentStep, Effort, PermissionLevel, TodoItem } from '@shared/models'
 import type { AskUser } from '../ask-user'
 import type { RunConnectors } from '../../connectors/run-config'
-import { DeepSeekAcp, type AcpPermissionRequest, type AcpUpdate } from './acp'
+import { DeepSeekAcp, type AcpPermissionRequest, type AcpSession, type AcpUpdate } from './acp'
 
 // One chat turn with DeepSeek Harness over ACP, turned into the same AgentEvents
 // Claude and Codex produce. The harness works in the project folder; Forge answers
@@ -230,58 +230,76 @@ export function runDeepSeek(opts: {
       const resumed = opts.sessionId
         ? await acp.resumeSession(opts.sessionId, opts.cwd, servers).catch(() => null)
         : null
-      let session = resumed
-      if (!session) {
+      // A connector (or the preview server) that can't be reached must not take the
+      // whole turn with it: open the session without them.
+      const openSession = async (): Promise<AcpSession> => {
         try {
-          session = await acp.newSession(opts.cwd, servers)
+          return await acp!.newSession(opts.cwd, servers)
         } catch (e) {
-          // A connector (or the preview server) that can't be reached must not take
-          // the whole turn with it: open the session without them.
           if (!servers.length) throw e
           console.warn('[deepseek] session without connectors:', (e as Error).message)
-          session = await acp.newSession(opts.cwd, [])
+          return acp!.newSession(opts.cwd, [])
         }
       }
-      const sessionId = session.sessionId
-      opts.onEvent({ type: 'session', sessionId })
-      if (opts.model) {
-        // The model option is a select over ["route","model"] pairs; match by model name.
-        const choices =
-          session.configOptions?.find((o) => o.id === 'model')?.options.flatMap((g) => g.options) ??
-          []
-        const match = choices.find((c) => {
-          try {
-            const value = JSON.parse(c.value) as unknown
-            return Array.isArray(value) && value[1] === opts.model
-          } catch {
-            return false
-          }
-        })
-        // The account route is what the patch selects; build its pair when the
-        // session's catalog didn't reach us (a resume may leave it out). A bare
-        // name is not a valid model value.
-        const value = match?.value ?? JSON.stringify(['deepseek-account', opts.model])
-        await acp
-          .setConfigOption(sessionId, 'model', value)
-          .catch((e) => console.warn('[deepseek] model option:', (e as Error).message))
+      // The model option is a select over ["route","model"] pairs; match by model name.
+      // The account route is what the patch selects, so build its pair when the
+      // session's catalog didn't reach us (a resume may leave it out).
+      const applyOptions = async (session: AcpSession): Promise<void> => {
+        if (opts.model) {
+          const choices =
+            session.configOptions
+              ?.find((o) => o.id === 'model')
+              ?.options.flatMap((g) => g.options) ?? []
+          const match = choices.find((c) => {
+            try {
+              const value = JSON.parse(c.value) as unknown
+              return Array.isArray(value) && value[1] === opts.model
+            } catch {
+              return false
+            }
+          })
+          const value = match?.value ?? JSON.stringify(['deepseek-account', opts.model])
+          await acp!
+            .setConfigOption(session.sessionId, 'model', value)
+            .catch((e) => console.warn('[deepseek] model option:', (e as Error).message))
+        }
+        if (opts.effort)
+          await acp!
+            .setConfigOption(session.sessionId, 'reasoning_effort', EFFORT[opts.effort])
+            .catch((e) => console.warn('[deepseek] effort option:', (e as Error).message))
       }
-      if (opts.effort)
-        await acp
-          .setConfigOption(sessionId, 'reasoning_effort', EFFORT[opts.effort])
-          .catch((e) => console.warn('[deepseek] effort option:', (e as Error).message))
+      let session = resumed
+      if (!session) session = await openSession()
+      opts.onEvent({ type: 'session', sessionId: session.sessionId })
+      await applyOptions(session)
 
       stage = 'sending the message'
       const prompt = (resumed ? '' : (opts.instructions ?? '')) + opts.prompt
       if (!opts.planFirst) {
-        afterPrompt((await acp.prompt(sessionId, prompt)).stopReason)
+        try {
+          afterPrompt((await acp.prompt(session.sessionId, prompt)).stopReason)
+        } catch (e) {
+          if (!resumed) throw e
+          // A previous harness process can still own the resumed session (after a
+          // restart, or a quick next message). Answer in a fresh session instead of
+          // dropping the message.
+          console.warn('[deepseek] message on the resumed session failed:', (e as Error).message)
+          session = await openSession()
+          opts.onEvent({ type: 'session', sessionId: session.sessionId })
+          await applyOptions(session)
+          afterPrompt(
+            (await acp.prompt(session.sessionId, (opts.instructions ?? '') + opts.prompt))
+              .stopReason
+          )
+        }
       } else {
         stage = 'sending the plan'
-        afterPrompt((await acp.prompt(sessionId, PLAN_ONLY + prompt)).stopReason)
+        afterPrompt((await acp.prompt(session.sessionId, PLAN_ONLY + prompt)).stopReason)
         if (finished) return
         const answer = await opts.ask({ kind: 'plan', plan: turnText.trim() }).answer
         if (answer?.kind === 'plan' && answer.approve) {
           const build = BUILD_PLAN + (answer.feedback ? `\n\n${answer.feedback}` : '')
-          afterPrompt((await acp.prompt(sessionId, build)).stopReason)
+          afterPrompt((await acp.prompt(session.sessionId, build)).stopReason)
         } else {
           finish(true, null)
         }
