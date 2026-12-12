@@ -1,11 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { HostingStatus, SiteDomain } from '@shared/models'
-import {
-  onPublishProgress,
-  publishSite,
-  useHostingPlan,
-  useSiteDomains
-} from '@renderer/queries/hosting'
+import { publishSite, useHostingPlan, useSiteDomains } from '@renderer/queries/hosting'
 import type { Check } from '../types'
 import { useNameCheck } from './useNameCheck'
 import { useProjects } from '@renderer/stores/projects'
@@ -35,7 +30,10 @@ export function usePublishSite(
 } {
   const updating = !!status.site
   const [name, setName] = useState(status.site?.name ?? status.suggested)
-  const [step, setStep] = useState<string | null>(null)
+  // Kept in the store, so the Publish button stays busy even if this dialog closes.
+  const step = useProjects((s) => s.publishing[projectId] ?? null)
+  const setStep = (next: string | null): void =>
+    useProjects.getState().setPublishing(projectId, next)
   const [error, setError] = useState<string | null>(null)
   // The site needs Pro: offer the upgrade, then publishing again.
   const [needsPro, setNeedsPro] = useState(false)
@@ -55,14 +53,6 @@ export function usePublishSite(
         ? { nth: plan.sites.used + 1, price: plan.sites.extraPrice }
         : null
       : null
-
-  useEffect(
-    () =>
-      onPublishProgress((p) => {
-        if (p.projectId === projectId) setStep(p.step || null)
-      }),
-    [projectId]
-  )
 
   const go = async (): Promise<void> => {
     setError(null)

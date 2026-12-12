@@ -203,11 +203,6 @@ export function useSiteAnalytics(projectId: string, days: number): UseQueryResul
 
 type Hosting = Window['forge']['hosting']
 
-/** Listens for a publish's progress; returns the unsubscribe. */
-export function onPublishProgress(cb: Parameters<Hosting['onProgress']>[0]): () => void {
-  return window.forge.hosting.onProgress(cb)
-}
-
 /** Builds the project's site and puts it live under `name`. */
 export function publishSite(projectId: string, name: string): ReturnType<Hosting['publish']> {
   return window.forge.hosting.publish(projectId, name)

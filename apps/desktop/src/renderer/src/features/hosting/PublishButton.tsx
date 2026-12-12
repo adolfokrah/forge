@@ -4,6 +4,7 @@ import { Button } from '@renderer/components/ui/Button'
 import { useSiteMenu } from './hooks/useSiteMenu'
 import { useSiteState } from './hooks/useSiteState'
 import { useHostingActions } from './hooks/useHostingActions'
+import { useProjects } from '@renderer/stores/projects'
 import { SiteMenu } from './components/SiteMenu'
 import { DomainsDialog } from './components/DomainsDialog'
 import { PublishDialog } from './components/PublishDialog'
@@ -15,13 +16,19 @@ export function PublishButton({ projectId }: { projectId: string }): React.JSX.E
   const { status, dialog, setDialog, domains, setDomains, siteDomains, anchor, setAnchor, plan } =
     useSiteState(projectId, !!menu)
   const { openSite, openBilling } = useHostingActions()
+  const publishing = useProjects((s) => !!s.publishing[projectId])
 
   if (!status) return null
   const site = status.site
 
   return (
     <span ref={setAnchor} className="pub-anchor">
-      {site && status.hasChanges ? (
+      {publishing ? (
+        // One publish at a time: the button waits with the dialog, which shows the steps.
+        <Button style={{ height: 24 }} disabled title="Publishing…">
+          <Icon name="loading" size={14} spin /> Publishing…
+        </Button>
+      ) : site && status.hasChanges ? (
         // Changes since the last publish: one click puts them live; the arrow has the rest.
         <span className="split-btn">
           <Button
