@@ -3,10 +3,11 @@ import { Icon } from '@renderer/components/ui/Icon'
 import { useProjectSetup } from '../hooks/useProjectSetup'
 import { SETUP_LABELS } from '../lib/constants'
 import { StateIcon } from './StateIcon'
+import { FixWithForgeButton } from '@renderer/components/FixWithForgeButton'
 
 /** A new project's first steps, shown at the top of the chat until they're all done. */
 export function SetupCard({ projectId }: { projectId: string }): React.JSX.Element | null {
-  const { setup } = useProjectSetup(projectId)
+  const { setup, error, logs } = useProjectSetup(projectId)
   if (!setup || Object.values(setup).every((v) => v === 'done')) return null
   return (
     <div className="msg">
@@ -25,6 +26,12 @@ export function SetupCard({ projectId }: { projectId: string }): React.JSX.Eleme
             </div>
           ))}
         </div>
+        {error && Object.values(setup).includes('failed') && (
+          <div className="setup-failed">
+            <span>{error}</span>
+            <FixWithForgeButton projectId={projectId} problem={error} details={logs} />
+          </div>
+        )}
       </div>
     </div>
   )

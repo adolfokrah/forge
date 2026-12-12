@@ -33,7 +33,7 @@ export async function publish(
   const leaks = await findLeaks(assets, await serverSecrets(dir))
   if (leaks.length)
     throw new Error(
-      `Forge stopped the publish: ${leaks.slice(0, 2).join(', ')} would make a secret public. Ask Forge to keep it in server code only, then publish again.`
+      `Forge stopped the publish: ${leaks.slice(0, 2).join(', ')} would make a secret public. It has to stay in server code only.`
     )
   const manifest = Object.fromEntries(assets.map((a) => [a.path, { hash: a.hash, size: a.size }]))
 

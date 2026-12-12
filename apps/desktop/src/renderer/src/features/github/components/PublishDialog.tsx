@@ -4,6 +4,8 @@ import { Popover } from '@renderer/components/ui/Popover'
 import { cn } from '@renderer/lib/cn'
 import { repoName } from '../lib/repo-name'
 import { useGitHubPublish } from '../hooks/useGitHubPublish'
+import { SECRET_UPLOAD_BLOCKED } from '@shared/constants'
+import { FixWithForgeButton } from '@renderer/components/FixWithForgeButton'
 
 /** Save to GitHub: a copy of the project in a new repository, with all its versions. */
 export function PublishDialog({
@@ -92,6 +94,13 @@ export function PublishDialog({
           </div>
         </div>
         {error && <div className="msg-error">{error}</div>}
+        {error?.startsWith(SECRET_UPLOAD_BLOCKED) && (
+          <FixWithForgeButton
+            projectId={projectId}
+            problem={`${error} Move it into Secrets & keys (.env.local) and use it from there.`}
+            onAsked={onClose}
+          />
+        )}
       </div>
       <div className="modal-foot">
         <Button variant="secondary" onClick={onClose}>

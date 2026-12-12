@@ -140,6 +140,6 @@ import staticAssetsIncrementalCache from '@opennextjs/cloudflare/overrides/incre
 export default defineCloudflareConfig({ incrementalCache: staticAssetsIncrementalCache })
 ```
 
-4. In `wrangler.jsonc`, use `"compatibility_date": "2025-09-02"` and keep `nodejs_compat`. Keep the `ASSETS`, `IMAGES` and `WORKER_SELF_REFERENCE` bindings the migration adds; Forge connects them when publishing. Don't add other Cloudflare resources (KV, R2, D1, other Workers): Forge hosting doesn't provide them yet.
+4. In `wrangler.jsonc`, use `"compatibility_date": "2025-09-02"` and keep `nodejs_compat`. Keep the `ASSETS`, `IMAGES` and `WORKER_SELF_REFERENCE` bindings the migration adds; Forge connects them when publishing. Don't add other Cloudflare resources (KV, R2, D1, other Workers) on your own: Forge hosting doesn't provide them yet. If the person asks for one, use it, and tell them plainly that Forge's Publish can't host it yet, so they'd put the site online elsewhere.
 5. Check it locally with `npx opennextjs-cloudflare build` and `npx wrangler dev`, open the home page, and fix anything that errors before telling the person it's ready.
 6. Server secrets stay in `.env.local` (read with `process.env.NAME`); Forge sends them to Cloudflare when publishing.

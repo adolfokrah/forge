@@ -10,6 +10,8 @@ interface ProjectsState {
   /** The open project. The list itself is a query (queries/projects.ts). */
   currentId: string | null
   setup: Record<string, Setup>
+  /** Why a setup step failed, per project. */
+  setupError: Record<string, string>
   preview: Record<string, PreviewStatus>
   logs: Record<string, string[]>
   /** A project Forge just made: open it, with its first setup steps still to come. */
@@ -25,6 +27,7 @@ export const useProjects = create<ProjectsState>((set, get) => ({
   currentId: null,
   setup: {},
   preview: {},
+  setupError: {},
   logs: {},
 
   started: (id) => set((s) => ({ currentId: id, setup: { ...s.setup, [id]: FIRST_STEPS } })),
@@ -52,8 +55,10 @@ export function subscribeProjectEvents(): () => void {
         useUi.getState().go('home')
       }
     }),
-    window.forge.projects.onSetup(({ projectId, step, state }) =>
+    window.forge.projects.onSetup(({ projectId, step, state, message }) =>
       useProjects.setState((s) => ({
+        setupError:
+          state === 'failed' && message ? { ...s.setupError, [projectId]: message } : s.setupError,
         setup: {
           ...s.setup,
           [projectId]: {

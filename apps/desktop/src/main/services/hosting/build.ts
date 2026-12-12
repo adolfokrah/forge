@@ -31,8 +31,7 @@ async function wranglerBundle(
     '--outdir',
     out
   ])
-  if (ran.code !== 0)
-    throw failure('Forge couldn’t bundle the site’s server code. More in Logs.', ran.tail)
+  if (ran.code !== 0) throw failure('Forge couldn’t bundle the site’s server code.', ran.tail)
   const files = (await listFiles(out)).filter((f) => !/\.map$|README\.md$/.test(f))
   const modules = await Promise.all(
     files.map(async (f) => {
@@ -129,9 +128,7 @@ export async function build(projectId: string, dir: string): Promise<Built> {
   // Next.js runs on Cloudflare through OpenNext.
   if ('next' in deps) {
     if (!('@opennextjs/cloudflare' in deps) || !wrangler)
-      throw new Error(
-        'This Next.js site isn’t set up for Forge hosting yet. Ask Forge: “Get this site ready to publish.”'
-      )
+      throw new Error('This Next.js site isn’t set up for Forge hosting yet.')
     progress(projectId, 'Building your site…')
     const ran = await runIn(projectId, dir, 'npx', [
       '--yes',
@@ -140,8 +137,7 @@ export async function build(projectId: string, dir: string): Promise<Built> {
       'opennextjs-cloudflare',
       'build'
     ])
-    if (ran.code !== 0)
-      throw failure('The site didn’t build. Ask Forge to fix the build; more in Logs.', ran.tail)
+    if (ran.code !== 0) throw failure('The site didn’t build.', ran.tail)
     return wranglerBundle(projectId, dir, wrangler)
   }
 
@@ -155,8 +151,7 @@ export async function build(projectId: string, dir: string): Promise<Built> {
   const env = await getUserEnv()
   const pm = await findPackageManager(env, dir)
   const ran = await runIn(projectId, dir, pm.bin, pm.run('build', []))
-  if (ran.code !== 0)
-    throw failure('The site didn’t build. Ask Forge to fix the build; more in Logs.', ran.tail)
+  if (ran.code !== 0) throw failure('The site didn’t build.', ran.tail)
 
   // Vite + Cloudflare plugin (TanStack Start, Vite + Hono): already bundled in dist/.
   const workerBuild = await findWorkerBuild(dir)

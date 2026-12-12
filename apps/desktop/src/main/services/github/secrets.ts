@@ -1,6 +1,7 @@
 import { readFile } from 'fs/promises'
 import { join } from 'path'
 import { git } from './git-remote'
+import { SECRET_UPLOAD_BLOCKED } from '@shared/constants'
 
 // Never upload secrets: files about to go to GitHub are checked by name and content.
 
@@ -36,6 +37,6 @@ export async function guardSecrets(dir: string, range: string | null): Promise<v
   const bad = await findSecrets(dir, out.split('\n').filter(Boolean))
   if (bad.length)
     throw new Error(
-      `Forge stopped the upload: ${bad.slice(0, 3).join(', ')} looks like it contains a password or key. Move it into Settings, Secrets & keys, then try again.`
+      `${SECRET_UPLOAD_BLOCKED} ${bad.slice(0, 3).join(', ')} looks like it contains a password or key. It has to move into Secrets & keys before the code is uploaded.`
     )
 }

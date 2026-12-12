@@ -185,6 +185,18 @@ html:not([data-platform='darwin']) .titlebar {
   text-align: center;
   max-width: 36ch;
 }
+.setup-failed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--fg-muted);
+}
+.preview-empty-actions {
+  display: flex;
+  gap: 8px;
+}
 .preview-empty > div:has(.run-approval) {
   max-width: none;
 }
