@@ -4,18 +4,13 @@ import { join } from 'path'
 import { run } from '../../../lib/process'
 import { IS_WIN } from '../../../lib/platform'
 import { AGENTS_DIR, downloadVerified, registryEntry, type InstallProgress } from '../managed'
-import { currentPlatform, type Platform } from '../pins'
+import { currentPlatform, DSH_NODE_VERSION, DSH_VERSION, type Platform } from '../pins'
 
 // Forge's own DeepSeek Harness: a standalone Node (the one DeepSeek ships its
 // desktop runtime with) plus the ACP and account packages, installed from the npm
 // registry on first use. The full `@deepseek-ai/dsh` package would pull 99 packages
 // (LibreOffice, computer use, the whole web UI); the ACP app only needs these, and
 // the launcher itself is dropped in from its own verified tarball.
-
-export const DSH_VERSION = '0.3.0-rc.1'
-
-/** The Node DeepSeek's own desktop runtime ships (and the version DSH requires). */
-export const DSH_NODE_VERSION = '24.22.3'
 
 /** Everything the `acp` profile boots, at the pinned version. */
 const DSH_PACKAGES: Record<string, string> = {

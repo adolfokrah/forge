@@ -27,6 +27,11 @@ export const AGENT_COPY = {
     name: 'ChatGPT (Codex)',
     missing:
       'Optional. Builds with GPT models. Forge downloads Codex from OpenAI once (about 150 MB).'
+  },
+  deepseek: {
+    name: 'DeepSeek',
+    missing:
+      'Optional. Builds with DeepSeek models. Forge downloads DeepSeek Harness once (about 500 MB).'
   }
 } as const
 

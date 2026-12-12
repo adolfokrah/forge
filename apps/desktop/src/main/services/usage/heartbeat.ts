@@ -1,5 +1,6 @@
 import { app } from 'electron'
 import { randomUUID } from 'crypto'
+import type { AgentId } from '@shared/models'
 import { getDb } from '../../lib/db'
 import { getAppSettings } from '../settings/app-settings'
 import { detectAgents } from '../agents/registry'
@@ -21,7 +22,7 @@ export interface HeartbeatBody {
   os: 'mac' | 'windows' | 'linux'
   arch: 'arm64' | 'x64' | 'ia32' | 'arm'
   aiReady: boolean
-  agent: 'claude' | 'codex' | null
+  agent: AgentId | null
   published: boolean
 }
 

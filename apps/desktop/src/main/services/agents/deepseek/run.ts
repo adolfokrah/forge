@@ -228,7 +228,21 @@ export function runDeepSeek(opts: {
       const session = resumed ?? (await acp.newSession(opts.cwd, mcpServers()))
       const sessionId = session.sessionId
       opts.onEvent({ type: 'session', sessionId })
-      if (opts.model) await acp.setConfigOption(sessionId, 'model', opts.model).catch(() => null)
+      if (opts.model) {
+        // The model option is a select over ["route","model"] pairs; match by model name.
+        const choices =
+          session.configOptions?.find((o) => o.id === 'model')?.options.flatMap((g) => g.options) ??
+          []
+        const match = choices.find((c) => {
+          try {
+            const value = JSON.parse(c.value) as unknown
+            return Array.isArray(value) && value[1] === opts.model
+          } catch {
+            return false
+          }
+        })
+        await acp.setConfigOption(sessionId, 'model', match?.value ?? opts.model).catch(() => null)
+      }
       if (opts.effort)
         await acp
           .setConfigOption(sessionId, 'reasoning_effort', EFFORT[opts.effort])

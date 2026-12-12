@@ -19,7 +19,7 @@ rl.on('line', (line) => {
   let m
   try { m = JSON.parse(line) } catch { return }
   if (m.method === 'initialize') send({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: 1, agentInfo: { name: 'deepseek-harness-acp', version: '0' }, authMethods: [] } })
-  else if (m.method === 'session/new') send({ jsonrpc: '2.0', id: m.id, result: { sessionId: 's1', configOptions: [{ id: 'model', name: 'Model', category: 'model', type: 'select', currentValue: 'a', options: [] }] } })
+  else if (m.method === 'session/new') send({ jsonrpc: '2.0', id: m.id, result: { sessionId: 's1', configOptions: [{ id: 'model', name: 'Model', category: 'model', type: 'select', currentValue: 'a', options: [{ group: 'deepseek-account', name: 'DeepSeek Account', options: [{ value: '["deepseek-account","deepseek-flash"]', name: 'deepseek-flash' }, { value: '["deepseek-account","deepseek-v4-pro"]', name: 'deepseek-v4-pro' }] }] }] } })
   else if (m.method === 'session/resume') send({ jsonrpc: '2.0', id: m.id, result: { sessionId: m.params.sessionId, configOptions: [] } })
   else if (m.method === 'session/set_config_option') { if (log) fs.appendFileSync(log, JSON.stringify(m.params) + '\\n'); send({ jsonrpc: '2.0', id: m.id, result: {} }) }
   else if (m.method === 'session/close') send({ jsonrpc: '2.0', id: m.id, result: {} })
@@ -62,7 +62,7 @@ describe('the DeepSeek runner', () => {
       env: { ...process.env, DEEPSEEK_TEST_LOG: log },
       cwd: dir,
       prompt: 'Build the page',
-      model: '["deepseek-account","deepseek-flash"]',
+      model: 'deepseek-flash',
       effort: 'medium',
       permissions: 'ask',
       instructions: 'Project notes',
@@ -133,7 +133,7 @@ describe.skipIf(!liveDsh || !liveHome)('the DeepSeek runner, live', () => {
       env: { ...process.env, DSH_HOME: liveHome! },
       cwd: dir,
       prompt: 'Reply with exactly the word: pong',
-      model: '["deepseek-account","deepseek-flash"]',
+      model: 'deepseek-flash',
       permissions: 'skip',
       ask: asking([]),
       onEvent: (e) => events.push(e)

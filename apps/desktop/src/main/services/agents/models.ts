@@ -3,6 +3,7 @@ import type { AgentStatus, ModelOption } from '@shared/models'
 import {
   CLAUDE_FALLBACK,
   claudeOptions,
+  deepseekOptions,
   gptIds,
   gptOptions,
   unavailableNote,
@@ -13,7 +14,14 @@ import { agentProgram } from './locations'
 import { withAppServer } from './codex/app-server'
 import { claudeInitialize, type ClaudeModelInfo } from './claude/initialize'
 
-export { claudeLabel, claudeOptions, gptOptions, isGptModel } from './model-options'
+export {
+  claudeLabel,
+  claudeOptions,
+  deepseekOptions,
+  gptOptions,
+  isDeepseekModel,
+  isGptModel
+} from './model-options'
 
 // The model picker lists what each AI offers this person, as the AI itself reports it:
 // Claude Code's models from its `initialize` reply, Codex's from `model/list`. Each one's
@@ -61,5 +69,5 @@ export async function listModels(agents: AgentStatus[]): Promise<ModelOption[]> 
   const byId = (id: AgentStatus['id']): AgentStatus | undefined => agents.find((a) => a.id === id)
   const claude = byId('claude')
   const [claudeList, gpt] = await Promise.all([claudeModels(claude), listGpt(byId('codex'))])
-  return [...claudeOptions(claude, claudeList), ...gpt]
+  return [...claudeOptions(claude, claudeList), ...gpt, ...deepseekOptions(byId('deepseek'))]
 }

@@ -6,7 +6,8 @@ type Ready = Extract<AgentStatus, { installed: true }>
 
 export const AGENT_NAMES: Record<AgentStatus['id'], string> = {
   claude: 'Claude',
-  codex: 'ChatGPT (Codex)'
+  codex: 'ChatGPT (Codex)',
+  deepseek: 'DeepSeek'
 }
 
 /** "Ready · …" line for a signed-in AI. */
@@ -20,6 +21,7 @@ export function readyText(agent: Ready): string {
         : 'Ready · uses your ANTHROPIC_API_KEY'
     return `Ready · signed in with your Claude account${agent.account ? ` (${agent.account})` : ''}`
   }
+  if (agent.id === 'deepseek') return 'Ready · uses your DeepSeek account'
   return agent.billing === 'api-key'
     ? 'Ready · uses your OpenAI API key'
     : 'Ready · signed in with ChatGPT'
@@ -27,6 +29,7 @@ export function readyText(agent: Ready): string {
 
 /** How to give an AI access, for one that is set up but signed out. */
 export function needsAccessText(id: AgentStatus['id']): string {
+  if (id === 'deepseek') return 'Sign in with your DeepSeek account.'
   return id === 'claude'
     ? 'Sign in with your Claude account, or use your own Anthropic API key.'
     : 'Sign in with ChatGPT, or use your own OpenAI API key.'

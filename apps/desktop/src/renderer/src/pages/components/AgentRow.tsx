@@ -18,7 +18,9 @@ export function AgentRow({
   const { progress, install } = useInstallProgress()
   const copy = AGENT_COPY[agent.id]
   const installing = progress[agent.id]
-  const login = progress[agent.id === 'claude' ? 'claude-login' : 'codex-login']
+  const loginKey =
+    agent.id === 'claude' ? 'claude-login' : agent.id === 'codex' ? 'codex-login' : null
+  const login = loginKey ? progress[loginKey] : undefined
   const busy = installing?.state === 'running' || login?.state === 'waiting'
 
   let detail: string

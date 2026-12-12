@@ -1,7 +1,7 @@
 // The AI programs and what passes between them and the chat: models, steps, prompts,
 // attachments and plan usage.
 
-export type AgentId = 'claude' | 'codex'
+export type AgentId = 'claude' | 'codex' | 'deepseek'
 
 export type AgentStatus =
   | { id: AgentId; installed: false }
@@ -27,7 +27,7 @@ export interface ModelOption {
   /** Value passed to the CLI (`claude --model`, Codex `model`). */
   id: string
   label: string
-  family: 'claude' | 'gpt'
+  family: 'claude' | 'gpt' | 'deepseek'
   agent: AgentId
   available: boolean
   /** Why it can't be used yet, in plain words. */

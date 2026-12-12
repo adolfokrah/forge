@@ -34,6 +34,15 @@ export function AccessActions({
     copyCommand
   } = useAccessActions(agent)
 
+  const id = agent.id
+  // DeepSeek is reached with the signed-in account, not a key or the CLI's own login.
+  if (id === 'deepseek')
+    return (
+      <p className="muted" style={{ margin: 0 }}>
+        DeepSeek uses the account you sign in with.
+      </p>
+    )
+
   if (open)
     return (
       <form className="agent-key" onSubmit={submitKey}>
@@ -59,11 +68,7 @@ export function AccessActions({
 
   return (
     <div className="agent-actions">
-      <Button
-        variant="secondary"
-        disabled={disabled || waiting}
-        onClick={() => void signIn(agent.id)}
-      >
+      <Button variant="secondary" disabled={disabled || waiting} onClick={() => void signIn(id)}>
         {agent.id === 'claude' ? 'Sign in with your Claude account' : 'Sign in with ChatGPT'}
       </Button>
       <Button variant="ghost" disabled={disabled || waiting} onClick={() => setOpen(true)}>
@@ -75,7 +80,7 @@ export function AccessActions({
         variant="ghost"
         disabled={disabled}
         title="For when the browser sign-in doesn’t come back to Forge"
-        onClick={() => void signInInTerminal(agent.id).then(setCommand)}
+        onClick={() => void signInInTerminal(id).then(setCommand)}
       >
         Sign in in a terminal
       </Button>

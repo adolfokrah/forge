@@ -27,6 +27,7 @@ export function useAccessActions(agent: Extract<AgentStatus, { installed: true }
 
   const submitKey = (e: React.FormEvent): void => {
     e.preventDefault()
+    if (agent.id === 'deepseek') return
     setBusy(true)
     void setApiKey(agent.id, key.trim()).then((msg) => {
       setBusy(false)

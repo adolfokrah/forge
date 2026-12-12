@@ -19,7 +19,7 @@ import type { AgentId } from '@shared/models'
 import { run } from '../../lib/process'
 import { IS_MAC, IS_WIN } from '../../lib/platform'
 import { RUNTIME_DIR } from './shell-env'
-import { currentPlatform, pinFor, type Pin } from './pins'
+import { currentPlatform, DSH_VERSION, pinFor, type Pin } from './pins'
 
 // Forge's own copies of Claude Code and Codex, at the versions in pins.ts.
 // They come straight from the npm registry on this computer, exactly as Anthropic
@@ -253,7 +253,10 @@ async function doInstall(
 export async function removeOldAgents(): Promise<void> {
   const platform = currentPlatform()
   if (!platform) return
-  const keep = new Set((['claude', 'codex'] as const).map((a) => pinFor(a, platform).folder))
+  const keep = new Set([
+    ...(['claude', 'codex'] as const).map((a) => pinFor(a, platform).folder),
+    `dsh-${DSH_VERSION}`
+  ])
   for (const name of await readdir(AGENTS_DIR).catch(() => [])) {
     if (!keep.has(name)) await rm(join(AGENTS_DIR, name), { recursive: true, force: true })
   }

@@ -14,7 +14,9 @@ export function useAgentCard(agent: AgentStatus): {
 } {
   const { install } = useSetup()
   const progress = useSetup((s) => s.progress[agent.id])
-  const login = useSetup((s) => s.progress[agent.id === 'claude' ? 'claude-login' : 'codex-login'])
+  const loginKey =
+    agent.id === 'claude' ? 'claude-login' : agent.id === 'codex' ? 'codex-login' : null
+  const login = useSetup((s) => (loginKey ? s.progress[loginKey] : undefined))
   const signingIn = login?.state === 'waiting' || login?.state === 'failed'
   const installing = progress?.state === 'running'
   const status = !agent.installed

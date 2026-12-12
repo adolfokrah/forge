@@ -6,6 +6,7 @@ import { which } from './shell-env'
 import { IS_WIN } from '../../lib/platform'
 import { managedAgent } from './managed'
 import { agentEnv } from './agent-env'
+import { managedDeepSeek } from './deepseek/install'
 
 // Many people never install the CLIs on their PATH: they get them bundled inside
 // a desktop app or an editor extension. Look there after PATH.
@@ -86,6 +87,8 @@ export interface AgentProgram {
   version: string | null
   /** Forge's own pinned copy (managed.ts), not one found on this computer. */
   managed: boolean
+  /** DeepSeek only: the launcher the Node binary runs (`@deepseek-ai/dsh/lib/bin.js`). */
+  launcher?: string
 }
 
 /**
@@ -97,6 +100,17 @@ export async function agentProgram(
   userEnv: NodeJS.ProcessEnv,
   opts: { allowInstalled?: boolean } = {}
 ): Promise<AgentProgram | null> {
+  if (id === 'deepseek') {
+    const own = await managedDeepSeek()
+    if (!own) return null
+    return {
+      bin: own.node,
+      launcher: own.launcher,
+      env: agentEnv('deepseek', userEnv),
+      version: own.version,
+      managed: true
+    }
+  }
   const env = id === 'claude' ? await withAnthropicKey(userEnv) : userEnv
   const own = await managedAgent(id)
   if (own)

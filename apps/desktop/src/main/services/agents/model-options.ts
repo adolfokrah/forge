@@ -61,6 +61,27 @@ export function isGptModel(id: string): boolean {
 }
 export const gptIds = new Set<string>()
 
+/** DeepSeek's models, as the account route lists them. */
+export const DEEPSEEK_MODELS = [
+  { id: 'deepseek-flash', label: 'DeepSeek Flash' },
+  { id: 'deepseek-v4-pro', label: 'DeepSeek V4 Pro' }
+] as const
+
+export const isDeepseekModel = (id: string): boolean => DEEPSEEK_MODELS.some((m) => m.id === id)
+
+/** DeepSeek's models as picker entries, usable once the harness is set up. */
+export function deepseekOptions(agent: AgentStatus | undefined): ModelOption[] {
+  const note = unavailableNote(agent, 'DeepSeek')
+  return DEEPSEEK_MODELS.map((m) => ({
+    id: m.id,
+    label: m.label,
+    family: 'deepseek',
+    agent: 'deepseek',
+    available: note === null,
+    note
+  }))
+}
+
 /** Codex's models as picker entries, its default first. */
 export function gptOptions(models: CodexModel[]): ModelOption[] {
   const shown = models.filter((m) => !m.hidden)

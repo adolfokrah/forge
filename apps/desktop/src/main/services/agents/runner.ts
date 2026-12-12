@@ -28,6 +28,8 @@ import { runClaude } from './claude/run'
 import { hasSavedSession } from './claude/sessions'
 import { catchUp, chatRecap, seenAfterReply } from './recap'
 import { runCodex } from './codex/run'
+import { runDeepSeek } from './deepseek/run'
+import { accountPatch, DSH_HOME } from './deepseek/launch'
 import { otherFolders } from './sandbox-paths'
 import {
   artifactDraft,
@@ -79,13 +81,17 @@ export async function sendMessage({
   // A Claude model: Claude Code takes any of its names (aliases or full IDs), so one saved
   // before its list changed still works. A GPT model: it must be in Codex's list.
   const claude = agents.find((a) => a.id === 'claude')
-  const model = isGptModel(modelId)
-    ? (await listModels(agents)).find((m) => m.id === modelId)
-    : (claudeOptions(claude, await claudeModels(claude)).find((m) => m.id === modelId) ?? {
-        ...claudeOptions(claude)[0],
-        id: modelId,
-        label: modelId
-      })
+  const all = await listModels(agents)
+  const model =
+    all.find((m) => m.id === modelId) ??
+    // A Claude name saved before the list changed still works; a missing GPT one doesn't.
+    (isGptModel(modelId)
+      ? undefined
+      : {
+          ...claudeOptions(claude, await claudeModels(claude))[0],
+          id: modelId,
+          label: modelId
+        })
   if (!model?.available) throw new Error(model?.note ?? 'That model is not available right now.')
 
   const blocked = isBlocked(model.agent)
@@ -97,9 +103,13 @@ export async function sendMessage({
     throw new Error(
       agent === 'claude'
         ? 'Claude isn’t set up yet. Open Settings › AI to set it up.'
-        : 'ChatGPT (Codex) isn’t set up yet. Open Settings › AI to set it up.'
+        : agent === 'codex'
+          ? 'ChatGPT (Codex) isn’t set up yet. Open Settings › AI to set it up.'
+          : 'DeepSeek isn’t set up yet. Open Settings › AI to set it up.'
     )
   const { bin: binary, env } = prog
+  if (agent === 'deepseek' && !prog.launcher)
+    throw new Error('DeepSeek isn’t set up correctly. Open Settings › AI to set it up again.')
 
   // The agent's last paragraph of text becomes the version's plain-language summary.
   let lastText = ''
@@ -316,26 +326,43 @@ export async function sendMessage({
           ask: askUser,
           onEvent
         })
-      : runCodex({
-          binary,
-          env,
-          cwd: project.path,
-          otherProjects: others,
-          prompt: sent,
-          images,
-          model: model.id,
-          threadId: chat.sessions.codex,
-          recap,
-          missed,
-          instructions,
-          connectors,
-          effort,
-          planFirst,
-          permissions,
-          ask: askUser,
-          onGeneratedImage,
-          onEvent
-        })
+      : agent === 'deepseek'
+        ? runDeepSeek({
+            command: binary,
+            args: [prog.launcher!, '--profile', 'acp', '--patch', await accountPatch()],
+            env: { ...env, DSH_HOME },
+            cwd: project.path,
+            prompt: sent,
+            model: model.id,
+            sessionId: chat.sessions.deepseek,
+            instructions,
+            connectors,
+            effort,
+            planFirst,
+            permissions,
+            ask: askUser,
+            onEvent
+          })
+        : runCodex({
+            binary,
+            env,
+            cwd: project.path,
+            otherProjects: others,
+            prompt: sent,
+            images,
+            model: model.id,
+            threadId: chat.sessions.codex,
+            recap,
+            missed,
+            instructions,
+            connectors,
+            effort,
+            planFirst,
+            permissions,
+            ask: askUser,
+            onGeneratedImage,
+            onEvent
+          })
   active.set(projectId, { ...handle, chatId })
   const watchdog = setInterval(() => {
     const busyElsewhere = openSteps.size > 0 || openPrompts.size > 0
