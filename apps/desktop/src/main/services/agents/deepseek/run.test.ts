@@ -202,3 +202,33 @@ describe('DeepSeek model values', () => {
     expect(events.at(-1)).toMatchObject({ type: 'done', ok: true })
   }, 20_000)
 })
+
+// Opt-in real run: DSH_LIVE_RUN=1 pnpm test (uses Forge's managed harness and home).
+const liveRun = process.env.DSH_LIVE_RUN
+describe.skipIf(!liveRun)('the DeepSeek runner, real turn', () => {
+  it('creates a file through a tool call', async () => {
+    const { managedDeepSeek } = await import('./install')
+    const { DSH_HOME, runPatch } = await import('./launch')
+    const fs = await import('fs/promises')
+    const own = await managedDeepSeek()
+    expect(own).toBeTruthy()
+    const ws = await mkdtemp(join(tmpdir(), 'forge-dsh-turn-'))
+    const patch = await runPatch([], join(ws, 'patch'))
+    const events: AgentEvent[] = []
+    const run = runDeepSeek({
+      command: own!.node,
+      args: [own!.launcher, '--profile', 'acp', '--patch', patch],
+      env: { ...process.env, DSH_HOME },
+      cwd: ws,
+      prompt: 'Create a file named hello.txt in the current folder whose contents are exactly: hi',
+      model: 'deepseek-flash',
+      permissions: 'skip',
+      ask: asking([]),
+      onEvent: (e) => events.push(e)
+    })
+    await run.done
+    expect(events.at(-1)).toMatchObject({ type: 'done', ok: true })
+    expect(events.some((e) => e.type === 'step-start')).toBe(true)
+    expect(await fs.readFile(join(ws, 'hello.txt'), 'utf-8')).toContain('hi')
+  }, 240_000)
+})
