@@ -10,6 +10,8 @@ import { useFlashNote } from './hooks/useFlashNote'
 import { usePickParts } from './hooks/usePickParts'
 import { usePreviewPane } from './hooks/usePreviewPane'
 import { usePreviewOutside } from './hooks/usePreviewOutside'
+import { usePreviewPageError } from './hooks/usePreviewPageError'
+import { PreviewErrorBar } from './components/PreviewErrorBar'
 import { usePreviewView } from './hooks/usePreviewView'
 import { usePreviewTabs } from './hooks/usePreviewTabs'
 import { PreviewTabs } from './components/PreviewTabs'
@@ -29,6 +31,7 @@ export function PreviewPane({
   const { device, setDevice, reloadKey, setReloadKey, slot } = usePreviewPane()
   // On another website (a checkout's payment page): Reload or Back goes to the site's home.
   const outside = usePreviewOutside(reloadKey)
+  const pageError = usePreviewPageError(projectId)
   // Pages the site (or the AI) opened in other tabs.
   const { tabs, active } = usePreviewTabs()
   const backHome = (): void => setReloadKey((k) => k + 1)
@@ -77,6 +80,9 @@ export function PreviewPane({
         </div>
       )}
       {url && outside && <PreviewOutsideBar url={outside} onBack={backHome} />}
+      {url && !outside && pageError.message && !aiWorking && (
+        <PreviewErrorBar projectId={projectId} message={pageError.message} logs={pageError.logs} />
+      )}
       {/* Only while the AI's reply is still going. */}
       {url && aiBusy && aiWorking && (
         <div className="ai-driving" role="status">

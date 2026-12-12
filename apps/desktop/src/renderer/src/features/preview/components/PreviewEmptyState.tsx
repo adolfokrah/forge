@@ -3,6 +3,7 @@ import type { PreviewStatus } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
 import { RunApprovalCard } from '../RunApprovalCard'
+import { PreviewFailed } from './PreviewFailed'
 
 /** What shows while there is no running preview: approval, failure, Start, or loading. */
 export function PreviewEmptyState({
@@ -29,10 +30,7 @@ export function PreviewEmptyState({
             Forge is getting this project ready…
           </>
         ) : status?.state === 'failed' ? (
-          <>
-            <Icon name="warning" className="warn" size={24} />
-            {status.message}
-          </>
+          <PreviewFailed projectId={projectId} message={status.message} start={start} />
         ) : (status === undefined || status.state === 'stopped') &&
           !autoStartPreview &&
           !aiWorking ? (

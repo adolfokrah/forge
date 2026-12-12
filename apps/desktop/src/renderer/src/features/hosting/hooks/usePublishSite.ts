@@ -8,6 +8,7 @@ import {
 } from '@renderer/queries/hosting'
 import type { Check } from '../types'
 import { useNameCheck } from './useNameCheck'
+import { useProjects } from '@renderer/stores/projects'
 
 /** Publishing a site: its name, the check, the price, the build's progress and what went wrong. */
 export function usePublishSite(
@@ -27,6 +28,8 @@ export function usePublishSite(
   check: Check
   extraSite: { nth: number; price: number } | null
   go: () => Promise<void>
+  /** The build's output so far (it goes to the project's logs), for the AI. */
+  logs: () => string
 } {
   const updating = !!status.site
   const [name, setName] = useState(status.site?.name ?? status.suggested)
@@ -86,6 +89,7 @@ export function usePublishSite(
     domains,
     check,
     extraSite,
-    go
+    go,
+    logs: () => (useProjects.getState().logs[projectId] ?? []).join('\n')
   }
 }

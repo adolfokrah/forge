@@ -43,9 +43,7 @@ function install(project: Project, env: NodeJS.ProcessEnv, command?: string): Pr
         }
         proc.on('error', reject)
         proc.on('exit', (code) =>
-          code === 0
-            ? resolve()
-            : reject(new Error("Couldn't install what the site needs. Open Logs to see why."))
+          code === 0 ? resolve() : reject(new Error("Couldn't install what the site needs."))
         )
       })
       .catch(reject)
@@ -97,6 +95,11 @@ export function prepareProject(project: Project, opts: { attach?: boolean } = {}
         step('install', 'done')
       } catch (e) {
         step('install', 'failed', (e as Error).message)
+        // The preview shows why, with a way on (the AI fixes it, or try again).
+        emit('preview:status', {
+          projectId: project.id,
+          status: { state: 'failed', message: (e as Error).message }
+        })
         return
       }
     } else {

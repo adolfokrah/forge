@@ -7,6 +7,7 @@ import { useHostingActions } from '../hooks/useHostingActions'
 import { DomainList } from './DomainList'
 import { PublishForm } from './PublishForm'
 import { PublishFooter } from './PublishFooter'
+import { FixWithForgeButton } from '@renderer/components/FixWithForgeButton'
 
 /** Publish or update the site: its address, then the live link once it's up. */
 export function PublishDialog({
@@ -34,7 +35,8 @@ export function PublishDialog({
     domains,
     check,
     extraSite,
-    go
+    go,
+    logs
   } = usePublishSite(projectId, status, onDone)
   const { openSite, openBilling, startSignIn } = useHostingActions()
 
@@ -97,6 +99,14 @@ export function PublishDialog({
           />
         )}
         {error && <div className="msg-error">{error}</div>}
+        {error && !needsPro && !capped && (
+          <FixWithForgeButton
+            projectId={projectId}
+            problem={`Publishing the site failed: ${error}`}
+            details={logs}
+            onAsked={onClose}
+          />
+        )}
         {needsPro && (
           <p className="muted" style={{ margin: 0 }}>
             Forge Pro hosts bigger sites. See the plans, then click Publish again once you&apos;re

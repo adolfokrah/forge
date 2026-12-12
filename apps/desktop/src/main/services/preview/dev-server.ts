@@ -164,7 +164,7 @@ export async function startPreview(
     const s =
       code === 0 || code === null
         ? { state: 'stopped' as const }
-        : { state: 'failed' as const, message: 'The preview stopped. Open Logs to see why.' }
+        : { state: 'failed' as const, message: 'The preview stopped.' }
     emit('preview:status', { projectId, status: s })
   })
 
@@ -172,7 +172,7 @@ export async function startPreview(
   const up = await waitUntilUp(url, () => alive, 120_000)
   const status: PreviewStatus = up
     ? { state: 'running', url: shown }
-    : { state: 'failed', message: 'The preview did not start. Open Logs to see why.' }
+    : { state: 'failed', message: 'The preview did not start.' }
   if (alive || !up) setStatus(projectId, status)
   return status
 }

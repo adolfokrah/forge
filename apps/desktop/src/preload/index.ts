@@ -331,6 +331,8 @@ const forge = {
     onStatus: (cb: (p: IpcEventMap['preview:status']) => void) => on('preview:status', cb),
     onControl: (cb: (p: IpcEventMap['preview:control']) => void) => on('preview:control', cb),
     onOutside: (cb: (p: IpcEventMap['preview:outside']) => void) => on('preview:outside', cb),
+    onPageError: (cb: (p: IpcEventMap['preview:page-error']) => void) =>
+      on('preview:page-error', cb),
     onLog: (cb: (p: IpcEventMap['preview:log']) => void) => on('preview:log', cb)
   }
 }

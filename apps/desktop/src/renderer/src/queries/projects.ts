@@ -2,6 +2,8 @@ import { useMutation, useQuery, type UseMutationResult } from '@tanstack/react-q
 import type { Project } from '@shared/models'
 import { queryClient, unwrap } from '@renderer/lib/query'
 import { useProjects } from '@renderer/stores/projects'
+import { setUpProject } from '@renderer/features/github/setUpProject'
+import { useCurrentModel } from './models'
 
 // The projects list. Which project is open, its setup steps, preview status and logs are
 // live state in stores/projects.ts.
@@ -46,14 +48,20 @@ export function useCreateProject(): UseMutationResult<Project, Error, string> {
   })
 }
 
-/** Picks a folder on this computer and opens it as a project (null when cancelled). */
+/**
+ * Picks a folder on this computer and opens it as a project (null when cancelled). A
+ * folder Forge can't start yet (plain HTML, PHP…) goes to the AI to get running, like a
+ * project from GitHub.
+ */
 export function useOpenFolder(): UseMutationResult<Project | null, Error, void> {
+  const model = useCurrentModel()
   return useMutation({
     mutationFn: () => unwrap(window.forge.projects.openFolder()),
     onSuccess: (p) => {
       if (!p) return
       rememberProject(p)
       useProjects.setState({ currentId: p.id })
+      if (p.needsSetup && model) void setUpProject(p.id, model.id)
     }
   })
 }
