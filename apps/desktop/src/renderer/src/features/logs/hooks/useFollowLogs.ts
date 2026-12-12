@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 
 /** Keeps the open log panel scrolled to the newest line; attach `body` to the scroller. */
 export function useFollowLogs(
-  lines: string[],
+  lines: readonly unknown[],
   open: boolean
 ): { body: React.RefObject<HTMLDivElement | null> } {
   const body = useRef<HTMLDivElement>(null)

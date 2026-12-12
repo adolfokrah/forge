@@ -1,7 +1,9 @@
 import {
   keepPreviousData,
+  useInfiniteQuery,
   useMutation,
   useQuery,
+  type UseInfiniteQueryResult,
   type UseMutationResult,
   type UseQueryResult
 } from '@tanstack/react-query'
@@ -9,6 +11,8 @@ import type {
   BillingUsage,
   HostingPlan,
   HostingStatus,
+  LiveEnv,
+  SiteLogHistory,
   SiteAnalytics,
   SiteDomain,
   SiteDomains
@@ -28,6 +32,37 @@ export function useHostingStatus(projectId: string): HostingStatus | null {
       queryFn: () => unwrap(window.forge.hosting.status(projectId))
     }).data ?? null
   )
+}
+
+/** The project's secrets against what its live site runs with (published sites only). */
+export function useLiveEnv(projectId: string, enabled: boolean): UseQueryResult<LiveEnv> {
+  return useQuery({
+    queryKey: [...hostingKey(projectId), 'env'],
+    queryFn: (): Promise<LiveEnv> => unwrap(window.forge.hosting.liveEnv(projectId)),
+    enabled
+  })
+}
+
+/**
+ * The site's kept log over the last `hours`, newest page first; the next page is the
+ * entries before the oldest one seen. Fetched only while the Live site tab is open.
+ */
+export function useSiteLogHistory(
+  projectId: string,
+  hours: number,
+  enabled: boolean
+): UseInfiniteQueryResult<{ pages: SiteLogHistory[] }> {
+  return useInfiniteQuery({
+    queryKey: [...hostingKey(projectId), 'logs', hours],
+    queryFn: ({ pageParam }): Promise<SiteLogHistory> => {
+      const to = pageParam ?? Date.now()
+      return unwrap(window.forge.hosting.logs(projectId, { from: to - hours * 3_600_000, to }))
+    },
+    initialPageParam: null as number | null,
+    getNextPageParam: (last) => (last.more && last.oldest ? last.oldest - 1 : undefined),
+    enabled,
+    staleTime: 30_000
+  })
 }
 
 /** The query key for a project's own domains. */
@@ -192,11 +227,6 @@ export function useSiteAnalytics(projectId: string, days: number): UseQueryResul
 }
 
 type Hosting = Window['forge']['hosting']
-
-/** Listens for a publish's progress; returns the unsubscribe. */
-export function onPublishProgress(cb: Parameters<Hosting['onProgress']>[0]): () => void {
-  return window.forge.hosting.onProgress(cb)
-}
 
 /** Builds the project's site and puts it live under `name`. */
 export function publishSite(projectId: string, name: string): ReturnType<Hosting['publish']> {

@@ -38,6 +38,10 @@ import type {
   SiteDomain,
   SiteDomains,
   HostingStatus,
+  LiveEnv,
+  SiteLogHistory,
+  SiteLogLine,
+  TailState,
   Installable,
   ModelOption,
   PermissionLevel,
@@ -213,6 +217,13 @@ export type IpcChannelMap = {
     return: IpcResult<SiteDomain>
   }
   'hosting:domain-remove': { args: [projectId: string, hostname: string]; return: IpcResult<null> }
+  'hosting:env': { args: [projectId: string]; return: IpcResult<LiveEnv> }
+  'hosting:logs': {
+    args: [projectId: string, range: { from: number; to: number }]
+    return: IpcResult<SiteLogHistory>
+  }
+  'hosting:tail-start': { args: [projectId: string]; return: IpcResult<null> }
+  'hosting:tail-stop': { args: [projectId: string]; return: IpcResult<null> }
   'db:status': { args: [projectId: string]; return: IpcResult<DbStatus> }
   'db:tables': { args: [projectId: string]; return: IpcResult<DbTable[]> }
   'db:rows': {
@@ -448,6 +459,9 @@ export type IpcChannelMap = {
 export type IpcEventMap = {
   'projects:changed': null
   'hosting:progress': { projectId: string; step: string }
+  /** A line from the live site's log (while its tail is on). */
+  'hosting:site-log': { projectId: string; line: SiteLogLine }
+  'hosting:tail': { projectId: string; status: TailState }
   'project:setup': { projectId: string; step: SetupStep; state: StepState; message?: string }
   'preview:status': { projectId: string; status: PreviewStatus }
   'preview:log': { projectId: string; line: string }

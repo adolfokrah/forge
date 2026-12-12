@@ -14,24 +14,15 @@ import {
 } from '../domains'
 import type { App, Env, User } from '../env'
 import { domainCount } from '../limits'
-import { getSite, putSite, type SiteRecord } from '../sites'
+import { putSite, type SiteRecord } from '../sites'
+import { ownedSite as owned } from './owned-site'
 
-/** The site, if it exists and belongs to the caller. */
-async function ownedSite(
-  c: { env: Env; get: (k: 'user') => User },
-  name: string
-): Promise<SiteRecord> {
-  const site = await getSite(c.env, name)
-  if (!site) throw new HttpError(404, 'Publish the site first, then connect your domain.')
-  if (site.owner !== c.get('user').id)
-    throw new HttpError(403, 'That site belongs to someone else.')
-  return site
-}
+const MISSING = 'Publish the site first, then connect your domain.'
 
 /** Registers the customer domain routes (signed in). */
 export function domainRoutes(app: App): void {
   app.get('/v1/sites/:name/domains', async (c) => {
-    const site = await ownedSite(c, c.req.param('name'))
+    const site = await owned(c, c.req.param('name'), MISSING)
     const { plan } = await planFor(c.env, c.get('user'))
     return c.json({
       ready: domainsReady(c.env),
@@ -49,7 +40,7 @@ export function domainRoutes(app: App): void {
 
   app.post('/v1/sites/:name/domains', async (c) => {
     const user = c.get('user')
-    const site = await ownedSite(c, c.req.param('name'))
+    const site = await owned(c, c.req.param('name'), MISSING)
     if (!domainsReady(c.env))
       throw new HttpError(
         503,
@@ -96,7 +87,7 @@ export function domainRoutes(app: App): void {
   /** Checks a domain's TXT proof now (the app also checks on its own every half minute). */
   app.post('/v1/sites/:name/domains/:host/check', async (c) => {
     const user = c.get('user')
-    const site = await ownedSite(c, c.req.param('name'))
+    const site = await owned(c, c.req.param('name'), MISSING)
     const host = c.req.param('host').toLowerCase()
     if (!(site.domains ?? []).includes(host))
       throw new HttpError(404, 'That domain isn’t on this site.')
@@ -110,7 +101,7 @@ export function domainRoutes(app: App): void {
   })
 
   app.delete('/v1/sites/:name/domains/:host', async (c) => {
-    const site = await ownedSite(c, c.req.param('name'))
+    const site = await owned(c, c.req.param('name'), MISSING)
     const host = c.req.param('host').toLowerCase()
     await removeDomain(c.env, host, c.get('user').id, site.name)
     await putSite(c.env, { ...site, domains: (site.domains ?? []).filter((h) => h !== host) })

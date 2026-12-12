@@ -10,6 +10,8 @@ import type { Env, User } from './env'
 import { siteSalt } from './hash'
 import { checkNewSite, notePeakSites } from './limits'
 import { checkName, workerName } from './names'
+import { envRecord } from './site-env'
+import { OBSERVABILITY } from './site-logs'
 import {
   commitName,
   freeName,
@@ -147,6 +149,8 @@ export async function uploadForm(
       main_module: FORGE_ENTRY,
       compatibility_date: worker?.compatibilityDate ?? '2026-11-01',
       compatibility_flags: [...new Set(worker?.compatibilityFlags ?? [])],
+      // Keep the site's logs for a few days (the Logs panel's history).
+      observability: OBSERVABILITY,
       assets: {
         jwt: body.data.jwt,
         config: worker
@@ -259,6 +263,7 @@ export async function saveSite(
     serverBytes,
     domains: existing?.domains ?? [],
     visitTagSince: existing?.visitTagSince ?? now,
+    env: await envRecord(body.data.secrets, body.data.bindings.vars),
     createdAt: existing?.createdAt ?? now,
     updatedAt: now
   }

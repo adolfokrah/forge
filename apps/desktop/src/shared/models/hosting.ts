@@ -10,7 +10,79 @@ export interface PublishedSite {
   commit?: string | null
   /** Right after publishing: the site is live but answers with an error (not saved). */
   problem?: string | null
+  /** Fingerprints of the VITE_ values built into the page at that publish, by name. */
+  pageEnv?: Record<string, string>
 }
+
+/* ---------- what the live site runs with ---------- */
+
+/** Where a .env.local value stands against the live site. */
+export type LiveEnvState =
+  /** The live site has this exact value. */
+  | 'live'
+  /** The live site has an older value; publishing updates it. */
+  | 'changed'
+  /** Only on this computer so far. */
+  | 'unpublished'
+  /** Still on the live site, but gone from .env.local; publishing removes it. */
+  | 'removed'
+  /** A server secret on a site without server code: nothing reads it. */
+  | 'unused'
+
+export interface LiveEnvRow {
+  key: string
+  state: LiveEnvState
+  /** VITE_ values are built into the page; the rest go to the server. */
+  where: 'page' | 'server'
+}
+
+/** The project's secrets against what its live site runs with. */
+export interface LiveEnv {
+  /** False when the site was last published by an older Forge: publish again to know. */
+  known: boolean
+  publishedAt: string | null
+  /** The site has server code. Without it, server secrets aren't used anywhere. */
+  server: boolean
+  rows: LiveEnvRow[]
+  /** Plain settings from the site's own config that are live too. */
+  vars: string[]
+}
+
+/* ---------- live logs ---------- */
+
+/** One line of a live site's log. */
+export interface SiteLogLine {
+  text: string
+  level: 'info' | 'error' | 'dim'
+}
+
+/** One kept log entry from Forge Cloud: a request the site handled, or a line it logged. */
+export interface SiteLogEvent {
+  /** Unix ms. */
+  time: number
+  kind: 'request' | 'log'
+  /** log, error, warn… for a log line; for a request, the invocation outcome (ok, exception…). */
+  level: string
+  message: string
+  requestId?: string
+  method?: string
+  path?: string
+  status?: number
+}
+
+/** A page of the site's kept log, as lines, oldest first. */
+export interface SiteLogHistory {
+  lines: SiteLogLine[]
+  from: number
+  to: number
+  /** Older entries exist before `oldest`. */
+  more: boolean
+  oldest: number | null
+}
+
+/** The live log connection for a project. */
+export type TailState =
+  { state: 'off' } | { state: 'connecting' } | { state: 'on' } | { state: 'error'; message: string }
 
 export interface HostingStatus {
   site: PublishedSite | null

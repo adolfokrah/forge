@@ -8,7 +8,10 @@ import { deployRoutes } from './routes/deploy'
 import { domainRoutes } from './routes/domains'
 import { handleError } from './routes/errors'
 import { publicRoutes } from './routes/public'
+import { siteEnvRoutes } from './routes/site-env'
+import { siteLogRoutes } from './routes/site-logs'
 import { siteRemovalRoute, siteRoutes } from './routes/sites'
+import { tailRoutes } from './routes/tail'
 import { checkRecentSites } from './site-health'
 import { dailyUsageJob } from './usage'
 
@@ -32,6 +35,9 @@ billingRoutes(app)
 siteRoutes(app)
 deployRoutes(app)
 analyticsRoutes(app)
+siteEnvRoutes(app)
+siteLogRoutes(app)
+tailRoutes(app)
 domainRoutes(app)
 siteRemovalRoute(app)
 

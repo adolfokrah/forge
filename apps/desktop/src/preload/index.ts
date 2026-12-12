@@ -71,7 +71,14 @@ const forge = {
       invoke('hosting:domain-remove', projectId, hostname),
     checkDomain: (projectId: string, hostname: string) =>
       invoke('hosting:domain-check', projectId, hostname),
-    onProgress: (cb: (p: IpcEventMap['hosting:progress']) => void) => on('hosting:progress', cb)
+    onProgress: (cb: (p: IpcEventMap['hosting:progress']) => void) => on('hosting:progress', cb),
+    liveEnv: (projectId: string) => invoke('hosting:env', projectId),
+    logs: (projectId: string, range: { from: number; to: number }) =>
+      invoke('hosting:logs', projectId, range),
+    tailStart: (projectId: string) => invoke('hosting:tail-start', projectId),
+    tailStop: (projectId: string) => invoke('hosting:tail-stop', projectId),
+    onSiteLog: (cb: (p: IpcEventMap['hosting:site-log']) => void) => on('hosting:site-log', cb),
+    onTail: (cb: (p: IpcEventMap['hosting:tail']) => void) => on('hosting:tail', cb)
   },
   db: {
     status: (projectId: string) => invoke('db:status', projectId),
