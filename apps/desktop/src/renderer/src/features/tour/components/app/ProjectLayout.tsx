@@ -26,25 +26,26 @@ export function ProjectLayout({
       <div style={{ width: 380, display: 'flex', flex: 'none' }}>{chat}</div>
       <div className="sash" />
       <main className="editor-group">
-        <div className="tabs" role="tablist">
-          {TABS.map((t) => (
-            <div
-              key={t.id}
-              className={cn('tab', tab === t.id && 'active')}
-              data-tour={`tab-${t.id}`}
-            >
-              <Icon name={t.icon} />
-              {t.label}
-            </div>
-          ))}
-          {connectorsTab && (
-            <div className={cn('tab', tab === 'connectors' && 'active')}>
-              <Icon name="plug" />
-              Connectors
-              <Icon name="close" size={12} />
-            </div>
-          )}
-          <div className="fill" />
+        <div className="tabs has-actions">
+          <div className="tab-strip" role="tablist">
+            {TABS.map((t) => (
+              <div
+                key={t.id}
+                className={cn('tab', tab === t.id && 'active')}
+                data-tour={`tab-${t.id}`}
+              >
+                <Icon name={t.icon} />
+                {t.label}
+              </div>
+            ))}
+            {connectorsTab && (
+              <div className={cn('tab', tab === 'connectors' && 'active')}>
+                <Icon name="plug" />
+                Connectors
+                <Icon name="close" size={12} />
+              </div>
+            )}
+          </div>
           <div className="tabs-actions">
             <span className="btn" style={{ height: 24 }}>
               <Icon name="rocket" size={14} /> Publish
