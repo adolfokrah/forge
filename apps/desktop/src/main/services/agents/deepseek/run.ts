@@ -224,10 +224,22 @@ export function runDeepSeek(opts: {
         onExit: () => finish(false, cancelled ? 'Stopped.' : 'DeepSeek stopped unexpectedly.')
       })
       await acp.initialize()
+      const servers = mcpServers()
       const resumed = opts.sessionId
-        ? await acp.resumeSession(opts.sessionId, opts.cwd, mcpServers()).catch(() => null)
+        ? await acp.resumeSession(opts.sessionId, opts.cwd, servers).catch(() => null)
         : null
-      const session = resumed ?? (await acp.newSession(opts.cwd, mcpServers()))
+      let session = resumed
+      if (!session) {
+        try {
+          session = await acp.newSession(opts.cwd, servers)
+        } catch (e) {
+          // A connector (or the preview server) that can't be reached must not take
+          // the whole turn with it: open the session without them.
+          if (!servers.length) throw e
+          console.warn('[deepseek] session without connectors:', (e as Error).message)
+          session = await acp.newSession(opts.cwd, [])
+        }
+      }
       const sessionId = session.sessionId
       opts.onEvent({ type: 'session', sessionId })
       if (opts.model) {
@@ -247,12 +259,14 @@ export function runDeepSeek(opts: {
         // session's catalog didn't reach us (a resume may leave it out). A bare
         // name is not a valid model value.
         const value = match?.value ?? JSON.stringify(['deepseek-account', opts.model])
-        await acp.setConfigOption(sessionId, 'model', value).catch(() => null)
+        await acp
+          .setConfigOption(sessionId, 'model', value)
+          .catch((e) => console.warn('[deepseek] model option:', (e as Error).message))
       }
       if (opts.effort)
         await acp
           .setConfigOption(sessionId, 'reasoning_effort', EFFORT[opts.effort])
-          .catch(() => null)
+          .catch((e) => console.warn('[deepseek] effort option:', (e as Error).message))
 
       const prompt = (resumed ? '' : (opts.instructions ?? '')) + opts.prompt
       if (!opts.planFirst) {
@@ -269,7 +283,7 @@ export function runDeepSeek(opts: {
         }
       }
     } catch (e) {
-      finish(false, (e as Error).message)
+      finish(false, `DeepSeek: ${(e as Error).message}`)
     } finally {
       acp?.stop()
     }

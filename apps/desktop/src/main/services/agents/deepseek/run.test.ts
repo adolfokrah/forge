@@ -19,7 +19,13 @@ rl.on('line', (line) => {
   let m
   try { m = JSON.parse(line) } catch { return }
   if (m.method === 'initialize') send({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: 1, agentInfo: { name: 'deepseek-harness-acp', version: '0' }, authMethods: [] } })
-  else if (m.method === 'session/new') { if (log) fs.appendFileSync(log, JSON.stringify({ newSession: m.params }) + '\\n'); send({ jsonrpc: '2.0', id: m.id, result: { sessionId: 's1', configOptions: [{ id: 'model', name: 'Model', category: 'model', type: 'select', currentValue: 'a', options: [{ group: 'deepseek-account', name: 'DeepSeek Account', options: [{ value: '["deepseek-account","deepseek-flash"]', name: 'deepseek-flash' }, { value: '["deepseek-account","deepseek-v4-pro"]', name: 'deepseek-v4-pro' }] }] }] } }) }
+  else if (m.method === 'session/new') {
+    if (log) fs.appendFileSync(log, JSON.stringify({ newSession: m.params }) + '\\n')
+    if (process.env.FAKE_REJECT_MCP && (m.params.mcpServers ?? []).length)
+      send({ jsonrpc: '2.0', id: m.id, error: { code: -32602, message: 'Invalid params' } })
+    else
+      send({ jsonrpc: '2.0', id: m.id, result: { sessionId: 's1', configOptions: [{ id: 'model', name: 'Model', category: 'model', type: 'select', currentValue: 'a', options: [{ group: 'deepseek-account', name: 'DeepSeek Account', options: [{ value: '["deepseek-account","deepseek-flash"]', name: 'deepseek-flash' }, { value: '["deepseek-account","deepseek-v4-pro"]', name: 'deepseek-v4-pro' }] }] }] } })
+  }
   else if (m.method === 'session/resume') send({ jsonrpc: '2.0', id: m.id, result: { sessionId: m.params.sessionId } })
   else if (m.method === 'session/set_config_option') { if (log) fs.appendFileSync(log, JSON.stringify(m.params) + '\\n'); send({ jsonrpc: '2.0', id: m.id, result: {} }) }
   else if (m.method === 'session/close') send({ jsonrpc: '2.0', id: m.id, result: {} })
@@ -231,4 +237,38 @@ describe.skipIf(!liveRun)('the DeepSeek runner, real turn', () => {
     expect(events.some((e) => e.type === 'step-start')).toBe(true)
     expect(await fs.readFile(join(ws, 'hello.txt'), 'utf-8')).toContain('hi')
   }, 240_000)
+})
+
+describe('a connector that cannot connect', () => {
+  it('does not take the turn with it', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-dsh-mcp-'))
+    const log = join(dir, 'mcp.log')
+    const events: AgentEvent[] = []
+    const run = runDeepSeek({
+      command: process.execPath,
+      args: ['-e', FAKE_AGENT],
+      env: { ...process.env, DEEPSEEK_TEST_LOG: log, FAKE_REJECT_MCP: '1' },
+      cwd: dir,
+      prompt: 'Hello',
+      permissions: 'skip',
+      ask: asking([]),
+      connectors: {
+        pluginDirs: [],
+        skillRoots: [],
+        mcp: [{ name: 'shop', url: 'https://mcp.example/mcp', token: 'tok', envVar: 'X' }],
+        alwaysTools: [],
+        instructions: '',
+        reminder: ''
+      },
+      onEvent: (e) => events.push(e)
+    })
+    await run.done
+    expect(events.at(-1)).toMatchObject({ type: 'done', ok: true })
+    const lines = (await readFile(log, 'utf-8'))
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l))
+    const sizes = lines.filter((l) => l.newSession).map((l) => l.newSession.mcpServers.length)
+    expect(sizes).toEqual([1, 0])
+  }, 20_000)
 })
