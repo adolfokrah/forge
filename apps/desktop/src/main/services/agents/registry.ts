@@ -4,6 +4,7 @@ import { detectClaude } from './claude/detect'
 import { detectCodex } from './codex/detect'
 import { e2eHome } from '../../lib/e2e'
 import { managedDeepSeek } from './deepseek/install'
+import { accountSignedIn } from './deepseek/signin'
 
 /** DeepSeek Harness, once Forge's copy is installed. */
 async function detectDeepSeek(): Promise<AgentStatus> {
@@ -14,9 +15,7 @@ async function detectDeepSeek(): Promise<AgentStatus> {
     installed: true,
     path: own.launcher,
     version: own.version,
-    // The account sign-in is checked by the sign-in flow, not the CLI;
-    // unknown (null) is better than claiming signed out.
-    loggedIn: null,
+    loggedIn: await accountSignedIn(),
     account: null,
     plan: null,
     managed: true

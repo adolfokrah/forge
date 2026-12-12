@@ -2,6 +2,7 @@ import { ipcMain } from 'electron'
 import { z } from 'zod'
 import { toResult, err } from '../lib/result'
 import { detectTools, install } from '../services/system/toolchain'
+import { startDeepseekSignIn } from '../services/agents/deepseek/signin'
 import {
   agentSignInInTerminal,
   clearAgentApiKey,
@@ -23,11 +24,14 @@ export function registerSetupHandlers(): void {
     return toResult('SETUP_INSTALL_FAILED', async () => null)
   })
 
-  // The AI's own account sign-in (Claude account or ChatGPT), see toolchain.signIn.
+  // The AI's own account sign-in (Claude account, ChatGPT, or DeepSeek's browser sign-in).
   ipcMain.handle('setup:sign-in', async (_e, agent: unknown) => {
-    const a = z.enum(['claude', 'codex']).safeParse(agent)
+    const a = z.enum(['claude', 'codex', 'deepseek']).safeParse(agent)
     if (!a.success) return err('Unknown AI.', 'INVALID_AGENT')
-    return toResult('SETUP_SIGN_IN_FAILED', async () => (await startAgentSignIn(a.data), null))
+    const id = a.data
+    if (id === 'deepseek')
+      return toResult('SETUP_SIGN_IN_FAILED', async () => (await startDeepseekSignIn(), null))
+    return toResult('SETUP_SIGN_IN_FAILED', async () => (await startAgentSignIn(id), null))
   })
 
   // For when the browser can't call the program back: its own login in a terminal window.

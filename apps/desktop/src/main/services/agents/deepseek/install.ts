@@ -26,7 +26,9 @@ const DSH_PACKAGES: Record<string, string> = {
   '@deepseek-ai/dsh-http-proxy': DSH_VERSION,
   '@deepseek-ai/dsh-launch-environment': DSH_VERSION,
   '@deepseek-ai/dsh-llm-deepseek-account': DSH_VERSION,
-  '@deepseek-ai/dsh-official-bundles': DSH_VERSION
+  '@deepseek-ai/dsh-official-bundles': DSH_VERSION,
+  // The Web UI, for the browser sign-in: no account login exists outside it.
+  '@deepseek-ai/dsh-web-app': DSH_VERSION
 }
 
 const NODE_DIST = `https://nodejs.org/dist/v${DSH_NODE_VERSION}`

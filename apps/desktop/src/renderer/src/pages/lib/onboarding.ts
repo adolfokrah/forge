@@ -31,7 +31,7 @@ export const AGENT_COPY = {
   deepseek: {
     name: 'DeepSeek',
     missing:
-      'Optional. Builds with DeepSeek models. Forge downloads DeepSeek Harness once (about 500 MB).'
+      'Optional. Builds with DeepSeek models. Forge downloads DeepSeek Harness once (about 800 MB).'
   }
 } as const
 

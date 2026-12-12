@@ -35,12 +35,18 @@ export function AccessActions({
   } = useAccessActions(agent)
 
   const id = agent.id
-  // DeepSeek is reached with the signed-in account, not a key or the CLI's own login.
+  // DeepSeek signs in through its own Web UI in the browser; no key, no terminal login.
   if (id === 'deepseek')
     return (
-      <p className="muted" style={{ margin: 0 }}>
-        DeepSeek uses the account you sign in with.
-      </p>
+      <div className="agent-actions">
+        <Button
+          variant="secondary"
+          disabled={disabled || waiting}
+          onClick={() => void signIn('deepseek')}
+        >
+          Sign in with DeepSeek
+        </Button>
+      </div>
     )
 
   if (open)
