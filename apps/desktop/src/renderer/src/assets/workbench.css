@@ -231,6 +231,13 @@ select {
 .btn:hover {
   background: var(--accent-hover);
 }
+/* A button that can't be clicked right now (e.g. while a publish runs) looks it. */
+.btn:disabled,
+.icon-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+  pointer-events: none;
+}
 .btn.secondary {
   background: var(--button2-bg);
   color: var(--fg);
