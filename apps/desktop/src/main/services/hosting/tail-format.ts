@@ -24,8 +24,12 @@ const OUTCOMES: Record<string, string> = {
   unknown: 'ended with an unknown outcome'
 }
 
-const clock = (ts: number | undefined): string =>
+/** A time of day for a log line, in local time. */
+export const clock = (ts: number | undefined): string =>
   (ts ? new Date(ts) : new Date()).toTimeString().slice(0, 8)
+
+/** What an invocation outcome other than ok means, in words. */
+export const outcomeText = (outcome: string): string => OUTCOMES[outcome] ?? outcome
 
 const text = (parts: unknown[] = []): string =>
   parts
@@ -74,7 +78,7 @@ export function formatTailEvent(ev: TailEvent): SiteLogLine[] {
       level: 'error'
     })
   if (failed && ev.outcome !== 'exception')
-    lines.push({ text: `  ✖ ${OUTCOMES[ev.outcome ?? ''] ?? ev.outcome}`, level: 'error' })
+    lines.push({ text: `  ✖ ${outcomeText(ev.outcome ?? '')}`, level: 'error' })
   if (ev.outcome === 'exception' && !ev.exceptions?.length)
     lines.push({ text: '  ✖ the site’s code crashed', level: 'error' })
   return lines

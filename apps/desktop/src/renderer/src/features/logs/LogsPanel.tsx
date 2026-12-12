@@ -3,16 +3,20 @@ import { IconButton } from '@renderer/components/ui/Button'
 import { cn } from '@renderer/lib/cn'
 import { useFollowLogs } from './hooks/useFollowLogs'
 import { useLogsPanel } from './hooks/useLogsPanel'
+import { RANGES, useSiteHistory } from './hooks/useSiteHistory'
 import { useSiteTail } from './hooks/useSiteTail'
 import { SiteLog } from './SiteLog'
 
 /**
  * The Logs panel under the project: the preview server's output, and for a published
- * project a second tab with the live site's log as requests happen. Newest at the bottom.
+ * project a second tab with the live site's log: the kept entries of the last hour, day
+ * or week, then each request as it happens. Newest at the bottom.
  */
 export function LogsPanel({ projectId }: { projectId: string }): React.JSX.Element {
   const { lines, open, toggle, tab, setTab, published } = useLogsPanel(projectId)
-  const site = useSiteTail(projectId, open && tab === 'site')
+  const siteActive = open && tab === 'site'
+  const site = useSiteTail(projectId, siteActive)
+  const history = useSiteHistory(projectId, siteActive)
   const { body } = useFollowLogs(tab === 'site' ? site.lines : lines, open)
   const show = (which: typeof tab): void => {
     setTab(which)
@@ -36,10 +40,24 @@ export function LogsPanel({ projectId }: { projectId: string }): React.JSX.Eleme
           </span>
         )}
         <span className="spacer" />
-        {tab === 'site' && open && (
-          <IconButton title="Clear" onClick={site.clear}>
-            <Icon name="clear-all" />
-          </IconButton>
+        {siteActive && (
+          <>
+            <select
+              className="select"
+              aria-label="How far back"
+              value={history.hours}
+              onChange={(e) => history.setHours(Number(e.target.value))}
+            >
+              {RANGES.map((r) => (
+                <option key={r.hours} value={r.hours}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+            <IconButton title="Clear" onClick={site.clear}>
+              <Icon name="clear-all" />
+            </IconButton>
+          </>
         )}
         <IconButton title={open ? 'Hide logs' : 'Show logs'} onClick={toggle}>
           <Icon name={open ? 'chevron-down' : 'chevron-up'} />
@@ -47,7 +65,7 @@ export function LogsPanel({ projectId }: { projectId: string }): React.JSX.Eleme
       </div>
       <div className="panel-body" ref={body}>
         {tab === 'site' ? (
-          <SiteLog lines={site.lines} status={site.status} />
+          <SiteLog history={history} live={site.lines} status={site.status} />
         ) : lines.length ? (
           lines.map((l, i) => <div key={i}>{l || ' '}</div>)
         ) : (

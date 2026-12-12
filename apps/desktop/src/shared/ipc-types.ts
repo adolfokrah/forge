@@ -39,6 +39,7 @@ import type {
   SiteDomains,
   HostingStatus,
   LiveEnv,
+  SiteLogHistory,
   SiteLogLine,
   TailState,
   Installable,
@@ -217,6 +218,10 @@ export type IpcChannelMap = {
   }
   'hosting:domain-remove': { args: [projectId: string, hostname: string]; return: IpcResult<null> }
   'hosting:env': { args: [projectId: string]; return: IpcResult<LiveEnv> }
+  'hosting:logs': {
+    args: [projectId: string, range: { from: number; to: number }]
+    return: IpcResult<SiteLogHistory>
+  }
   'hosting:tail-start': { args: [projectId: string]; return: IpcResult<null> }
   'hosting:tail-stop': { args: [projectId: string]; return: IpcResult<null> }
   'db:status': { args: [projectId: string]; return: IpcResult<DbStatus> }

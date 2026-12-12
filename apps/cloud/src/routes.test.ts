@@ -24,7 +24,7 @@ let cfDown = false
 let uploadFails = false
 let entry: string | null = null
 /** The metadata of the last script uploaded. */
-let uploaded: { compatibility_flags?: string[] } | null = null
+let uploaded: { compatibility_flags?: string[]; observability?: { enabled: boolean } } | null = null
 /** Request bodies sent to Cloudflare's API (GraphQL and Analytics Engine SQL). */
 let sent: string[] = []
 
@@ -80,7 +80,23 @@ beforeEach(() => {
           ? { id: 'ch', status: chStatus }
           : url.endsWith('/tails')
             ? { id: 'tail-1', url: 'wss://tail.test/1', expires_at: '2026-12-12T01:00:00Z' }
-            : { id: 'x' }
+            : url.endsWith('/telemetry/query')
+              ? {
+                  events: {
+                    events: [
+                      {
+                        timestamp: 10,
+                        $metadata: { type: 'cf-worker-log', message: 'hi', level: 'log' }
+                      },
+                      {
+                        timestamp: 20,
+                        $metadata: { type: 'cf-worker-event' },
+                        $workers: { outcome: 'ok', event: { request: { url: 'https://s.test/a' } } }
+                      }
+                    ]
+                  }
+                }
+              : { id: 'x' }
       })
     throw new Error(`unexpected fetch ${url}`)
   })
@@ -418,6 +434,30 @@ describe('live env', () => {
     const e = env({ 'site:shop': site(), 'owner:1:shop': '1' })
     expect((await call(e, 'GET', '/v1/sites/shop/env', 'ghu_other')).status).toBe(403)
     expect((await call(e, 'GET', '/v1/sites/nope/env')).status).toBe(404)
+  })
+})
+
+describe('kept logs', () => {
+  it('switches Workers Logs on at publish', async () => {
+    const e = env()
+    await call(e, 'POST', '/v1/sites/shop/deploy/finish', 'ghu_owner', serverCode)
+    expect(uploaded?.observability?.enabled).toBe(true)
+  })
+  it('returns the owner’s kept events, newest first', async () => {
+    const e = env({ 'site:shop': site(), 'owner:1:shop': '1' })
+    const to = Date.now()
+    const res = await call(e, 'GET', `/v1/sites/shop/logs?from=${to - 60_000}&to=${to}`)
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as { events: { time: number; kind: string }[]; more: boolean }
+    expect(body.events.map((x) => [x.time, x.kind])).toEqual([
+      [20, 'request'],
+      [10, 'log']
+    ])
+    expect(body.more).toBe(false)
+    const q = sent.find((b) => b.includes('cloudflare-workers'))
+    expect(q).toContain('"value":"shop"')
+    expect((await call(e, 'GET', '/v1/sites/shop/logs', 'ghu_other')).status).toBe(403)
+    expect((await call(e, 'GET', `/v1/sites/shop/logs?from=${to}&to=${to - 1}`)).status).toBe(400)
   })
 })
 

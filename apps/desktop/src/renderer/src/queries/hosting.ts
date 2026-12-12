@@ -1,7 +1,9 @@
 import {
   keepPreviousData,
+  useInfiniteQuery,
   useMutation,
   useQuery,
+  type UseInfiniteQueryResult,
   type UseMutationResult,
   type UseQueryResult
 } from '@tanstack/react-query'
@@ -10,6 +12,7 @@ import type {
   HostingPlan,
   HostingStatus,
   LiveEnv,
+  SiteLogHistory,
   SiteAnalytics,
   SiteDomain,
   SiteDomains
@@ -37,6 +40,28 @@ export function useLiveEnv(projectId: string, enabled: boolean): UseQueryResult<
     queryKey: [...hostingKey(projectId), 'env'],
     queryFn: (): Promise<LiveEnv> => unwrap(window.forge.hosting.liveEnv(projectId)),
     enabled
+  })
+}
+
+/**
+ * The site's kept log over the last `hours`, newest page first; the next page is the
+ * entries before the oldest one seen. Fetched only while the Live site tab is open.
+ */
+export function useSiteLogHistory(
+  projectId: string,
+  hours: number,
+  enabled: boolean
+): UseInfiniteQueryResult<{ pages: SiteLogHistory[] }> {
+  return useInfiniteQuery({
+    queryKey: [...hostingKey(projectId), 'logs', hours],
+    queryFn: ({ pageParam }): Promise<SiteLogHistory> => {
+      const to = pageParam ?? Date.now()
+      return unwrap(window.forge.hosting.logs(projectId, { from: to - hours * 3_600_000, to }))
+    },
+    initialPageParam: null as number | null,
+    getNextPageParam: (last) => (last.more && last.oldest ? last.oldest - 1 : undefined),
+    enabled,
+    staleTime: 30_000
   })
 }
 

@@ -56,6 +56,30 @@ export interface SiteLogLine {
   level: 'info' | 'error' | 'dim'
 }
 
+/** One kept log entry from Forge Cloud: a request the site handled, or a line it logged. */
+export interface SiteLogEvent {
+  /** Unix ms. */
+  time: number
+  kind: 'request' | 'log'
+  /** log, error, warn… for a log line; for a request, the invocation outcome (ok, exception…). */
+  level: string
+  message: string
+  requestId?: string
+  method?: string
+  path?: string
+  status?: number
+}
+
+/** A page of the site's kept log, as lines, oldest first. */
+export interface SiteLogHistory {
+  lines: SiteLogLine[]
+  from: number
+  to: number
+  /** Older entries exist before `oldest`. */
+  more: boolean
+  oldest: number | null
+}
+
 /** The live log connection for a project. */
 export type TailState =
   { state: 'off' } | { state: 'connecting' } | { state: 'on' } | { state: 'error'; message: string }

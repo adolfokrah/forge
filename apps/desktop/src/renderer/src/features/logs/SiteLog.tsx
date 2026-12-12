@@ -7,7 +7,7 @@ const LEVEL: Record<SiteLogLine['level'], string | undefined> = {
   dim: 'log-dim'
 }
 
-/** What the live site tab says before any request has arrived. */
+/** What the live part says before any request has arrived. */
 function note(status: TailState): React.JSX.Element {
   switch (status.state) {
     case 'connecting':
@@ -29,15 +29,7 @@ function note(status: TailState): React.JSX.Element {
   }
 }
 
-/** The live site's log: one line per request, with what the site logged under it. */
-export function SiteLog({
-  lines,
-  status
-}: {
-  lines: SiteLogLine[]
-  status: TailState
-}): React.JSX.Element {
-  if (!lines.length) return note(status)
+function Lines({ lines }: { lines: SiteLogLine[] }): React.JSX.Element {
   return (
     <>
       {lines.map((l, i) => (
@@ -45,6 +37,53 @@ export function SiteLog({
           {l.text}
         </div>
       ))}
+    </>
+  )
+}
+
+/** The live site's log: the kept entries of the chosen range, then the live stream. */
+export function SiteLog({
+  history,
+  live,
+  status
+}: {
+  history: {
+    lines: SiteLogLine[]
+    loading: boolean
+    error: string | null
+    more: boolean
+    loadOlder: () => void
+  }
+  live: SiteLogLine[]
+  status: TailState
+}): React.JSX.Element {
+  return (
+    <>
+      {history.more && !history.loading && (
+        <div>
+          <a className="link" onClick={history.loadOlder}>
+            Load older
+          </a>
+        </div>
+      )}
+      {history.loading && (
+        <div className="log-dim">
+          <Icon name="loading" spin /> Loading the kept log…
+        </div>
+      )}
+      {history.error && <div className="log-error">{history.error}</div>}
+      <Lines lines={history.lines} />
+      {!history.loading && !history.error && !history.lines.length && (
+        <div className="log-dim">Nothing kept for this range.</div>
+      )}
+      {live.length ? (
+        <>
+          <div className="log-dim">— live from here —</div>
+          <Lines lines={live} />
+        </>
+      ) : (
+        note(status)
+      )}
     </>
   )
 }

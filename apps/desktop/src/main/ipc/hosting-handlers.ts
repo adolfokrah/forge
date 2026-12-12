@@ -18,6 +18,7 @@ import {
   adminStats,
   siteAnalytics,
   liveEnv,
+  siteLogHistory,
   startTail,
   stopTail,
   unpublish
@@ -78,6 +79,13 @@ export function registerHostingHandlers(): void {
     const p = Id.safeParse(projectId)
     if (!p.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('HOSTING_ENV_FAILED', () => liveEnv(p.data))
+  })
+
+  ipcMain.handle('hosting:logs', (_e, projectId: unknown, range: unknown) => {
+    const Ms = z.number().int().min(0)
+    const a = z.tuple([Id, z.object({ from: Ms, to: Ms })]).safeParse([projectId, range])
+    if (!a.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('HOSTING_LOGS_FAILED', () => siteLogHistory(...a.data))
   })
 
   ipcMain.handle('hosting:tail-start', (_e, projectId: unknown) => {
