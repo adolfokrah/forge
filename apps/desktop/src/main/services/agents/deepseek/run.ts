@@ -243,7 +243,11 @@ export function runDeepSeek(opts: {
             return false
           }
         })
-        await acp.setConfigOption(sessionId, 'model', match?.value ?? opts.model).catch(() => null)
+        // The account route is what the patch selects; build its pair when the
+        // session's catalog didn't reach us (a resume may leave it out). A bare
+        // name is not a valid model value.
+        const value = match?.value ?? JSON.stringify(['deepseek-account', opts.model])
+        await acp.setConfigOption(sessionId, 'model', value).catch(() => null)
       }
       if (opts.effort)
         await acp

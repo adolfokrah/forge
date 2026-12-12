@@ -20,7 +20,7 @@ rl.on('line', (line) => {
   try { m = JSON.parse(line) } catch { return }
   if (m.method === 'initialize') send({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: 1, agentInfo: { name: 'deepseek-harness-acp', version: '0' }, authMethods: [] } })
   else if (m.method === 'session/new') { if (log) fs.appendFileSync(log, JSON.stringify({ newSession: m.params }) + '\\n'); send({ jsonrpc: '2.0', id: m.id, result: { sessionId: 's1', configOptions: [{ id: 'model', name: 'Model', category: 'model', type: 'select', currentValue: 'a', options: [{ group: 'deepseek-account', name: 'DeepSeek Account', options: [{ value: '["deepseek-account","deepseek-flash"]', name: 'deepseek-flash' }, { value: '["deepseek-account","deepseek-v4-pro"]', name: 'deepseek-v4-pro' }] }] }] } }) }
-  else if (m.method === 'session/resume') send({ jsonrpc: '2.0', id: m.id, result: { sessionId: m.params.sessionId, configOptions: [] } })
+  else if (m.method === 'session/resume') send({ jsonrpc: '2.0', id: m.id, result: { sessionId: m.params.sessionId } })
   else if (m.method === 'session/set_config_option') { if (log) fs.appendFileSync(log, JSON.stringify(m.params) + '\\n'); send({ jsonrpc: '2.0', id: m.id, result: {} }) }
   else if (m.method === 'session/close') send({ jsonrpc: '2.0', id: m.id, result: {} })
   else if (m.method === 'session/prompt') {
@@ -170,4 +170,35 @@ describe.skipIf(!liveDsh || !liveHome)('the DeepSeek runner, live', () => {
       .join('')
     expect(text.toLowerCase()).toContain('pong')
   }, 180_000)
+})
+
+describe('DeepSeek model values', () => {
+  it('sends the route pair, not a bare name, when a resume has no catalog', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-dsh-resume-'))
+    const log = join(dir, 'config.log')
+    const events: AgentEvent[] = []
+    const run = runDeepSeek({
+      command: process.execPath,
+      args: ['-e', FAKE_AGENT],
+      env: { ...process.env, DEEPSEEK_TEST_LOG: log },
+      cwd: dir,
+      prompt: 'Hello',
+      model: 'deepseek-v4-pro',
+      sessionId: 's1',
+      permissions: 'skip',
+      ask: asking([]),
+      onEvent: (e) => events.push(e)
+    })
+    await run.done
+    const lines = (await readFile(log, 'utf-8'))
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l))
+    expect(lines).toContainEqual({
+      sessionId: 's1',
+      configId: 'model',
+      value: '["deepseek-account","deepseek-v4-pro"]'
+    })
+    expect(events.at(-1)).toMatchObject({ type: 'done', ok: true })
+  }, 20_000)
 })
