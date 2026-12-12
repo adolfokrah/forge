@@ -1,5 +1,6 @@
 import { readdir, readFile, realpath } from 'fs/promises'
 import { extname, isAbsolute, join, relative, resolve, sep } from 'path'
+import { entryModule } from './entry-module'
 import { stripJsonc } from './jsonc'
 import { listFiles } from './site-files'
 import type { Built } from './types'
@@ -61,10 +62,15 @@ export async function findWorkerBuild(dir: string): Promise<Built | null> {
     )
     const { directory, binding: _binding, ...assetsConfig } = cfg.assets ?? {}
     void _binding
+    const main = entryModule(modules, cfg.main.replace(/^\.\//, ''))
+    if (!main)
+      throw new Error(
+        'Forge couldn’t find the site’s server entry: no bundled file has a default export with a fetch handler.'
+      )
     return {
       assets: directory ? await assetsDir(dir, workerDir, directory) : join(dist, 'client'),
       worker: {
-        mainModule: cfg.main,
+        mainModule: main,
         modules,
         compatibilityDate: cfg.compatibility_date ?? '2025-09-02',
         compatibilityFlags: cfg.compatibility_flags ?? [],

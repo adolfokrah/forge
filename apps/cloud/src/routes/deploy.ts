@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { planFor } from '../billing'
 import { CF, HttpError } from '../cf'
 import { checkReservedNames, FinishBody, Manifest } from '../deploy-request'
+import { entryModule } from '../entry-module'
 import type { App } from '../env'
 import { checkNewSite } from '../limits'
 import { siteUrl, workerName } from '../names'
@@ -49,6 +50,7 @@ export function deployRoutes(app: App): void {
     const { worker, secrets, bindings } = body.data
     const script = workerName(name)
     checkReservedNames(worker, bindings, secrets)
+    if (worker) worker.mainModule = entryModule(worker)
 
     const serverBytes = await checkServerCode(c.env, user, worker)
     await checkPaused(c.env, user, name, existing, worker)
