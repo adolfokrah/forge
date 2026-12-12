@@ -30,7 +30,8 @@ export class NameLock {
       case 'reserve':
         // Taking a name this owner already holds for good keeps it held for good.
         if (!open) return Response.json(false)
-        if (!(mine && hold?.until === null)) await storage.put('hold', { owner, until: now + PUBLISH_HOLD_MS })
+        if (!(mine && hold?.until === null))
+          await storage.put('hold', { owner, until: now + PUBLISH_HOLD_MS })
         return Response.json(true)
       case 'commit':
         if (!open) return Response.json(false)
@@ -49,9 +50,17 @@ export class NameLock {
   }
 }
 
-export async function nameOp(names: DurableObjectNamespace, name: string, op: NameOp, owner: number): Promise<boolean> {
+export async function nameOp(
+  names: DurableObjectNamespace,
+  name: string,
+  op: NameOp,
+  owner: number
+): Promise<boolean> {
   const stub = names.get(names.idFromName(name))
-  const res = await stub.fetch('https://names.forge/', { method: 'POST', body: JSON.stringify({ op, owner }) })
+  const res = await stub.fetch('https://names.forge/', {
+    method: 'POST',
+    body: JSON.stringify({ op, owner })
+  })
   if (!res.ok) throw new Error(`Name lock ${op} failed (${res.status}).`)
   return (await res.json()) === true
 }

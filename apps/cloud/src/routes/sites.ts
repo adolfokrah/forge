@@ -15,7 +15,7 @@ export function siteRoutes(app: App): void {
       sites: sites
         // An index key left behind by a name that changed hands isn't theirs any more.
         .filter((s): s is SiteRecord => s?.owner === user.id)
-        .map((s) => ({ ...s, url: siteUrl(s.name, c.env.SUBDOMAIN) }))
+        .map((s) => ({ ...s, url: siteUrl(s.name, c.env) }))
     })
   })
 
@@ -29,7 +29,7 @@ export function siteRoutes(app: App): void {
       available: !site || mine,
       mine,
       reason: site && !mine ? 'Taken' : null,
-      url: siteUrl(name, c.env.SUBDOMAIN)
+      url: siteUrl(name, c.env)
     })
   })
 }

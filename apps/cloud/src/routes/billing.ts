@@ -39,7 +39,7 @@ export function billingRoutes(app: App): void {
       sitesOf(c.env, user.id)
     ])
     const extraSites = await extraSitesThisMonth(c.env, user.id, report.plan)
-    return c.json(usageView(report, sites, extraSites, invoices, c.env.SUBDOMAIN))
+    return c.json(usageView(report, sites, extraSites, invoices, c.env))
   })
 
   /** Pro's monthly limit on extra charges, in cents; null removes it. */

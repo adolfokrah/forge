@@ -77,7 +77,13 @@ describe('the counter wrapper at run time', () => {
   async function load(main: string): Promise<{ default: unknown }> {
     const dir = await mkdtemp(join(tmpdir(), 'forge-visits-'))
     await writeFile(join(dir, 'main.mjs'), main)
-    await writeFile(join(dir, 'entry.mjs'), wrapperModule('main.mjs', 'bakery', 'c'.repeat(32)))
+    await writeFile(
+      join(dir, 'entry.mjs'),
+      wrapperModule('main.mjs', 'bakery', 'c'.repeat(32), [
+        'forge-live.workers.dev',
+        'forge-app.site'
+      ])
+    )
     return import(pathToFileURL(join(dir, 'entry.mjs')).href)
   }
   const env = () => {
@@ -111,6 +117,17 @@ describe('the counter wrapper at run time', () => {
     expect(moved.headers.get('location')).toBe('https://www.bakery.com/menu?x=1')
     const home = await app.fetch(new Request('https://www.bakery.com/menu'), withHome, ctx)
     expect(await home.text()).toBe('site')
+    const ours = await app.fetch(new Request('https://bakery.forge-app.site/'), withHome, ctx)
+    expect(ours.headers.get('location')).toBe('https://www.bakery.com/')
+    const freeHome = { ...e, FORGE_PRIMARY_HOST: 'bakery.forge-app.site' }
+    const toOurs = await app.fetch(
+      new Request('https://bakery.forge-live.workers.dev/a'),
+      freeHome,
+      ctx
+    )
+    expect(toOurs.headers.get('location')).toBe('https://bakery.forge-app.site/a')
+    const atHome = await app.fetch(new Request('https://bakery.forge-app.site/a'), freeHome, ctx)
+    expect(await atHome.text()).toBe('site')
     const free = await app.fetch(new Request('https://bakery.forge-live.workers.dev/'), e, ctx)
     expect(await free.text()).toBe('site')
   })

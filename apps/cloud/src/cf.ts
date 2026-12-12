@@ -46,7 +46,11 @@ export const cf = <T>(env: CfEnv, path: string, init: RequestInit = {}): Promise
 /** A call on the customer-domains zone, e.g. `/custom_hostnames`. */
 export function cfZone<T>(env: CfEnv, path: string, init: RequestInit = {}): Promise<T> {
   if (!env.SAAS_ZONE_ID)
-    throw new HttpError(503, 'Custom domains aren’t switched on for Forge hosting yet.', 'domains-off')
+    throw new HttpError(
+      503,
+      'Custom domains aren’t switched on for Forge hosting yet.',
+      'domains-off'
+    )
   return call<T>(env, `${CF}/zones/${env.SAAS_ZONE_ID}${path}`, init)
 }
 
@@ -57,7 +61,10 @@ export async function graphql<T>(env: CfEnv, query: string, variables: object): 
     headers: { Authorization: `Bearer ${env.CF_API_TOKEN}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ query, variables })
   })
-  const body = (await res.json().catch(() => ({}))) as { data?: T; errors?: { message: string }[] | null }
+  const body = (await res.json().catch(() => ({}))) as {
+    data?: T
+    errors?: { message: string }[] | null
+  }
   if (body.errors?.length) {
     const msg = body.errors[0].message
     throw new HttpError(

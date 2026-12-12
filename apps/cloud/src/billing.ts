@@ -156,7 +156,7 @@ export interface PlanOffer {
 
 const FEATURES: Record<Plan, string[]> = {
   free: [
-    'Publish 1 site on a free forge-live.workers.dev address',
+    'Publish 1 site on a free forge-app.site address',
     'Server code up to 3 MB per site',
     '100,000 server requests and 1 million ms of server time a month. Plain pages and images are free and unlimited. Over that, server sites pause until the next month; you’re never charged',
     'Visitor analytics: live visitors, countries, cities, pages',

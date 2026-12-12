@@ -29,10 +29,18 @@ export default {
 }
 `
 
-export async function pauseSite(env: CfEnv & { SITES: KVNamespace }, site: SiteRecord, reason: PauseReason, month: string): Promise<SiteRecord> {
+export async function pauseSite(
+  env: CfEnv & { SITES: KVNamespace },
+  site: SiteRecord,
+  reason: PauseReason,
+  month: string
+): Promise<SiteRecord> {
   if (site.paused === month) return site
   const script = workerName(site.name)
-  const { deployments } = await cf<{ deployments: Deployment[] }>(env, `/workers/scripts/${script}/deployments`)
+  const { deployments } = await cf<{ deployments: Deployment[] }>(
+    env,
+    `/workers/scripts/${script}/deployments`
+  )
   const live = deployments[0]?.versions ?? []
   const form = new FormData()
   form.append(
@@ -40,22 +48,41 @@ export async function pauseSite(env: CfEnv & { SITES: KVNamespace }, site: SiteR
     JSON.stringify({
       main_module: 'paused.js',
       compatibility_date: '2026-11-01',
-      annotations: { 'workers/message': `Paused by Forge (${reason === 'cap' ? 'spending limit' : 'free allowance'})` }
+      annotations: {
+        'workers/message': `Paused by Forge (${reason === 'cap' ? 'spending limit' : 'free allowance'})`
+      }
     })
   )
-  form.append('paused.js', new File([MODULE], 'paused.js', { type: 'application/javascript+module' }))
-  const version = await cf<{ id: string }>(env, `/workers/scripts/${script}/versions`, { method: 'POST', body: form })
+  form.append(
+    'paused.js',
+    new File([MODULE], 'paused.js', { type: 'application/javascript+module' })
+  )
+  const version = await cf<{ id: string }>(env, `/workers/scripts/${script}/versions`, {
+    method: 'POST',
+    body: form
+  })
   await cf(env, `/workers/scripts/${script}/deployments`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ strategy: 'percentage', versions: [{ version_id: version.id, percentage: 100 }] })
+    body: JSON.stringify({
+      strategy: 'percentage',
+      versions: [{ version_id: version.id, percentage: 100 }]
+    })
   })
-  const next: SiteRecord = { ...site, paused: month, pausedFor: reason, pausedFrom: live.length ? live : undefined }
+  const next: SiteRecord = {
+    ...site,
+    paused: month,
+    pausedFor: reason,
+    pausedFrom: live.length ? live : undefined
+  }
   await putSite(env, next)
   return next
 }
 
-export async function resumeSite(env: CfEnv & { SITES: KVNamespace }, site: SiteRecord): Promise<void> {
+export async function resumeSite(
+  env: CfEnv & { SITES: KVNamespace },
+  site: SiteRecord
+): Promise<void> {
   const script = workerName(site.name)
   if (site.pausedFrom?.length)
     await cf(env, `/workers/scripts/${script}/deployments`, {

@@ -13,6 +13,8 @@ export interface Env extends AlertEnv {
   /** Customer domains (Cloudflare for SaaS): our zone, and what customers point a CNAME at. */
   SAAS_ZONE_ID?: string
   SAAS_TARGET?: string
+  /** The domain free sites live under (<name>.forge-app.site). Unset: workers.dev only. */
+  SITES_DOMAIN?: string
   /**
    * Optional: a client secret of the Forge Desktop GitHub App. When set, a sign-in counts
    * only if GitHub confirms the token was issued to that app (not to another app the

@@ -8,6 +8,7 @@ import { allOwners, sitesOf, type SiteRecord } from './sites'
 
 export interface HealthEnv extends AlertEnv {
   SUBDOMAIN: string
+  SITES_DOMAIN?: string
   ADMIN_GITHUB_IDS?: string
 }
 
@@ -57,7 +58,7 @@ export async function checkRecentSites(
   const admins = (env.ADMIN_GITHUB_IDS ?? '').split(',').map(Number).filter(Number.isFinite)
   for (const owner of await allOwners(env)) {
     for (const site of (await sitesOf(env, owner)).filter((s) => recent(s, now))) {
-      const url = siteUrl(site.name, env.SUBDOMAIN)
+      const url = siteUrl(site.name, env)
       let answer: { status: number; cfError: string | null }
       try {
         answer = await askSite(url, fetchImpl)
