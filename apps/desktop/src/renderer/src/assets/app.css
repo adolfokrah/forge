@@ -891,6 +891,30 @@ button.tool-row {
 .tabs:hover::-webkit-scrollbar-thumb {
   background: rgba(121, 121, 121, 0.4);
 }
+/* A tab row with actions on the right: only the tabs scroll, the actions stay put. */
+.tabs.has-actions {
+  overflow: hidden;
+}
+.tab-strip {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.tab-strip::-webkit-scrollbar {
+  height: 3px;
+}
+.tab-strip::-webkit-scrollbar-thumb {
+  background: transparent;
+}
+.tab-strip:hover::-webkit-scrollbar-thumb {
+  background: rgba(121, 121, 121, 0.4);
+}
+.tabs.has-actions .tabs-actions {
+  flex: none;
+}
 
 /* Plan usage */
 .usage-bars {
