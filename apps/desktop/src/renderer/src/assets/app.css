@@ -3355,7 +3355,8 @@ button.tool-row {
 }
 .neon-tabs {
   flex: none;
-  padding: 0 12px;
+  display: flex;
+  padding: 8px 12px;
 }
 .neon-body {
   flex: 1;

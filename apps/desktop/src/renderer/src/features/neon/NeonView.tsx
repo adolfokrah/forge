@@ -1,4 +1,5 @@
-import { cn } from '@renderer/lib/cn'
+import { useId } from 'react'
+import { TabList, TabPanel } from '@renderer/components/ui/Tabs'
 import { DatabaseView } from '@renderer/features/database/DatabaseView'
 import { FilesView } from './FilesView'
 import { AccountsView } from './AccountsView'
@@ -8,23 +9,19 @@ import { useNeonView } from './hooks/useNeonView'
 /** Everything the site keeps in Neon, one section at a time. */
 export function NeonView({ projectId }: { projectId: string }): React.JSX.Element {
   const { section, setSection } = useNeonView()
+  const id = useId()
   return (
     <div className="neon-view">
-      <div className="billing-tabs neon-tabs" role="tablist">
-        {SECTIONS.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            role="tab"
-            aria-selected={section === s.id}
-            className={cn(section === s.id && 'on')}
-            onClick={() => setSection(s.id)}
-          >
-            {s.label}
-          </button>
-        ))}
+      <div className="neon-tabs">
+        <TabList
+          id={id}
+          items={SECTIONS}
+          value={section}
+          onChange={setSection}
+          label="Database sections"
+        />
       </div>
-      <div className="neon-body">
+      <TabPanel id={id} tab={section} className="neon-body">
         {section === 'database' ? (
           <DatabaseView projectId={projectId} />
         ) : section === 'files' ? (
@@ -32,7 +29,7 @@ export function NeonView({ projectId }: { projectId: string }): React.JSX.Elemen
         ) : (
           <AccountsView projectId={projectId} />
         )}
-      </div>
+      </TabPanel>
     </div>
   )
 }
