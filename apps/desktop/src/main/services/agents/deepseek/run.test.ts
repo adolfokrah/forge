@@ -1,0 +1,149 @@
+import { mkdtemp, readFile, writeFile } from 'fs/promises'
+import { tmpdir } from 'os'
+import { join } from 'path'
+import { describe, expect, it } from 'vitest'
+import type { AgentEvent, PromptAnswer } from '@shared/models'
+import type { AskUser } from '../ask-user'
+import { runDeepSeek } from './run'
+
+// A stand-in for `dsh --profile acp`: streams a tool call, a plan and a permission
+// request, then ends the turn. It logs what the runner sent for the assertions.
+const FAKE_AGENT = `
+const fs = require('node:fs')
+const readline = require('node:readline')
+const log = process.env.DEEPSEEK_TEST_LOG
+const rl = readline.createInterface({ input: process.stdin })
+const send = (m) => process.stdout.write(JSON.stringify(m) + '\\n')
+let promptId = null
+rl.on('line', (line) => {
+  let m
+  try { m = JSON.parse(line) } catch { return }
+  if (m.method === 'initialize') send({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: 1, agentInfo: { name: 'deepseek-harness-acp', version: '0' }, authMethods: [] } })
+  else if (m.method === 'session/new') send({ jsonrpc: '2.0', id: m.id, result: { sessionId: 's1', configOptions: [{ id: 'model', name: 'Model', category: 'model', type: 'select', currentValue: 'a', options: [] }] } })
+  else if (m.method === 'session/resume') send({ jsonrpc: '2.0', id: m.id, result: { sessionId: m.params.sessionId, configOptions: [] } })
+  else if (m.method === 'session/set_config_option') { if (log) fs.appendFileSync(log, JSON.stringify(m.params) + '\\n'); send({ jsonrpc: '2.0', id: m.id, result: {} }) }
+  else if (m.method === 'session/close') send({ jsonrpc: '2.0', id: m.id, result: {} })
+  else if (m.method === 'session/prompt') {
+    if (log) fs.appendFileSync(log, JSON.stringify({ prompt: m.params.prompt }) + '\\n')
+    promptId = m.id
+    send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 's1', update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Hello' } } } })
+    send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 's1', update: { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: 'Thinking' } } } })
+    send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 's1', update: { sessionUpdate: 'tool_call', toolCallId: 't1', title: 'Edit index.html', kind: 'edit', status: 'in_progress', locations: [{ path: 'index.html' }] } } })
+    send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 's1', update: { sessionUpdate: 'tool_call_update', toolCallId: 't1', status: 'completed', content: [{ type: 'content', content: { type: 'text', text: 'done' } }] } } })
+    send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 's1', update: { sessionUpdate: 'plan', entries: [{ content: 'Check', status: 'completed' }, { content: 'Build', status: 'in_progress' }] } } })
+    send({ jsonrpc: '2.0', id: 100, method: 'session/request_permission', params: { sessionId: 's1', toolCall: { toolCallId: 't2', title: 'Run tests', kind: 'execute' }, options: [{ optionId: 'allow', name: 'Allow', kind: 'allow_once' }, { optionId: 'no', name: 'No', kind: 'reject_once' }] } })
+  } else if (m.id === 100 && m.result) {
+    if (log) fs.appendFileSync(log, JSON.stringify({ permission: m.result }) + '\\n')
+    send({ jsonrpc: '2.0', id: promptId, result: { stopReason: 'end_turn' } })
+  }
+})
+`
+
+function asking(asked: unknown[]): AskUser {
+  return (prompt) => {
+    asked.push(prompt)
+    return {
+      id: 'ask-1',
+      answer: Promise.resolve({ kind: 'permission', decision: 'allow' } as PromptAnswer)
+    }
+  }
+}
+
+describe('the DeepSeek runner', () => {
+  it('turns an ACP turn into text, steps, todos, an approval and a done', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-dsh-run-'))
+    const log = join(dir, 'config.log')
+    const events: AgentEvent[] = []
+    const asked: unknown[] = []
+
+    const run = runDeepSeek({
+      command: process.execPath,
+      args: ['-e', FAKE_AGENT],
+      env: { ...process.env, DEEPSEEK_TEST_LOG: log },
+      cwd: dir,
+      prompt: 'Build the page',
+      model: '["deepseek-account","deepseek-flash"]',
+      effort: 'medium',
+      permissions: 'ask',
+      instructions: 'Project notes',
+      ask: asking(asked),
+      onEvent: (e) => events.push(e)
+    })
+    await run.done
+
+    const types = events.map((e) => e.type)
+    expect(types).toContain('session')
+    expect(types).toContain('text')
+    expect(types).toContain('thinking')
+    expect(types).toContain('step-start')
+    expect(types).toContain('step-output')
+    expect(types).toContain('step-end')
+    expect(types).toContain('todos')
+
+    const step = events.find((e) => e.type === 'step-start')
+    expect(step).toMatchObject({
+      step: { id: 't1', label: 'Edit index.html', detail: 'index.html', state: 'running' }
+    })
+    const end = events.find((e) => e.type === 'step-end')
+    expect(end).toMatchObject({ id: 't1', ok: true })
+    const todos = events.find((e) => e.type === 'todos')
+    expect(todos).toMatchObject({
+      items: [
+        { text: 'Check', status: 'completed' },
+        { text: 'Build', status: 'in_progress' }
+      ]
+    })
+    expect(events.at(-1)).toMatchObject({ type: 'done', ok: true, message: null })
+    expect(asked).toMatchObject([{ kind: 'permission', title: 'Run tests' }])
+
+    const lines = (await readFile(log, 'utf-8'))
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l))
+    expect(lines).toContainEqual({
+      sessionId: 's1',
+      configId: 'model',
+      value: '["deepseek-account","deepseek-flash"]'
+    })
+    expect(lines).toContainEqual({ sessionId: 's1', configId: 'reasoning_effort', value: 'high' })
+    expect(lines).toContainEqual({
+      permission: { outcome: { outcome: 'selected', optionId: 'allow' } }
+    })
+    const prompt = lines.find((l) => l.prompt)?.prompt[0]
+    expect(prompt.text).toContain('Project notes')
+    expect(prompt.text).toContain('Build the page')
+  }, 20_000)
+})
+
+// Opt-in real turn: DSH_LIVE_DSH_BIN=/path/to/dsh DSH_LIVE_HOME=/path/to/home pnpm test.
+const liveDsh = process.env.DSH_LIVE_DSH_BIN
+const liveHome = process.env.DSH_LIVE_HOME
+describe.skipIf(!liveDsh || !liveHome)('the DeepSeek runner, live', () => {
+  it('completes a turn on a signed-in DeepSeek account', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-dsh-live-'))
+    const patch = join(dir, 'account.yml')
+    await writeFile(
+      patch,
+      '- id: acp\n  config:\n    provider: deepseek-account\n    model: deepseek-flash\n'
+    )
+    const events: AgentEvent[] = []
+    const run = runDeepSeek({
+      command: liveDsh!,
+      args: ['--profile', 'acp', '--patch', patch],
+      env: { ...process.env, DSH_HOME: liveHome! },
+      cwd: dir,
+      prompt: 'Reply with exactly the word: pong',
+      model: '["deepseek-account","deepseek-flash"]',
+      permissions: 'skip',
+      ask: asking([]),
+      onEvent: (e) => events.push(e)
+    })
+    await run.done
+    expect(events.at(-1)).toMatchObject({ type: 'done', ok: true })
+    const text = events
+      .filter((e): e is Extract<AgentEvent, { type: 'text' }> => e.type === 'text')
+      .map((e) => e.delta)
+      .join('')
+    expect(text.toLowerCase()).toContain('pong')
+  }, 180_000)
+})

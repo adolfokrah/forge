@@ -116,6 +116,16 @@ export class DeepSeekAcp {
     return this.request<AcpSession>('session/new', { cwd, mcpServers }, timeoutMs)
   }
 
+  /** Picks a saved conversation back up; the reply carries its current choices. */
+  resumeSession(
+    sessionId: string,
+    cwd: string,
+    mcpServers: unknown[] = [],
+    timeoutMs = 60_000
+  ): Promise<AcpSession> {
+    return this.request<AcpSession>('session/resume', { sessionId, cwd, mcpServers }, timeoutMs)
+  }
+
   /** Sends one message and waits for the turn to end. Updates stream through `onUpdate`. */
   prompt(sessionId: string, text: string): Promise<{ stopReason?: string }> {
     // No timeout: a turn can think, run commands and edit files for a long while.
