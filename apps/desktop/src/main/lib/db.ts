@@ -39,7 +39,9 @@ const MIGRATIONS: string[] = [
   `CREATE TABLE kv (
      key    TEXT PRIMARY KEY,
      value  TEXT NOT NULL
-   );`
+   );`,
+  // Per AI, how many of a chat's messages it has seen, so switching models catches it up.
+  `ALTER TABLE chats ADD COLUMN seen TEXT NOT NULL DEFAULT '{}';`
 ]
 
 let db: DatabaseSync | null = null

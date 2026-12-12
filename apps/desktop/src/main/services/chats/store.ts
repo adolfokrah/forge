@@ -10,6 +10,8 @@ interface ChatRow {
   project_id: string
   title: string
   sessions: string
+  /** Per AI, how many messages it has seen (see agents/recap.ts). */
+  seen: string
   created_at: string
   updated_at: string
 }
@@ -108,4 +110,14 @@ export function deleteChat(projectId: string, id: string): void {
 /** Forgets a project's chats (attachments rows go with them). */
 export function deleteProjectChats(projectId: string): void {
   getDb().prepare('DELETE FROM chats WHERE project_id = ?').run(projectId)
+}
+
+/** Per AI, how many of the chat's messages it has seen. */
+export function chatSeen(projectId: string, id: string): Partial<Record<AgentId, number>> {
+  return JSON.parse(row(projectId, id).seen || '{}')
+}
+
+export function setChatSeen(projectId: string, id: string, agent: AgentId, count: number): void {
+  const seen = { ...chatSeen(projectId, id), [agent]: count }
+  getDb().prepare('UPDATE chats SET seen = ? WHERE id = ?').run(JSON.stringify(seen), id)
 }

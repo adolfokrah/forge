@@ -1,0 +1,36 @@
+import { useState } from 'react'
+import { videoEmbedUrl, webMediaFile } from '@shared/video-embed'
+import { useProject } from '@renderer/queries/projects'
+import { mediaUrl, openMedia } from '@renderer/queries/media'
+import { mediaKindOf, projectMediaPath } from '../lib/media'
+
+/**
+ * A markdown image or video in a reply. A file in the project loads from there (the
+ * window can't load local paths directly) and opens full size; a YouTube or Vimeo link
+ * plays in their player; a video or sound file on the web plays in place.
+ */
+export function useMarkdownMedia(
+  projectId: string | undefined,
+  src: string
+): {
+  url: string
+  kind: 'image' | 'video' | 'audio' | 'embed'
+  missing: boolean
+  onError: () => void
+  open: (() => void) | null
+} {
+  const project = useProject(projectId)
+  const [missing, setMissing] = useState(false)
+  const path = project && projectId ? projectMediaPath(src, project.path) : null
+  const embed = path ? null : videoEmbedUrl(src)
+  const base = { missing, onError: () => setMissing(true) }
+  if (path && projectId)
+    return {
+      ...base,
+      url: mediaUrl(projectId, path),
+      kind: mediaKindOf(path) ?? 'image',
+      open: () => void openMedia(projectId, path).catch(() => undefined)
+    }
+  if (embed) return { ...base, url: embed, kind: 'embed', open: null }
+  return { ...base, url: src, kind: webMediaFile(src) ?? 'image', open: null }
+}

@@ -297,6 +297,7 @@ const forge = {
   files: {
     tree: (projectId: string) => invoke('files:tree', projectId),
     read: (projectId: string, path: string) => invoke('files:read', projectId, path),
+    openMedia: (projectId: string, path: string) => invoke('files:open-media', projectId, path),
     onChanged: (cb: (p: IpcEventMap['files:changed']) => void) => on('files:changed', cb)
   },
   preview: {

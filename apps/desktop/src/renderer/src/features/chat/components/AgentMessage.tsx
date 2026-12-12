@@ -6,6 +6,7 @@ import {
   MessageHeader
 } from '@renderer/components/ui/message'
 import { PartView } from './PartView'
+import { useLinkedMedia } from '../hooks/useLinkedMedia'
 
 /** Forge's reply: its parts as they stream in, then a working line or the error. */
 export function AgentMessage({
@@ -16,6 +17,7 @@ export function AgentMessage({
   projectId: string
 }): React.JSX.Element {
   const working = msg.status === 'working'
+  const linked = useLinkedMedia(projectId, msg.parts)
   return (
     <MessageRow className="msg">
       <MessageHeader className="msg-head">
@@ -32,6 +34,7 @@ export function AgentMessage({
             working={working}
             last={i === msg.parts.length - 1}
             projectId={projectId}
+            linked={linked}
           />
         ))}
         {working && (

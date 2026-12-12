@@ -1,5 +1,6 @@
 import { ipcMain, session } from 'electron'
 import { is } from '@electron-toolkit/utils'
+import { EMBED_ORIGINS } from '@shared/video-embed'
 
 export { isLocalOrigin } from './local-origin'
 
@@ -13,10 +14,12 @@ const CSP = [
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   // Artifacts' image panel shows the project's images from its local frame server.
-  "img-src 'self' data: http://127.0.0.1:*",
-  'media-src http://127.0.0.1:*',
+  // The AI's own images and videos come from forge-media: (agents/media/protocol.ts).
+  "img-src 'self' data: http://127.0.0.1:* forge-media:",
+  // Video links in the chat play in place (direct files, YouTube, Vimeo).
+  'media-src http://127.0.0.1:* forge-media: https:',
   // The live preview is the user's site, served by a local dev server.
-  'frame-src http://127.0.0.1:* http://localhost:*',
+  `frame-src http://127.0.0.1:* http://localhost:* ${EMBED_ORIGINS.join(' ')}`,
   // Monaco runs its language services in web workers.
   "worker-src 'self' blob:",
   "font-src 'self' data:",
@@ -59,6 +62,21 @@ export function onlyFromApp(): void {
         throw new Error('Not allowed.')
       return listener(e, ...args)
     })
+}
+
+/**
+ * YouTube's player refuses to play without a Referer, and Forge's own page (a file in
+ * production) sends none. Its embed requests say they come from YouTube itself.
+ */
+export function refererForVideoEmbeds(): void {
+  session.defaultSession.webRequest.onBeforeSendHeaders(
+    { urls: [`${EMBED_ORIGINS[0]}/embed/*`] },
+    (details, callback) => {
+      const headers = details.requestHeaders
+      if (!headers['Referer']) headers['Referer'] = `${EMBED_ORIGINS[0]}/`
+      callback({ requestHeaders: headers })
+    }
+  )
 }
 
 /** Sends Forge's content policy with its own pages (production only; see CSP). */

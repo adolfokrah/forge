@@ -37,6 +37,8 @@ export function runCodex(opts: {
   threadId?: string
   /** Put before the first message when the conversation starts fresh (see recap.ts). */
   recap?: string | null
+  /** Put before the message when the conversation is picked back up (see recap.ts). */
+  missed?: string | null
   effort?: Effort
   planFirst?: boolean
   permissions: PermissionLevel
@@ -45,6 +47,8 @@ export function runCodex(opts: {
   instructions: string
   connectors: RunConnectors
   ask: AskUser
+  /** An image Codex generated, saved outside the project (see media/import.ts). */
+  onGeneratedImage?: (savedPath: string) => void
   onEvent: (e: AgentEvent) => void
 }): CodexRun {
   let server: CodexAppServer | null = null
@@ -118,6 +122,8 @@ export function runCodex(opts: {
               const text = item.aggregatedOutput ?? output.get(item.id) ?? ''
               if (text.trim()) opts.onEvent({ type: 'step-output', id: item.id, text: tail(text) })
             }
+            if (item.type === 'imageGeneration' && item.savedPath)
+              opts.onGeneratedImage?.(item.savedPath)
             for (const id of stepIds.get(item.id) ?? [])
               opts.onEvent({ type: 'step-end', id, ok: itemOk(item) })
           } else if (method === 'account/rateLimits/updated') {
@@ -277,8 +283,8 @@ export function runCodex(opts: {
       }
       threadId = thread.thread.id
       opts.onEvent({ type: 'session', sessionId: threadId })
-      // A new thread hasn't seen the chat so far.
-      const prompt = !resumed && opts.recap ? opts.recap + opts.prompt : opts.prompt
+      // A new thread hasn't seen the chat so far; a resumed one missed what another model said.
+      const prompt = (resumed ? (opts.missed ?? '') : (opts.recap ?? '')) + opts.prompt
 
       const runTurn = async (
         text: string,

@@ -5,6 +5,7 @@ import icon from '../../../resources/icon.png?asset'
 import { setMainWindow } from '../lib/main-window'
 import { isLocalOrigin } from './security'
 import { openLink } from '../services/system/open-link'
+import { isVideoEmbed } from '@shared/video-embed'
 
 /** Opens Forge's main window, locked down so links and frames stay where they belong. */
 export function createWindow(): void {
@@ -47,11 +48,13 @@ export function createWindow(): void {
   win.webContents.on('will-navigate', (event, url) => {
     if (url !== win.webContents.getURL()) event.preventDefault()
   })
-  // Forge's own frames (the preview, a version) only ever show a local dev server; the
-  // site inside may still embed whatever it likes in its own frames.
+  // Forge's own frames (the preview, a version) only ever show a local dev server, or a
+  // YouTube or Vimeo player in the chat; the site inside may still embed whatever it
+  // likes in its own frames.
   win.webContents.on('will-frame-navigate', (event) => {
     if (event.isMainFrame || event.frame?.parent !== win.webContents.mainFrame) return
-    if (!isLocalOrigin(event.url) && event.url !== 'about:blank') event.preventDefault()
+    if (!isLocalOrigin(event.url) && event.url !== 'about:blank' && !isVideoEmbed(event.url))
+      event.preventDefault()
   })
 
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
