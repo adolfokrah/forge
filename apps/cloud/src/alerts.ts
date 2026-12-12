@@ -23,7 +23,7 @@ export async function rememberEmail(env: { SITES: KVNamespace }, owner: number, 
 }
 
 /** The person's address: the one they paid with on Stripe, else their public GitHub one. */
-async function addressOf(env: AlertEnv, owner: number): Promise<string | null> {
+export async function addressOf(env: AlertEnv, owner: number): Promise<string | null> {
   const customer = await customerFor(env, { id: owner, login: '' }, false)
   if (customer) {
     const c = await stripe<{ email: string | null }>(env, 'GET', `/customers/${customer}`).catch(() => null)

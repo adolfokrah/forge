@@ -8,6 +8,8 @@ export interface PublishedSite {
   publishedAt: string
   /** The saved version (git commit) that went live. */
   commit?: string | null
+  /** Right after publishing: the site is live but answers with an error (not saved). */
+  problem?: string | null
 }
 
 export interface HostingStatus {

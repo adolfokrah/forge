@@ -24,6 +24,8 @@ export function usePublishSite(
   needsPro: boolean
   capped: boolean
   url: string | null
+  /** The site is live but answers with an error. */
+  problem: string | null
   domains: SiteDomain[]
   check: Check
   extraSite: { nth: number; price: number } | null
@@ -40,6 +42,7 @@ export function usePublishSite(
   // Paused by the spending limit: the way back is raising it.
   const [capped, setCapped] = useState(false)
   const [url, setUrl] = useState<string | null>(null)
+  const [problem, setProblem] = useState<string | null>(null)
   const domains = useSiteDomains(projectId, updating)
   // A new site beyond Pro's included ones costs extra each month: say so before publishing.
   const plan = useHostingPlan(!updating)
@@ -63,6 +66,7 @@ export function usePublishSite(
 
   const go = async (): Promise<void> => {
     setError(null)
+    setProblem(null)
     setNeedsPro(false)
     setCapped(false)
     setStep('Starting…')
@@ -74,6 +78,7 @@ export function usePublishSite(
       return setError(res.error.message)
     }
     setUrl(res.data.url)
+    setProblem(res.data.problem ?? null)
     onDone()
   }
 
@@ -86,6 +91,7 @@ export function usePublishSite(
     needsPro,
     capped,
     url,
+    problem,
     domains,
     check,
     extraSite,

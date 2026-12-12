@@ -1,5 +1,5 @@
 import { readdir, readFile, realpath } from 'fs/promises'
-import { extname, isAbsolute, join, relative, resolve, sep } from 'path'
+import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'path'
 import { entryModule } from './entry-module'
 import { stripJsonc } from './jsonc'
 import { listFiles } from './site-files'
@@ -19,15 +19,36 @@ export async function assetsDir(project: string, from: string, directory: string
 }
 
 /**
- * A Cloudflare build (via @cloudflare/vite-plugin) leaves dist/<worker>/wrangler.json
+ * Where a Cloudflare build (via @cloudflare/vite-plugin) may have put its wrangler.json:
+ * first where the plugin's own pointer says (.wrangler/deploy/config.json, what
+ * `wrangler deploy` itself follows, whatever the build folder is called), then every
+ * folder in dist/.
+ */
+async function workerDirs(dir: string): Promise<string[]> {
+  const dirs: string[] = []
+  const pointer = await readFile(join(dir, '.wrangler', 'deploy', 'config.json'), 'utf-8').catch(
+    () => null
+  )
+  if (pointer)
+    try {
+      const { configPath } = JSON.parse(pointer) as { configPath?: unknown }
+      if (typeof configPath === 'string' && !isAbsolute(configPath))
+        dirs.push(resolve(dir, '.wrangler', 'deploy', dirname(configPath)))
+    } catch {
+      // not the plugin's pointer: look in dist/
+    }
+  const dist = join(dir, 'dist')
+  for (const e of await readdir(dist, { withFileTypes: true }).catch(() => []))
+    if (e.isDirectory()) dirs.push(join(dist, e.name))
+  return dirs
+}
+
+/**
+ * A Cloudflare build (via @cloudflare/vite-plugin) leaves <build>/<worker>/wrangler.json
  * describing the server code and where its public files are. Exported for tests.
  */
 export async function findWorkerBuild(dir: string): Promise<Built | null> {
-  const dist = join(dir, 'dist')
-  const entries = await readdir(dist, { withFileTypes: true }).catch(() => [])
-  for (const e of entries) {
-    if (!e.isDirectory()) continue
-    const workerDir = join(dist, e.name)
+  for (const workerDir of await workerDirs(dir)) {
     const raw = await readFile(join(workerDir, 'wrangler.json'), 'utf-8').catch(() => null)
     if (!raw) continue
     const cfg = JSON.parse(raw) as {
@@ -68,7 +89,9 @@ export async function findWorkerBuild(dir: string): Promise<Built | null> {
         'Forge couldn’t find the site’s server entry: no bundled file has a default export with a fetch handler.'
       )
     return {
-      assets: directory ? await assetsDir(dir, workerDir, directory) : join(dist, 'client'),
+      assets: directory
+        ? await assetsDir(dir, workerDir, directory)
+        : join(workerDir, '..', 'client'),
       worker: {
         mainModule: main,
         modules,

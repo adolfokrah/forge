@@ -9,6 +9,7 @@ import { domainRoutes } from './routes/domains'
 import { handleError } from './routes/errors'
 import { publicRoutes } from './routes/public'
 import { siteRemovalRoute, siteRoutes } from './routes/sites'
+import { checkRecentSites } from './site-health'
 import { dailyUsageJob } from './usage'
 
 // Forge Cloud: hosting for sites built in Forge. Holds the Cloudflare API token;
@@ -38,8 +39,9 @@ export { NameLock } from './name-lock'
 
 export default {
   fetch: app.fetch,
-  // Once a day: measure usage, pause free sites over the allowance, bill Pro's extra on the 1st.
+  // Once a day: measure usage, pause free sites over the allowance, bill Pro's extra on
+  // the 1st, then make sure the sites published since yesterday answer.
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(dailyUsageJob(env))
+    ctx.waitUntil(dailyUsageJob(env).then(() => checkRecentSites(env)))
   }
 } satisfies ExportedHandler<Env>
