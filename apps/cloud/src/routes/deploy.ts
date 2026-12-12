@@ -54,7 +54,7 @@ export function deployRoutes(app: App): void {
 
     const serverBytes = await checkServerCode(c.env, user, worker)
     await checkPaused(c.env, user, name, existing, worker)
-    const form = await uploadForm(c.env, user, name, script, body)
+    const form = await uploadForm(c.env, user, name, script, body, existing)
     await goLive(c.env, user, name, script, existing, worker, form)
 
     const record = await saveSite(c.env, user, name, existing, body, serverBytes)

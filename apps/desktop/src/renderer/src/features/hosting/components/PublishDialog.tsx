@@ -5,6 +5,7 @@ import { Popover } from '@renderer/components/ui/Popover'
 import { usePublishSite } from '../hooks/usePublishSite'
 import { useHostingActions } from '../hooks/useHostingActions'
 import { DomainList } from './DomainList'
+import { DomainSetup } from './DomainSetup'
 import { PublishForm } from './PublishForm'
 import { PublishFooter } from './PublishFooter'
 import { FixWithForgeButton } from '@renderer/components/FixWithForgeButton'
@@ -27,6 +28,15 @@ export function PublishDialog({
     updating,
     name,
     setName,
+    mode,
+    setMode,
+    domain,
+    setDomain,
+    domainOk,
+    isPro,
+    connected,
+    setConnected,
+    domainError,
     step,
     error,
     needsPro,
@@ -67,7 +77,17 @@ export function PublishDialog({
                 {url.replace('https://', '')}
               </a>
             </div>
-            <DomainList domains={domains} />
+            {connected ? (
+              <DomainSetup projectId={projectId} d={connected} onChecked={setConnected} />
+            ) : (
+              <DomainList domains={domains} />
+            )}
+            {domainError && (
+              <div className="msg-error">
+                The site is live, but its domain wasn’t connected: {domainError} Open the site menu
+                (the arrow next to Live) and choose Your own domain to try again.
+              </div>
+            )}
             {problem ? (
               <>
                 <div className="msg-error">{problem}</div>
@@ -109,6 +129,12 @@ export function PublishDialog({
             check={check}
             domains={domains}
             extraSite={extraSite}
+            mode={mode}
+            setMode={setMode}
+            domain={domain}
+            setDomain={setDomain}
+            isPro={isPro}
+            openPlans={() => openBilling('plan', 'Your own domain is part of Forge Pro.')}
           />
         )}
         {error && <div className="msg-error">{error}</div>}
@@ -133,6 +159,7 @@ export function PublishDialog({
         updating={updating}
         step={step}
         check={check}
+        ready={domainOk && (mode === 'free' || isPro)}
         capped={capped}
         needsPro={needsPro}
         extraSite={extraSite}

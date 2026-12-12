@@ -5,7 +5,7 @@ import { LIMITS, gzipSize, planFor } from './billing'
 import { cf, HttpError } from './cf'
 import type { z } from 'zod'
 import { FORGE_ENTRY, type FinishRequest, type Manifest } from './deploy-request'
-import { removeDomain, removeSiteDomains } from './domains'
+import { liveDomain, removeDomain, removeSiteDomains } from './domains'
 import type { Env, User } from './env'
 import { siteSalt } from './hash'
 import { checkNewSite, notePeakSites } from './limits'
@@ -33,7 +33,14 @@ import {
   pausedOwner,
   recordScriptUse
 } from './usage'
-import { staticModule, VISITS_BINDING, VISITS_DATASET, visitTag, wrapperModule } from './visits'
+import {
+  PRIMARY_HOST_BINDING,
+  staticModule,
+  VISITS_BINDING,
+  VISITS_DATASET,
+  visitTag,
+  wrapperModule
+} from './visits'
 
 type Worker = FinishRequest['worker']
 
@@ -132,9 +139,12 @@ export async function uploadForm(
   user: User,
   name: string,
   script: string,
-  body: { data: FinishRequest }
+  body: { data: FinishRequest },
+  existing: SiteRecord | null
 ): Promise<FormData> {
   const { worker, secrets, bindings } = body.data
+  // With a live domain of its own, the free address forwards there.
+  const home = existing ? await liveDomain(env, existing) : null
   const MIME = {
     esm: 'application/javascript+module',
     wasm: 'application/wasm',
@@ -174,6 +184,7 @@ export async function uploadForm(
           text
         })),
         ...Object.entries(secrets).map(([n, text]) => ({ type: 'secret_text', name: n, text })),
+        ...(home ? [{ type: 'plain_text', name: PRIMARY_HOST_BINDING, text: home }] : []),
         // Per-site salt for anonymous daily visitor ids (see visits.ts).
         { type: 'secret_text', name: 'FORGE_VISIT_SALT', text: await siteSalt(env, name) }
       ],

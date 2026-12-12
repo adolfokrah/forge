@@ -835,6 +835,13 @@ button.tool-row {
 
 /* Icon buttons: no browser padding, icon as a centered block (Tailwind preflight is off). */
 .icon-btn,
+/* A segmented control with words instead of icons (the publish dialog's address choice). */
+.seg.text button {
+  width: auto;
+  height: 24px;
+  padding: 0 10px;
+  font-size: var(--fs-sm);
+}
 .seg button,
 .send-btn,
 .tab-close,

@@ -44,10 +44,23 @@ export async function visitTag(secret: string, site: string): Promise<string> {
 }
 
 /** The module that records a page view. `site` is a validated site name, `tag` its visitTag. */
+export const PRIMARY_HOST_BINDING = 'FORGE_PRIMARY_HOST'
+
 function recorder(site: string, tag: string): string {
   return `
 const SITE = ${JSON.stringify(site)}
 const TAG = ${JSON.stringify(tag)}
+// Once the site has its own live domain, its free address forwards there (one address
+// per site: visitors and search engines see only the domain).
+function homeRedirect(request, env) {
+  const home = env.${PRIMARY_HOST_BINDING}
+  if (!home) return null
+  const url = new URL(request.url)
+  if (url.host === home || !url.host.endsWith('.workers.dev')) return null
+  url.protocol = 'https:'
+  url.host = home
+  return Response.redirect(url.toString(), 301)
+}
 async function visitorId(request, env) {
   // Anonymous and rotating daily: the same person counts once per day, and the
   // hash can't be turned back into who they are. Nothing is stored on their device.
@@ -101,7 +114,7 @@ ${recorder(site, tag)}
 const app = site.default
 function trim(env) {
   if (!env || typeof env !== 'object') return env
-  const { ${VISITS_BINDING}, FORGE_VISIT_SALT, ...siteEnv } = env
+  const { ${VISITS_BINDING}, FORGE_VISIT_SALT, ${PRIMARY_HOST_BINDING}, ...siteEnv } = env
   return siteEnv
 }
 let wrapped = app
@@ -116,6 +129,8 @@ if (typeof app === 'function' && app.prototype) {
   if (typeof app.prototype.fetch === 'function')
     wrapped.prototype.fetch = function (request) {
       const own = full.get(this)
+      const home = own && homeRedirect(request, own.env)
+      if (home) return home
       if (own && own.ctx && own.ctx.waitUntil) own.ctx.waitUntil(recordVisit(request, own.env))
       return app.prototype.fetch.call(this, request)
     }
@@ -126,6 +141,8 @@ if (typeof app === 'function' && app.prototype) {
     wrapped[key] = typeof handler !== 'function' ? handler
       : key === 'fetch'
         ? function (request, env, ctx) {
+            const home = homeRedirect(request, env)
+            if (home) return home
             ctx.waitUntil(recordVisit(request, env))
             return handler.call(app, request, trim(env), ctx)
           }
@@ -139,7 +156,7 @@ export default wrapped
 /** For a static site: record, then serve the uploaded file. */
 export function staticModule(site: string, tag: string): string {
   return `${recorder(site, tag)}
-export default { fetch(request, env, ctx) { ctx.waitUntil(recordVisit(request, env)); return env.ASSETS.fetch(request) } }
+export default { fetch(request, env, ctx) { const home = homeRedirect(request, env); if (home) return home; ctx.waitUntil(recordVisit(request, env)); return env.ASSETS.fetch(request) } }
 `
 }
 
