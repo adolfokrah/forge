@@ -21,16 +21,16 @@ describe('checkReservedNames', () => {
 })
 
 describe('FinishBody', () => {
-  it('refuses allow_importable_env', () => {
-    const r = FinishBody.safeParse({
-      jwt: 'x'.repeat(10),
+  it('keeps the site’s compatibility flags as they are (process.env needs nodejs_compat alone)', () => {
+    const parsed = FinishBody.safeParse({
+      jwt: 'jwtjwtjwtjwt',
       worker: {
         mainModule: 'index.js',
-        modules: [{ name: 'index.js', type: 'esm', content: '' }],
-        compatibilityDate: '2026-01-01',
-        compatibilityFlags: ['allow_importable_env']
+        modules: [{ name: 'index.js', type: 'esm', content: 'export default {}' }],
+        compatibilityDate: '2025-09-02',
+        compatibilityFlags: ['nodejs_compat']
       }
     })
-    expect(r.success).toBe(false)
+    expect(parsed.success && parsed.data.worker?.compatibilityFlags).toEqual(['nodejs_compat'])
   })
 })

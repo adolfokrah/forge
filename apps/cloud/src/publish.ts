@@ -146,9 +146,7 @@ export async function uploadForm(
       // forge-entry.js counts page views, then runs the site's own code (or serves its files).
       main_module: FORGE_ENTRY,
       compatibility_date: worker?.compatibilityDate ?? '2026-11-01',
-      compatibility_flags: [
-        ...new Set([...(worker?.compatibilityFlags ?? []), 'disallow_importable_env'])
-      ],
+      compatibility_flags: [...new Set(worker?.compatibilityFlags ?? [])],
       assets: {
         jwt: body.data.jwt,
         config: worker

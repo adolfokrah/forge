@@ -275,23 +275,12 @@ describe('publishing', () => {
           'POST',
           '/v1/sites/fresh/deploy/finish',
           'ghu_owner',
-          withFlags(['allow_importable_env'])
-        )
-      ).status
-    ).toBe(400)
-    expect(scriptUploads()).toBe(0)
-    expect(
-      (
-        await call(
-          e,
-          'POST',
-          '/v1/sites/fresh/deploy/finish',
-          'ghu_owner',
           withFlags(['nodejs_compat'])
         )
       ).status
     ).toBe(200)
-    expect(uploaded?.compatibility_flags).toEqual(['nodejs_compat', 'disallow_importable_env'])
+    // Never disallow_importable_env: it would also empty process.env, which sites read their secrets from.
+    expect(uploaded?.compatibility_flags).toEqual(['nodejs_compat'])
     expect(
       (
         await call(e, 'POST', '/v1/sites/plain/deploy/finish', 'ghu_other', {
@@ -300,7 +289,7 @@ describe('publishing', () => {
         })
       ).status
     ).toBe(200)
-    expect(uploaded?.compatibility_flags).toEqual(['disallow_importable_env'])
+    expect(uploaded?.compatibility_flags).toEqual([])
   })
 })
 

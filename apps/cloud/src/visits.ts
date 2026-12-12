@@ -7,11 +7,12 @@
 // writes a tag only Forge Cloud can work out (an HMAC of the site name with its
 // secret), and a site's analytics count only rows carrying that site's tag.
 //
-// The counter hands the site's code an env without its own bindings. The site's code could
-// also reach them through `import { env } from 'cloudflare:workers'`, which the counter
-// can't take away, so sites are uploaded with `disallow_importable_env`
-// (deploy-request.ts). Even then the tag is the real control: FORGE_VISIT_SALT is per site
-// (siteSalt), so nothing a site's code can read lets it work out another site's tag.
+// The counter hands the site's code an env without its own bindings. The site's code can
+// still reach them through `import { env } from 'cloudflare:workers'` or `process.env`,
+// and that's allowed: sites read their secrets that way, and `disallow_importable_env`
+// (which would stop it) also empties `process.env`, breaking every site that uses it. The
+// tag is the real control: FORGE_VISIT_SALT is per site (siteSalt), so nothing a site's
+// code can read lets it work out another site's tag.
 //
 // Sites last published before tags existed still run a counter that writes no tag. Their
 // untagged rows count until VISIT_TAGS_REQUIRED; after that only tagged rows do, so
