@@ -36,16 +36,7 @@ export const Worker = z.object({
     .min(1)
     .max(500),
   compatibilityDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  compatibilityFlags: z
-    .array(z.string().max(60))
-    .max(20)
-    .default([])
-    // The counter keeps its bindings from the site's code by passing a smaller env; an
-    // importable env (`import { env } from 'cloudflare:workers'`) would go around that.
-    .refine(
-      (f) => !f.includes('allow_importable_env'),
-      'Sites on Forge can’t use allow_importable_env.'
-    )
+  compatibilityFlags: z.array(z.string().max(60)).max(20).default([])
 })
 
 /** Step 2's request: the upload token, and the site's server code and settings. */
