@@ -194,18 +194,20 @@ export function runDeepSeek(opts: {
     return deny ?? null
   }
 
-  /** The connector MCP servers the session can call (tokens travel in their headers). */
+  /** The connector MCP servers the session can call (ACP wants `type` and a headers list). */
   const mcpServers = (): unknown[] =>
     (opts.connectors?.mcp ?? []).map((server) => ({
+      type: 'http',
       name: server.name,
       url: server.url,
-      ...(server.token
-        ? {
-            headers: server.header
-              ? { [server.header]: server.token }
-              : { Authorization: `Bearer ${server.token}` }
-          }
-        : {})
+      headers: server.token
+        ? [
+            {
+              name: server.header ?? 'Authorization',
+              value: server.header ? server.token : `Bearer ${server.token}`
+            }
+          ]
+        : []
     }))
 
   const afterPrompt = (stopReason: string | undefined): void => {

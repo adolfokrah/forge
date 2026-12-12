@@ -19,7 +19,7 @@ rl.on('line', (line) => {
   let m
   try { m = JSON.parse(line) } catch { return }
   if (m.method === 'initialize') send({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: 1, agentInfo: { name: 'deepseek-harness-acp', version: '0' }, authMethods: [] } })
-  else if (m.method === 'session/new') send({ jsonrpc: '2.0', id: m.id, result: { sessionId: 's1', configOptions: [{ id: 'model', name: 'Model', category: 'model', type: 'select', currentValue: 'a', options: [{ group: 'deepseek-account', name: 'DeepSeek Account', options: [{ value: '["deepseek-account","deepseek-flash"]', name: 'deepseek-flash' }, { value: '["deepseek-account","deepseek-v4-pro"]', name: 'deepseek-v4-pro' }] }] }] } })
+  else if (m.method === 'session/new') { if (log) fs.appendFileSync(log, JSON.stringify({ newSession: m.params }) + '\\n'); send({ jsonrpc: '2.0', id: m.id, result: { sessionId: 's1', configOptions: [{ id: 'model', name: 'Model', category: 'model', type: 'select', currentValue: 'a', options: [{ group: 'deepseek-account', name: 'DeepSeek Account', options: [{ value: '["deepseek-account","deepseek-flash"]', name: 'deepseek-flash' }, { value: '["deepseek-account","deepseek-v4-pro"]', name: 'deepseek-v4-pro' }] }] }] } }) }
   else if (m.method === 'session/resume') send({ jsonrpc: '2.0', id: m.id, result: { sessionId: m.params.sessionId, configOptions: [] } })
   else if (m.method === 'session/set_config_option') { if (log) fs.appendFileSync(log, JSON.stringify(m.params) + '\\n'); send({ jsonrpc: '2.0', id: m.id, result: {} }) }
   else if (m.method === 'session/close') send({ jsonrpc: '2.0', id: m.id, result: {} })
@@ -66,6 +66,21 @@ describe('the DeepSeek runner', () => {
       effort: 'medium',
       permissions: 'ask',
       instructions: 'Project notes',
+      connectors: {
+        pluginDirs: [],
+        skillRoots: [],
+        mcp: [
+          {
+            name: 'shop',
+            url: 'https://mcp.example/mcp',
+            token: 'tok',
+            envVar: 'FORGE_MCP_SHOP_TOKEN'
+          }
+        ],
+        alwaysTools: [],
+        instructions: '',
+        reminder: ''
+      },
       ask: asking(asked),
       onEvent: (e) => events.push(e)
     })
@@ -109,6 +124,15 @@ describe('the DeepSeek runner', () => {
     expect(lines).toContainEqual({
       permission: { outcome: { outcome: 'selected', optionId: 'allow' } }
     })
+    const newSession = lines.find((l) => l.newSession)?.newSession
+    expect(newSession.mcpServers).toEqual([
+      {
+        type: 'http',
+        name: 'shop',
+        url: 'https://mcp.example/mcp',
+        headers: [{ name: 'Authorization', value: 'Bearer tok' }]
+      }
+    ])
     const prompt = lines.find((l) => l.prompt)?.prompt[0]
     expect(prompt.text).toContain('Project notes')
     expect(prompt.text).toContain('Build the page')
