@@ -4,7 +4,7 @@ import { useModelPicker } from '@renderer/hooks/useModelPicker'
 import { FAMILY } from '@renderer/lib/model-families'
 import { ModelRow } from './ModelRow'
 
-/** One list of Claude and GPT models. Users pick a model, never a tool. */
+/** One list of AI models, grouped by maker. Users pick a model, never a tool. */
 export function ModelPicker({ up = false }: { up?: boolean }): React.JSX.Element {
   const { select, options, open, setOpen, ref, current, groups } = useModelPicker()
 

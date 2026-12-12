@@ -49,7 +49,7 @@ export function Onboarding(): React.JSX.Element {
           <span className="section-label">AI helpers</span>
           <div className="check-list">
             {!agents ? (
-              <CheckingRow label="Checking Claude and ChatGPT…" />
+              <CheckingRow label="Checking AI helpers…" />
             ) : (
               agents.map((a) => <AgentRow key={a.id} agent={a} isDefault={a.id === ready?.id} />)
             )}

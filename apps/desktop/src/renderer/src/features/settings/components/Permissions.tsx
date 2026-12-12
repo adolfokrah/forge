@@ -19,7 +19,7 @@ export function Permissions({
     <div className="set-section">
       <h3>Permissions</h3>
       <p className="desc">
-        How much the AI asks before it acts. Applies to Claude and GPT models right away.
+        How much the AI asks before it acts. Applies to every AI model right away.
       </p>
       <div className="perm-options" role="radiogroup" aria-label="Permissions">
         {LEVELS.map((l) => (
