@@ -12,6 +12,40 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.2.1',
+    date: '2026-12-12',
+    title: 'Let Forge fix it, and media in the chat',
+    summary:
+      'When something breaks, a button hands it to the AI with what Forge saw. Pictures, video and sound the AI makes show in the chat, Build this tells the AI which components a frame uses, and Forge follows the framework and providers you ask for.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          '“Let Forge fix it”: when the preview, an install, a publish or the page itself fails, one button sends the problem to the AI with the logs or build output it needs.',
+          'Images, videos and sound the AI saves in your project show in the chat as it works, and YouTube, Vimeo and direct video or audio links in a reply play in place.',
+          'Build this lists the board components a frame uses, so the AI builds with your site’s real components instead of copying their markup.',
+          'A folder from this computer that isn’t set up yet (plain HTML, PHP) goes straight to the AI to get running, with no need to ask.',
+          'When an upload to GitHub is stopped by a password or key in a file, the AI is asked to move it into Secrets & keys for you.'
+        ]
+      },
+      {
+        heading: 'Improved',
+        items: [
+          'Forge recommends, never forces: ask for another framework, a named sign-in or file-storage provider, or Cloudflare KV, R2 or D1, and it follows.',
+          'Switching between Claude and GPT keeps the conversation: an AI picking up again is told what the other one did.',
+          'Forge is licensed under the Functional Source License (FSL-1.1-MIT): free for anyone to use, including for client work, and each release becomes MIT two years after it ships.'
+        ]
+      },
+      {
+        heading: 'Fixed',
+        items: [
+          'The status bar no longer says Claude is writing while GPT is.',
+          'The website’s GitHub link no longer shows a star count.'
+        ]
+      }
+    ]
+  },
+  {
     version: '0.2.0',
     date: '2026-12-11',
     title: 'A real browser in the preview, with tabs',
