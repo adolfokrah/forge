@@ -10,7 +10,7 @@ import { getAppSettings } from '../settings/app-settings'
 import { autoBackup } from '../github/projects'
 import { afterReply, prepareProject, runApprovedNow } from '../projects/setup'
 import { snapshotChanges, snapshotRunInputs } from '../projects/run-snapshot'
-import { agentInstructions } from './instructions'
+import { agentInstructions, FORGE_PLUGIN_DIR } from './instructions'
 import { browserServerUrl, CLAUDE_TOOL_NAMES, grant, SERVER_NAME } from '../browser/mcp-server'
 import { getPermissionLevel } from '../settings/permissions'
 import { runConnectors } from '../connectors/run-config'
@@ -29,7 +29,7 @@ import { hasSavedSession } from './claude/sessions'
 import { catchUp, chatRecap, seenAfterReply } from './recap'
 import { runCodex } from './codex/run'
 import { runDeepSeek } from './deepseek/run'
-import { accountPatch, DSH_HOME } from './deepseek/launch'
+import { DSH_HOME, runPatch } from './deepseek/launch'
 import { otherFolders } from './sandbox-paths'
 import {
   artifactDraft,
@@ -329,7 +329,14 @@ export async function sendMessage({
       : agent === 'deepseek'
         ? runDeepSeek({
             command: binary,
-            args: [prog.launcher!, '--profile', 'acp', '--patch', await accountPatch()],
+            args: [
+              prog.launcher!,
+              '--profile',
+              'acp',
+              '--patch',
+              // Forge's own skills and the project's, alongside the account route.
+              await runPatch([...connectors.skillRoots, join(FORGE_PLUGIN_DIR, 'skills')])
+            ],
             env: { ...env, DSH_HOME },
             cwd: project.path,
             prompt: sent,
