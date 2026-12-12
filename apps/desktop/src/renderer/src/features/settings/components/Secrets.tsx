@@ -2,10 +2,16 @@ import type { EnvVar } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button, IconButton } from '@renderer/components/ui/Button'
 import { COMPUTER } from '@renderer/lib/osWords'
+import { useLiveEnv } from '../hooks/useLiveEnv'
 import { useSecrets } from '../hooks/useSecrets'
+import { LiveEnvBadge } from './LiveEnvBadge'
+import { LiveEnvNote } from './LiveEnvNote'
 import { Saved } from './Saved'
 
-/** Secrets & keys: the project's .env.local values, edited as rows and saved together. */
+/**
+ * Secrets & keys: the project's .env.local values, edited as rows and saved together. For a
+ * published project, each row also says where it stands against the live site.
+ */
 export function Secrets({
   projectId,
   initial
@@ -14,6 +20,7 @@ export function Secrets({
   initial: EnvVar[]
 }): React.JSX.Element {
   const { rows, dirty, error, savedAt, update, remove, add, save } = useSecrets(projectId, initial)
+  const live = useLiveEnv(projectId)
 
   return (
     <div className="set-section">
@@ -42,6 +49,7 @@ export function Secrets({
               value={r.value}
               onChange={(e) => update(r.id, { value: e.target.value })}
             />
+            <LiveEnvBadge row={live.byKey.get(r.key)} />
             <IconButton
               title={r.shown ? 'Hide' : 'Show'}
               onClick={() => update(r.id, { shown: !r.shown })}
@@ -59,6 +67,7 @@ export function Secrets({
           </p>
         )}
       </div>
+      {live.published && <LiveEnvNote live={live.live} error={live.error} />}
       <div className="set-actions">
         <Button variant="secondary" onClick={add}>
           <Icon name="add" size={14} /> Add secret

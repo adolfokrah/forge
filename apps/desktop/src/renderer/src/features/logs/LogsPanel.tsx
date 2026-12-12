@@ -1,27 +1,55 @@
 import { Icon } from '@renderer/components/ui/Icon'
 import { IconButton } from '@renderer/components/ui/Button'
+import { cn } from '@renderer/lib/cn'
 import { useFollowLogs } from './hooks/useFollowLogs'
 import { useLogsPanel } from './hooks/useLogsPanel'
+import { useSiteTail } from './hooks/useSiteTail'
+import { SiteLog } from './SiteLog'
 
-/** The Logs panel under the project: the preview server's output, newest at the bottom. */
+/**
+ * The Logs panel under the project: the preview server's output, and for a published
+ * project a second tab with the live site's log as requests happen. Newest at the bottom.
+ */
 export function LogsPanel({ projectId }: { projectId: string }): React.JSX.Element {
-  const { lines, open, toggle } = useLogsPanel(projectId)
-  const { body } = useFollowLogs(lines, open)
+  const { lines, open, toggle, tab, setTab, published } = useLogsPanel(projectId)
+  const site = useSiteTail(projectId, open && tab === 'site')
+  const { body } = useFollowLogs(tab === 'site' ? site.lines : lines, open)
+  const show = (which: typeof tab): void => {
+    setTab(which)
+    if (!open) toggle()
+  }
 
   return (
     <div className={open ? 'panel' : 'panel collapsed'}>
       <div className="panel-tabs">
-        <span className="ptab active" onClick={() => !open && toggle()}>
+        <span className={cn('ptab', tab === 'preview' && 'active')} onClick={() => show('preview')}>
           Logs
         </span>
+        {published && (
+          <span className={cn('ptab', tab === 'site' && 'active')} onClick={() => show('site')}>
+            <Icon
+              name="circle-filled"
+              size={8}
+              className={site.status.state === 'on' ? 'log-ok' : 'log-dim'}
+            />
+            Live site
+          </span>
+        )}
         <span className="spacer" />
+        {tab === 'site' && open && (
+          <IconButton title="Clear" onClick={site.clear}>
+            <Icon name="clear-all" />
+          </IconButton>
+        )}
         <IconButton title={open ? 'Hide logs' : 'Show logs'} onClick={toggle}>
           <Icon name={open ? 'chevron-down' : 'chevron-up'} />
         </IconButton>
       </div>
       <div className="panel-body" ref={body}>
-        {lines.length ? (
-          lines.map((l, i) => <div key={i}>{l || ' '}</div>)
+        {tab === 'site' ? (
+          <SiteLog lines={site.lines} status={site.status} />
+        ) : lines.length ? (
+          lines.map((l, i) => <div key={i}>{l || ' '}</div>)
         ) : (
           <div className="log-dim">Nothing here yet.</div>
         )}

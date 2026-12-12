@@ -9,6 +9,7 @@ import type {
   BillingUsage,
   HostingPlan,
   HostingStatus,
+  LiveEnv,
   SiteAnalytics,
   SiteDomain,
   SiteDomains
@@ -28,6 +29,15 @@ export function useHostingStatus(projectId: string): HostingStatus | null {
       queryFn: () => unwrap(window.forge.hosting.status(projectId))
     }).data ?? null
   )
+}
+
+/** The project's secrets against what its live site runs with (published sites only). */
+export function useLiveEnv(projectId: string, enabled: boolean): UseQueryResult<LiveEnv> {
+  return useQuery({
+    queryKey: [...hostingKey(projectId), 'env'],
+    queryFn: (): Promise<LiveEnv> => unwrap(window.forge.hosting.liveEnv(projectId)),
+    enabled
+  })
 }
 
 /** The query key for a project's own domains. */

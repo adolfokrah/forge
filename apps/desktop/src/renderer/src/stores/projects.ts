@@ -1,6 +1,13 @@
 import { create } from 'zustand'
 import { useUi } from './ui'
-import type { PreviewStatus, Project, SetupStep, StepState } from '@shared/models'
+import type {
+  PreviewStatus,
+  Project,
+  SetupStep,
+  SiteLogLine,
+  StepState,
+  TailState
+} from '@shared/models'
 import { queryClient } from '@renderer/lib/query'
 import { projectsKey } from '@renderer/queries/projects'
 
@@ -14,6 +21,10 @@ interface ProjectsState {
   setupError: Record<string, string>
   preview: Record<string, PreviewStatus>
   logs: Record<string, string[]>
+  /** The live site's log (while its tail is on), and the tail connection itself. */
+  siteLogs: Record<string, SiteLogLine[]>
+  tail: Record<string, TailState>
+  clearSiteLogs: (id: string) => void
   /** A project Forge just made: open it, with its first setup steps still to come. */
   started: (id: string) => void
   open: (id: string) => void
@@ -29,6 +40,10 @@ export const useProjects = create<ProjectsState>((set, get) => ({
   preview: {},
   setupError: {},
   logs: {},
+  siteLogs: {},
+  tail: {},
+
+  clearSiteLogs: (id) => set((s) => ({ siteLogs: { ...s.siteLogs, [id]: [] } })),
 
   started: (id) => set((s) => ({ currentId: id, setup: { ...s.setup, [id]: FIRST_STEPS } })),
 
@@ -76,6 +91,15 @@ export function subscribeProjectEvents(): () => void {
         const lines = [...(s.logs[projectId] ?? []), line].slice(-LOG_LIMIT)
         return { logs: { ...s.logs, [projectId]: lines } }
       })
+    ),
+    window.forge.hosting.onSiteLog(({ projectId, line }) =>
+      useProjects.setState((s) => {
+        const lines = [...(s.siteLogs[projectId] ?? []), line].slice(-LOG_LIMIT)
+        return { siteLogs: { ...s.siteLogs, [projectId]: lines } }
+      })
+    ),
+    window.forge.hosting.onTail(({ projectId, status }) =>
+      useProjects.setState((s) => ({ tail: { ...s.tail, [projectId]: status } }))
     )
   ]
   return () => offs.forEach((off) => off())

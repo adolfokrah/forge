@@ -1,6 +1,7 @@
 // Published sites, stored in KV: `site:<name>` → record, `owner:<github id>:<name>` → '1'.
 
 import { nameOp } from './name-lock'
+import type { SiteEnv } from './site-env'
 
 export interface SiteRecord {
   name: string
@@ -19,6 +20,8 @@ export interface SiteRecord {
   pausedFrom?: { version_id: string; percentage: number }[]
   /** When its visit counter started tagging visits (see visits.ts); unset for sites last published before that. */
   visitTagSince?: string
+  /** Its server secrets (names and fingerprints) and plain settings at the last publish. */
+  env?: SiteEnv
   createdAt: string
   updatedAt: string
 }

@@ -17,6 +17,9 @@ import {
   isAdmin,
   adminStats,
   siteAnalytics,
+  liveEnv,
+  startTail,
+  stopTail,
   unpublish
 } from '../services/hosting/publish'
 
@@ -69,6 +72,24 @@ export function registerHostingHandlers(): void {
     const a = z.tuple([Id, z.number().int().min(1).max(30)]).safeParse([projectId, days])
     if (!a.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('HOSTING_ANALYTICS_FAILED', () => siteAnalytics(...a.data))
+  })
+
+  ipcMain.handle('hosting:env', (_e, projectId: unknown) => {
+    const p = Id.safeParse(projectId)
+    if (!p.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('HOSTING_ENV_FAILED', () => liveEnv(p.data))
+  })
+
+  ipcMain.handle('hosting:tail-start', (_e, projectId: unknown) => {
+    const p = Id.safeParse(projectId)
+    if (!p.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('HOSTING_TAIL_FAILED', async () => (await startTail(p.data), null))
+  })
+
+  ipcMain.handle('hosting:tail-stop', (_e, projectId: unknown) => {
+    const p = Id.safeParse(projectId)
+    if (!p.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('HOSTING_TAIL_FAILED', async () => (await stopTail(p.data), null))
   })
 
   ipcMain.handle('hosting:plan', (_e, fresh: unknown) =>

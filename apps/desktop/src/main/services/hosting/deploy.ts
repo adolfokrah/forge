@@ -1,9 +1,11 @@
 import { readFile } from 'fs/promises'
 import { extname, join, relative } from 'path'
 import type { PublishedSite } from '@shared/models'
+import { readEnv } from '../settings/project-settings'
 import { build } from './build'
 import { progress } from './build-step'
 import { cloud } from './cloud-client'
+import { pageFingerprints } from './env-status'
 import { checkLive } from './live-check'
 import { findLeaks, serverSecrets } from './secrets'
 import { exists, manifestFor, TYPES } from './site-files'
@@ -106,7 +108,9 @@ export async function publish(
     name: site.name,
     url: site.url,
     publishedAt: new Date().toISOString(),
-    commit: await currentVersion(dir)
+    commit: await currentVersion(dir),
+    // So Settings can say which VITE_ values this publish built into the page.
+    pageEnv: pageFingerprints(await readEnv(dir))
   }
   remember(projectId, published)
   // Live doesn't mean working: ask the site for its home page before saying so.

@@ -76,7 +76,11 @@ beforeEach(() => {
     if (url.startsWith('https://api.cloudflare.com/'))
       return Response.json({
         success: true,
-        result: url.includes('custom_hostnames/') ? { id: 'ch', status: chStatus } : { id: 'x' }
+        result: url.includes('custom_hostnames/')
+          ? { id: 'ch', status: chStatus }
+          : url.endsWith('/tails')
+            ? { id: 'tail-1', url: 'wss://tail.test/1', expires_at: '2026-12-12T01:00:00Z' }
+            : { id: 'x' }
       })
     throw new Error(`unexpected fetch ${url}`)
   })
@@ -374,6 +378,72 @@ describe('analytics', () => {
     expect(sql.length).toBeGreaterThan(0)
     const at = createdAt.slice(0, 19).replace('T', ' ')
     for (const q of sql) expect(q).toContain(`timestamp >= toDateTime('${at}')`)
+  })
+})
+
+describe('live env', () => {
+  const withSecrets = {
+    ...serverCode,
+    secrets: { STRIPE_KEY: 'sk_live_secret' },
+    bindings: { assets: null, images: null, self: [], vars: { MODE: 'prod' } }
+  }
+  it('records secret names and fingerprints at publish, never values', async () => {
+    const e = env()
+    expect(
+      (await call(e, 'POST', '/v1/sites/shop/deploy/finish', 'ghu_owner', withSecrets)).status
+    ).toBe(200)
+    const saved = await e.SITES.get<SiteRecord>('site:shop', 'json')
+    expect(Object.keys(saved?.env?.secrets ?? {})).toEqual(['STRIPE_KEY'])
+    expect(JSON.stringify(saved)).not.toContain('sk_live_secret')
+    expect(saved?.env?.vars).toEqual(['MODE'])
+    const res = await call(e, 'GET', '/v1/sites/shop/env')
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as {
+      known: boolean
+      server: boolean
+      secrets: { name: string }[]
+      vars: string[]
+    }
+    expect(body.known).toBe(true)
+    expect(body.server).toBe(true)
+    expect(body.secrets.map((s) => s.name)).toEqual(['STRIPE_KEY'])
+    expect(body.vars).toEqual(['MODE'])
+  })
+  it('says nothing is known for a site published before it was recorded', async () => {
+    const e = env({ 'site:shop': site(), 'owner:1:shop': '1' })
+    const body = (await (await call(e, 'GET', '/v1/sites/shop/env')).json()) as { known: boolean }
+    expect(body.known).toBe(false)
+  })
+  it('is only for the owner', async () => {
+    const e = env({ 'site:shop': site(), 'owner:1:shop': '1' })
+    expect((await call(e, 'GET', '/v1/sites/shop/env', 'ghu_other')).status).toBe(403)
+    expect((await call(e, 'GET', '/v1/sites/nope/env')).status).toBe(404)
+  })
+})
+
+describe('live logs', () => {
+  it('opens a tail on the owner’s site and hands back its address', async () => {
+    const e = env({ 'site:shop': site(), 'owner:1:shop': '1' })
+    const res = await call(e, 'POST', '/v1/sites/shop/tail')
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({
+      id: 'tail-1',
+      url: 'wss://tail.test/1',
+      expiresAt: '2026-12-12T01:00:00Z'
+    })
+    expect(
+      calls.some((c) => c.method === 'POST' && c.url.endsWith('/workers/scripts/shop/tails'))
+    ).toBe(true)
+  })
+  it('closes a tail', async () => {
+    const e = env({ 'site:shop': site(), 'owner:1:shop': '1' })
+    expect((await call(e, 'DELETE', '/v1/sites/shop/tail/tail-1')).status).toBe(200)
+    expect(calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/tails/tail-1'))).toBe(true)
+    expect((await call(e, 'DELETE', '/v1/sites/shop/tail/bad%20id')).status).toBe(400)
+  })
+  it('is only for the owner', async () => {
+    const e = env({ 'site:shop': site(), 'owner:1:shop': '1' })
+    expect((await call(e, 'POST', '/v1/sites/shop/tail', 'ghu_other')).status).toBe(403)
   })
 })
 

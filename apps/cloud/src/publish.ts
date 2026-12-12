@@ -10,6 +10,7 @@ import type { Env, User } from './env'
 import { siteSalt } from './hash'
 import { checkNewSite, notePeakSites } from './limits'
 import { checkName, workerName } from './names'
+import { envRecord } from './site-env'
 import {
   commitName,
   freeName,
@@ -259,6 +260,7 @@ export async function saveSite(
     serverBytes,
     domains: existing?.domains ?? [],
     visitTagSince: existing?.visitTagSince ?? now,
+    env: await envRecord(body.data.secrets, body.data.bindings.vars),
     createdAt: existing?.createdAt ?? now,
     updatedAt: now
   }

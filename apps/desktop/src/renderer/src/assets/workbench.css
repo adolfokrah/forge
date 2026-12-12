@@ -1554,6 +1554,9 @@ select {
 .log-dim {
   color: var(--fg-muted);
 }
+.log-error {
+  color: var(--error);
+}
 
 /* ---------- settings ---------- */
 .settings {
@@ -2308,6 +2311,26 @@ table.grid .sku {
   border: 1px solid var(--border);
   background: var(--tag-bg);
   color: var(--tag-fg);
+}
+.tag.green {
+  background: var(--tag-green-bg);
+  color: var(--tag-green-fg);
+  border-color: var(--tag-green-bg);
+}
+.tag.yellow {
+  background: var(--tag-yellow-bg);
+  color: var(--tag-yellow-fg);
+  border-color: var(--tag-yellow-bg);
+}
+.tag.red {
+  background: var(--tag-red-bg);
+  color: var(--tag-red-fg);
+  border-color: var(--tag-red-bg);
+}
+.tag.blue {
+  background: var(--tag-blue-bg);
+  color: var(--tag-blue-fg);
+  border-color: var(--tag-blue-bg);
 }
 .adds {
   display: flex;
