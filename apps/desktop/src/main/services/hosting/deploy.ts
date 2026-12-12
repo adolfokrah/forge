@@ -4,6 +4,7 @@ import type { PublishedSite } from '@shared/models'
 import { build } from './build'
 import { progress } from './build-step'
 import { cloud } from './cloud-client'
+import { checkLive } from './live-check'
 import { findLeaks, serverSecrets } from './secrets'
 import { exists, manifestFor, TYPES } from './site-files'
 import { currentVersion, publishedSite, remember } from './site-record'
@@ -108,8 +109,11 @@ export async function publish(
     commit: await currentVersion(dir)
   }
   remember(projectId, published)
+  // Live doesn't mean working: ask the site for its home page before saying so.
+  progress(projectId, 'Checking the site…')
+  const problem = await checkLive(site.url)
   progress(projectId, '')
-  return published
+  return { ...published, problem }
 }
 
 /** Takes the project's site down and forgets it. */

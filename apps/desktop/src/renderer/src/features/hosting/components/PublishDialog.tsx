@@ -32,6 +32,7 @@ export function PublishDialog({
     needsPro,
     capped,
     url,
+    problem,
     domains,
     check,
     extraSite,
@@ -67,10 +68,22 @@ export function PublishDialog({
               </a>
             </div>
             <DomainList domains={domains} />
-            <p className="muted" style={{ margin: 0 }}>
-              Anyone with the link can see it. It can take a minute to appear the first time.
-              Publish again whenever you want the changes you make in Forge to go live.
-            </p>
+            {problem ? (
+              <>
+                <div className="msg-error">{problem}</div>
+                <FixWithForgeButton
+                  projectId={projectId}
+                  problem={`The published site answers with an error. ${problem}`}
+                  details={() => `Site: ${url}\n\n${logs()}`}
+                  onAsked={onClose}
+                />
+              </>
+            ) : (
+              <p className="muted" style={{ margin: 0 }}>
+                Anyone with the link can see it. It can take a minute to appear the first time.
+                Publish again whenever you want the changes you make in Forge to go live.
+              </p>
+            )}
           </>
         ) : !status.githubConnected ? (
           <>

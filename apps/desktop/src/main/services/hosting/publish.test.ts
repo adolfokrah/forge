@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { mkdir, mkdtemp, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
-import { join } from 'path'
+import { join, relative } from 'path'
 
 vi.mock('electron', () => ({ BrowserWindow: { getAllWindows: () => [] } }))
 vi.mock('../../lib/db', () => ({ getDb: () => ({}) }))
@@ -99,6 +99,48 @@ describe('publishing sites with a server', async () => {
     expect(b?.worker?.modules.map((m) => m.name).sort()).toEqual(['assets/router.js', 'index.js'])
     expect(b?.worker?.compatibilityFlags).toEqual(['nodejs_compat'])
     expect(b?.worker?.assetsConfig).toEqual({ run_worker_first: ['/api/*'] })
+  })
+
+  it('follows the Vite plugin’s pointer to a build outside dist/ (what wrangler deploy would use)', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-wk2-'))
+    await mkdir(join(dir, '.output', 'server', 'assets'), { recursive: true })
+    await mkdir(join(dir, '.output', 'client'), { recursive: true })
+    await mkdir(join(dir, '.wrangler', 'deploy'), { recursive: true })
+    await writeFile(
+      join(dir, '.wrangler', 'deploy', 'config.json'),
+      JSON.stringify({ configPath: '../../.output/server/wrangler.json', auxiliaryWorkers: [] })
+    )
+    await writeFile(join(dir, '.output', 'server', 'index.js'), 'export default { fetch() {} }')
+    await writeFile(
+      join(dir, '.output', 'server', 'assets', 'about.js'),
+      'export { a as component }'
+    )
+    await writeFile(
+      join(dir, '.output', 'server', 'wrangler.json'),
+      JSON.stringify({
+        main: 'index.js',
+        compatibility_date: '2025-09-02',
+        assets: { directory: '../client' }
+      })
+    )
+    const b = await findWorkerBuild(dir)
+    expect(b?.assets).toBe(join(dir, '.output', 'client'))
+    expect(b?.worker?.mainModule).toBe('index.js')
+    expect(b?.worker?.modules.map((m) => m.name).sort()).toEqual(['assets/about.js', 'index.js'])
+  })
+
+  it('never follows a pointer out of the project', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-wk3-'))
+    const elsewhere = await mkdtemp(join(tmpdir(), 'forge-elsewhere-'))
+    await writeFile(join(elsewhere, 'wrangler.json'), JSON.stringify({ main: 'index.js' }))
+    await mkdir(join(dir, '.wrangler', 'deploy'), { recursive: true })
+    await writeFile(
+      join(dir, '.wrangler', 'deploy', 'config.json'),
+      JSON.stringify({
+        configPath: relative(join(dir, '.wrangler', 'deploy'), join(elsewhere, 'wrangler.json'))
+      })
+    )
+    await expect(findWorkerBuild(dir)).rejects.toThrow('outside the project')
   })
 
   it('refuses public files that contain a server secret or a private key format', async () => {
