@@ -12,7 +12,7 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
-    version: '0.2.1',
+    version: '0.2.2',
     date: '2026-12-12',
     title: 'Let Forge fix it, and media in the chat',
     summary:
@@ -22,6 +22,7 @@ export const RELEASES: Release[] = [
         heading: 'New',
         items: [
           '“Let Forge fix it”: when the preview, an install, a publish or the page itself fails, one button sends the problem to the AI with the logs or build output it needs.',
+          'After publishing, Forge checks that the live site answers. If it shows an error instead, you see it right there with “Let Forge fix it”, and you get an email if a site starts failing later.',
           'Images, videos and sound the AI saves in your project show in the chat as it works, and YouTube, Vimeo and direct video or audio links in a reply play in place.',
           'Build this lists the board components a frame uses, so the AI builds with your site’s real components instead of copying their markup.',
           'A folder from this computer that isn’t set up yet (plain HTML, PHP) goes straight to the AI to get running, with no need to ask.',
@@ -39,6 +40,8 @@ export const RELEASES: Release[] = [
       {
         heading: 'Fixed',
         items: [
+          'Publishing a site whose server code is bundled with page chunks (TanStack Start on Windows, for one) no longer puts a page chunk live as the server, which showed Cloudflare’s “Worker threw exception” page.',
+          'A site built outside dist/ is published with its stylesheets and scripts, not just the public folder.',
           'The status bar no longer says Claude is writing while GPT is.',
           'The website’s GitHub link no longer shows a star count.'
         ]
