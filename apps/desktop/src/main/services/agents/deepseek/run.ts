@@ -123,6 +123,7 @@ export function runDeepSeek(opts: {
   onEvent: (e: AgentEvent) => void
 }): DeepSeekRun {
   let acp: DeepSeekAcp | null = null
+  let stage = 'starting'
   let finished = false
   let cancelled = false
   let turnText = ''
@@ -224,6 +225,7 @@ export function runDeepSeek(opts: {
         onExit: () => finish(false, cancelled ? 'Stopped.' : 'DeepSeek stopped unexpectedly.')
       })
       await acp.initialize()
+      stage = 'opening a session'
       const servers = mcpServers()
       const resumed = opts.sessionId
         ? await acp.resumeSession(opts.sessionId, opts.cwd, servers).catch(() => null)
@@ -268,10 +270,12 @@ export function runDeepSeek(opts: {
           .setConfigOption(sessionId, 'reasoning_effort', EFFORT[opts.effort])
           .catch((e) => console.warn('[deepseek] effort option:', (e as Error).message))
 
+      stage = 'sending the message'
       const prompt = (resumed ? '' : (opts.instructions ?? '')) + opts.prompt
       if (!opts.planFirst) {
         afterPrompt((await acp.prompt(sessionId, prompt)).stopReason)
       } else {
+        stage = 'sending the plan'
         afterPrompt((await acp.prompt(sessionId, PLAN_ONLY + prompt)).stopReason)
         if (finished) return
         const answer = await opts.ask({ kind: 'plan', plan: turnText.trim() }).answer
@@ -283,7 +287,7 @@ export function runDeepSeek(opts: {
         }
       }
     } catch (e) {
-      finish(false, `DeepSeek: ${(e as Error).message}`)
+      finish(false, `DeepSeek: ${stage} failed: ${(e as Error).message}`)
     } finally {
       acp?.stop()
     }
