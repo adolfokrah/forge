@@ -10,6 +10,7 @@ export function PublishFooter({
   updating,
   step,
   check,
+  ready,
   capped,
   needsPro,
   extraSite,
@@ -24,6 +25,8 @@ export function PublishFooter({
   updating: boolean
   step: string | null
   check: Check
+  /** False while the address choice isn't complete (a domain still being typed, or needing Pro). */
+  ready: boolean
   capped: boolean
   needsPro: boolean
   extraSite: { nth: number; price: number } | null
@@ -61,7 +64,7 @@ export function PublishFooter({
               </Button>
             )}
             <Button
-              disabled={!!step || (!updating && check.state !== 'ok')}
+              disabled={!!step || (!updating && (check.state !== 'ok' || !ready))}
               onClick={() => void go()}
             >
               <Icon name="rocket" size={14} />{' '}

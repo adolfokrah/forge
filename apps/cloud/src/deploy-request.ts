@@ -2,7 +2,7 @@
 
 import { z } from 'zod'
 import { HttpError } from './cf'
-import { VISITS_BINDING } from './visits'
+import { PRIMARY_HOST_BINDING, VISITS_BINDING } from './visits'
 
 /** Step 1's file list: path to content hash and size. */
 export const Manifest = z
@@ -85,7 +85,7 @@ export const FORGE_ENTRY = 'forge-entry.js'
 // with one of these names would sit next to Forge's in the same upload, and which one
 // Cloudflare keeps isn't something Forge should leave to chance.
 const RESERVED_PARTS = new Set(['metadata', FORGE_ENTRY])
-const RESERVED_BINDINGS = new Set([VISITS_BINDING, 'FORGE_VISIT_SALT'])
+const RESERVED_BINDINGS = new Set([VISITS_BINDING, 'FORGE_VISIT_SALT', PRIMARY_HOST_BINDING])
 
 /** Refuses module and binding names Forge uses itself, and a name used twice. */
 export function checkReservedNames(

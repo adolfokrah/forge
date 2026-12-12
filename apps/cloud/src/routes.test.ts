@@ -14,8 +14,9 @@ const USERS: Record<string, { id: number; login: string }> = {
 let calls: { method: string; url: string }[] = []
 /** TXT records the fake DNS publishes, by name. */
 let dns: Record<string, string[]> = {}
-/** What Cloudflare says about any custom hostname. */
+/** What Cloudflare says about any custom hostname, and about its certificate. */
 let chStatus = 'pending'
+let chSsl = ''
 /** When true, DNS over HTTPS lookups fail. */
 let dnsDown = false
 /** When true, Cloudflare's custom-hostname lookups fail. */
@@ -24,7 +25,11 @@ let cfDown = false
 let uploadFails = false
 let entry: string | null = null
 /** The metadata of the last script uploaded. */
-let uploaded: { compatibility_flags?: string[]; observability?: { enabled: boolean } } | null = null
+let uploaded: {
+  compatibility_flags?: string[]
+  observability?: { enabled: boolean }
+  bindings?: { type: string; name: string; text?: string }[]
+} | null = null
 /** Request bodies sent to Cloudflare's API (GraphQL and Analytics Engine SQL). */
 let sent: string[] = []
 
@@ -32,6 +37,7 @@ beforeEach(() => {
   calls = []
   dns = {}
   chStatus = 'pending'
+  chSsl = ''
   dnsDown = false
   cfDown = false
   uploadFails = false
@@ -77,7 +83,7 @@ beforeEach(() => {
       return Response.json({
         success: true,
         result: url.includes('custom_hostnames/')
-          ? { id: 'ch', status: chStatus }
+          ? { id: 'ch', status: chStatus, ...(chSsl ? { ssl: { status: chSsl } } : {}) }
           : url.endsWith('/tails')
             ? { id: 'tail-1', url: 'wss://tail.test/1', expires_at: '2026-12-12T01:00:00Z' }
             : url.endsWith('/telemetry/query')
@@ -434,6 +440,44 @@ describe('live env', () => {
     const e = env({ 'site:shop': site(), 'owner:1:shop': '1' })
     expect((await call(e, 'GET', '/v1/sites/shop/env', 'ghu_other')).status).toBe(403)
     expect((await call(e, 'GET', '/v1/sites/nope/env')).status).toBe(404)
+  })
+})
+
+describe('the free address with a live domain', () => {
+  const connected = {
+    'site:shop': site({ domains: ['www.shop.com'] }),
+    'owner:1:shop': '1',
+    'domain:www.shop.com': {
+      hostname: 'www.shop.com',
+      site: 'shop',
+      owner: 1,
+      customHostnameId: 'ch',
+      routeId: 'r',
+      createdAt: ''
+    }
+  }
+  it('forwards to the domain once it is live', async () => {
+    chStatus = 'active'
+    chSsl = 'active'
+    const e = env(connected)
+    await call(e, 'POST', '/v1/sites/shop/deploy/finish', 'ghu_owner', serverCode)
+    expect(uploaded?.bindings?.find((b) => b.name === 'FORGE_PRIMARY_HOST')?.text).toBe(
+      'www.shop.com'
+    )
+  })
+  it('stays on its own while the domain is still setting up', async () => {
+    chStatus = 'active'
+    const e = env(connected)
+    await call(e, 'POST', '/v1/sites/shop/deploy/finish', 'ghu_owner', serverCode)
+    expect(uploaded?.bindings?.some((b) => b.name === 'FORGE_PRIMARY_HOST')).toBe(false)
+  })
+  it('is a name a site can’t use for itself', async () => {
+    const e = env()
+    const res = await call(e, 'POST', '/v1/sites/shop/deploy/finish', 'ghu_owner', {
+      ...serverCode,
+      bindings: { assets: null, images: null, self: [], vars: { FORGE_PRIMARY_HOST: 'x' } }
+    })
+    expect(res.status).toBe(400)
   })
 })
 

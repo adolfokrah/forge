@@ -3,6 +3,8 @@ import { Icon } from '@renderer/components/ui/Icon'
 import { dollars, ordinal } from '../lib/money'
 import type { Check } from '../types'
 import { SUFFIX } from '../lib/constants'
+import type { AddressMode } from '../hooks/usePublishSite'
+import { AddressChoice } from './AddressChoice'
 import { DomainList } from './DomainList'
 
 /** The publish form: the address, whether it's free, own domains, the price and progress. */
@@ -13,7 +15,13 @@ export function PublishForm({
   step,
   check,
   domains,
-  extraSite
+  extraSite,
+  mode,
+  setMode,
+  domain,
+  setDomain,
+  isPro,
+  openPlans
 }: {
   updating: boolean
   name: string
@@ -22,23 +30,42 @@ export function PublishForm({
   check: Check
   domains: SiteDomain[]
   extraSite: { nth: number; price: number } | null
+  mode: AddressMode
+  setMode: (mode: AddressMode) => void
+  domain: string
+  setDomain: (domain: string) => void
+  isPro: boolean
+  openPlans: () => void
 }): React.JSX.Element {
   return (
     <>
       <p className="muted" style={{ margin: 0 }}>
         {updating
           ? 'Forge builds your site again and replaces the live version.'
-          : 'Forge builds your site and puts it online with a free address.'}
+          : 'Forge builds your site and puts it online.'}
       </p>
+      {!updating && (
+        <AddressChoice
+          mode={mode}
+          setMode={setMode}
+          domain={domain}
+          setDomain={setDomain}
+          isPro={isPro}
+          disabled={!!step}
+          openPlans={openPlans}
+        />
+      )}
       <label className="field">
-        <span>Address</span>
+        <span>
+          {mode === 'domain' && !updating ? 'Free address (forwards to your domain)' : 'Address'}
+        </span>
         <div className="pub-name">
           <span className="muted">https://</span>
           <input
             className="input"
             value={name}
             disabled={updating || !!step}
-            autoFocus={!updating}
+            autoFocus={!updating && mode === 'free'}
             aria-label="Site name"
             onChange={(e) => setName(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))}
           />
@@ -60,14 +87,15 @@ export function PublishForm({
           <DomainList domains={domains} />
         </>
       )}
-      <div className="callout" hidden={domains.length > 0}>
-        <Icon name="info" />
-        <div>
-          {updating
-            ? 'Want your own domain, like www.bakery.com? Open the site menu (the arrow next to Live) and choose Your own domain.'
-            : 'After publishing, you can put the site on your own domain, like www.bakery.com, with Forge Pro.'}
+      {updating && (
+        <div className="callout" hidden={domains.length > 0}>
+          <Icon name="info" />
+          <div>
+            Want your own domain, like www.bakery.com? Open the site menu (the arrow next to Live)
+            and choose Your own domain.
+          </div>
         </div>
-      </div>
+      )}
       {extraSite && (
         <div className="callout">
           <Icon name="credit-card" />

@@ -85,13 +85,20 @@ export async function proofRecords(host: string): Promise<string[] | null> {
   const url = `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(proofName(host))}&type=TXT`
   const res = await fetch(url, { headers: { accept: 'application/dns-json' } }).catch(() => null)
   if (!res?.ok) return null
-  const body = (await res.json().catch(() => null)) as { Status?: number; Answer?: { type: number; data: string }[] } | null
+  const body = (await res.json().catch(() => null)) as {
+    Status?: number
+    Answer?: { type: number; data: string }[]
+  } | null
   // DNS status 0 is an answer and 3 (NXDOMAIN) is "no such record"; anything else is a failed lookup.
   if (!body || (body.Status !== undefined && body.Status !== 0 && body.Status !== 3)) return null
   // A TXT answer is one or more quoted strings ("a" "b"); join them like resolvers do.
   return (body?.Answer ?? [])
     .filter((a) => a.type === 16)
-    .map((a) => (a.data.match(/"((?:[^"\\]|\\.)*)"/g) ?? [a.data]).map((p) => p.replace(/^"|"$/g, '')).join(''))
+    .map((a) =>
+      (a.data.match(/"((?:[^"\\]|\\.)*)"/g) ?? [a.data])
+        .map((p) => p.replace(/^"|"$/g, ''))
+        .join('')
+    )
 }
 
 /** True when the domain publishes this exact token; null when DNS couldn't be checked. */
@@ -103,12 +110,24 @@ export async function proves(host: string, token: string): Promise<boolean | nul
 export const domainsReady = (env: DomainEnv): boolean => !!env.SAAS_ZONE_ID && !!env.SAAS_TARGET
 
 /** Lowercases and checks a domain; returns a reason when it can't be used. */
-export function checkHostname(input: string, env: DomainEnv): { host: string } | { problem: string } {
-  const host = input.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/\.$/, '')
+export function checkHostname(
+  input: string,
+  env: DomainEnv
+): { host: string } | { problem: string } {
+  const host = input
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/.*$/, '')
+    .replace(/\.$/, '')
   if (!host) return { problem: 'Type your domain, like www.bakery.com.' }
   if (host.length > 253 || !/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(host))
     return { problem: 'That doesn’t look like a domain. Use something like www.bakery.com.' }
-  const ours = [env.SAAS_TARGET?.split('.').slice(-2).join('.'), 'workers.dev', 'forge-live.workers.dev']
+  const ours = [
+    env.SAAS_TARGET?.split('.').slice(-2).join('.'),
+    'workers.dev',
+    'forge-live.workers.dev'
+  ]
   if (ours.some((d) => d && (host === d || host.endsWith(`.${d}`))))
     return { problem: 'Use a domain you own.' }
   return { host }
@@ -117,7 +136,10 @@ export function checkHostname(input: string, env: DomainEnv): { host: string } |
 /** Two labels (bakery.com) or a common two-part ending (bakery.co.uk) means the root. */
 export const isApex = (host: string): boolean => {
   const parts = host.split('.')
-  return parts.length === 2 || (parts.length === 3 && /^(co|com|org|net|ac|gov|edu)$/.test(parts[1]) && parts[2].length === 2)
+  return (
+    parts.length === 2 ||
+    (parts.length === 3 && /^(co|com|org|net|ac|gov|edu)$/.test(parts[1]) && parts[2].length === 2)
+  )
 }
 
 interface CustomHostname {
@@ -129,7 +151,9 @@ interface CustomHostname {
 
 function base(host: string, env: DomainEnv, token?: string) {
   const record = { type: 'CNAME' as const, name: host, value: env.SAAS_TARGET ?? '' }
-  const proof: DnsRecord[] = token ? [{ type: 'TXT', name: proofName(host), value: proofValue(token) }] : []
+  const proof: DnsRecord[] = token
+    ? [{ type: 'TXT', name: proofName(host), value: proofValue(token) }]
+    : []
   return { hostname: host, record, records: [...proof, record], apex: isApex(host) }
 }
 
@@ -142,11 +166,24 @@ function pendingStatus(host: string, env: DomainEnv, token: string): DomainStatu
   }
 }
 
-function describe(host: string, ch: CustomHostname | null, env: DomainEnv, token?: string): DomainStatus {
+function describe(
+  host: string,
+  ch: CustomHostname | null,
+  env: DomainEnv,
+  token?: string
+): DomainStatus {
   const b = base(host, env, token)
-  if (!ch) return { ...b, state: 'failed', message: 'Cloudflare lost this domain. Remove it and add it again.' }
+  if (!ch)
+    return {
+      ...b,
+      state: 'failed',
+      message: 'Cloudflare lost this domain. Remove it and add it again.'
+    }
   const ssl = ch.ssl?.status ?? ''
-  if (['blocked', 'moved', 'deleted', 'pending_blocked', 'test_failed'].includes(ch.status) || /timed_out|expired/.test(ssl))
+  if (
+    ['blocked', 'moved', 'deleted', 'pending_blocked', 'test_failed'].includes(ch.status) ||
+    /timed_out|expired/.test(ssl)
+  )
     return {
       ...b,
       state: 'failed',
@@ -158,11 +195,16 @@ function describe(host: string, ch: CustomHostname | null, env: DomainEnv, token
   if (ch.status === 'active' && ssl === 'active')
     return { ...b, state: 'live', message: `Live at https://${host}` }
   if (ch.status === 'active')
-    return { ...b, state: 'certificate', message: 'Your domain points to Forge. Getting its security certificate (https)…' }
+    return {
+      ...b,
+      state: 'certificate',
+      message: 'Your domain points to Forge. Getting its security certificate (https)…'
+    }
   return {
     ...b,
     state: 'dns',
-    message: 'Waiting for the DNS record. Changes at your domain provider can take from a few minutes to a few hours.'
+    message:
+      'Waiting for the DNS record. Changes at your domain provider can take from a few minutes to a few hours.'
   }
 }
 
@@ -183,9 +225,11 @@ export async function domainStatus(
   verify = true
 ): Promise<DomainStatus> {
   const rec = await env.SITES.get<DomainRecord>(domainKey(host), 'json')
-  if (rec && rec.owner === owner && rec.site === site) return describe(host, await cfStatus(env, rec), env, rec.token)
+  if (rec && rec.owner === owner && rec.site === site)
+    return describe(host, await cfStatus(env, rec), env, rec.token)
   const pending = await env.SITES.get<PendingClaim>(pendingKey(host, owner), 'json')
-  if (pending) return verify ? verifyDomain(env, host, owner, site) : pendingStatus(host, env, pending.token)
+  if (pending)
+    return verify ? verifyDomain(env, host, owner, site) : pendingStatus(host, env, pending.token)
   return {
     ...base(host, env),
     state: 'failed',
@@ -199,10 +243,20 @@ export async function domainStatus(
  * Asks for a domain. The caller has checked the site, plan and limits. The person gets a
  * TXT record to prove control; nothing is locked or routed until it checks out.
  */
-export async function claimDomain(env: DomainEnv, host: string, site: string, owner: number): Promise<DomainStatus> {
+export async function claimDomain(
+  env: DomainEnv,
+  host: string,
+  site: string,
+  owner: number
+): Promise<DomainStatus> {
   const rec = await env.SITES.get<DomainRecord>(domainKey(host), 'json')
-  if (rec && rec.owner === owner && rec.site === site) return describe(host, await cfStatus(env, rec), env, rec.token)
-  if (rec && rec.owner === owner) throw new HttpError(409, `${host} is already connected to another of your sites. Remove it there first.`)
+  if (rec && rec.owner === owner && rec.site === site)
+    return describe(host, await cfStatus(env, rec), env, rec.token)
+  if (rec && rec.owner === owner)
+    throw new HttpError(
+      409,
+      `${host} is already connected to another of your sites. Remove it there first.`
+    )
   const existing = await env.SITES.get<PendingClaim>(pendingKey(host, owner), 'json')
   // Asking again keeps the same token, so a record already added keeps working.
   const claim: PendingClaim = {
@@ -212,7 +266,9 @@ export async function claimDomain(env: DomainEnv, host: string, site: string, ow
     token: existing?.token ?? newToken(),
     createdAt: existing?.createdAt ?? new Date().toISOString()
   }
-  await env.SITES.put(pendingKey(host, owner), JSON.stringify(claim), { expirationTtl: PENDING_TTL_S })
+  await env.SITES.put(pendingKey(host, owner), JSON.stringify(claim), {
+    expirationTtl: PENDING_TTL_S
+  })
   return verifyDomain(env, host, owner, site)
 }
 
@@ -222,11 +278,17 @@ export async function claimDomain(env: DomainEnv, host: string, site: string, ow
  * already holds moves only when their own proof is gone; a domain connected before proofs
  * existed has none, so it moves to whoever proves control.
  */
-export async function verifyDomain(env: DomainEnv, host: string, owner: number, site: string): Promise<DomainStatus> {
+export async function verifyDomain(
+  env: DomainEnv,
+  host: string,
+  owner: number,
+  site: string
+): Promise<DomainStatus> {
   const claim = await env.SITES.get<PendingClaim>(pendingKey(host, owner), 'json')
   if (!claim || claim.site !== site) {
     const rec = await env.SITES.get<DomainRecord>(domainKey(host), 'json')
-    if (rec && rec.owner === owner && rec.site === site) return describe(host, await cfStatus(env, rec), env, rec.token)
+    if (rec && rec.owner === owner && rec.site === site)
+      return describe(host, await cfStatus(env, rec), env, rec.token)
     throw new HttpError(404, 'Add the domain again to get its records.')
   }
   // Only a successful lookup showing the token proves control; a failed one proves nothing.
@@ -256,7 +318,10 @@ export async function verifyDomain(env: DomainEnv, host: string, owner: number, 
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       // HTTP validation: once the CNAME points here, Cloudflare checks and issues the certificate itself.
-      body: JSON.stringify({ hostname: host, ssl: { method: 'http', type: 'dv', settings: { min_tls_version: '1.2' } } })
+      body: JSON.stringify({
+        hostname: host,
+        ssl: { method: 'http', type: 'dv', settings: { min_tls_version: '1.2' } }
+      })
     })
     let route: { id: string }
     try {
@@ -269,7 +334,15 @@ export async function verifyDomain(env: DomainEnv, host: string, owner: number, 
       await cfZone(env, `/custom_hostnames/${ch.id}`, { method: 'DELETE' }).catch(() => undefined)
       throw e
     }
-    rec = { hostname: host, site, owner, customHostnameId: ch.id, routeId: route.id, createdAt: new Date().toISOString(), token: claim.token }
+    rec = {
+      hostname: host,
+      site,
+      owner,
+      customHostnameId: ch.id,
+      routeId: route.id,
+      createdAt: new Date().toISOString(),
+      token: claim.token
+    }
   }
   await env.SITES.put(domainKey(host), JSON.stringify(rec))
   // The domain is settled: nobody else's pending claim on it can go anywhere now.
@@ -303,7 +376,11 @@ async function release(env: DomainEnv, rec: DomainRecord, keepListed = false): P
  * dropped off the site's list (two changes at once), so a deleted site's name can't take
  * them over when someone else publishes it.
  */
-export async function removeSiteDomains(env: DomainEnv, site: string, owner: number): Promise<void> {
+export async function removeSiteDomains(
+  env: DomainEnv,
+  site: string,
+  owner: number
+): Promise<void> {
   let cursor: string | undefined
   do {
     const page = await env.SITES.list({ prefix: 'domain:', cursor })
@@ -315,7 +392,12 @@ export async function removeSiteDomains(env: DomainEnv, site: string, owner: num
   } while (cursor)
 }
 
-export async function removeDomain(env: DomainEnv, host: string, owner: number, site?: string): Promise<void> {
+export async function removeDomain(
+  env: DomainEnv,
+  host: string,
+  owner: number,
+  site?: string
+): Promise<void> {
   await env.SITES.delete(pendingKey(host, owner))
   const rec = await env.SITES.get<DomainRecord>(domainKey(host), 'json')
   // Not connected, or connected to someone else's site: there's nothing of theirs to take down.
@@ -323,4 +405,20 @@ export async function removeDomain(env: DomainEnv, host: string, owner: number, 
   // Connected to another of their sites: leave it there.
   if (site !== undefined && rec.site !== site) return
   await disconnect(env, rec)
+}
+
+/**
+ * The site's first live domain, which its free address forwards to; null while none is
+ * live. Checked at publish, so the forward starts with the next publish after a domain
+ * goes live.
+ */
+export async function liveDomain(
+  env: DomainEnv,
+  site: { name: string; owner: number; domains?: string[] }
+): Promise<string | null> {
+  for (const host of site.domains ?? []) {
+    const status = await domainStatus(env, host, site.owner, site.name, false).catch(() => null)
+    if (status?.state === 'live') return host
+  }
+  return null
 }
