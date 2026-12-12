@@ -29,10 +29,15 @@ export async function openProjectFolder(sender: WebContents): Promise<Project | 
   })
   const dir = pick.filePaths[0]
   if (pick.canceled || !dir) return null
-  await access(join(dir, 'package.json')).catch(() => {
-    throw new Error('That folder is not a website project (no package.json found).')
-  })
-  const project = await addProject(basename(dir), dir)
+  // A folder Forge can't start on its own yet (plain HTML, PHP, anything without a
+  // package.json or start file): the AI works out how, as for a project from GitHub.
+  const known = await Promise.any(
+    ['package.json', '.forge/start.json'].map((f) => access(join(dir, f)))
+  ).then(
+    () => true,
+    () => false
+  )
+  const project = await addProject(basename(dir), dir, { needsSetup: !known })
   // The person picked this folder, so how it starts is theirs to run.
   await approveStart(project)
   void prepareProject(project)

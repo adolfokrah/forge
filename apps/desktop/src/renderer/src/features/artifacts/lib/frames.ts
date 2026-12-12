@@ -1,4 +1,4 @@
-import type { ArtifactFrame } from '@shared/models'
+import type { ArtifactComponent, ArtifactFrame } from '@shared/models'
 
 /**
  * Frames that go with the chosen ones: in the same group but a different size (the phone
@@ -20,3 +20,12 @@ export const isStyleFrame = (f: ArtifactFrame): boolean =>
   f.name === 'Site style' ||
   f.id === 'style-guide' ||
   f.id === 'site-style'
+
+/** The board components the frames being built use (from each component's "used in"). */
+export function componentsUsedBy(
+  frames: ArtifactFrame[],
+  components: ArtifactComponent[]
+): ArtifactComponent[] {
+  const ids = new Set(frames.map((f) => f.id))
+  return components.filter((c) => c.usedIn.some((id) => ids.has(id)))
+}

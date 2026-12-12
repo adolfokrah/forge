@@ -1,6 +1,8 @@
 import type { ArtifactFrame } from '@shared/models'
-import { writeProjectFile } from '../files/safe-write'
-import { keepSection, styleSection } from './brief-text'
+import { readProjectFile, writeProjectFile } from '../files/safe-write'
+import { componentsSection, keepSection, styleSection, type UsedComponent } from './brief-text'
+import { componentsIn, opens } from './component-model'
+import { listComponents } from './components'
 import { BRIEFS_DIR, FRAMES_DIR } from './paths'
 import { styleChanges } from './style'
 
@@ -29,6 +31,28 @@ export async function writeBrief(
       !/·\s*current\s*$/i.test(f.name) &&
       chosen.some((c) => c.group === f.group && c.size !== f.size)
   )
+  // The board components these frames use, with the variants they use.
+  const { list } = await listComponents(dir)
+  const usedVariants = new Map<string, Set<string>>()
+  for (const f of [...chosen, ...linked]) {
+    const html = (await readProjectFile(dir, `${FRAMES_DIR}/${f.id}.html`)) ?? ''
+    for (const name of componentsIn(html)) {
+      const set = usedVariants.get(name) ?? new Set<string>()
+      for (const m of opens(html, name)) {
+        const v = /\bvariant\s*=\s*"([^"]*)"/i.exec(m[1] ?? '')?.[1]
+        if (v) set.add(v)
+      }
+      usedVariants.set(name, set)
+    }
+  }
+  const used: UsedComponent[] = list
+    .filter((c) => usedVariants.has(c.name))
+    .map((c) => ({
+      name: c.name,
+      title: c.title,
+      source: c.source,
+      variants: [...(usedVariants.get(c.name) ?? [])]
+    }))
   const describe = (f: ArtifactFrame): string =>
     [
       `### ${f.name}`,
@@ -61,6 +85,7 @@ export async function writeBrief(
           ...linked.map(describe)
         ]
       : []),
+    ...componentsSection(used),
     ...(applyStyle ? styleSection(changes) : keepSection(changes)),
     '',
     `## How`,

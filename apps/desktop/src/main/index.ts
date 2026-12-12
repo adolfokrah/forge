@@ -17,14 +17,17 @@ import { startUpdates } from './services/updates/updater'
 import { startHeartbeat } from './services/usage/heartbeat'
 import { cancelAll } from './services/agents/runner'
 import { e2eHome } from './lib/e2e'
-import { applyContentPolicy, limitPermissions } from './app/security'
+import { applyContentPolicy, limitPermissions, refererForVideoEmbeds } from './app/security'
 import { createWindow } from './app/window'
 import { registerHandlers } from './ipc/register'
 import { seedForE2E } from './services/projects/e2e-seed'
+import { registerMediaScheme, serveMedia } from './services/agents/media/protocol'
 
 // End-to-end tests keep Electron's own data (local storage, caches) in their temp folder too.
 const testHome = e2eHome()
 if (testHome) app.setPath('userData', join(testHome, 'user-data'))
+
+registerMediaScheme()
 
 app.whenReady().then(async () => {
   electronApp.setAppUserModelId('com.forge.app')
@@ -39,7 +42,9 @@ app.whenReady().then(async () => {
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
 
   limitPermissions()
+  refererForVideoEmbeds()
   openDb(dbFile())
+  serveMedia()
   void cleanupVersionPreviews()
   void cleanupMcpConfigs()
   void cleanupProjectSkills()

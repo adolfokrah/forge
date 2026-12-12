@@ -2,7 +2,7 @@ import type { AgentEvent } from '@shared/models'
 import type { SendMessageArgs } from '@shared/ipc-types'
 import { emit } from '../../lib/events'
 import { getProject, listProjects } from '../projects/store'
-import { getChat, setChatSession } from '../chats/store'
+import { chatSeen, getChat, setChatSeen, setChatSession } from '../chats/store'
 import { recordAttachments } from '../chats/attachments'
 import { isBlocked } from '../usage/usage'
 import { saveVersionFiles, unsavedFiles } from '../history/git'
@@ -26,7 +26,7 @@ import { claudeModels, claudeOptions, isGptModel, listModels } from './models'
 import { detectAgents } from './registry'
 import { runClaude } from './claude/run'
 import { hasSavedSession } from './claude/sessions'
-import { chatRecap } from './recap'
+import { catchUp, chatRecap, seenAfterReply } from './recap'
 import { runCodex } from './codex/run'
 import { otherFolders } from './sandbox-paths'
 import {
@@ -42,12 +42,14 @@ import { webContents } from 'electron'
 import { join } from 'path'
 import { saveAttachments, promptWithAttachments } from '../attachments/save'
 import { ensureIgnored } from '../projects/gitignore'
+import { watchMedia } from './media/watch'
+import { importCodexImage } from './media/import'
 import type { AskUser } from './ask-user'
 import { active } from './active-runs'
 import { snapshotFrames } from '../artifacts/history'
 import { LIMIT_WORDS, limitMessage } from './limit-message'
 import { projectNotes, withSkill } from './project-prompt'
-import { ARTIFACTS_NOTE, ARTIFACTS_TURN, BROWSER_NOTE, SETUP_NOTE } from './turn-notes'
+import { ARTIFACTS_NOTE, ARTIFACTS_TURN, BROWSER_NOTE, MEDIA_NOTE, SETUP_NOTE } from './turn-notes'
 
 // Which turns are running lives in active-runs.ts; re-exported for existing importers.
 export { cancelAll, cancelMessage, isBusy } from './active-runs'
@@ -152,7 +154,31 @@ export async function sendMessage({
   const prompt = promptWithAttachments(asked, saved)
   // Whether the reply finished on its own (not stopped, not failed).
   let finished = false
+  // Images and videos the AI saves (anywhere in the project) show in the chat as they
+  // appear: checked after each step, and once more before the reply ends so it's saved
+  // with them.
+  await ensureIgnored(project.path, '.forge/')
+  const media = watchMedia(project.path)
+  const showMedia = (): Promise<void> =>
+    media.scan().then((found) => found.forEach((m) => send({ type: 'media', media: m })))
+  // Codex's own images are copied in first (they're saved where its sandbox can't reach).
+  let imports: Promise<void> = Promise.resolve()
+  const onGeneratedImage = (savedPath: string): void => {
+    imports = imports
+      .then(() => importCodexImage(project.path, savedPath))
+      .catch(() => undefined)
+      .then(showMedia)
+  }
+  let ended: Promise<void> = Promise.resolve()
   const onEvent = (raw: AgentEvent): void => {
+    if (raw.type === 'done') {
+      ended = imports.then(showMedia).then(() => forward(raw))
+      return
+    }
+    forward(raw)
+    if (raw.type === 'step-end') void showMedia()
+  }
+  const forward = (raw: AgentEvent): void => {
     if (raw.type === 'done') finished = raw.ok
     // A run that fails because the plan's limit was hit gets a plain explanation.
     const failed = raw.type === 'done' && !raw.ok
@@ -219,11 +245,17 @@ export async function sendMessage({
     : ''
   const sent = /^\//.test(prompt)
     ? prompt
-    : `${prompt}\n\n(${ARTIFACTS_NOTE}${pagesNote}${target === 'artifacts' ? ` ${ARTIFACTS_TURN}${pageName ? ` It shows the "${pageName}" page: new frames go there unless they name another page.` : ''}` : routeNote})\n\n${connectors.reminder}`
+    : `${prompt}\n\n(${MEDIA_NOTE} ${ARTIFACTS_NOTE}${pagesNote}${target === 'artifacts' ? ` ${ARTIFACTS_TURN}${pageName ? ` It shows the "${pageName}" page: new frames go there unless they name another page.` : ''}` : routeNote})\n\n${connectors.reminder}`
   // A fresh AI conversation in a chat that already has messages (switched between Claude
   // and GPT, or the saved one is gone) gets a recap of the chat so far. Slash commands
   // must stay first, so they don't.
   const recap = /^\//.test(prompt) ? null : chatRecap(chat.messages, text)
+  // An AI picking its own conversation back up gets what it missed while the person used
+  // another model in this chat.
+  const missed = /^\//.test(prompt)
+    ? null
+    : catchUp(chat.messages, text, chatSeen(projectId, chatId)[agent])
+  setChatSeen(projectId, chatId, agent, seenAfterReply(chat.messages, text))
 
   // Questions, permission requests and plans wait for the person's answer in chat.
   const askUser: AskUser = (prompt) => {
@@ -271,9 +303,9 @@ export async function sendMessage({
           // Frames the AI writes show on the Artifacts board as they're typed.
           onFileDraft: (d) => artifactDraft(projectId, project.path, d),
           prompt:
-            recap && !(chat.sessions.claude && hasSavedSession(chat.sessions.claude, env))
-              ? recap + sent
-              : sent,
+            chat.sessions.claude && hasSavedSession(chat.sessions.claude, env)
+              ? (missed ?? '') + sent
+              : (recap ?? '') + sent,
           model: model.id,
           sessionId: chat.sessions.claude,
           instructions,
@@ -294,12 +326,14 @@ export async function sendMessage({
           model: model.id,
           threadId: chat.sessions.codex,
           recap,
+          missed,
           instructions,
           connectors,
           effort,
           planFirst,
           permissions,
           ask: askUser,
+          onGeneratedImage,
           onEvent
         })
   active.set(projectId, { ...handle, chatId })
@@ -313,6 +347,8 @@ export async function sendMessage({
   }, 10_000)
 
   void handle.done.then(async () => {
+    await ended
+    media.stop()
     clearInterval(watchdog)
     active.delete(projectId)
     // One version per frame for the whole reply, however many steps it took.

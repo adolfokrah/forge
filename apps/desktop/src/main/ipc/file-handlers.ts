@@ -1,8 +1,9 @@
-import { ipcMain } from 'electron'
+import { ipcMain, shell } from 'electron'
 import { z } from 'zod'
 import { toResult, err } from '../lib/result'
 import { getProject } from '../services/projects/store'
 import { fileTree, readProjectFile, watchProject } from '../services/files/files'
+import { mediaFile } from '../services/agents/media/watch'
 
 // The Code tab is read only: there is deliberately no write channel.
 
@@ -26,5 +27,17 @@ export function registerFileHandlers(): void {
     return toResult('FILE_READ_FAILED', async () =>
       readProjectFile((await getProject(a.data[0])).path, a.data[1])
     )
+  })
+
+  ipcMain.handle('files:open-media', async (_e, projectId: unknown, path: unknown) => {
+    const a = z.tuple([Id, RelPath]).safeParse([projectId, path])
+    if (!a.success) return err('Invalid file.', 'INVALID_PATH')
+    return toResult('MEDIA_OPEN_FAILED', async () => {
+      const failed = await shell.openPath(
+        await mediaFile((await getProject(a.data[0])).path, a.data[1])
+      )
+      if (failed) throw new Error(failed)
+      return null
+    })
   })
 }

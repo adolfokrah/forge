@@ -13,6 +13,20 @@ describe('chat stream in the UI', () => {
     ])
   })
 
+  it('groups images and videos that come together, and starts a new group after text', () => {
+    const a = { path: '.forge/generated/fox.png', kind: 'image' as const }
+    const b = { path: 'public/media/demo.mp4', kind: 'video' as const }
+    let m = applyEvent(empty, { type: 'media', media: a })
+    m = applyEvent(m, { type: 'media', media: b })
+    m = applyEvent(m, { type: 'text', delta: 'Here they are' })
+    m = applyEvent(m, { type: 'media', media: a })
+    expect(m.parts).toEqual([
+      { kind: 'media', items: [a, b] },
+      { kind: 'text', text: 'Here they are' },
+      { kind: 'media', items: [a] }
+    ])
+  })
+
   it('marks a prompt answered, and unanswered prompts closed when the reply ends', () => {
     const ask = { kind: 'permission' as const, id: 'p1', title: 'Ran a command', detail: 'ls' }
     const plan = { kind: 'plan' as const, id: 'p2', plan: '1. Hero' }

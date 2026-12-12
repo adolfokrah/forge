@@ -1,4 +1,11 @@
-import type { AgentEvent, AgentPrompt, AgentStep, PromptAnswer, TodoItem } from '@shared/models'
+import type {
+  AgentEvent,
+  AgentPrompt,
+  AgentStep,
+  GeneratedMedia,
+  PromptAnswer,
+  TodoItem
+} from '@shared/models'
 
 // The chat's messages and how a streaming reply builds up. Pure, so it's easy to test;
 // the live state is in stores/chat.ts.
@@ -12,6 +19,8 @@ export type Part =
   | { kind: 'steps'; steps: AgentStep[] }
   | { kind: 'thinking'; text: string }
   | { kind: 'todos'; items: TodoItem[] }
+  /** Images and videos the AI saved in .forge/generated, side by side. */
+  | { kind: 'media'; items: GeneratedMedia[] }
   /** A question, permission request or plan; `answer` is set once handled. */
   | { kind: 'prompt'; prompt: AgentPrompt; answer?: PromptAnswer | null }
 
@@ -90,6 +99,11 @@ export function applyEvent(msg: AssistantMessage, e: AgentEvent): AssistantMessa
           p.kind === 'prompt' && p.prompt.id === e.id ? { ...p, answer: e.answer } : p
         )
       }
+    case 'media':
+      if (last?.kind === 'media')
+        parts[parts.length - 1] = { kind: 'media', items: [...last.items, e.media] }
+      else parts.push({ kind: 'media', items: [e.media] })
+      return { ...msg, parts }
     case 'quiet':
       return { ...msg, quiet: e.quiet }
     case 'done':

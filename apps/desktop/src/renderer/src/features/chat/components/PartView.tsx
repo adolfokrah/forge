@@ -1,5 +1,6 @@
 import { memo } from 'react'
 import type { Part } from '@renderer/lib/chat-messages'
+import { GeneratedMediaList } from './GeneratedMediaList'
 import { ConnectorCard } from '@renderer/features/connectors/ConnectorCard'
 import { splitConnectorMarkers } from '@renderer/features/connectors/lib/chat-markers'
 import { Markdown } from './Markdown'
@@ -9,18 +10,21 @@ import { Steps } from './Steps'
 import { ThinkingView } from './ThinkingView'
 import { TodoList } from './TodoList'
 
-/** One part of a reply: text, thinking, the to-do list, a card waiting on you, or steps. */
+/** One part of a reply: text, thinking, the to-do list, a card waiting on you, steps, or media. */
 export const PartView = memo(function PartView({
   part,
   working,
   last,
-  projectId
+  projectId,
+  linked
 }: {
   part: Part
   working: boolean
   last: boolean
   projectId: string
-}): React.JSX.Element {
+  /** Files the reply's text already shows; their media tiles are left out. */
+  linked: Set<string>
+}): React.JSX.Element | null {
   switch (part.kind) {
     case 'text':
       // [connect:<id>] lines become connector cards, [preview:/path] lines preview cards.
@@ -38,7 +42,7 @@ export const PartView = memo(function PartView({
                 ready={!working}
               />
             ) : (
-              <Markdown key={i} text={seg.text} />
+              <Markdown key={i} text={seg.text} projectId={projectId} />
             )
           )}
         </>
@@ -51,5 +55,12 @@ export const PartView = memo(function PartView({
       return <PromptCard projectId={projectId} prompt={part.prompt} answer={part.answer} />
     case 'steps':
       return <Steps steps={part.steps} open={working} />
+    case 'media':
+      return (
+        <GeneratedMediaList
+          projectId={projectId}
+          items={part.items.filter((m) => !linked.has(m.path))}
+        />
+      )
   }
 })

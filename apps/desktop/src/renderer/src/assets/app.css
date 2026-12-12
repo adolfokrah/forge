@@ -286,6 +286,75 @@ html:not([data-platform='darwin']) .titlebar {
   border: 1px solid var(--border);
 }
 
+/* Images and videos the AI made: one shows large, several sit in a grid. */
+.gen-media-list {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0;
+  max-width: 420px;
+}
+.gen-media-list.grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.gen-media {
+  display: block;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--editor-bg);
+  overflow: hidden;
+}
+button.gen-media {
+  cursor: zoom-in;
+}
+.gen-media img,
+.gen-media video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.gen-media-list.grid .gen-media img {
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.md .md-media {
+  display: block;
+  max-width: 420px;
+  margin: 6px 0;
+}
+.md-embed iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+.gen-media-list.grid .gen-audio {
+  grid-column: 1 / -1;
+}
+.gen-audio {
+  padding: 8px;
+}
+.gen-audio-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  color: var(--fg-muted);
+  font-size: var(--fs-sm);
+}
+.gen-media audio {
+  display: block;
+  width: 100%;
+}
+.gen-media.missing {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+  color: var(--fg-muted);
+  font-size: var(--fs-sm);
+}
+
 /* Code peek under a file step: collapsed by default, small, scrolls sideways. */
 .step-peek + .step-peek,
 .step-peek + .tool-row,
@@ -5416,4 +5485,8 @@ button.art-versions-label:hover {
   font-size: var(--fs-sm);
   color: var(--fg-muted);
   cursor: pointer;
+}
+/* Components in "What the AI gets": the component purple, as everywhere else. */
+.art-brief .codicon-symbol-class {
+  color: #9747ff;
 }

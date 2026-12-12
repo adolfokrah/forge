@@ -440,6 +440,8 @@ export type IpcChannelMap = {
   'github:open-url': { args: [url: string]; return: IpcResult<null> }
   'files:tree': { args: [projectId: string]; return: IpcResult<FileNode[]> }
   'files:read': { args: [projectId: string, path: string]; return: IpcResult<string> }
+  /** Opens an image or video in the project in the computer's own viewer. */
+  'files:open-media': { args: [projectId: string, path: string]; return: IpcResult<null> }
 }
 
 /** Push channels (main sends, renderer listens). */

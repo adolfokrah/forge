@@ -21,6 +21,8 @@ export interface Item {
   query?: string
   prompt?: string | null
   aggregatedOutput?: string | null
+  /** Where Codex saved an image it generated. */
+  savedPath?: string
 }
 
 const PREVIEW_LINES = 14
@@ -97,6 +99,8 @@ export function stepsForItem(item: Item, cwd: string): AgentStep[] {
       return [
         { id: item.id, label: 'Searched the web', detail: item.query || null, state: 'running' }
       ]
+    case 'imageGeneration':
+      return [{ id: item.id, label: 'Made an image', detail: null, state: 'running' }]
     case 'collabAgentToolCall':
       return [
         {

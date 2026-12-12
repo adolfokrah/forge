@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { keepSection, styleSection } from './brief-text'
+import { componentsSection, keepSection, styleSection } from './brief-text'
 
 const changed = { name: '--brand', before: '#111', after: '#222' }
 const added = { name: '--r-btn', before: '', after: '8px' }
@@ -41,5 +41,31 @@ describe('styleSection', () => {
 
   it('ends with how to find the project’s own design tokens', () => {
     expect(styleSection([changed]).at(-1)).toMatch(/^Find where this project keeps its look/)
+  })
+})
+
+describe('the brief’s components section', () => {
+  it('names each component the frames use, its file, its site file and the variants used', () => {
+    const text = componentsSection([
+      {
+        name: 'button',
+        title: 'Button',
+        source: 'src/components/ui/button.tsx',
+        variants: ['primary']
+      },
+      { name: 'pull-quote', title: 'Pull quote', variants: [] }
+    ]).join('\n')
+    expect(text).toContain('## Components it uses')
+    expect(text).toContain(
+      '- **Button** (`c-button`): `.forge/artifacts/components/button.html`; in the site: `src/components/ui/button.tsx`; variants used: primary'
+    )
+    expect(text).toContain(
+      '- **Pull quote** (`c-pull-quote`): `.forge/artifacts/components/pull-quote.html`; not in the site yet'
+    )
+    expect(text).toMatch(/Never paste a component’s markup from the frame\./)
+  })
+
+  it('says nothing when the frames use no components', () => {
+    expect(componentsSection([])).toEqual([])
   })
 })

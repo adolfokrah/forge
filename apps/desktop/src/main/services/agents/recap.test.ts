@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chatRecap, RECAP_HEADING } from './recap'
+import { CATCH_UP_HEADING, catchUp, chatRecap, RECAP_HEADING, seenAfterReply } from './recap'
 
 const user = (text: string): unknown => ({ role: 'user', text, attachments: [] })
 const ai = (text: string, extra: unknown[] = []): unknown => ({
@@ -50,5 +50,40 @@ describe('chat recap for a fresh AI conversation', () => {
     expect(recap).toContain('a29')
     expect(recap.length).toBeLessThan(12_000 + 200)
     expect(recap).toContain('…')
+  })
+})
+
+describe('catch-up for an AI picking its conversation back up', () => {
+  it('carries only what was said since its last reply', () => {
+    const waiting = { role: 'assistant', parts: [], status: 'working' }
+    // Claude answers the first message: it has seen 2 messages after that.
+    const first = [user('Make a shop'), waiting]
+    const seen = seenAfterReply(first, 'Make a shop')
+    expect(seen).toBe(2)
+    // Then GPT answers one, and the person switches back to Claude.
+    const chat = [
+      user('Make a shop'),
+      ai('Built the shop.'),
+      user('Add a video'),
+      ai('Added the skyline video.'),
+      user('Make it loop'),
+      waiting
+    ]
+    const missed = catchUp(chat, 'Make it loop', seen)!
+    expect(missed.startsWith(CATCH_UP_HEADING)).toBe(true)
+    expect(missed).toContain('Person: Add a video\n\nAI: Added the skyline video.')
+    expect(missed).not.toContain('Built the shop.')
+    expect(missed).not.toContain('Make it loop')
+  })
+
+  it('is null when nothing was missed or it is not known', () => {
+    const chat = [
+      user('Make a shop'),
+      ai('Built it.'),
+      user('Blue'),
+      { role: 'assistant', parts: [] }
+    ]
+    expect(catchUp(chat, 'Blue', 2)).toBeNull()
+    expect(catchUp(chat, 'Blue', undefined)).toBeNull()
   })
 })

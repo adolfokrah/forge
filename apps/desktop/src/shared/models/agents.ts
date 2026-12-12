@@ -98,6 +98,14 @@ export type AgentEvent =
   | { type: 'done'; ok: boolean; message: string | null }
   /** The AI has said nothing for a while (true), or spoke again (false). */
   | { type: 'quiet'; quiet: boolean }
+  /** An image, video or sound the AI saved in the project during the reply (agents/media). */
+  | { type: 'media'; media: GeneratedMedia }
+
+export interface GeneratedMedia {
+  /** Project-relative path, e.g. `public/media/skyline.mp4`. */
+  path: string
+  kind: 'image' | 'video' | 'audio'
+}
 
 export type AttachmentMime =
   'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif' | 'image/svg+xml' | 'application/pdf'
