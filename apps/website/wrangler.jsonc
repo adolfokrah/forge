@@ -5,10 +5,8 @@
   // The forge-sites account, which also holds the forge-app.site zone.
   "account_id": "e4813c4e11263c512bf57000e4b72634",
   // Forge's own website on its domain (Cloudflare creates the DNS records).
-  "routes": [
-    { "pattern": "forge-app.site", "custom_domain": true },
-    { "pattern": "www.forge-app.site", "custom_domain": true }
-  ],
+  // forge-app.site and www are served by the Forge-published site "web" (Publish in Forge
+  // updates them). This worker is the old direct deploy; it holds no hostname any more.
   "compatibility_date": "2025-09-02",
   "compatibility_flags": ["nodejs_compat"],
   "main": "@tanstack/react-start/server-entry"
