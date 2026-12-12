@@ -1,7 +1,11 @@
 // A KV namespace in memory, for tests.
 
-export function fakeKV(seed: Record<string, unknown> = {}): KVNamespace & { data: Map<string, string> } {
-  const data = new Map(Object.entries(seed).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)]))
+export function fakeKV(
+  seed: Record<string, unknown> = {}
+): KVNamespace & { data: Map<string, string> } {
+  const data = new Map(
+    Object.entries(seed).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)])
+  )
   return {
     data,
     async get(key: string, type?: string) {
@@ -16,7 +20,10 @@ export function fakeKV(seed: Record<string, unknown> = {}): KVNamespace & { data
       data.delete(key)
     },
     async list({ prefix = '' }: { prefix?: string } = {}) {
-      const keys = [...data.keys()].filter((k) => k.startsWith(prefix)).sort().map((name) => ({ name }))
+      const keys = [...data.keys()]
+        .filter((k) => k.startsWith(prefix))
+        .sort()
+        .map((name) => ({ name }))
       return { keys, list_complete: true, cursor: '' }
     }
   } as unknown as KVNamespace & { data: Map<string, string> }
@@ -26,7 +33,10 @@ export function fakeKV(seed: Record<string, unknown> = {}): KVNamespace & { data
 export function fakeDO(
   make: (state: DurableObjectState) => { fetch(request: Request): Promise<Response> }
 ): DurableObjectNamespace {
-  const objects = new Map<string, { obj: { fetch(request: Request): Promise<Response> }; queue: Promise<unknown> }>()
+  const objects = new Map<
+    string,
+    { obj: { fetch(request: Request): Promise<Response> }; queue: Promise<unknown> }
+  >()
   return {
     idFromName: (name: string) => name,
     get(id: string) {
@@ -38,7 +48,10 @@ export function fakeDO(
           put: async (k: string, v: unknown) => void data.set(k, structuredClone(v)),
           delete: async (k: string) => data.delete(k)
         }
-        entry = { obj: make({ storage } as unknown as DurableObjectState), queue: Promise.resolve() }
+        entry = {
+          obj: make({ storage } as unknown as DurableObjectState),
+          queue: Promise.resolve()
+        }
         objects.set(id, entry)
       }
       const e = entry

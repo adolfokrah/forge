@@ -11,7 +11,7 @@ export function usageView(
   sites: SiteRecord[],
   extraSites: { peak: number; billable: number; cents: number },
   invoices: Invoice[],
-  subdomain: string
+  env: { SUBDOMAIN: string; SITES_DOMAIN?: string }
 ): Record<string, unknown> {
   return {
     period: report.period,
@@ -29,7 +29,7 @@ export function usageView(
     sites: sites
       .map((s) => ({
         name: s.name,
-        url: siteUrl(s.name, subdomain),
+        url: siteUrl(s.name, env),
         serverBytes: s.serverBytes ?? null,
         ...(report.bySite.get(s.name) ?? { requests: 0, errors: 0, cpuMs: 0 })
       }))

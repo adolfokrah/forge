@@ -120,7 +120,8 @@ const env = (seed: Record<string, unknown> = {}): Env =>
     STRIPE_SECRET_KEY: 'sk',
     GITHUB_CLIENT_SECRET: 'gh-secret',
     SAAS_ZONE_ID: 'z',
-    SAAS_TARGET: 'sites.forge-app.site'
+    SAAS_TARGET: 'sites.forge-app.site',
+    SITES_DOMAIN: 'forge-app.site'
   }) as unknown as Env
 const ctx = {
   waitUntil: () => undefined,
@@ -443,6 +444,31 @@ describe('live env', () => {
   })
 })
 
+describe('the forge-app.site address', () => {
+  it('gets a route at publish and loses it when the site is deleted', async () => {
+    const e = env()
+    const res = await call(e, 'POST', '/v1/sites/shop/deploy/finish', 'ghu_owner', serverCode)
+    expect(((await res.json()) as { url: string }).url).toBe('https://shop.forge-app.site')
+    const made = sent.find((b) => b.includes('shop.forge-app.site/*'))
+    expect(made).toContain('"script":"shop"')
+    expect((await e.SITES.get<SiteRecord>('site:shop', 'json'))?.routeId).toBe('x')
+    // Without an own domain, workers.dev forwards to the forge-app.site address.
+    expect(uploaded?.bindings?.find((b) => b.name === 'FORGE_PRIMARY_HOST')?.text).toBe(
+      'shop.forge-app.site'
+    )
+    await call(e, 'DELETE', '/v1/sites/shop')
+    expect(
+      calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/zones/z/workers/routes/x'))
+    ).toBe(true)
+  })
+  it('keeps the route of an earlier publish', async () => {
+    const e = env({ 'site:shop': site({ routeId: 'old' }), 'owner:1:shop': '1' })
+    await call(e, 'POST', '/v1/sites/shop/deploy/finish', 'ghu_owner', serverCode)
+    expect(sent.some((b) => b.includes('shop.forge-app.site/*'))).toBe(false)
+    expect((await e.SITES.get<SiteRecord>('site:shop', 'json'))?.routeId).toBe('old')
+  })
+})
+
 describe('the free address with a live domain', () => {
   const connected = {
     'site:shop': site({ domains: ['www.shop.com'] }),
@@ -465,11 +491,13 @@ describe('the free address with a live domain', () => {
       'www.shop.com'
     )
   })
-  it('stays on its own while the domain is still setting up', async () => {
+  it('stays on its forge-app.site address while the domain is still setting up', async () => {
     chStatus = 'active'
     const e = env(connected)
     await call(e, 'POST', '/v1/sites/shop/deploy/finish', 'ghu_owner', serverCode)
-    expect(uploaded?.bindings?.some((b) => b.name === 'FORGE_PRIMARY_HOST')).toBe(false)
+    expect(uploaded?.bindings?.find((b) => b.name === 'FORGE_PRIMARY_HOST')?.text).toBe(
+      'shop.forge-app.site'
+    )
   })
   it('is a name a site can’t use for itself', async () => {
     const e = env()

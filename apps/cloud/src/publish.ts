@@ -10,6 +10,7 @@ import type { Env, User } from './env'
 import { siteSalt } from './hash'
 import { checkNewSite, notePeakSites } from './limits'
 import { checkName, workerName } from './names'
+import { ensureSiteRoute, ownSuffixes, removeSiteRoute, siteHost } from './site-address'
 import { envRecord } from './site-env'
 import { OBSERVABILITY } from './site-logs'
 import {
@@ -143,8 +144,9 @@ export async function uploadForm(
   existing: SiteRecord | null
 ): Promise<FormData> {
   const { worker, secrets, bindings } = body.data
-  // With a live domain of its own, the free address forwards there.
-  const home = existing ? await liveDomain(env, existing) : null
+  // The site's one public address: its own domain once live, else its forge-app.site
+  // address; every other Forge hostname for it forwards there.
+  const home = (existing ? await liveDomain(env, existing) : null) ?? siteHost(name, env)
   const MIME = {
     esm: 'application/javascript+module',
     wasm: 'application/wasm',
@@ -201,7 +203,11 @@ export async function uploadForm(
   form.append(
     FORGE_ENTRY,
     new File(
-      [worker ? wrapperModule(worker.mainModule, name, tag) : staticModule(name, tag)],
+      [
+        worker
+          ? wrapperModule(worker.mainModule, name, tag, ownSuffixes(env))
+          : staticModule(name, tag, ownSuffixes(env))
+      ],
       FORGE_ENTRY,
       {
         type: 'application/javascript+module'
@@ -256,6 +262,25 @@ export async function goLive(
   }
 }
 
+/**
+ * The site's <name>.forge-app.site address: its route, kept from an earlier publish or
+ * made now. A failure here isn't a failed publish (the workers.dev address still works);
+ * the next publish tries again.
+ */
+export async function siteAddress(
+  env: Env,
+  name: string,
+  existing: SiteRecord | null
+): Promise<string | undefined> {
+  if (existing?.routeId) return existing.routeId
+  try {
+    return (await ensureSiteRoute(env, name)) ?? undefined
+  } catch (e) {
+    console.log(`route for ${name}:`, (e as Error).message)
+    return undefined
+  }
+}
+
 /** Saves the published site's record and the owner's index of it. */
 export async function saveSite(
   env: Env,
@@ -263,7 +288,8 @@ export async function saveSite(
   name: string,
   existing: SiteRecord | null,
   body: { data: FinishRequest },
-  serverBytes: number
+  serverBytes: number,
+  routeId?: string
 ): Promise<SiteRecord> {
   const now = new Date().toISOString()
   const record: SiteRecord = {
@@ -275,6 +301,7 @@ export async function saveSite(
     domains: existing?.domains ?? [],
     visitTagSince: existing?.visitTagSince ?? now,
     env: await envRecord(body.data.secrets, body.data.bindings.vars),
+    ...(routeId ? { routeId } : {}),
     createdAt: existing?.createdAt ?? now,
     updatedAt: now
   }
@@ -299,6 +326,7 @@ export async function removeSite(
       if (!/not found|10007/i.test(String(e))) throw e
     }
   )
+  if (site.routeId) await removeSiteRoute(env, site.routeId)
   await env.SITES.delete(siteKey(name))
   await env.SITES.delete(ownerKey(user.id, name))
   // Its usage stays theirs up to now, even if someone else takes the name later this month.

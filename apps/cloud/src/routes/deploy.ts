@@ -15,6 +15,7 @@ import {
   claimable,
   goLive,
   saveSite,
+  siteAddress,
   startUpload,
   uploadForm
 } from '../publish'
@@ -56,8 +57,9 @@ export function deployRoutes(app: App): void {
     await checkPaused(c.env, user, name, existing, worker)
     const form = await uploadForm(c.env, user, name, script, body, existing)
     await goLive(c.env, user, name, script, existing, worker, form)
+    const routeId = await siteAddress(c.env, name, existing)
 
-    const record = await saveSite(c.env, user, name, existing, body, serverBytes)
-    return c.json({ ...record, url: siteUrl(name, c.env.SUBDOMAIN) })
+    const record = await saveSite(c.env, user, name, existing, body, serverBytes, routeId)
+    return c.json({ ...record, url: siteUrl(name, c.env) })
   })
 }

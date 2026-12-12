@@ -1,4 +1,5 @@
-// Site names become the first part of the address: <name>.<subdomain>.workers.dev.
+// Site names become the first part of the address: <name>.forge-app.site (and the
+// older <name>.<subdomain>.workers.dev, which forwards there).
 // Each site runs as a Worker with exactly that name.
 
 /** Names Forge keeps for itself or that would confuse visitors. Includes every Worker of
@@ -25,7 +26,22 @@ const RESERVED = new Set([
   'account',
   'billing',
   'cloudflare',
-  'workers'
+  'workers',
+  // Hostnames under forge-app.site that are Forge's or would look official.
+  'sites',
+  'cloud',
+  'static',
+  'cdn',
+  'assets',
+  'blog',
+  'dev',
+  'staging',
+  'ftp',
+  'smtp',
+  'imap',
+  'mx',
+  'ns1',
+  'ns2'
 ])
 
 /** Why a name can't be used, or null when it can. */
@@ -41,5 +57,8 @@ export function checkName(name: string): string | null {
 /** The Worker that serves a site. */
 export const workerName = (name: string): string => name
 
-export const siteUrl = (name: string, subdomain: string): string =>
-  `https://${workerName(name)}.${subdomain}.workers.dev`
+/** Where a site lives: on Forge's domain when that is set up, else on workers.dev. */
+export const siteUrl = (name: string, env: { SUBDOMAIN: string; SITES_DOMAIN?: string }): string =>
+  env.SITES_DOMAIN
+    ? `https://${workerName(name)}.${env.SITES_DOMAIN}`
+    : `https://${workerName(name)}.${env.SUBDOMAIN}.workers.dev`

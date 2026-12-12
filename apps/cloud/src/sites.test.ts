@@ -4,7 +4,12 @@ import { NameLock } from './name-lock'
 import { commitName, freeName, releaseName, reserveName, sitesOf, type SiteRecord } from './sites'
 
 const site = (name: string, owner: number): SiteRecord => ({
-  name, owner, ownerLogin: '', projectId: null, createdAt: '', updatedAt: ''
+  name,
+  owner,
+  ownerLogin: '',
+  projectId: null,
+  createdAt: '',
+  updatedAt: ''
 })
 
 describe('holding a name', () => {

@@ -22,6 +22,8 @@ export interface SiteRecord {
   visitTagSince?: string
   /** Its server secrets (names and fingerprints) and plain settings at the last publish. */
   env?: SiteEnv
+  /** The Worker route for <name>.forge-app.site (site-address.ts); unset for older sites. */
+  routeId?: string
   createdAt: string
   updatedAt: string
 }

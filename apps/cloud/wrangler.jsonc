@@ -16,6 +16,9 @@
     // the hosting domain is bought and set up; Forge then says domains are coming soon.
     "SAAS_ZONE_ID": "0bd4eeb34a31c37acb9858b43b682dbf",
     "SAAS_TARGET": "sites.forge-app.site",
+    // Free sites live at <name>.<SITES_DOMAIN> (a proxied wildcard DNS record plus a Worker
+    // route per site); their workers.dev address forwards there.
+    "SITES_DOMAIN": "forge-app.site",
     // Forge's admins (GET /v1/admin/*: download and usage counts): GitHub user ids, comma-separated.
     "ADMIN_GITHUB_IDS": "37264779"
   },

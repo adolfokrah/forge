@@ -62,7 +62,13 @@ describe('checkHostname', () => {
 
 describe('usage of deleted sites', () => {
   const site = (name: string, owner: number, serverBytes: number): SiteRecord => ({
-    name, owner, ownerLogin: '', projectId: null, serverBytes, createdAt: '', updatedAt: ''
+    name,
+    owner,
+    ownerLogin: '',
+    projectId: null,
+    serverBytes,
+    createdAt: '',
+    updatedAt: ''
   })
   it('still counts scripts the owner ran this month and deleted since', async () => {
     const env = { SITES: fakeKV() }
@@ -85,7 +91,9 @@ describe('usage of deleted sites', () => {
     await endScriptUse(env, 2, 'big', new Date('2026-12-10T00:00:00Z'))
     const [s] = await measuredSites(env, 2, [], '2026-12')
     expect(s.name).toBe('big')
-    expect(s.windows).toEqual([{ from: new Date('2026-12-03T00:00:00Z'), to: new Date('2026-12-10T00:00:00Z') }])
+    expect(s.windows).toEqual([
+      { from: new Date('2026-12-03T00:00:00Z'), to: new Date('2026-12-10T00:00:00Z') }
+    ])
   })
   it('reads records written before windows existed as the whole month', async () => {
     const env = { SITES: fakeKV({ 'used:2:2026-12:big': '1' }) }
@@ -95,7 +103,13 @@ describe('usage of deleted sites', () => {
   it('counts a site still running from last month from the 1st when it is published again', async () => {
     const env = { SITES: fakeKV() }
     await recordScriptUse(env, 2, 'big', new Date('2026-11-10T00:00:00Z'))
-    await recordScriptUse(env, 2, 'big', new Date('2026-12-20T00:00:00Z'), '2026-11-10T00:00:00.000Z')
+    await recordScriptUse(
+      env,
+      2,
+      'big',
+      new Date('2026-12-20T00:00:00Z'),
+      '2026-11-10T00:00:00.000Z'
+    )
     const [s] = await measuredSites(env, 2, [site('big', 2, 500)], '2026-12')
     expect(s.windows).toEqual([{ from: monthRange('2026-12').start, to: null }])
   })
@@ -103,18 +117,30 @@ describe('usage of deleted sites', () => {
     const env = { SITES: fakeKV() }
     await endScriptUse(env, 2, 'big', new Date('2026-12-20T00:00:00Z'), '2026-11-10T00:00:00.000Z')
     const [s] = await measuredSites(env, 2, [], '2026-12')
-    expect(s.windows).toEqual([{ from: monthRange('2026-12').start, to: new Date('2026-12-20T00:00:00Z') }])
+    expect(s.windows).toEqual([
+      { from: monthRange('2026-12').start, to: new Date('2026-12-20T00:00:00Z') }
+    ])
     // Gone before it ran this month (no running date): nothing to count.
     await endScriptUse(env, 2, 'small', new Date('2026-12-20T00:00:00Z'))
     expect(await env.SITES.get('used:2:2026-12:small')).toBeNull()
   })
   it('counts a site that went live this month from then, and new server code from now', async () => {
     const env = { SITES: fakeKV() }
-    await recordScriptUse(env, 2, 'big', new Date('2026-12-20T00:00:00Z'), '2026-12-05T00:00:00.000Z')
+    await recordScriptUse(
+      env,
+      2,
+      'big',
+      new Date('2026-12-20T00:00:00Z'),
+      '2026-12-05T00:00:00.000Z'
+    )
     await recordScriptUse(env, 2, 'new', new Date('2026-12-20T00:00:00Z'))
     const measured = await measuredSites(env, 2, [], '2026-12')
-    expect(measured.find((m) => m.name === 'big')?.windows?.[0]?.from).toEqual(new Date('2026-12-05T00:00:00Z'))
-    expect(measured.find((m) => m.name === 'new')?.windows?.[0]?.from).toEqual(new Date('2026-12-20T00:00:00Z'))
+    expect(measured.find((m) => m.name === 'big')?.windows?.[0]?.from).toEqual(
+      new Date('2026-12-05T00:00:00Z')
+    )
+    expect(measured.find((m) => m.name === 'new')?.windows?.[0]?.from).toEqual(
+      new Date('2026-12-20T00:00:00Z')
+    )
   })
   it('drops only the window a failed upload opened', async () => {
     const env = { SITES: fakeKV() }
@@ -135,7 +161,9 @@ describe('usage of deleted sites', () => {
 
 describe('owner pause', () => {
   it('is lifted for a free-plan pause once the owner is on Pro', async () => {
-    const env = { SITES: fakeKV({ 'over:3:2026-12': 'free' }) } as unknown as Parameters<typeof resumeSites>[0]
+    const env = { SITES: fakeKV({ 'over:3:2026-12': 'free' }) } as unknown as Parameters<
+      typeof resumeSites
+    >[0]
     await resumeSites(env, 3, 'free', new Date('2026-12-20T00:00:00Z'))
     expect(await pausedOwner(env, 3, '2026-12')).toBe('free')
     await resumeSites(env, 3, 'pro', new Date('2026-12-20T00:00:00Z'))
@@ -145,21 +173,39 @@ describe('owner pause', () => {
 
 describe('estimateMonth', () => {
   const { start, end } = monthRange('2026-12')
-  const site = (createdAt: string, serverBytes = 500): SiteRecord => ({ name: 's', owner: 1, ownerLogin: '', projectId: null, serverBytes, createdAt, updatedAt: createdAt })
+  const site = (createdAt: string, serverBytes = 500): SiteRecord => ({
+    name: 's',
+    owner: 1,
+    ownerLogin: '',
+    projectId: null,
+    serverBytes,
+    createdAt,
+    updatedAt: createdAt
+  })
   const now = new Date('2026-12-09T18:00:00Z')
 
   it('counts from when a site published this month went live', () => {
     const since = runningSince([site('2026-12-09T09:00:00Z')], new Map(), start)
     expect(since.toISOString()).toBe('2026-12-09T09:00:00.000Z')
     // 203 requests in 9 hours is about 541 a day, over the 22.6 days from launch to the 1st.
-    expect(Math.round(estimateMonth({ requests: 203, cpuMs: 0 }, since, now, end).requests)).toBe(12_248)
+    expect(Math.round(estimateMonth({ requests: 203, cpuMs: 0 }, since, now, end).requests)).toBe(
+      12_248
+    )
   })
   it('counts from the 1st for sites older than the month, and ignores plain-page sites', () => {
-    expect(runningSince([site('2026-11-02T00:00:00Z'), site('2026-12-08T00:00:00Z', 0)], new Map(), start)).toEqual(start)
+    expect(
+      runningSince(
+        [site('2026-11-02T00:00:00Z'), site('2026-12-08T00:00:00Z', 0)],
+        new Map(),
+        start
+      )
+    ).toEqual(start)
   })
   it('uses the first day with usage when a deleted site ran earlier', () => {
     const daily = new Map([['2026-12-03', { requests: 5, cpuMs: 1, errors: 0 }]])
-    expect(runningSince([site('2026-12-09T09:00:00Z')], daily, start).toISOString()).toBe('2026-12-03T00:00:00.000Z')
+    expect(runningSince([site('2026-12-09T09:00:00Z')], daily, start).toISOString()).toBe(
+      '2026-12-03T00:00:00.000Z'
+    )
   })
 })
 
@@ -168,7 +214,13 @@ describe('a name that changes hands in the month', () => {
     vi.unstubAllGlobals()
   })
   const site = (name: string, owner: number, serverBytes: number, createdAt = ''): SiteRecord => ({
-    name, owner, ownerLogin: '', projectId: null, serverBytes, createdAt, updatedAt: createdAt
+    name,
+    owner,
+    ownerLogin: '',
+    projectId: null,
+    serverBytes,
+    createdAt,
+    updatedAt: createdAt
   })
   // Cloudflare's analytics, by script and day: A's heavy use on the 5th, B's light use on the 21st.
   const rows = [
@@ -177,11 +229,28 @@ describe('a name that changes hands in the month', () => {
   ]
   const stubAnalytics = (): void => {
     vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
-      const { variables } = JSON.parse(String(init.body)) as { variables: { scripts: string[]; since: string; until: string } }
-      const inRange = rows.filter((r) => r.at >= variables.since && r.at < variables.until && variables.scripts.includes('x'))
-      return new Response(JSON.stringify({ data: { viewer: { accounts: [{ workersInvocationsAdaptive: inRange.map((r) => ({
-        dimensions: { scriptName: 'x', date: r.date }, sum: { requests: r.requests, errors: 0, cpuTimeUs: 0 }
-      })) }] } } }))
+      const { variables } = JSON.parse(String(init.body)) as {
+        variables: { scripts: string[]; since: string; until: string }
+      }
+      const inRange = rows.filter(
+        (r) => r.at >= variables.since && r.at < variables.until && variables.scripts.includes('x')
+      )
+      return new Response(
+        JSON.stringify({
+          data: {
+            viewer: {
+              accounts: [
+                {
+                  workersInvocationsAdaptive: inRange.map((r) => ({
+                    dimensions: { scriptName: 'x', date: r.date },
+                    sum: { requests: r.requests, errors: 0, cpuTimeUs: 0 }
+                  }))
+                }
+              ]
+            }
+          }
+        })
+      )
     })
   }
   const cfEnv = { CF_API_TOKEN: 't', ACCOUNT_ID: 'a' } as never
@@ -194,7 +263,12 @@ describe('a name that changes hands in the month', () => {
     await recordScriptUse(env, 2, 'x', new Date('2026-12-20T00:00:00Z'))
     const { start, end } = monthRange('2026-12')
     const a = await measure(cfEnv, await measuredSites(env, 1, [], '2026-12'), start, end)
-    const b = await measure(cfEnv, await measuredSites(env, 2, [site('x', 2, 500, '2026-12-20T00:00:00Z')], '2026-12'), start, end)
+    const b = await measure(
+      cfEnv,
+      await measuredSites(env, 2, [site('x', 2, 500, '2026-12-20T00:00:00Z')], '2026-12'),
+      start,
+      end
+    )
     expect(a.bySite.get('x')?.requests).toBe(5_000_000)
     expect(b.bySite.get('x')?.requests).toBe(1_000)
   })
@@ -202,7 +276,12 @@ describe('a name that changes hands in the month', () => {
     stubAnalytics()
     const env = { SITES: fakeKV({ 'used:1:2026-12:x': '1' }) }
     const { start, end } = monthRange('2026-12')
-    const a = await measure(cfEnv, await measuredSites(env, 1, [site('x', 1, 500, '2026-11-01T00:00:00Z')], '2026-12'), start, end)
+    const a = await measure(
+      cfEnv,
+      await measuredSites(env, 1, [site('x', 1, 500, '2026-11-01T00:00:00Z')], '2026-12'),
+      start,
+      end
+    )
     expect(a.bySite.get('x')?.requests).toBe(5_001_000)
   })
 })
