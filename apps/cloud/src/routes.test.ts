@@ -22,6 +22,7 @@ let dnsDown = false
 let cfDown = false
 /** When true, uploading a site's script fails. */
 let uploadFails = false
+let entry: string | null = null
 /** The metadata of the last script uploaded. */
 let uploaded: { compatibility_flags?: string[] } | null = null
 /** Request bodies sent to Cloudflare's API (GraphQL and Analytics Engine SQL). */
@@ -68,6 +69,7 @@ beforeEach(() => {
           { status: 500 }
         )
       uploaded = JSON.parse(String((init.body as FormData).get('metadata')))
+      entry = await ((init.body as FormData).get('forge-entry.js') as unknown as File).text()
     }
     if (url.startsWith('https://api.cloudflare.com/') && typeof init?.body === 'string')
       sent.push(init.body)
@@ -184,6 +186,44 @@ describe('paused sites', () => {
     expect([...(e.SITES as unknown as { data: Map<string, string> }).data.keys()]).toContain(
       `used:1:${month}:fresh`
     )
+  })
+})
+
+describe('the server entry', () => {
+  const chunk = {
+    name: 'assets/about-CzKGJ2wb.js',
+    type: 'esm',
+    content: 'export { AboutPage as component }'
+  }
+  const handler = 'export { createServerEntry, worker_entry_default as default };'
+  it('is the module the app names when it exports a handler', async () => {
+    const res = await call(env(), 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_owner', serverCode)
+    expect(res.status).toBe(200)
+    expect(entry).toContain('from "./main.js"')
+  })
+  it('is index.js when the app named a page chunk by mistake (TanStack Start on Windows)', async () => {
+    const body = {
+      ...serverCode,
+      worker: {
+        ...serverCode.worker,
+        mainModule: 'assets/about-CzKGJ2wb.js',
+        modules: [chunk, { name: 'index.js', type: 'esm', content: handler }]
+      }
+    }
+    const res = await call(env(), 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_owner', body)
+    expect(res.status).toBe(200)
+    expect(entry).toContain('from "./index.js"')
+    expect(entry).not.toContain('about-')
+  })
+  it('refuses server code with no handler at all, before anything goes live', async () => {
+    const body = {
+      ...serverCode,
+      worker: { ...serverCode.worker, mainModule: 'index.js', modules: [chunk] }
+    }
+    const res = await call(env(), 'POST', '/v1/sites/fresh/deploy/finish', 'ghu_owner', body)
+    expect(res.status).toBe(400)
+    expect(((await res.json()) as { error: string }).error).toContain('no entry Forge can run')
+    expect(scriptUploads()).toBe(0)
   })
 })
 

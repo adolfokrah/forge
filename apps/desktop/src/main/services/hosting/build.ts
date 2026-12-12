@@ -5,6 +5,7 @@ import { findPackageManager } from '../projects/package-manager'
 import { removeFromProject } from '../files/safe-write'
 import { ensureIgnored } from '../projects/gitignore'
 import { failure, progress, runIn } from './build-step'
+import { entryModule } from './entry-module'
 import { exists, listFiles, SKIP } from './site-files'
 import type { Built } from './types'
 import { assetsDir, findWorkerBuild, readWranglerConfig } from './worker-config'
@@ -47,13 +48,20 @@ async function wranglerBundle(
       } as const
     })
   )
-  const main =
+  // Wrangler names the bundle after the entry in the config (src/server.ts → server.js),
+  // but a Vite + Cloudflare project builds to index.js whatever the config says.
+  const wanted =
     typeof cfg.main === 'string'
       ? cfg.main
           .split('/')
           .pop()!
           .replace(/\.(ts|tsx|mts)$/, '.js')
       : 'index.js'
+  const main = entryModule(modules, wanted)
+  if (!main)
+    throw new Error(
+      'Forge couldn’t find the site’s server entry: no bundled file has a default export with a fetch handler.'
+    )
   const assets = (cfg.assets ?? {}) as { directory?: string; binding?: string } & Record<
     string,
     unknown
@@ -75,9 +83,7 @@ async function wranglerBundle(
   return {
     assets: directory ? await assetsDir(dir, dir, directory) : join(dir, 'public'),
     worker: {
-      mainModule: modules.some((m) => m.name === main)
-        ? main
-        : modules.find((m) => m.type === 'esm')!.name,
+      mainModule: main,
       modules,
       compatibilityDate: (cfg.compatibility_date as string) ?? '2025-09-02',
       compatibilityFlags: (cfg.compatibility_flags as string[]) ?? [],
