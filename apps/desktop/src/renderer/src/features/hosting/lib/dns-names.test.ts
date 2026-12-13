@@ -23,6 +23,15 @@ describe('providerName', () => {
     expect(providerName('bakery.com', root)).toBe('@')
     expect(providerName('_forge-verify.bakery.com', root)).toBe('_forge-verify')
   })
+  it('works for country-code endings like .com.gh and .com.au', () => {
+    const ghana = { hostname: 'www.enterprise.marketresearch.com.gh', apex: false }
+    expect(providerName('www.enterprise.marketresearch.com.gh', ghana)).toBe('www.enterprise')
+    expect(providerName('_forge-verify.www.enterprise.marketresearch.com.gh', ghana)).toBe(
+      '_forge-verify.www.enterprise'
+    )
+    const au = { hostname: 'www.shop.example.com.au', apex: false }
+    expect(providerName('www.shop.example.com.au', au)).toBe('www.shop')
+  })
   it('works for two-part endings like .co.uk', () => {
     expect(
       providerName('_forge-verify.bakery.co.uk', { hostname: 'bakery.co.uk', apex: true })
