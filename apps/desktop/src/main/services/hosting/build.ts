@@ -6,6 +6,7 @@ import { removeFromProject } from '../files/safe-write'
 import { ensureIgnored } from '../projects/gitignore'
 import { failure, progress, runIn } from './build-step'
 import { entryModule } from './entry-module'
+import { unsupportedFramework } from './framework'
 import { exists, listFiles, SKIP } from './site-files'
 import type { Built } from './types'
 import { assetsDir, findWorkerBuild, readWranglerConfig } from './worker-config'
@@ -130,6 +131,10 @@ export async function build(projectId: string, dir: string): Promise<Built> {
   }
   const deps = { ...pkg.dependencies, ...pkg.devDependencies }
   const wrangler = await readWranglerConfig(dir)
+
+  // Say which framework can't run here before starting a build that would fail.
+  const unsupported = unsupportedFramework(deps, wrangler)
+  if (unsupported) throw new Error(unsupported)
 
   // Next.js runs on Cloudflare through OpenNext.
   if ('next' in deps) {

@@ -60,6 +60,18 @@ describe('publishing a plain HTML site', () => {
     const dir = await site({ 'index.php': '<?php echo 1;', 'inc/db.php': '<?php' })
     await expect(build('p', dir)).rejects.toThrow('Forge hosting can’t run PHP')
   })
+
+  it('says which framework hosting cannot run, before building', async () => {
+    const nuxt = await site({
+      'package.json': JSON.stringify({ dependencies: { nuxt: '3' } }),
+      'nuxt.config.ts': ''
+    })
+    await expect(build('p', nuxt)).rejects.toThrow('Forge hosting doesn’t support Nuxt')
+    const next = await site({
+      'package.json': JSON.stringify({ dependencies: { next: '15' } })
+    })
+    await expect(build('p', next)).rejects.toThrow('Forge hosting doesn’t support this Next.js')
+  })
 })
 
 describe('publishing sites with a server', async () => {
