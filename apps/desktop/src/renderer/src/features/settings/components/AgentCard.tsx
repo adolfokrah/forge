@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import type { AgentStatus } from '@shared/models'
 import { BrandIcon } from '@renderer/components/ui/BrandIcon'
+import { useSetup } from '@renderer/stores/setup'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
 import { AccessActions, RemoveKey } from '../AgentAccess'
@@ -19,6 +21,16 @@ export function AgentCard({
   onCheck: () => void
 }): React.JSX.Element {
   const { progress, login, signingIn, installing, status, setUp } = useAgentCard(agent)
+  const signOut = useSetup((s) => s.signOut)
+  const [signingOut, setSigningOut] = useState(false)
+  const [signOutError, setSignOutError] = useState<string | null>(null)
+  const signOutNow = async (): Promise<void> => {
+    setSigningOut(true)
+    setSignOutError(null)
+    setSignOutError(await signOut(agent.id))
+    setSigningOut(false)
+    onCheck()
+  }
   return (
     <div className="provider-card" style={{ marginBottom: 8 }}>
       <div className="pl">
@@ -40,6 +52,7 @@ export function AgentCard({
               ? login!.message
               : status}
         </div>
+        {signOutError && <div className="sub bad">{signOutError}</div>}
       </div>
       {!agent.installed ? (
         <Button variant="secondary" disabled={installing} onClick={setUp}>
@@ -51,6 +64,10 @@ export function AgentCard({
       ) : (
         <div className="agent-actions">
           <RemoveKey agent={agent} />
+          <Button variant="ghost" disabled={signingOut} onClick={() => void signOutNow()}>
+            {signingOut ? <Icon name="loading" spin size={14} /> : null}
+            Sign out
+          </Button>
           <Button variant="secondary" disabled={checking} onClick={onCheck}>
             {checking ? <Icon name="loading" spin size={14} /> : null}
             Check again

@@ -2,11 +2,12 @@ import { ipcMain } from 'electron'
 import { z } from 'zod'
 import { toResult, err } from '../lib/result'
 import { detectTools, install } from '../services/system/toolchain'
-import { startDeepseekSignIn } from '../services/agents/deepseek/signin'
+import { signOutDeepSeek, startDeepseekSignIn } from '../services/agents/deepseek/signin'
 import {
   agentSignInInTerminal,
   clearAgentApiKey,
   setAgentApiKey,
+  signOutAgent,
   startAgentSignIn
 } from '../services/agents/sign-in'
 
@@ -32,6 +33,16 @@ export function registerSetupHandlers(): void {
     if (id === 'deepseek')
       return toResult('SETUP_SIGN_IN_FAILED', async () => (await startDeepseekSignIn(), null))
     return toResult('SETUP_SIGN_IN_FAILED', async () => (await startAgentSignIn(id), null))
+  })
+
+  // Signing out of the AI's own account (Claude, ChatGPT, or DeepSeek's harness home).
+  ipcMain.handle('setup:sign-out', async (_e, agent: unknown) => {
+    const a = z.enum(['claude', 'codex', 'deepseek']).safeParse(agent)
+    if (!a.success) return err('Unknown AI.', 'INVALID_AGENT')
+    const id = a.data
+    if (id === 'deepseek')
+      return toResult('SETUP_SIGN_OUT_FAILED', async () => (await signOutDeepSeek(), null))
+    return toResult('SETUP_SIGN_OUT_FAILED', async () => (await signOutAgent(id), null))
   })
 
   // For when the browser can't call the program back: its own login in a terminal window.

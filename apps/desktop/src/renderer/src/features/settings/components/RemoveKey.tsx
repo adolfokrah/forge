@@ -11,7 +11,7 @@ export function RemoveKey({ agent }: { agent: Ready }): React.JSX.Element | null
   if (id === 'deepseek' || !agent.apiKey) return null
   return (
     <Button variant="ghost" onClick={() => void setApiKey(id, null)}>
-      {agent.id === 'codex' ? 'Sign out' : 'Remove key'}
+      Remove key
     </Button>
   )
 }

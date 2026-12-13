@@ -1,3 +1,4 @@
+import { run } from '../../lib/process'
 import { signIn, signInInTerminal } from '../system/agent-sign-in'
 import { codexApiKeyLogin, codexLogout, setAnthropicKey } from './api-keys'
 import { agentProgram } from './locations'
@@ -12,6 +13,16 @@ export async function startAgentSignIn(agent: SignInAgent): Promise<void> {
   const prog = await agentProgram(agent, await getUserEnv())
   if (!prog) throw new Error('Set it up first.')
   void signIn(agent, prog.bin, prog.env)
+}
+
+/** Signs the AI's own account out (Claude's own logout, Codex's logout). */
+export async function signOutAgent(agent: SignInAgent): Promise<void> {
+  const prog = await agentProgram(agent, await getUserEnv())
+  if (!prog) throw new Error('Set it up first.')
+  if (agent === 'claude') {
+    const res = await run(prog.bin, ['auth', 'logout'], { env: prog.env, timeoutMs: 30_000 })
+    if (res.code !== 0) throw new Error(res.stderr.trim() || 'Claude didn’t sign out.')
+  } else await codexLogout(prog.bin, prog.env)
 }
 
 /** Opens the AI program's own login in a terminal window. */

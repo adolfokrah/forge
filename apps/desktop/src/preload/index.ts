@@ -156,6 +156,7 @@ const forge = {
     tools: () => invoke('setup:tools'),
     install: (target: Installable) => invoke('setup:install', target),
     signIn: (agent: import('@shared/models').AgentId) => invoke('setup:sign-in', agent),
+    signOut: (agent: import('@shared/models').AgentId) => invoke('setup:sign-out', agent),
     signInInTerminal: (agent: 'claude' | 'codex') => invoke('setup:sign-in-terminal', agent),
     setApiKey: (agent: 'claude' | 'codex', key: string | null) =>
       invoke('setup:api-key', agent, key),
