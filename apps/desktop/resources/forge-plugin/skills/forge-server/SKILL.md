@@ -9,9 +9,9 @@ A **TanStack Start** project can have a backend, and it always looks the same so
 
 ## Which projects this applies to
 
-This skill is for `tanstack-start` projects (websites). A `tanstack-router` project is a **client-side app**: there are no server functions, no `src/server/`, no `serverEnv`, and no secrets in the browser. Use connectors or public APIs there.
+This skill is for `tanstack-start` projects (websites). A `tanstack-router` project is an **app**: it has no server functions, no `src/server/`, no `serverEnv`, and no secrets in the browser.
 
-If the work needs accounts, a database, payments, email, webhooks or any other secret, it needs server code: say so in one plain sentence, then switch the project to `tanstack-start` (the forge starter's `tanstack-start` template is the reference: add `@tanstack/react-start`, `@cloudflare/vite-plugin` and `wrangler`, add `wrangler.jsonc` with `main: "@tanstack/react-start/server-entry"`, make `__root.tsx` a `shellComponent` with `HeadContent`/`Scripts`, and update `vite.config.ts`). Keep the person's pages. Never put a secret in a `tanstack-router` project.
+If an app needs accounts, a database, payments, email, file storage, webhooks or any other secret, give it a **Neon Functions** backend: follow the neon-functions skill (`neon.ts` with `functions`, `DATABASE_URL` injected by Neon, `neon deploy` for the URL). The app calls the function's public URL and passes a user token; the function authenticates the caller and holds every secret. If the person already has a backend or names one, use theirs instead. Never put a secret in `tanstack-router` browser code.
 
 ## A TanStack Start project's layout
 
