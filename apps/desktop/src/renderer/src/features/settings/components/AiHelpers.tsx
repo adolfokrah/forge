@@ -32,12 +32,13 @@ export function AiHelpers(): React.JSX.Element {
           value={current?.id ?? ''}
           onChange={(e) => select(e.target.value)}
         >
-          {(options ?? []).map((m) => (
-            <option key={m.id} value={m.id} disabled={!m.available}>
-              {m.label}
-              {m.available ? '' : ` (${m.note ?? 'not available'})`}
-            </option>
-          ))}
+          {(options ?? [])
+            .filter((m) => m.available)
+            .map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
         </select>
       </div>
     </>
