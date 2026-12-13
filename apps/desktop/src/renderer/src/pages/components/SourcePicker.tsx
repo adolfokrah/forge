@@ -41,7 +41,7 @@ export function SourcePicker({
   const where = source?.kind === 'folder' ? source.path : source?.fullName
 
   return (
-    <div className="model-picker" ref={ref}>
+    <div className="model-picker source-picker" ref={ref}>
       <button
         type="button"
         className="select source-select"

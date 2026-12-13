@@ -3490,6 +3490,15 @@ details.steps[open] > .tool {
 }
 
 /* The composer's starting folder or repository: its name fits beside the model. */
+.source-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.source-picker .select {
+  min-width: 0;
+}
 .source-select .select-label {
   max-width: 200px;
   overflow: hidden;
@@ -3501,9 +3510,10 @@ details.steps[open] > .tool {
   background: transparent;
   color: var(--fg-muted);
   height: 24px;
-  width: 20px;
-  display: grid;
+  width: 18px;
+  display: inline-grid;
   place-items: center;
+  flex: none;
   cursor: pointer;
 }
 .source-clear:hover {
