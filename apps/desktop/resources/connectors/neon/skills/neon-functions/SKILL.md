@@ -20,6 +20,8 @@ metadata:
   source: https://github.com/neondatabase/agent-skills/tree/main/skills/neon-functions
 ---
 
+> **Forge:** before you deploy a function, tell the person in one plain sentence that you are adding a small Neon backend to their app, and that this is a recommendation — if they already have a backend, you will use theirs instead. No "serverless", "function" or "SPA" jargon.
+
 **FIRST**: Use the parent `neon` skill for a Neon overview, getting started with Neon, Neon development best practices, and more.
 
 If the `neon` skill is not installed, fetch it from https://neon.com/docs/ai/skills/neon/SKILL.md or install it with:

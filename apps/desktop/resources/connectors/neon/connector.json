@@ -38,6 +38,11 @@
       "icon": "table",
       "title": "See your data and files",
       "text": "Your tables and files appear in Forge's Neon tab."
+    },
+    {
+      "icon": "server",
+      "title": "A backend when your app needs one",
+      "text": "If your app needs to save data, run accounts or handle uploads, Forge can add a small Neon backend (Neon Functions). It tells you before doing it, and you can use your own backend instead."
     }
   ],
   "actions": [
