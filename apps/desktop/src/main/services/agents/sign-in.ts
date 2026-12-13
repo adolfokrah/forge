@@ -1,3 +1,6 @@
+import { rm } from 'fs/promises'
+import { homedir } from 'os'
+import { join } from 'path'
 import { run } from '../../lib/process'
 import { signIn, signInInTerminal } from '../system/agent-sign-in'
 import { codexApiKeyLogin, codexLogout, setAnthropicKey } from './api-keys'
@@ -15,18 +18,23 @@ export async function startAgentSignIn(agent: SignInAgent): Promise<void> {
   void signIn(agent, prog.bin, prog.env)
 }
 
-/** Signs the AI's own account out (Claude's own logout, Codex's logout). */
+/** Signs the AI's own account out from its credential store, without a prompt. */
 export async function signOutAgent(agent: SignInAgent): Promise<void> {
-  const prog = await agentProgram(agent, await getUserEnv())
-  if (!prog) throw new Error('Set it up first.')
+  const env = await getUserEnv()
   if (agent === 'claude') {
-    const res = await run(prog.bin, ['auth', 'logout'], {
-      env: prog.env,
-      timeoutMs: 10_000,
-      input: 'y\n'
-    })
-    if (res.code !== 0) throw new Error(res.stderr.trim() || 'Claude didn’t sign out.')
-  } else await codexLogout(prog.bin, prog.env)
+    // Claude Code keeps the account in the macOS Keychain; elsewhere in .credentials.json.
+    if (process.platform === 'darwin')
+      await run('security', ['delete-generic-password', '-s', 'Claude Code-credentials'], {
+        timeoutMs: 5_000
+      })
+    const home = env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')
+    await rm(join(home, '.credentials.json'), { force: true })
+    return
+  }
+  // Codex keeps the account in auth.json under CODEX_HOME (or ~/.codex).
+  const home = env.CODEX_HOME || join(homedir(), '.codex')
+  await rm(join(home, 'auth.json'), { force: true })
+  await rm(join(home, 'auth.json.lock'), { force: true })
 }
 
 /** Opens the AI program's own login in a terminal window. */
