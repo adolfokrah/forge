@@ -142,6 +142,11 @@ export type IpcChannelMap = {
   'projects:list': { args: []; return: IpcResult<Project[]> }
   'projects:create': { args: [prompt: string]; return: IpcResult<Project> }
   'projects:open-folder': { args: []; return: IpcResult<Project | null> }
+  'projects:pick-folder': {
+    args: []
+    return: IpcResult<{ path: string; name: string } | null>
+  }
+  'projects:add-folder': { args: [path: string]; return: IpcResult<Project> }
   'projects:rename': { args: [id: string, name: string]; return: IpcResult<Project> }
   'projects:reveal': { args: [id: string]; return: IpcResult<null> }
   'projects:can-trash': { args: [id: string]; return: IpcResult<boolean> }

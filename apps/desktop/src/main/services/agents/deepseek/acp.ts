@@ -117,13 +117,20 @@ export class DeepSeekAcp {
   }
 
   /** Picks a saved conversation back up; the reply carries its current choices. */
-  resumeSession(
+  async resumeSession(
     sessionId: string,
     cwd: string,
     mcpServers: unknown[] = [],
     timeoutMs = 60_000
   ): Promise<AcpSession> {
-    return this.request<AcpSession>('session/resume', { sessionId, cwd, mcpServers }, timeoutMs)
+    // ACP's resume result carries the session's configuration, not its id: the
+    // caller already knows which session it resumed.
+    const session = await this.request<Omit<AcpSession, 'sessionId'>>(
+      'session/resume',
+      { sessionId, cwd, mcpServers },
+      timeoutMs
+    )
+    return { ...session, sessionId }
   }
 
   /** Sends one message and waits for the turn to end. Updates stream through `onUpdate`. */

@@ -6,16 +6,35 @@ import { HomePromptBox } from './components/HomePromptBox'
 import { StarterChips } from './components/StarterChips'
 import { RecentProjects } from './components/RecentProjects'
 
-/** Home: describe a new project, or open a recent one. */
+/** Home: describe what to build, optionally starting from a folder or repository. */
 export function Home(): React.JSX.Element {
-  const { prompt, setPrompt, att, model, busy, blocked, error, start, openFromComputer } =
-    useNewProject()
-  const { openProject, githubOpen, openFromGitHub, closeGitHub, openedFromGitHub } =
-    useOpenProject()
+  const {
+    prompt,
+    setPrompt,
+    att,
+    model,
+    busy,
+    blocked,
+    error,
+    source,
+    pickFolder,
+    pickGithub,
+    clearSource,
+    start
+  } = useNewProject()
+  const { openProject, githubOpen, openFromGitHub, closeGitHub } = useOpenProject()
 
   return (
     <div className="center-page" style={{ paddingTop: 72 }}>
-      {githubOpen && <OpenFromGitHub onClose={closeGitHub} onOpened={openedFromGitHub} />}
+      {githubOpen && (
+        <OpenFromGitHub
+          onClose={closeGitHub}
+          onPick={(repo) => {
+            pickGithub(repo)
+            closeGitHub()
+          }}
+        />
+      )}
       <div className="home">
         <div>
           <h1 className="h1">What do you want to build?</h1>
@@ -32,6 +51,10 @@ export function Home(): React.JSX.Element {
             model={model}
             busy={busy}
             blocked={blocked}
+            source={source}
+            pickFolder={() => void pickFolder()}
+            pickGithub={openFromGitHub}
+            clearSource={clearSource}
             start={start}
           />
           <StarterChips onPick={setPrompt} />
@@ -40,11 +63,7 @@ export function Home(): React.JSX.Element {
         </div>
 
         <div>
-          <RecentProjects
-            openProject={openProject}
-            openFromGitHub={openFromGitHub}
-            openFromComputer={openFromComputer}
-          />
+          <RecentProjects openProject={openProject} />
         </div>
       </div>
     </div>

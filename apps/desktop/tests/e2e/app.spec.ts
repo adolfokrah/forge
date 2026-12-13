@@ -54,7 +54,13 @@ test('someone set up before the tour sees it once at their next launch', async (
 test('GitHub: connect from Home and the project tab bar', async () => {
   const { app, win } = await launch()
   await toHome(win)
-  await expect(win.getByText('Open from GitHub')).toBeVisible()
+  // The GitHub choice lives in the composer's working-directory dropdown now.
+  const source = win.locator('.source-select')
+  await expect(source).toBeVisible()
+  await source.click()
+  await expect(win.getByRole('button', { name: /Use a folder/ })).toBeVisible()
+  await expect(win.getByRole('button', { name: /Clone from GitHub/ })).toBeVisible()
+  await win.keyboard.press('Escape')
 
   // Opening a project shows Connect / Save to GitHub / the sync pill in the tab bar.
   await openSample(win)

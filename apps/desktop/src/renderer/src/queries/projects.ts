@@ -66,6 +66,26 @@ export function useOpenFolder(): UseMutationResult<Project | null, Error, void> 
   })
 }
 
+/** Asks for a folder without opening it; null when the person cancels. */
+export function usePickFolder(): UseMutationResult<
+  { path: string; name: string } | null,
+  Error,
+  void
+> {
+  return useMutation({ mutationFn: () => unwrap(window.forge.projects.pickFolder()) })
+}
+
+/** Adds an already-picked folder as a project; the folder may be empty. */
+export function useAddFolderProject(): UseMutationResult<Project, Error, string> {
+  return useMutation({
+    mutationFn: (path: string) => unwrap(window.forge.projects.addFolder(path)),
+    onSuccess: (p) => {
+      rememberProject(p)
+      useProjects.setState({ currentId: p.id })
+    }
+  })
+}
+
 /** Renames a project (the name in Forge; its folder stays where it is). */
 export function useRenameProject(): UseMutationResult<
   unknown,

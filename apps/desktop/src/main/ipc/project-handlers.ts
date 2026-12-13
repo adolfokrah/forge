@@ -4,10 +4,12 @@ import { toResult, err } from '../lib/result'
 import { getProject, listProjects } from '../services/projects/store'
 import { moveToTrash, removeFromForge, renameProject } from '../services/projects/manage'
 import {
+  addFolderProject,
   approveRunAndStart,
   canTrashProject,
   createProjectFromPrompt,
   openProjectFolder,
+  pickProjectFolder,
   revealProject
 } from '../services/projects/open'
 import { runApproval } from '../services/projects/setup'
@@ -86,6 +88,16 @@ export function registerProjectHandlers(): void {
     const prompt = Prompt.safeParse(raw)
     if (!prompt.success) return err('Describe what you want to build first.', 'INVALID_PROMPT')
     return toResult('PROJECT_CREATE_FAILED', () => createProjectFromPrompt(prompt.data))
+  })
+
+  // The folder is picked now and added when the person sends their prompt.
+  ipcMain.handle('projects:pick-folder', (e) =>
+    toResult('PROJECT_PICK_FAILED', () => pickProjectFolder(e.sender))
+  )
+  ipcMain.handle('projects:add-folder', (_e, raw: unknown) => {
+    const path = z.string().trim().min(1).max(4096).safeParse(raw)
+    if (!path.success) return err('Choose a folder first.', 'INVALID_FOLDER')
+    return toResult('PROJECT_OPEN_FAILED', () => addFolderProject(path.data))
   })
 
   ipcMain.handle('projects:open-folder', (e) =>

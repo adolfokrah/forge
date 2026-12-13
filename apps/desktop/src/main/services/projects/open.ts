@@ -1,5 +1,5 @@
 import { BrowserWindow, dialog, shell, type WebContents } from 'electron'
-import { access } from 'fs/promises'
+import { access, stat } from 'fs/promises'
 import { basename, join } from 'path'
 import type { Project } from '@shared/models'
 import { getUserEnv } from '../agents/shell-env'
@@ -20,15 +20,24 @@ export async function createProjectFromPrompt(prompt: string): Promise<Project> 
   return project
 }
 
-/** Asks the person for a website folder and adds it to Forge (null when they cancel). */
-export async function openProjectFolder(sender: WebContents): Promise<Project | null> {
+/** Asks the person for a folder, without adding it yet (null when they cancel). */
+export async function pickProjectFolder(
+  sender: WebContents
+): Promise<{ path: string; name: string } | null> {
   const win = BrowserWindow.fromWebContents(sender)
   const pick = await dialog.showOpenDialog(win!, {
-    title: 'Open a project',
+    title: 'Choose a folder for your project',
     properties: ['openDirectory']
   })
   const dir = pick.filePaths[0]
   if (pick.canceled || !dir) return null
+  return { path: dir, name: basename(dir) }
+}
+
+/** Adds an existing folder as a project; it may be empty. */
+export async function addFolderProject(dir: string): Promise<Project> {
+  const info = await stat(dir).catch(() => null)
+  if (!info?.isDirectory()) throw new Error('That folder is gone. Choose another one.')
   // A folder Forge can't start on its own yet (plain HTML, PHP, anything without a
   // package.json or start file): the AI works out how, as for a project from GitHub.
   const known = await Promise.any(
@@ -42,6 +51,12 @@ export async function openProjectFolder(sender: WebContents): Promise<Project | 
   await approveStart(project)
   void prepareProject(project)
   return project
+}
+
+/** Asks the person for a website folder and adds it to Forge (null when they cancel). */
+export async function openProjectFolder(sender: WebContents): Promise<Project | null> {
+  const picked = await pickProjectFolder(sender)
+  return picked ? addFolderProject(picked.path) : null
 }
 
 /** Records the person's OK to run the project's code, then starts it. */
