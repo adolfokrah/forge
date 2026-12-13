@@ -54,7 +54,7 @@ export function AddressChoice({
               value={domain}
               disabled={disabled}
               autoFocus
-              placeholder="www.bakery.com"
+              placeholder="shop.bakery.com"
               aria-label="Your domain"
               onChange={(e) => setDomain(e.target.value)}
             />

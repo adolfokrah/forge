@@ -60,7 +60,7 @@ export function DomainsDialog({
         {info?.ready && !isPro && (
           <>
             <p style={{ margin: 0 }}>
-              Put this site on your own domain, like <b>www.bakery.com</b>. It&apos;s part of Forge
+              Put this site on your own domain, like <b>shop.bakery.com</b>. It&apos;s part of Forge
               Pro, with https set up and renewed for you.
             </p>
             <Button className="btn-upgrade" onClick={upgrade}>
@@ -95,7 +95,7 @@ export function DomainsDialog({
                   <input
                     className="input"
                     value={host}
-                    placeholder="www.bakery.com"
+                    placeholder="shop.bakery.com"
                     autoFocus
                     disabled={busy}
                     onChange={(e) => setHost(e.target.value)}

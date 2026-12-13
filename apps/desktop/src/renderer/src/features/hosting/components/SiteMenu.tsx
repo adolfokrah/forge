@@ -69,8 +69,8 @@ export function SiteMenu({
           Your own domain
           <small>
             {plan?.plan === 'free'
-              ? 'Like www.bakery.com. Part of Pro.'
-              : 'Connect a domain like www.bakery.com.'}
+              ? 'Like shop.bakery.com. Part of Pro.'
+              : 'Connect a domain like shop.bakery.com.'}
           </small>
         </span>
       </button>

@@ -9,6 +9,16 @@ describe('providerName', () => {
     expect(providerName('www.bakery.com', www)).toBe('www')
     expect(providerName('_forge-verify.www.bakery.com', www)).toBe('_forge-verify.www')
   })
+  it('keeps a subdomain as its own host', () => {
+    const shop = { hostname: 'shop.bakery.com', apex: false }
+    expect(providerName('shop.bakery.com', shop)).toBe('shop')
+    expect(providerName('_forge-verify.shop.bakery.com', shop)).toBe('_forge-verify.shop')
+  })
+  it('keeps every label of a deeper subdomain', () => {
+    const deep = { hostname: 'www.shop.bakery.com', apex: false }
+    expect(providerName('www.shop.bakery.com', deep)).toBe('www.shop')
+    expect(providerName('_forge-verify.www.shop.bakery.com', deep)).toBe('_forge-verify.www.shop')
+  })
   it('uses @ for the root and keeps the proof name relative to it', () => {
     expect(providerName('bakery.com', root)).toBe('@')
     expect(providerName('_forge-verify.bakery.com', root)).toBe('_forge-verify')

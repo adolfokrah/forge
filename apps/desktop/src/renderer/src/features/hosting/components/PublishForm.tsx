@@ -91,7 +91,7 @@ export function PublishForm({
         <div className="callout" hidden={domains.length > 0}>
           <Icon name="info" />
           <div>
-            Want your own domain, like www.bakery.com? Open the site menu (the arrow next to Live)
+            Want your own domain, like shop.bakery.com? Open the site menu (the arrow next to Live)
             and choose Your own domain.
           </div>
         </div>
