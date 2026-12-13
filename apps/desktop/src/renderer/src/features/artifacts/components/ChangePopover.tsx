@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Button } from '@renderer/components/ui/Button'
 import type { Picked } from '../types'
 import { useChangePopover } from '../hooks/useChangePopover'
@@ -19,11 +20,26 @@ export function ChangePopover({
   onSend: (text: string) => void
 }): React.JSX.Element {
   const { text, setText } = useChangePopover()
+  // Clicking anywhere outside the popover (the board, another frame, a panel) cancels it,
+  // instead of leaving it open until Cancel/Send is clicked.
+  const ref = useRef<HTMLDivElement>(null)
+  const cancel = useRef(onCancel)
+  useEffect(() => {
+    cancel.current = onCancel
+  }, [onCancel])
+  useEffect(() => {
+    const close = (e: PointerEvent): void => {
+      if (!ref.current?.contains(e.target as Node)) cancel.current()
+    }
+    document.addEventListener('pointerdown', close, true)
+    return () => document.removeEventListener('pointerdown', close, true)
+  }, [])
   const what = picked.text
     ? `“${picked.text.slice(0, 60)}${picked.text.length > 60 ? '…' : ''}”`
     : `this ${picked.tag}`
   return (
     <div
+      ref={ref}
       className="art-pop art-change"
       style={{ left, top }}
       onMouseDown={(e) => e.stopPropagation()}
