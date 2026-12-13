@@ -33,6 +33,8 @@ interface SetupState {
   install: (target: Installable) => Promise<void>
   /** The AI's own account sign-in (Claude account or ChatGPT), in the browser. */
   signIn: (agent: AgentId) => Promise<void>
+  /** Signs the AI's own account out; resolves to an error message, or null. */
+  signOut: (agent: AgentId) => Promise<string | null>
   /**
    * The program's own login in the computer's terminal, for when the browser can't call
    * it back. Resolves to the command to copy when no terminal could be opened, else null.
@@ -56,6 +58,11 @@ export const useSetup = create<SetupState>((set) => ({
   },
   signIn: async (agent) => {
     await window.forge.setup.signIn(agent)
+  },
+  signOut: async (agent) => {
+    const res = await window.forge.setup.signOut(agent)
+    detectAgents()
+    return res.success ? null : res.error.message
   },
   signInInTerminal: async (agent) => {
     const res = await window.forge.setup.signInInTerminal(agent)

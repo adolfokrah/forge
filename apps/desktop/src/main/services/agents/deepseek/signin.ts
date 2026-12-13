@@ -1,7 +1,7 @@
 import { shell } from 'electron'
 import { createServer } from 'net'
 import { createInterface } from 'readline'
-import { readFile } from 'fs/promises'
+import { readFile, rm } from 'fs/promises'
 import { join } from 'path'
 import { spawnTool as spawn } from '../../../lib/spawn'
 import { progress } from '../../system/setup-progress'
@@ -29,6 +29,11 @@ export function hasAccountGrant(credentials: string): boolean {
 export async function accountSignedIn(home = DSH_HOME): Promise<boolean> {
   const text = await readFile(credentialsPath(home), 'utf8').catch(() => null)
   return text !== null && hasAccountGrant(text)
+}
+
+/** Signs Forge's harness out of the DeepSeek account; the next run asks again. */
+export async function signOutDeepSeek(home = DSH_HOME): Promise<void> {
+  await rm(join(home, '.credentials.yaml'), { force: true })
 }
 
 /** The tokenized address `dsh --profile web` prints, or null. */

@@ -1,8 +1,8 @@
-import { mkdtemp } from 'fs/promises'
+import { mkdtemp, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
-import { accountSignedIn, hasAccountGrant, webUrlFrom } from './signin'
+import { accountSignedIn, hasAccountGrant, signOutDeepSeek, webUrlFrom } from './signin'
 
 describe('the DeepSeek sign-in', () => {
   it('reads the tokenized address the Web UI prints', () => {
@@ -10,6 +10,17 @@ describe('the DeepSeek sign-in', () => {
       'http://127.0.0.1:4599/?token=abc'
     )
     expect(webUrlFrom('listening on http://127.0.0.1:4599/')).toBeNull()
+  })
+
+  it('signs out by removing the harness account credentials', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'forge-dsh-signout-'))
+    await writeFile(
+      join(home, '.credentials.yaml'),
+      'version: 1\nrecords:\n  deepseek-account-platform/default:\n    kind: grant\n'
+    )
+    expect(await accountSignedIn(home)).toBe(true)
+    await signOutDeepSeek(home)
+    expect(await accountSignedIn(home)).toBe(false)
   })
 
   it('finds the account grant among the harness credentials', () => {

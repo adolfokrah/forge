@@ -131,6 +131,7 @@ export type IpcChannelMap = {
   'setup:tools': { args: []; return: IpcResult<ToolStatus[]> }
   'setup:install': { args: [target: Installable]; return: IpcResult<null> }
   'setup:sign-in': { args: [agent: AgentId]; return: IpcResult<null> }
+  'setup:sign-out': { args: [agent: AgentId]; return: IpcResult<null> }
   'setup:sign-in-terminal': {
     args: [agent: 'claude' | 'codex']
     return: IpcResult<{ opened: boolean; command: string }>
