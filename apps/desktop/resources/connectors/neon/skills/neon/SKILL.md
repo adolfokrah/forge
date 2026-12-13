@@ -23,11 +23,12 @@ metadata:
 >
 > This is Neon's official `neon` skill ([source](https://github.com/neondatabase/agent-skills/tree/13b4b84e425757c261eff578f414f3479c8505df/skills/neon), Apache-2.0, see `../NOTICE.md`). In Forge projects, Forge's own guides win where they differ: forge-neon (database and accounts) and forge-neon-storage (files).
 >
-> - Don't install or run the `neon` CLI (`neon init`, `neon link`, `neon checkout`, `neon deploy`, `neon env pull`, `neon-env`, `neon skills`) and don't create `neon.ts`. Use the Neon tools (MCP) Forge connects; Forge sets up file storage itself.
+> - Forge's Neon tools (MCP) set up the database, Data API, file storage and accounts. Use them for that; never create, reset or delete branches unless the person asks.
+> - **Neon Functions** (the backend for an SPA app, or a long-running piece of one): create `neon.ts` and run `neon functions deploy` / `neon deploy` on the project's pinned branch. Don't run `neon init`, `neon link`, `neon checkout`, `neon env pull` or `neon skills`, and don't change the database setup Forge made.
+> - Use the other Neon services only when the feature needs them: Data API (simple browser reads/writes with RLS), Auth, Object Storage, Functions, AI Gateway, Realtime. Don't enable a service the feature doesn't use; say in one plain sentence what you're adding and why, and use the person's own provider if they have one.
 > - Settings live in `.env.local` (never committed). Never put the Neon API key in the project. File storage settings are named `NEON_STORAGE_*`, not `AWS_*`.
-> - The site runs on Cloudflare Workers through Forge hosting, not Vercel or Neon Functions. Server code follows forge-server; for S3 signing use `aws4fetch`.
+> - The site's UI is hosted by Forge (Cloudflare Workers for `tanstack-start`, static files for `tanstack-router`); a Neon Function is a backend, not the site host. Server code in a Start project follows forge-server; for S3 signing use `aws4fetch`.
 > - Forge runs the live preview: never start, stop or restart a dev server.
-> - Only Postgres, file storage and Auth are part of Forge's Neon connector. Don't set up Neon Functions, the AI Gateway, Realtime or Claimable Neon unless the person asks for them by name. Don't create, reset or delete branches unless the person asks.
 
 
 # Neon
