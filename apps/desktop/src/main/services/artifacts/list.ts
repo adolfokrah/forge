@@ -49,10 +49,16 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
   const board = await readBoard(dir)
   const arranged = await takeArrangeRequests(dir, board)
   let pages = await readPages(dir)
-  // Always a page of the person's own for sketches to go to.
+  // Frames need a page of the person's own. An empty board stays with no pages, so the
+  // starter card can show; the first sketch (or a page the person adds) creates one.
   if (pages.every((p) => SYSTEM_PAGES.includes(p.id))) {
-    pages = [...pages, PAGE_ONE]
-    await writePages(dir, pages)
+    const hasFrames = (await readProjectDir(dir, FRAMES_DIR)).some(
+      (e) => e.isFile() && e.name.endsWith('.html') && FRAME_ID.test(e.name.slice(0, -5))
+    )
+    if (hasFrames) {
+      pages = [...pages, PAGE_ONE]
+      await writePages(dir, pages)
+    }
   }
   // The first page the person made (not Site style or Components) takes frames without one.
   const firstPage = homePage(pages)

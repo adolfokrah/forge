@@ -4,6 +4,7 @@ import { mkdirInProject, readProjectFile, writeProjectFile } from '../files/safe
 import { frameHeight, readBoard, serial, writeBoard } from './board-store'
 import { FRAME_ID, SIZES, frameMeta } from './frame-meta'
 import { GAP, freeSpot } from './layout'
+import { homePage } from './board-pages'
 import { readPages } from './pages'
 import { FRAMES_DIR } from './paths'
 import type { Box } from './types'
@@ -101,7 +102,7 @@ body{margin:0;min-height:${SIZES[size].h}px;display:flex;align-items:center;just
   if (at)
     await serial(dir, async () => {
       const board = await readBoard(dir)
-      const first = (await readPages(dir))[0].id
+      const first = homePage(await readPages(dir))
       const here = page ?? first
       const placed: Box[] = []
       for (const [other, e] of Object.entries(board)) {

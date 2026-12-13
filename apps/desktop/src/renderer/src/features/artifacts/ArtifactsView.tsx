@@ -383,7 +383,7 @@ export function ArtifactsView({
           <FrameGhost ghost={ghost} view={view} frameSize={frameSize} />
         )}
 
-        {!frames.length && data && (
+        {!frames.length && data && (pages.length === 0 || onComponentsPage) && (
           <EmptyBoard
             hasFrames={!!allFrames.length}
             pageName={pages.find((p) => p.id === page)?.name}

@@ -12,7 +12,7 @@ export const isSystemName = (name: string): boolean =>
 
 /** The person's first page: where frames without a page go. */
 export function homePage(pages: BoardPage[]): string {
-  return (pages.find((p) => !SYSTEM_PAGES.includes(p.id)) ?? pages[0]).id
+  return (pages.find((p) => !SYSTEM_PAGES.includes(p.id)) ?? pages[0])?.id ?? PAGE_ONE.id
 }
 
 export function pageId(name: string, pages: BoardPage[]): string {
