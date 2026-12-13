@@ -18,6 +18,8 @@ Photos and files: Forge also sets up Neon file storage once the database exists.
 
 Accounts (sign-up, sign-in, "my orders", members-only pages): Neon Auth, Neon's managed Better Auth, is the only way. Forge switches it on for this site when the person asks for accounts (or from the Neon tab's Accounts section) and puts `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET` and `VITE_NEON_AUTH_URL` in `.env.local`. Follow neon-auth for the code. Accounts live in the `neon_auth` schema of this same database; give every table that holds someone's data an owner column and filter it by the signed-in user on the server. Never store passwords yourself or add another auth provider.
 
+In a `tanstack-router` app, the browser signs in with `@neon/auth`; send the session JWT to a Neon Function for data or file work and verify it there (`NEON_AUTH_JWKS_URL` is injected). The Data API can query with the user's JWT and RLS. Never put `DATABASE_URL` in browser code.
+
 Neon's own guides (skills `neon`, `neon-postgres`, `neon-auth`, `neon-object-storage`) ship with this connector for anything this guide doesn't cover. Where they differ, this guide wins.
 
 Even when the feature uses a Neon Function instead of server functions, do these steps first: the function runs on this branch, and Forge's Neon tab finds the database from this `.env.local`.

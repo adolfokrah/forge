@@ -7,6 +7,8 @@ description: Use whenever the site needs photos or files in a project with the N
 
 The person is not a developer. Photos and files go in Neon file storage, next to the site's database. Never use another provider (UploadThing, Cloudinary, S3, R2, Firebase) unless the person names one.
 
+In a `tanstack-router` app, mint presigned upload/download URLs in a Neon Function (the storage keys stay there); the browser uploads and downloads with the URL. Start projects sign them in server functions.
+
 ## What Forge already set up
 
 Forge creates the storage the first time the site has a Neon database, and writes these to `.env.local` (never committed):

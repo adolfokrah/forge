@@ -30,7 +30,11 @@ describe('choosing a new project’s starter', () => {
     ['A tool to track my expenses.', 'tanstack-router'],
     ['A calculator.', 'tanstack-router'],
     ['Something for my bakery.', 'tanstack-start'],
-    ['An app for my gym members.', 'tanstack-router']
+    ['An app for my gym members.', 'tanstack-router'],
+    ['A web app with a blog and a dashboard.', 'tanstack-start'],
+    ['A dashboard for my team with sign-in.', 'tanstack-router'],
+    ['A SaaS product with a marketing site and a pricing page.', 'tanstack-start'],
+    ['A members area for my customers.', 'tanstack-router']
   ])('%s', (prompt, stack) => {
     expect(stackForPrompt(prompt)).toBe(stack)
   })
