@@ -28,6 +28,17 @@ describe('accountRows', () => {
       ok: false
     })
   })
+  it('names DeepSeek as itself, not another ChatGPT', () => {
+    const rows = accountRows(
+      [
+        signedIn({ id: 'codex', path: '/bin/codex' }),
+        signedIn({ id: 'deepseek', path: '/forge/dsh', version: '0.3.0-rc.1' })
+      ],
+      'Mac'
+    )
+    expect(rows.map((r) => r.name)).toEqual(['ChatGPT', 'DeepSeek'])
+    expect(rows.every((r) => r.ok)).toBe(true)
+  })
   it('shows the account and plan when known', () => {
     expect(accountRows([signedIn({ account: 'a@b.c', plan: 'Max' })], 'Mac')[0]).toEqual({
       id: 'claude',

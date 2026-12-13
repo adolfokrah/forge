@@ -14,8 +14,13 @@ export function accountRows(
   agents: AgentStatus[] | null | undefined,
   computer: string
 ): AccountRow[] {
+  const names: Record<AgentId, string> = {
+    claude: 'Claude',
+    codex: 'ChatGPT',
+    deepseek: 'DeepSeek'
+  }
   return (agents ?? []).map((a) => {
-    const name = a.id === 'claude' ? 'Claude' : 'ChatGPT'
+    const name = names[a.id]
     const detail = !a.installed
       ? `Not set up on this ${computer}`
       : a.loggedIn === false
