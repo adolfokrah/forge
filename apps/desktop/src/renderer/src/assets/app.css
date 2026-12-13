@@ -3807,10 +3807,21 @@ button.tool-row {
   border-radius: 12px;
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
 }
+.art-dock .icon-btn,
+.art-actions .icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
 .art-dock .icon-btn {
   width: 32px;
   height: 32px;
+  padding: 0;
   border-radius: 8px;
+}
+.art-dock .icon-btn > svg {
+  display: block;
 }
 .art-dock .icon-btn.on {
   background: var(--focus-border, #0078d4);
