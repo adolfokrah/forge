@@ -24,6 +24,11 @@ describe('choosing a new project’s starter', () => {
     ['An internal tool for my team to track expenses.', 'tanstack-router'],
     ['A habit tracker.', 'tanstack-router'],
     ['A game where you guess the country.', 'tanstack-router'],
+    ['A dashboard that saves my expenses in a database.', 'tanstack-start'],
+    ['An app where people sign in and keep their notes.', 'tanstack-start'],
+    ['A customer portal where people log in.', 'tanstack-start'],
+    ['A tool to track my expenses.', 'tanstack-router'],
+    ['A calculator.', 'tanstack-router'],
     ['Something for my bakery.', 'tanstack-start'],
     ['An app for my gym members.', 'tanstack-router']
   ])('%s', (prompt, stack) => {

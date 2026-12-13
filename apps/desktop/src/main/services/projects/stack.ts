@@ -4,6 +4,12 @@
  */
 export type Stack = 'tanstack-start' | 'tanstack-router'
 
+// Needs a server: a database, accounts, payments, email or another secret. Neon
+// (and every Forge connector that keeps a key) runs this in server functions, so
+// these projects get Start even when the thing is an app.
+const SERVER =
+  /\b(database|postgres|neon|supabase|sql|backend|api|server|secrets?|webhooks?|stripe|payments?|checkout|emails?|resend|sign[ -]?in|log[ -]?in|login|auth|user accounts?|accounts?|save|saving|persist|real data|from (my|the) database)\b/i
+
 // Public pages meant to be found: search engines, shared links, a menu, a shop.
 // These win over app words, so "a landing page for my app" is still a website.
 const WEBSITE =
@@ -19,6 +25,7 @@ const APP =
  * website, because adding a server later is harder than not needing one.
  */
 export function stackForPrompt(prompt: string): Stack {
+  if (SERVER.test(prompt)) return 'tanstack-start'
   if (WEBSITE.test(prompt)) return 'tanstack-start'
   if (APP.test(prompt)) return 'tanstack-router'
   return 'tanstack-start'
