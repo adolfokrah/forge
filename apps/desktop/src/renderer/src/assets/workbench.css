@@ -3488,3 +3488,24 @@ details.steps[open] > .tool {
   background: var(--hover);
   color: var(--fg-strong);
 }
+
+/* The composer's starting folder or repository: its name fits beside the model. */
+.source-select .select-label {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.source-clear {
+  border: 0;
+  background: transparent;
+  color: var(--fg-muted);
+  height: 24px;
+  width: 20px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.source-clear:hover {
+  color: var(--fg-strong);
+}
