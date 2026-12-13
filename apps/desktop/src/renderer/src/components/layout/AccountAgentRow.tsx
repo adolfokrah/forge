@@ -18,7 +18,7 @@ export function AccountAgentRow({
 }): React.JSX.Element {
   return (
     <div className="account-row" data-agent={row.id}>
-      <BrandIcon family={familyOf(row.id)} size={18} />
+      <BrandIcon family={familyOf(row.id)} size={20} />
       <div className="menu-text">
         {row.name}
         <small>{row.detail}</small>
