@@ -20,7 +20,11 @@ export async function signOutAgent(agent: SignInAgent): Promise<void> {
   const prog = await agentProgram(agent, await getUserEnv())
   if (!prog) throw new Error('Set it up first.')
   if (agent === 'claude') {
-    const res = await run(prog.bin, ['auth', 'logout'], { env: prog.env, timeoutMs: 30_000 })
+    const res = await run(prog.bin, ['auth', 'logout'], {
+      env: prog.env,
+      timeoutMs: 10_000,
+      input: 'y\n'
+    })
     if (res.code !== 0) throw new Error(res.stderr.trim() || 'Claude didn’t sign out.')
   } else await codexLogout(prog.bin, prog.env)
 }

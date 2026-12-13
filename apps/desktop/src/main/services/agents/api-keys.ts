@@ -47,5 +47,5 @@ export function codexApiKeyLogin(bin: string, env: NodeJS.ProcessEnv, key: strin
 
 /** Signs Codex out of whatever it's signed in with. */
 export async function codexLogout(bin: string, env: NodeJS.ProcessEnv): Promise<void> {
-  await run(bin, ['logout'], { env })
+  await run(bin, ['logout'], { env, timeoutMs: 10_000, input: 'y\n' })
 }

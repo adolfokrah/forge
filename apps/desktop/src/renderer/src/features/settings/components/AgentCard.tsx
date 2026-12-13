@@ -27,9 +27,18 @@ export function AgentCard({
   const signOutNow = async (): Promise<void> => {
     setSigningOut(true)
     setSignOutError(null)
-    setSignOutError(await signOut(agent.id))
-    setSigningOut(false)
-    onCheck()
+    try {
+      // Never leave the button spinning if the main process can't answer.
+      const timeout = new Promise<string>((resolve) =>
+        setTimeout(() => resolve('Sign-out timed out. Restart Forge and try again.'), 12_000)
+      )
+      setSignOutError(await Promise.race([signOut(agent.id), timeout]))
+    } catch (e) {
+      setSignOutError((e as Error).message)
+    } finally {
+      setSigningOut(false)
+      onCheck()
+    }
   }
   return (
     <div className="provider-card" style={{ marginBottom: 8 }}>
