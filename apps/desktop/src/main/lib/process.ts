@@ -14,7 +14,7 @@ export interface RunResult {
 export function run(
   file: string,
   args: string[],
-  opts: { env?: NodeJS.ProcessEnv; cwd?: string; timeoutMs?: number } = {}
+  opts: { env?: NodeJS.ProcessEnv; cwd?: string; timeoutMs?: number; input?: string } = {}
 ): Promise<RunResult> {
   return new Promise((resolve) => {
     let stdout = ''
@@ -41,6 +41,12 @@ export function run(
       const text = chunk.toString()
       if (into === 'out') stdout = (stdout + text).slice(-4 * 1024 * 1024)
       else stderr = (stderr + text).slice(-4 * 1024 * 1024)
+    }
+    // A program that prompts (Claude's logout asks to confirm) gets an answer instead of
+    // waiting forever on an open stdin.
+    if (opts.input !== undefined) {
+      proc.stdin.on('error', () => undefined)
+      proc.stdin.end(opts.input)
     }
     proc.stdout.on('data', (d: Buffer) => cap(d, 'out'))
     proc.stderr.on('data', (d: Buffer) => cap(d, 'err'))
