@@ -5,9 +5,15 @@ description: Use whenever a site needs code that runs on the server - saving or 
 
 # Forge's standard backend
 
-Every Forge site can have a backend, and it always looks the same so it runs in the preview exactly as it will when published to Forge hosting (Cloudflare Workers).
+A **TanStack Start** project can have a backend, and it always looks the same so it runs in the preview exactly as it will when published to Forge hosting (Cloudflare Workers).
 
-## New Forge projects: TanStack Start (the default)
+## Which projects this applies to
+
+This skill is for `tanstack-start` projects (websites). A `tanstack-router` project is a **client-side app**: there are no server functions, no `src/server/`, no `serverEnv`, and no secrets in the browser. Use connectors or public APIs there.
+
+If the work needs accounts, a database, payments, email, webhooks or any other secret, it needs server code: say so in one plain sentence, then switch the project to `tanstack-start` (the forge starter's `tanstack-start` template is the reference: add `@tanstack/react-start`, `@cloudflare/vite-plugin` and `wrangler`, add `wrangler.jsonc` with `main: "@tanstack/react-start/server-entry"`, make `__root.tsx` a `shellComponent` with `HeadContent`/`Scripts`, and update `vite.config.ts`). Keep the person's pages. Never put a secret in a `tanstack-router` project.
+
+## A TanStack Start project's layout
 
 ```
 src/
