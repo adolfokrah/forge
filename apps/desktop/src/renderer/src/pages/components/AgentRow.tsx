@@ -48,7 +48,7 @@ export function AgentRow({
 
   const ok = agent.installed && agent.loggedIn !== false
   return (
-    <div className="check-item">
+    <div className="check-item ai-row">
       <CheckStateIcon ok={ok} busy={busy} missing={!agent.installed && agent.id === 'claude'} />
       <div>
         <div className="name">{copy.name}</div>

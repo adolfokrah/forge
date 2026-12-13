@@ -532,6 +532,19 @@ select {
 .check-item:first-child {
   border-top: 0;
 }
+/* An AI row's sign-in choices are wide: put them under the text instead of squeezing it. */
+.check-item.ai-row {
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: start;
+  row-gap: 8px;
+}
+.check-item.ai-row > .agent-actions {
+  grid-column: 2 / -1;
+  grid-row: 2;
+}
+.check-item.ai-row .agent-actions {
+  justify-content: flex-start;
+}
 .check-item .name {
   color: var(--fg-strong);
 }
@@ -1653,9 +1666,9 @@ select {
 }
 .provider-card {
   display: grid;
-  grid-template-columns: 32px 1fr auto;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
   gap: 12px;
-  align-items: center;
+  align-items: start;
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
