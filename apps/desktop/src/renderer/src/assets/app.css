@@ -856,6 +856,21 @@ button.tool-row {
   display: block;
 }
 
+/* Brand marks: a fixed-size box with the inline SVG as a centred block, so provider
+   logos sit in the middle of their chip instead of on the text baseline. */
+.brand-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  flex: none;
+}
+.brand-icon > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 /* VS Code / Monaco scrollbars: no track, square translucent thumb, 10px. */
 ::-webkit-scrollbar {
   width: 10px;

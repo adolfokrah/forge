@@ -34,7 +34,7 @@ export function AgentCard({
   return (
     <div className="provider-card" style={{ marginBottom: 8 }}>
       <div className="pl">
-        <BrandIcon family={agent.id === 'codex' ? 'gpt' : agent.id} size={20} />
+        <BrandIcon family={agent.id === 'codex' ? 'gpt' : agent.id} size={22} />
       </div>
       <div>
         <div style={{ color: 'var(--fg-strong)' }}>
