@@ -1,4 +1,5 @@
 import type { AgentStatus } from '@shared/models'
+import { BrandIcon } from '@renderer/components/ui/BrandIcon'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
 import { AccessActions, RemoveKey } from '../AgentAccess'
@@ -20,8 +21,8 @@ export function AgentCard({
   const { progress, login, signingIn, installing, status, setUp } = useAgentCard(agent)
   return (
     <div className="provider-card" style={{ marginBottom: 8 }}>
-      <div className="pl" style={{ background: agent.id === 'claude' ? '#D97757' : '#3C3C3C' }}>
-        {agent.id === 'claude' ? 'C' : 'O'}
+      <div className="pl">
+        <BrandIcon family={agent.id === 'codex' ? 'gpt' : agent.id} size={20} />
       </div>
       <div>
         <div style={{ color: 'var(--fg-strong)' }}>

@@ -4,6 +4,10 @@ import { UsageBars } from '@renderer/components/UsageBars'
 import type { AgentUsage } from '@shared/models'
 import type { AccountRow } from '@renderer/lib/account-rows'
 
+/** The model family for a brand mark. */
+const familyOf = (id: AccountRow['id']): 'claude' | 'gpt' | 'deepseek' =>
+  id === 'codex' ? 'gpt' : id
+
 /** One AI account in the account menu, with its plan usage when signed in. */
 export function AccountAgentRow({
   row,
@@ -14,7 +18,7 @@ export function AccountAgentRow({
 }): React.JSX.Element {
   return (
     <div className="account-row" data-agent={row.id}>
-      <BrandIcon family={row.id === 'claude' ? 'claude' : 'gpt'} size={18} />
+      <BrandIcon family={familyOf(row.id)} size={18} />
       <div className="menu-text">
         {row.name}
         <small>{row.detail}</small>
