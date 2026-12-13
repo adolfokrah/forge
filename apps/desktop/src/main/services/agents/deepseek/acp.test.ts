@@ -18,6 +18,8 @@ rl.on('line', (line) => {
     send({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: 1, agentInfo: { name: 'fake-acp', version: '0' }, authMethods: [] } })
   } else if (m.method === 'session/new') {
     send({ jsonrpc: '2.0', id: m.id, result: { sessionId: 's1', configOptions: [{ id: 'model', name: 'Model', category: 'model', type: 'select', currentValue: 'a', options: [] }] } })
+  } else if (m.method === 'session/resume') {
+    send({ jsonrpc: '2.0', id: m.id, result: { configOptions: [{ id: 'model', name: 'Model', category: 'model', type: 'select', currentValue: 'a', options: [] }] } })
   } else if (m.method === 'session/prompt') {
     promptId = m.id
     send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 's1', update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Working' } } } })
@@ -81,4 +83,18 @@ describe.skipIf(!liveBin)('the DeepSeek ACP client, live', () => {
       acp.stop()
     }
   }, 180_000)
+})
+
+describe('resuming a DeepSeek session', () => {
+  it('keeps the id, which the resume result itself does not carry', async () => {
+    const acp = DeepSeekAcp.start(process.execPath, ['-e', FAKE_AGENT], process.env, {})
+    try {
+      await acp.initialize()
+      const session = await acp.resumeSession('s1', '/tmp')
+      expect(session.sessionId).toBe('s1')
+      expect(session.configOptions?.[0].id).toBe('model')
+    } finally {
+      acp.stop()
+    }
+  })
 })
