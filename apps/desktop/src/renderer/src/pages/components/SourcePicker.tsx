@@ -38,19 +38,24 @@ export function SourcePicker({
   }, [open])
 
   const label = source ? (source.kind === 'folder' ? source.name : source.fullName) : null
+  const where = source?.kind === 'folder' ? source.path : source?.fullName
 
   return (
     <div className="model-picker" ref={ref}>
       <button
         type="button"
         className="select source-select"
-        title="Start from a folder or a GitHub repository"
+        title={
+          where
+            ? `Working directory: ${where}`
+            : 'Working directory: a folder on this computer or a GitHub repository'
+        }
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
         <Icon name={source?.kind === 'github' ? 'github' : 'folder'} size={14} />
-        {label && <span className="select-label">{label}</span>}
+        <span className="select-label">{label ?? 'Working directory'}</span>
         <Icon name="chevron-down" size={10} />
       </button>
       {source && (
@@ -66,6 +71,7 @@ export function SourcePicker({
       )}
       {open && (
         <div className="menu up left" role="menu">
+          <div className="menu-label">Working directory</div>
           <button
             type="button"
             className="menu-row"
@@ -76,7 +82,8 @@ export function SourcePicker({
           >
             <Icon name="folder" size={14} />
             <span className="menu-text">
-              From this Mac…<small>A folder on this computer, even an empty one.</small>
+              Use a folder…
+              <small>It becomes the project’s working directory. It can be empty.</small>
             </span>
           </button>
           <button
@@ -89,7 +96,8 @@ export function SourcePicker({
           >
             <Icon name="github" size={14} />
             <span className="menu-text">
-              From GitHub<small>A repository, even an empty one.</small>
+              Clone from GitHub
+              <small>It becomes the project’s working directory. It can be empty.</small>
             </span>
           </button>
         </div>
