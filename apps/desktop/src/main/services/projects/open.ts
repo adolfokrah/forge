@@ -6,6 +6,7 @@ import { getUserEnv } from '../agents/shell-env'
 import { isForgeFolder } from './manage'
 import { nameFromPrompt } from './naming'
 import { scaffoldProject } from './scaffold'
+import { stackForPrompt } from './stack'
 import { approveRun, approveStart, prepareProject } from './setup'
 import { addProject, getProject } from './store'
 
@@ -14,7 +15,7 @@ import { addProject, getProject } from './store'
 /** Makes a new project from the person's first prompt and starts setting it up. */
 export async function createProjectFromPrompt(prompt: string): Promise<Project> {
   const name = nameFromPrompt(prompt)
-  const dir = await scaffoldProject(name, await getUserEnv())
+  const dir = await scaffoldProject(name, await getUserEnv(), stackForPrompt(prompt))
   const project = await addProject(name, dir)
   void prepareProject(project)
   return project

@@ -5,9 +5,15 @@ description: Use whenever a site needs code that runs on the server - saving or 
 
 # Forge's standard backend
 
-Every Forge site can have a backend, and it always looks the same so it runs in the preview exactly as it will when published to Forge hosting (Cloudflare Workers).
+A **TanStack Start** project can have a backend, and it always looks the same so it runs in the preview exactly as it will when published to Forge hosting (Cloudflare Workers).
 
-## New Forge projects: TanStack Start (the default)
+## Which projects this applies to
+
+This skill is for `tanstack-start` projects (websites). A `tanstack-router` project is an **app**: it has no server functions, no `src/server/`, no `serverEnv`, and no secrets in the browser.
+
+If an app needs accounts, a database, payments, email, file storage, webhooks or any other secret, give it a **Neon Functions** backend: follow the neon-functions skill (`neon.ts` with `functions`, `DATABASE_URL` injected by Neon, `neon deploy` for the URL). The app calls the function's public URL and passes a user token; the function authenticates the caller and holds every secret. If the person already has a backend or names one, use theirs instead. Never put a secret in `tanstack-router` browser code.
+
+## A TanStack Start project's layout
 
 ```
 src/

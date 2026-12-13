@@ -1,5 +1,5 @@
 import { readProjectFile, removeFromProject, writeProjectFile } from '../files/safe-write'
-import { PAGE_ONE, SYSTEM_PAGES, homePage, pageId } from './board-pages'
+import { SYSTEM_PAGES, homePage, pageId } from './board-pages'
 import { readBoard, serial, writeBoard } from './board-store'
 import { lookingPage } from './looking'
 import { FRAMES_DIR, PAGES, TRASH_DIR } from './paths'
@@ -7,17 +7,14 @@ import type { BoardPage, PageOp } from './types'
 
 // The board's pages: reading and changing them, and what the AI is told about them.
 
-/** The board's pages, in order (at least one). */
+/** The board's pages, in order (none on a brand-new board). */
 export async function readPages(dir: string): Promise<BoardPage[]> {
   try {
     const raw = await readProjectFile(dir, PAGES)
     const list = raw ? (JSON.parse(raw) as { pages?: BoardPage[] }).pages : null
-    const ok = (list ?? []).filter(
-      (p) => p && typeof p.id === 'string' && typeof p.name === 'string'
-    )
-    return ok.length ? ok : [PAGE_ONE]
+    return (list ?? []).filter((p) => p && typeof p.id === 'string' && typeof p.name === 'string')
   } catch {
-    return [PAGE_ONE]
+    return []
   }
 }
 export async function writePages(dir: string, pages: BoardPage[]): Promise<void> {

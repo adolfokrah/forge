@@ -308,6 +308,14 @@ describe('style changes for the real site', () => {
 })
 
 describe('board pages', () => {
+  it('starts an empty board with no pages, then makes one for the first sketch', async () => {
+    let list = await a.listArtifacts('p1', dir)
+    expect(list.pages).toEqual([])
+    await frame('hero', '<!-- frame name="Hero" -->')
+    list = await a.listArtifacts('p1', dir)
+    expect(list.pages.map((p) => [p.id, p.name])).toEqual([['page-1', 'Page 1']])
+  })
+
   it('places frames on pages and changes pages', async () => {
     await frame('hero', '<!-- frame name="Hero" -->')
     let list = await a.listArtifacts('p1', dir)

@@ -30,6 +30,10 @@ describe('board pages', () => {
     expect(homePage([COMPONENTS_PAGE, STYLE_PAGE])).toBe('components')
   })
 
+  it('falls back to Page 1 when the board has no pages yet', () => {
+    expect(homePage([])).toBe('page-1')
+  })
+
   it('makes a page id from its name', () => {
     expect(pageId('Pricing & Plans!', [])).toBe('pricing-plans')
     expect(pageId('  --About us--  ', [])).toBe('about-us')

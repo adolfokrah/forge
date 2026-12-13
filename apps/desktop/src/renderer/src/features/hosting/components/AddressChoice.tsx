@@ -54,15 +54,16 @@ export function AddressChoice({
               value={domain}
               disabled={disabled}
               autoFocus
-              placeholder="www.bakery.com"
+              placeholder="bakery.com or shop.bakery.com"
               aria-label="Your domain"
               onChange={(e) => setDomain(e.target.value)}
             />
           </label>
           {isPro ? (
             <small className="muted">
-              Forge publishes the site, then shows the two records to add where you bought the
-              domain. The free address below forwards to your domain once it is live.
+              Use your main domain (bakery.com) or a subdomain (shop.bakery.com). Forge publishes
+              the site, then shows the two records to add where you bought the domain. The free
+              address below forwards to your domain once it is live.
             </small>
           ) : (
             <div className="callout">

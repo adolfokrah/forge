@@ -4,13 +4,16 @@
   "publisher": "Neon",
   "tagline": "A database and file storage for your site's data, photos and files",
   "category": "Data & sign-in",
-  "description": "Give your site a place to keep its data and files: sign-ups, bookings, orders, posts, and the photos and documents people upload. Forge sets up the database and storage for you and keeps them private by default.",
+  "description": "Give your site a place to keep its data and files, and add Neon's other services only when a feature needs them: data, accounts, file storage, a small backend (Functions), AI, or live updates.",
   "canBuild": [
     "Forms that save every entry, like contact forms, bookings and waitlists",
     "Pages that list data, like a menu, a blog or a product catalogue",
     "Admin pages to add, edit and remove things",
     "Photo and file uploads, like product images, avatars and documents",
-    "Accounts: sign-up and sign-in, where people see only their own data"
+    "Accounts: sign-up and sign-in, where people see only their own data",
+    "A small backend for an app, when it needs one",
+    "AI features like summaries or chat, with the model key kept private",
+    "Live updates, like a dashboard that refreshes itself"
   ],
   "tryAsking": [
     "Save every contact form message so I can read them later",
@@ -38,6 +41,21 @@
       "icon": "table",
       "title": "See your data and files",
       "text": "Your tables and files appear in Forge's Neon tab."
+    },
+    {
+      "icon": "server",
+      "title": "A backend when your app needs one",
+      "text": "If your app needs to save data, run accounts or handle uploads, Forge can add a small Neon backend (Neon Functions). It tells you before doing it, and you can use your own backend instead."
+    },
+    {
+      "icon": "sparkle",
+      "title": "AI when it's needed",
+      "text": "Summaries, chat or image features can use Neon's AI Gateway, so model keys stay on the server side."
+    },
+    {
+      "icon": "sync",
+      "title": "Live updates",
+      "text": "A dashboard or list can update itself as the data changes, using Neon Realtime."
     }
   ],
   "actions": [

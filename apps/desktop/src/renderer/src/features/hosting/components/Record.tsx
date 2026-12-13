@@ -4,7 +4,10 @@ import { Copy } from './Copy'
 
 /** One DNS record to add at the domain provider, ready to copy. */
 export function Record({ d, r }: { d: SiteDomain; r: DnsRecord }): React.JSX.Element {
-  const name = providerName(r.name, d)
+  // Derive the name from the domain itself, so a subdomain always gets its own host
+  // (shop.example.com → shop, not whatever a server happened to send).
+  const full = r.type === 'TXT' ? `_forge-verify.${d.hostname}` : d.hostname
+  const name = providerName(full, d)
   return (
     <div className="dns-record">
       <div>
@@ -13,7 +16,7 @@ export function Record({ d, r }: { d: SiteDomain; r: DnsRecord }): React.JSX.Ele
       </div>
       <div>
         <span className="muted">Name</span>
-        <code title={`Some providers want the full name: ${r.name}`}>{name}</code>
+        <code title={`Some providers want the full name: ${full}`}>{name}</code>
         <Copy text={name} />
       </div>
       <div>
