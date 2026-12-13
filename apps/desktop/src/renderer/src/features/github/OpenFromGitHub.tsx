@@ -1,19 +1,19 @@
-import type { Project } from '@shared/models'
+import type { GitHubRepo } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button, IconButton } from '@renderer/components/ui/Button'
-import { COMPUTER } from '../../lib/osWords'
 import { useOpenFromGitHub } from './hooks/useOpenFromGitHub'
 import { RepoRow } from './components/RepoRow'
 
-/** Pick one of the repositories Forge Desktop may use, copy it here and open it. */
+/** Choose one of the repositories Forge Desktop may use; it's added when you send a prompt. */
 export function OpenFromGitHub({
   onClose,
-  onOpened
+  onPick
 }: {
   onClose: () => void
-  onOpened: (p: Project) => void
+  onPick: (repo: GitHubRepo) => void
 }): React.JSX.Element {
-  const { repos, shown, query, picked, busy, error, ...actions } = useOpenFromGitHub(onOpened)
+  const { repos, shown, query, picked, error, ...actions } = useOpenFromGitHub()
+  const chosen = repos?.find((r) => r.fullName === picked) ?? null
 
   return (
     <div className="modal-overlay open">
@@ -21,7 +21,7 @@ export function OpenFromGitHub({
         <div className="modal-head">
           <Icon name="github" size={20} />
           <h2 className="h2" id="gh-open-t">
-            Open from GitHub
+            Choose a repository
           </h2>
           <IconButton title="Close" onClick={onClose}>
             <Icon name="close" />
@@ -50,7 +50,7 @@ export function OpenFromGitHub({
                 repo={r}
                 isPicked={picked === r.fullName}
                 onPick={() => actions.setPicked(r.fullName)}
-                onOpen={() => void actions.open()}
+                onOpen={() => onPick(r)}
               />
             ))}
             {repos && !shown.length && (
@@ -73,13 +73,13 @@ export function OpenFromGitHub({
         <div className="modal-foot">
           <span className="left">
             <Icon name="info" size={14} />
-            Forge copies it to this {COMPUTER}, then the AI gets it running.
+            Forge copies it when you send your first prompt.
           </span>
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button disabled={!picked || busy} onClick={() => void actions.open()}>
-            {busy && <Icon name="loading" spin size={14} />} Open project
+          <Button disabled={!chosen} onClick={() => chosen && onPick(chosen)}>
+            Use this repository
           </Button>
         </div>
       </div>
