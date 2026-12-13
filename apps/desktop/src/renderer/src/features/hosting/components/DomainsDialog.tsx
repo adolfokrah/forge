@@ -95,7 +95,7 @@ export function DomainsDialog({
                   <input
                     className="input"
                     value={host}
-                    placeholder="shop.bakery.com"
+                    placeholder="bakery.com or shop.bakery.com"
                     autoFocus
                     disabled={busy}
                     onChange={(e) => setHost(e.target.value)}
@@ -105,6 +105,9 @@ export function DomainsDialog({
                     <Icon name={busy ? 'loading' : 'plus'} spin={busy} size={14} /> Connect
                   </Button>
                 </div>
+                <small className="muted">
+                  Use your main domain (bakery.com) or a subdomain (shop.bakery.com).
+                </small>
               </label>
             )}
             {!info.domains.length && (
