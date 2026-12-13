@@ -20,6 +20,8 @@ Accounts (sign-up, sign-in, "my orders", members-only pages): Neon Auth, Neon's 
 
 Neon's own guides (skills `neon`, `neon-postgres`, `neon-auth`, `neon-object-storage`) ship with this connector for anything this guide doesn't cover. Where they differ, this guide wins.
 
+Even when the feature uses a Neon Function instead of server functions, do these steps first: the function runs on this branch, and Forge's Neon tab finds the database from this `.env.local`.
+
 ## First time a project needs a database
 
 1. If `VITE_NEON_DATABASE_URL` is missing from `.env.local`, create a Neon project named after this site (Postgres 18 or earlier; the Data API does not support 19), using the Neon tools.

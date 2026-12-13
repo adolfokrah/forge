@@ -20,6 +20,8 @@ metadata:
   source: https://github.com/neondatabase/agent-skills/tree/main/skills/neon-functions
 ---
 
+> **Forge, database visibility:** Forge's Neon tab (and the preview) find the database from `DATABASE_URL` in `.env.local`. After you create or choose the branch, write `DATABASE_URL` (server-only — never in `src/`, never with a `VITE_` prefix) and, when the app also reads the Data API directly, `VITE_NEON_DATABASE_URL` to `.env.local`, even if only the Function uses the database. Keep any lines already there. This is the project's local env file, not the app bundle. Without it the database exists but the Neon tab can't show or manage it.
+
 > **Forge:** before you deploy a function, tell the person in one plain sentence that you are adding a small Neon backend to their app, and that this is a recommendation — if they already have a backend, you will use theirs instead. No "serverless", "function" or "SPA" jargon.
 
 **FIRST**: Use the parent `neon` skill for a Neon overview, getting started with Neon, Neon development best practices, and more.
