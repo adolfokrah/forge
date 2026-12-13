@@ -1,7 +1,7 @@
 import type { Effort, SetupStep, SlashCommandInfo } from '@shared/models'
 
 /** The AI plan's name, by agent. */
-export const NAME = { claude: 'Claude', codex: 'ChatGPT' } as const
+export const NAME = { claude: 'Claude', codex: 'ChatGPT', deepseek: 'DeepSeek' } as const
 
 /** The effort levels, with what each is for. */
 export const LEVELS: { id: Effort; label: string; hint: string }[] = [

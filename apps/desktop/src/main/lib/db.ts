@@ -53,6 +53,7 @@ export function openDb(file: string): DatabaseSync {
   // WAL survives crashes well and lets reads run during writes.
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000;')
   migrate(db)
+  recoverInterrupted(db)
   return db
 }
 
@@ -64,6 +65,43 @@ export function getDb(): DatabaseSync {
 export function closeDb(): void {
   db?.close()
   db = null
+}
+
+/**
+ * A turn's "working" status lives only while Forge runs it. After a quit or crash
+ * the row would keep the chat busy forever, so an interrupted turn is marked failed
+ * once, when the database opens.
+ */
+export function recoverInterrupted(d: DatabaseSync): void {
+  const rows = d.prepare(`SELECT chat_id, seq, data FROM messages`).all() as {
+    chat_id: string
+    seq: number
+    data: string
+  }[]
+  const waiting = rows.filter((row) => {
+    try {
+      const data = JSON.parse(row.data) as { role?: string; status?: string }
+      return data.role === 'assistant' && data.status === 'working'
+    } catch {
+      return false
+    }
+  })
+  if (!waiting.length) return
+  const update = d.prepare('UPDATE messages SET data = ? WHERE chat_id = ? AND seq = ?')
+  transaction(d, () => {
+    for (const row of waiting) {
+      const data = JSON.parse(row.data) as Record<string, unknown>
+      update.run(
+        JSON.stringify({
+          ...data,
+          status: 'failed',
+          error: 'Forge closed before this finished.'
+        }),
+        row.chat_id,
+        row.seq
+      )
+    }
+  })
 }
 
 function migrate(d: DatabaseSync): void {

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Installable, SetupProgress, ToolStatus } from '@shared/models'
+import type { AgentId, Installable, SetupProgress, ToolStatus } from '@shared/models'
 import { detectAgents } from '@renderer/queries/agents'
 import { recheckTools } from '@renderer/queries/setup'
 
@@ -32,7 +32,7 @@ interface SetupState {
   progress: Partial<Record<Target, SetupProgress>>
   install: (target: Installable) => Promise<void>
   /** The AI's own account sign-in (Claude account or ChatGPT), in the browser. */
-  signIn: (agent: 'claude' | 'codex') => Promise<void>
+  signIn: (agent: AgentId) => Promise<void>
   /**
    * The program's own login in the computer's terminal, for when the browser can't call
    * it back. Resolves to the command to copy when no terminal could be opened, else null.

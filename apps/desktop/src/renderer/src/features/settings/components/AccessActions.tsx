@@ -34,6 +34,21 @@ export function AccessActions({
     copyCommand
   } = useAccessActions(agent)
 
+  const id = agent.id
+  // DeepSeek signs in through its own Web UI in the browser; no key, no terminal login.
+  if (id === 'deepseek')
+    return (
+      <div className="agent-actions">
+        <Button
+          variant="secondary"
+          disabled={disabled || waiting}
+          onClick={() => void signIn('deepseek')}
+        >
+          Sign in with DeepSeek
+        </Button>
+      </div>
+    )
+
   if (open)
     return (
       <form className="agent-key" onSubmit={submitKey}>
@@ -59,11 +74,7 @@ export function AccessActions({
 
   return (
     <div className="agent-actions">
-      <Button
-        variant="secondary"
-        disabled={disabled || waiting}
-        onClick={() => void signIn(agent.id)}
-      >
+      <Button variant="secondary" disabled={disabled || waiting} onClick={() => void signIn(id)}>
         {agent.id === 'claude' ? 'Sign in with your Claude account' : 'Sign in with ChatGPT'}
       </Button>
       <Button variant="ghost" disabled={disabled || waiting} onClick={() => setOpen(true)}>
@@ -75,7 +86,7 @@ export function AccessActions({
         variant="ghost"
         disabled={disabled}
         title="For when the browser sign-in doesn’t come back to Forge"
-        onClick={() => void signInInTerminal(agent.id).then(setCommand)}
+        onClick={() => void signInInTerminal(id).then(setCommand)}
       >
         Sign in in a terminal
       </Button>

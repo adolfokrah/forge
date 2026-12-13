@@ -5,6 +5,7 @@ import type {
   ArtifactSize,
   Artifacts,
   AgentEvent,
+  AgentId,
   AgentStatus,
   AgentUsage,
   AppInfo,
@@ -129,7 +130,7 @@ export type IpcChannelMap = {
   'usage:get': { args: []; return: IpcResult<AgentUsage[]> }
   'setup:tools': { args: []; return: IpcResult<ToolStatus[]> }
   'setup:install': { args: [target: Installable]; return: IpcResult<null> }
-  'setup:sign-in': { args: [agent: 'claude' | 'codex']; return: IpcResult<null> }
+  'setup:sign-in': { args: [agent: AgentId]; return: IpcResult<null> }
   'setup:sign-in-terminal': {
     args: [agent: 'claude' | 'codex']
     return: IpcResult<{ opened: boolean; command: string }>

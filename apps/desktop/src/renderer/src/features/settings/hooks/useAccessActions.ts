@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import type { AgentStatus } from '@shared/models'
+import type { AgentId, AgentStatus } from '@shared/models'
 import { useSetup } from '@renderer/stores/setup'
 
 /** Giving an AI access: account sign-in, a terminal sign-in, or an API key typed inline. */
 export function useAccessActions(agent: Extract<AgentStatus, { installed: true }>): {
-  signIn: (agent: 'claude' | 'codex') => Promise<void>
+  signIn: (agent: AgentId) => Promise<void>
   signInInTerminal: (agent: 'claude' | 'codex') => Promise<string | null>
   command: string | null
   setCommand: (command: string | null) => void
@@ -27,6 +27,7 @@ export function useAccessActions(agent: Extract<AgentStatus, { installed: true }
 
   const submitKey = (e: React.FormEvent): void => {
     e.preventDefault()
+    if (agent.id === 'deepseek') return
     setBusy(true)
     void setApiKey(agent.id, key.trim()).then((msg) => {
       setBusy(false)

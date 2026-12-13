@@ -16,7 +16,7 @@ export function Notes({
       <h3>Notes for the AI</h3>
       <p className="desc">
         Things the AI should always keep in mind for this project: who it is for, brand colors,
-        words to avoid. Both Claude and GPT models read them.
+        words to avoid. Every AI model reads them.
       </p>
       <textarea
         className="input notes-box"

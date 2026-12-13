@@ -1,5 +1,12 @@
+import type { AgentStatus } from '@shared/models'
 import { describe, expect, it } from 'vitest'
-import { claudeLabel, claudeOptions, gptOptions, isGptModel } from './model-options'
+import {
+  claudeLabel,
+  claudeOptions,
+  deepseekOptions,
+  gptOptions,
+  isGptModel
+} from './model-options'
 
 const agent = { id: 'claude', installed: true, loggedIn: true } as Parameters<
   typeof claudeOptions
@@ -52,5 +59,34 @@ describe('the model picker lists what each AI reports', () => {
     expect(isGptModel('default')).toBe(false)
     expect(isGptModel('claude-fable-5-1')).toBe(false)
     expect(isGptModel('opus')).toBe(false)
+  })
+})
+
+describe('DeepSeek models in the picker', () => {
+  const status = (loggedIn: boolean | null): AgentStatus => ({
+    id: 'deepseek',
+    installed: true,
+    path: '/tmp/dsh',
+    version: '0.3.0-rc.1',
+    loggedIn,
+    account: null,
+    plan: null
+  })
+
+  it('lists both models, unusable until the account signs in', () => {
+    const options = deepseekOptions(status(false))
+    expect(options.map((o) => o.id)).toEqual(['deepseek-flash', 'deepseek-v4-pro'])
+    expect(options[0]).toMatchObject({ family: 'deepseek', agent: 'deepseek', available: false })
+    expect(options[0].note).toContain('DeepSeek')
+  })
+
+  it('makes them usable once signed in', () => {
+    expect(deepseekOptions(status(true)).every((o) => o.available)).toBe(true)
+  })
+
+  it('lists nothing usable before the harness is installed', () => {
+    const options = deepseekOptions({ id: 'deepseek', installed: false })
+    expect(options).toHaveLength(2)
+    expect(options.every((o) => !o.available)).toBe(true)
   })
 })

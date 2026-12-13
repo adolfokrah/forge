@@ -3,6 +3,7 @@ import type { Installable, ToolStatus } from '@shared/models'
 import { run } from '../../lib/process'
 import { getUserEnv, resetUserEnv, which } from '../agents/shell-env'
 import { installManaged } from '../agents/managed'
+import { installDeepSeek } from '../agents/deepseek/install'
 import { installNode } from './install-node'
 import { nodeIsNewEnough } from './node-version'
 import { progress } from './setup-progress'
@@ -99,6 +100,10 @@ export async function install(target: Installable): Promise<void> {
     if (target === 'git') return await installGit()
     if (target === 'node') await installNode()
     if (target === 'claude' || target === 'codex') await installAgent(target)
+    if (target === 'deepseek')
+      await installDeepSeek((p) =>
+        progress({ target, state: 'running', percent: p.percent, message: p.message })
+      )
     progress({ target, state: 'done', percent: 100, message: 'Installed.' })
   } catch (e) {
     progress({ target, state: 'failed', percent: null, message: (e as Error).message })

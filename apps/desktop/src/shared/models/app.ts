@@ -21,10 +21,10 @@ export interface ToolStatus {
   note: string | null
 }
 
-export type Installable = ToolId | 'claude' | 'codex'
+export type Installable = ToolId | 'claude' | 'codex' | 'deepseek'
 
 export interface SetupProgress {
-  target: Installable | 'claude-login' | 'codex-login'
+  target: Installable | 'claude-login' | 'codex-login' | 'deepseek-login'
   state: 'running' | 'done' | 'failed' | 'waiting'
   /** 0 to 100 when known. */
   percent: number | null

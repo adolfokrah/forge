@@ -14,7 +14,7 @@ export function useModelPicker(): {
   setOpen: React.Dispatch<React.SetStateAction<boolean>>
   ref: React.RefObject<HTMLDivElement | null>
   current: ModelOption | null
-  groups: { family: 'claude' | 'gpt'; items: ModelOption[] }[]
+  groups: { family: ModelOption['family']; items: ModelOption[] }[]
 } {
   const { selectedId, select } = useModels()
   const { options } = useModelOptions()
@@ -38,7 +38,7 @@ export function useModelPicker(): {
     }
   }, [open])
 
-  const groups = (['claude', 'gpt'] as const).map((f) => ({
+  const groups = (['claude', 'gpt', 'deepseek'] as const).map((f) => ({
     family: f,
     items: (options ?? []).filter((m) => m.family === f)
   }))
