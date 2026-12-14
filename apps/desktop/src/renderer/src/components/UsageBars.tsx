@@ -62,7 +62,14 @@ export function UsageBars({ usage }: { usage: AgentUsage | undefined }): React.J
           </div>
         </div>
       )}
-      {usage.spent && <small className="muted">Spent {money(usage.spent)}</small>}
+      {usage.spent && (
+        <div className="usage-row">
+          <div className="usage-head">
+            <span>Spent</span>
+            <span className="muted">{money(usage.spent)}</span>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

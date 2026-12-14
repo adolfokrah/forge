@@ -9,26 +9,24 @@ export interface AccountRow {
   ok: boolean
 }
 
-/** The account menu's rows: each AI, and whether it's set up and signed in on this computer. */
-export function accountRows(
-  agents: AgentStatus[] | null | undefined,
-  computer: string
-): AccountRow[] {
+/** The account menu's rows: each AI downloaded here, and whether it's signed in. */
+export function accountRows(agents: AgentStatus[] | null | undefined): AccountRow[] {
   const names: Record<AgentId, string> = {
     claude: 'Claude',
     codex: 'ChatGPT',
     deepseek: 'DeepSeek',
     antigravity: 'Gemini'
   }
-  return (agents ?? []).map((a) => {
-    const name = names[a.id]
-    const detail = !a.installed
-      ? `Not set up on this ${computer}`
-      : a.loggedIn === false
-        ? 'Not signed in'
-        : a.account
-          ? `${a.account}${a.plan ? ` · ${a.plan} plan` : ''}`
-          : 'Signed in'
-    return { id: a.id, name, detail, ok: a.installed && a.loggedIn !== false }
-  })
+  return (agents ?? [])
+    .filter((a): a is Extract<AgentStatus, { installed: true }> => a.installed)
+    .map((a) => {
+      const name = names[a.id]
+      const detail =
+        a.loggedIn === false
+          ? 'Not signed in'
+          : a.account
+            ? `${a.account}${a.plan ? ` · ${a.plan} plan` : ''}`
+            : 'Signed in'
+      return { id: a.id, name, detail, ok: a.loggedIn !== false }
+    })
 }
