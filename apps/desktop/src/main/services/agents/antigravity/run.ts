@@ -1,7 +1,10 @@
+import { rm } from 'fs/promises'
 import type { AgentEvent, AgentStep, Effort, PermissionLevel, TodoItem } from '@shared/models'
 import type { AskUser } from '../ask-user'
 import type { RunConnectors } from '../../connectors/run-config'
 import { AntigravityAcp, type AcpPermissionRequest, type AcpSession, type AcpUpdate } from './acp'
+import { skillsNote, stageSkills, type StagedSkills } from './skills'
+import { mcpServersFor } from './mcp'
 
 // One chat turn with Antigravity over ACP, turned into the same AgentEvents
 // Claude and Codex produce. Antigravity works in the project folder; Forge answers
@@ -118,6 +121,8 @@ export function runAntigravity(opts: {
   sessionId?: string
   /** What every new session should be told (the project's notes and skills). */
   instructions?: string
+  /** Forge's, the connectors' and the project's skill folders. */
+  skillRoots?: string[]
   connectors?: RunConnectors
   ask: AskUser
   onEvent: (e: AgentEvent) => void
@@ -129,6 +134,7 @@ export function runAntigravity(opts: {
   let turnText = ''
   const started = new Set<string>()
   const closed = new Set<string>()
+  let staged: StagedSkills | null = null
   let resolveDone!: () => void
   const done = new Promise<void>((resolve) => (resolveDone = resolve))
 
@@ -195,21 +201,7 @@ export function runAntigravity(opts: {
     return deny ?? null
   }
 
-  /** The connector MCP servers the session can call (ACP wants `type` and a headers list). */
-  const mcpServers = (): unknown[] =>
-    (opts.connectors?.mcp ?? []).map((server) => ({
-      type: 'http',
-      name: server.name,
-      url: server.url,
-      headers: server.token
-        ? [
-            {
-              name: server.header ?? 'Authorization',
-              value: server.header ? server.token : `Bearer ${server.token}`
-            }
-          ]
-        : []
-    }))
+  const mcpServers = (): unknown[] => mcpServersFor(opts.connectors?.mcp ?? [])
 
   const afterPrompt = (stopReason: string | undefined): void => {
     if (stopReason === 'cancelled') return finish(false, 'Stopped.')
@@ -219,7 +211,10 @@ export function runAntigravity(opts: {
 
   void (async () => {
     try {
-      acp = AntigravityAcp.start(opts.command, opts.args, opts.env, {
+      staged = await stageSkills(opts.skillRoots ?? []).catch(() => null)
+      const args = staged ? [...opts.args, '--add-dir', staged.dir] : opts.args
+      const instructions = (opts.instructions ?? '') + (staged ? skillsNote(staged) : '')
+      acp = AntigravityAcp.start(opts.command, args, opts.env, {
         onUpdate,
         onPermission,
         onExit: () => finish(false, cancelled ? 'Stopped.' : 'Antigravity stopped unexpectedly.')
@@ -228,19 +223,17 @@ export function runAntigravity(opts: {
       stage = 'opening a session'
       const servers = mcpServers()
       const resumed = opts.sessionId
-        ? await acp
-            .resumeSession(opts.sessionId, opts.cwd, servers, opts.instructions ?? null)
-            .catch(() => null)
+        ? await acp.resumeSession(opts.sessionId, opts.cwd, servers, instructions).catch(() => null)
         : null
       // A connector (or the preview server) that can't be reached must not take the
       // whole turn with it: open the session without them.
       const openSession = async (): Promise<AcpSession> => {
         try {
-          return await acp!.newSession(opts.cwd, servers, opts.instructions ?? null)
+          return await acp!.newSession(opts.cwd, servers, instructions)
         } catch (e) {
           if (!servers.length) throw e
           console.warn('[antigravity] session without connectors:', (e as Error).message)
-          return acp!.newSession(opts.cwd, [], opts.instructions ?? null)
+          return acp!.newSession(opts.cwd, [], instructions)
         }
       }
       // Antigravity lists a base model (gemini-4-hydrogen) and a separate thinking
@@ -307,6 +300,7 @@ export function runAntigravity(opts: {
       finish(false, `Antigravity: ${stage} failed: ${(e as Error).message}`)
     } finally {
       acp?.stop()
+      if (staged) await rm(staged.dir, { recursive: true, force: true }).catch(() => undefined)
     }
   })()
 

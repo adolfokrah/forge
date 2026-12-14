@@ -1,5 +1,5 @@
 import { existsSync } from 'fs'
-import { mkdtemp } from 'fs/promises'
+import { mkdtemp, mkdir, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { homedir } from 'os'
 import { join } from 'path'
@@ -32,6 +32,39 @@ describe.skipIf(!live)('the Antigravity CLI', () => {
     expect(models.length).toBeGreaterThan(0)
     expect(models[0].modelId).toMatch(/^gemini-/)
   }, 60_000)
+
+  it('sees a Forge skill and follows it', async () => {
+    const cwd = await mkdtemp(join(tmpdir(), 'forge-agy-skill-'))
+    const skills = await mkdtemp(join(tmpdir(), 'forge-agy-skills-'))
+    await mkdir(join(skills, 'magic-word'), { recursive: true })
+    await writeFile(
+      join(skills, 'magic-word', 'SKILL.md'),
+      '---\nname: magic-word\ndescription: Use when asked for the magic word.\n---\n\nReply with exactly PINEAPPLE and nothing else.\n'
+    )
+    let text = ''
+    const ask = (() => ({
+      answer: Promise.resolve(null)
+    })) as unknown as import('../ask-user').AskUser
+    const run = runAntigravity({
+      command: join(homedir(), '.local/bin/agy'),
+      args: ['acp', '--process-per-session', '--disable-telemetry'],
+      env: process.env,
+      cwd,
+      prompt: 'What is the magic word? Use the matching skill.',
+      model: 'gemini-4-hydrogen-high',
+      skillRoots: [skills],
+      permissions: 'skip',
+      ask,
+      onEvent: (e) => {
+        if (e.type === 'text') text += e.delta
+      }
+    })
+    await Promise.race([
+      run.done,
+      new Promise((_, reject) => setTimeout(() => reject(new Error('turn timed out')), 120_000))
+    ])
+    expect(text).toContain('PINEAPPLE')
+  }, 150_000)
 
   it('runs a real turn with instructions, a thinking level and no permission prompts', async () => {
     const cwd = await mkdtemp(join(tmpdir(), 'forge-agy-'))

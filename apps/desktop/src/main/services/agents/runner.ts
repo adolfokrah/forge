@@ -359,6 +359,7 @@ export async function sendMessage({
             model: model.id,
             sessionId: chat.sessions.antigravity,
             instructions,
+            skillRoots: [...connectors.skillRoots, join(FORGE_PLUGIN_DIR, 'skills')],
             connectors,
             effort,
             planFirst,
