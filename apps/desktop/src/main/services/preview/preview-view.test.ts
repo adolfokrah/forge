@@ -188,4 +188,15 @@ describe('the preview’s browser tabs', () => {
     expect(pv.openTab(SITE)).toBe(lastTabs().tabs[0].id)
     expect(lastTabs().tabs).toHaveLength(2)
   })
+
+  it('returns the current tabs without needing a new event', () => {
+    show()
+    const id = pv.openTab('https://example.com/1')!
+    emitted.length = 0
+    const state = pv.previewTabState()
+    expect(state.tabs).toHaveLength(2)
+    expect(state.tabs[0].site).toBe(true)
+    expect(state.active).toBe(id)
+    expect(emitted).toHaveLength(0)
+  })
 })

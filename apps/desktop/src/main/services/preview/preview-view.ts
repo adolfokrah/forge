@@ -49,20 +49,27 @@ export interface PreviewViewState {
 const activeTab = (): Tab | undefined => tabs.find((t) => t.id === active)
 const siteTab = (): Tab | undefined => tabs[0]
 
+/** The preview's tabs and which one shows, as the renderer and the AI see them. */
+export function previewTabState(): { tabs: PreviewTab[]; active: number } {
+  return {
+    active,
+    tabs: tabs.map((t, i) => {
+      const wc = t.view.webContents
+      const url = wc.isDestroyed() ? '' : wc.getURL()
+      return {
+        id: t.id,
+        site: i === 0,
+        title: (wc.isDestroyed() ? '' : wc.getTitle()) || url,
+        url,
+        loading: !wc.isDestroyed() && wc.isLoading()
+      }
+    })
+  }
+}
+
 /** Tells the renderer the tabs (titles, addresses, which is active). */
 function report(): void {
-  const list: PreviewTab[] = tabs.map((t, i) => {
-    const wc = t.view.webContents
-    const url = wc.isDestroyed() ? '' : wc.getURL()
-    return {
-      id: t.id,
-      site: i === 0,
-      title: (wc.isDestroyed() ? '' : wc.getTitle()) || url,
-      url,
-      loading: !wc.isDestroyed() && wc.isLoading()
-    }
-  })
-  emit('preview:tabs', { tabs: list, active })
+  emit('preview:tabs', previewTabState())
 }
 
 /** Shows only the active tab, in the preview's box (and Select's bar over it). */
@@ -220,16 +227,7 @@ export function tabNav(action: 'back' | 'forward' | 'reload'): void {
 /** The tabs, for the AI. */
 export function previewTabs(): { tabs: PreviewTab[]; active: number } {
   report()
-  return {
-    active,
-    tabs: tabs.map((t, i) => ({
-      id: t.id,
-      site: i === 0,
-      title: t.view.webContents.getTitle(),
-      url: t.view.webContents.getURL(),
-      loading: t.view.webContents.isLoading()
-    }))
-  }
+  return previewTabState()
 }
 
 /** Places, shows, hides or points the preview as the renderer says. */

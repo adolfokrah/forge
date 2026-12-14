@@ -17,6 +17,7 @@ import {
   closeTab,
   newTab,
   previewRect,
+  previewTabState,
   showSiteTab,
   siteContents,
   switchTab,
@@ -134,6 +135,10 @@ export function registerProjectHandlers(): void {
     if (!a.success) return err('Unknown preview state.', 'INVALID_STATE')
     return toResult('PREVIEW_VIEW_FAILED', async () => (setPreviewView(a.data), null))
   })
+  // The preview's current tabs, for a renderer that has just (re)mounted.
+  ipcMain.handle('preview:tabs', () =>
+    toResult('PREVIEW_TABS_FAILED', async () => previewTabState())
+  )
   // Select's bar floating over the preview: shown while Select runs, with its count.
   ipcMain.handle('preview:pick-bar', (_e, state: unknown) => {
     const a = PickBarState.safeParse(state)
