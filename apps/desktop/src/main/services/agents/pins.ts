@@ -8,10 +8,10 @@ import type { AgentId } from '@shared/models'
 // (it lists every protocol change since the saved snapshot), check the flags
 // claude/run.ts passes still exist for Claude, and run the tests.
 
-/** Claude Code ships inside the Agent SDK's per-platform packages; 0.3.337 carries Claude Code 2.1.337. */
-export const CLAUDE_SDK_VERSION = '0.3.337'
+/** Claude Code ships inside the Agent SDK's per-platform packages; 0.3.346 carries Claude Code 2.1.346. */
+export const CLAUDE_SDK_VERSION = '0.3.346'
 /** The Claude Code version inside it (checked by the smoke run, agents.smoke.ts). */
-export const CLAUDE_CODE_VERSION = '2.1.337'
+export const CLAUDE_CODE_VERSION = '2.1.346'
 export const CODEX_VERSION = '0.177.4'
 
 /** DeepSeek Harness, and the Node build its own desktop runtime ships. */
