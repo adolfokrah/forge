@@ -23,25 +23,32 @@ export function Hero(): React.JSX.Element {
             className="blur-in mt-6 max-w-[46ch] text-lg leading-relaxed text-muted text-pretty"
             style={{ '--d': '520ms' } as React.CSSProperties}
           >
-            Forge is a free app that turns a conversation into a real website. You say
-            what you want, it writes the code, and the page changes in front of you.
+            Forge is a free app that turns a conversation into a real website. You say what you
+            want, it writes the code, and the page changes in front of you.
           </p>
 
           <p
             className="blur-in mt-5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-sm text-faint lg:justify-start"
             style={{ '--d': '640ms' } as React.CSSProperties}
           >
-            Runs on the
+            Runs on the AI plan you already have:
             <span className="inline-flex items-center gap-1.5 text-paper">
               <img src="/claude.svg" alt="" width={16} height={16} className="size-4" />
-              Claude
+              Claude,
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-paper">
+              <img src="/openai.svg" alt="" width={16} height={16} className="size-4" />
+              ChatGPT,
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-paper">
+              <img src="/deepseek.svg" alt="" width={16} height={16} className="size-4" />
+              DeepSeek
             </span>
             or
             <span className="inline-flex items-center gap-1.5 text-paper">
-              <img src="/openai.svg" alt="" width={16} height={16} className="size-4" />
-              ChatGPT
+              <img src="/gemini.svg" alt="" width={16} height={16} className="size-4" />
+              Gemini
             </span>
-            plan you already pay for
           </p>
 
           <div className="blur-in mt-9" style={{ '--d': '760ms' } as React.CSSProperties}>
