@@ -316,6 +316,16 @@ describe('board pages', () => {
     expect(list.pages.map((p) => [p.id, p.name])).toEqual([['page-1', 'Page 1']])
   })
 
+  it('goes back to no pages when the last sketch is deleted', async () => {
+    await frame('hero', '<!-- frame name="Hero" -->')
+    let list = await a.listArtifacts('p1', dir)
+    expect(list.pages.map((p) => p.id)).toEqual(['page-1'])
+    await a.deleteArtifact(dir, 'hero')
+    list = await a.listArtifacts('p1', dir)
+    expect(list.frames).toEqual([])
+    expect(list.pages).toEqual([])
+  })
+
   it('places frames on pages and changes pages', async () => {
     await frame('hero', '<!-- frame name="Hero" -->')
     let list = await a.listArtifacts('p1', dir)
