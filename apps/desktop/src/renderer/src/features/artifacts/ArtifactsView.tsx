@@ -329,19 +329,21 @@ export function ArtifactsView({
       className={cn(
         'art',
         (selected || many.length > 1) && 'with-panel',
-        pagesOpen && 'with-pages'
+        allFrames.length > 0 && pagesOpen && 'with-pages'
       )}
       style={
         { '--panel-w': `${panel.panelW}px`, '--pages-w': `${pagesW}px` } as React.CSSProperties
       }
     >
-      <PagesSidebar
-        pages={pages}
-        page={page}
-        showPage={showPage}
-        pageActions={pageActions}
-        layout={pageList}
-      />
+      {allFrames.length > 0 && (
+        <PagesSidebar
+          pages={pages}
+          page={page}
+          showPage={showPage}
+          pageActions={pageActions}
+          layout={pageList}
+        />
+      )}
       <div
         ref={board}
         className={cn('art-board', dragging && 'dragging')}
@@ -383,7 +385,7 @@ export function ArtifactsView({
           <FrameGhost ghost={ghost} view={view} frameSize={frameSize} />
         )}
 
-        {!frames.length && data && (pages.length === 0 || onComponentsPage) && (
+        {!frames.length && data && (allFrames.length === 0 || onComponentsPage) && (
           <EmptyBoard
             hasFrames={!!allFrames.length}
             pageName={pages.find((p) => p.id === page)?.name}
