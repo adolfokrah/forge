@@ -5,8 +5,8 @@ export interface AccountRow {
   id: AgentId
   name: string
   detail: string
-  /** Set up and not signed out, so its usage is worth showing. */
-  ok: boolean
+  /** The full status, for the same account actions used in Settings and setup. */
+  agent: Extract<AgentStatus, { installed: true }>
 }
 
 /** The account menu's rows: each AI downloaded here, and whether it's signed in. */
@@ -27,6 +27,6 @@ export function accountRows(agents: AgentStatus[] | null | undefined): AccountRo
           : a.account
             ? `${a.account}${a.plan ? ` · ${a.plan} plan` : ''}`
             : 'Signed in'
-      return { id: a.id, name, detail, ok: a.loggedIn !== false }
+      return { id: a.id, name, detail, agent: a }
     })
 }

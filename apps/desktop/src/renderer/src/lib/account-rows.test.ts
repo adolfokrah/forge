@@ -23,7 +23,7 @@ describe('accountRows', () => {
   it('says when an AI is signed out', () => {
     expect(accountRows([signedIn({ loggedIn: false })])[0]).toMatchObject({
       detail: 'Not signed in',
-      ok: false
+      agent: { loggedIn: false }
     })
   })
   it('names DeepSeek as itself, not another ChatGPT', () => {
@@ -32,14 +32,15 @@ describe('accountRows', () => {
       signedIn({ id: 'deepseek', path: '/forge/dsh', version: '0.3.0-rc.1' })
     ])
     expect(rows.map((r) => r.name)).toEqual(['ChatGPT', 'DeepSeek'])
-    expect(rows.every((r) => r.ok)).toBe(true)
+    expect(rows.every((r) => r.agent.installed)).toBe(true)
   })
   it('shows the account and plan when known', () => {
-    expect(accountRows([signedIn({ account: 'a@b.c', plan: 'Max' })])[0]).toEqual({
+    const agent = signedIn({ account: 'a@b.c', plan: 'Max' })
+    expect(accountRows([agent])[0]).toEqual({
       id: 'claude',
       name: 'Claude',
       detail: 'a@b.c · Max plan',
-      ok: true
+      agent
     })
     expect(accountRows([signedIn({ loggedIn: null })])[0].detail).toBe('Signed in')
   })

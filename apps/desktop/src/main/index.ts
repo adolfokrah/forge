@@ -11,6 +11,7 @@ import { cleanupVersionPreviews } from './services/preview/version-preview'
 import { cleanupMcpConfigs } from './services/agents/mcp-config'
 import { cleanupProjectSkills } from './services/agents/project-skills'
 import { removeOldAgents } from './services/agents/managed'
+import { cancelAntigravitySignIn } from './services/agents/antigravity/signin'
 import { stopAllPreviews } from './services/preview/dev-server'
 import { stopLeftovers } from './services/preview/leftovers'
 import { startUpdates } from './services/updates/updater'
@@ -64,6 +65,8 @@ app.whenReady().then(async () => {
 // Never leave preview servers or agents running after Forge quits.
 app.on('before-quit', () => {
   cancelAll()
+  // A Gemini sign-in waiting on the browser must not outlive Forge and sign in later.
+  void cancelAntigravitySignIn()
   stopAllPreviews()
   unwatchAll()
   unwatchArtifacts()

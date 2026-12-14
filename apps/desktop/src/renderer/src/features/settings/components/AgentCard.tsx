@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import type { AgentStatus } from '@shared/models'
 import { BrandIcon } from '@renderer/components/ui/BrandIcon'
+import { SetupProgressNote } from '@renderer/components/SetupProgressNote'
 import { useSetup } from '@renderer/stores/setup'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/Button'
-import { AccessActions, RemoveKey } from '../AgentAccess'
-import { AGENT_NAMES } from '../agent-access-text'
-import { useAgentCard } from '../hooks/useAgentCard'
+import { AccessActions } from '@renderer/features/agents/components/AccessActions'
+import { AGENT_NAMES } from '@renderer/features/agents/agent-access-text'
+import { useAgentAccess } from '@renderer/features/agents/hooks/useAgentAccess'
+import { RemoveKey } from './RemoveKey'
 
 /** One AI helper: set it up, give it access, or check it again. */
 export function AgentCard({
@@ -20,7 +22,7 @@ export function AgentCard({
   checking: boolean
   onCheck: () => void
 }): React.JSX.Element {
-  const { progress, login, signingIn, installing, status, setUp } = useAgentCard(agent)
+  const access = useAgentAccess(agent)
   const signOut = useSetup((s) => s.signOut)
   const [signingOut, setSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState<string | null>(null)
@@ -54,22 +56,17 @@ export function AgentCard({
             </span>
           )}
         </div>
-        <div className="sub">
-          {installing
-            ? progress!.message
-            : signingIn && agent.installed && agent.loggedIn === false
-              ? login!.message
-              : status}
-        </div>
+        <div className="sub">{access.status}</div>
         {signOutError && <div className="sub bad">{signOutError}</div>}
+        <SetupProgressNote p={access.progress} />
       </div>
       {!agent.installed ? (
-        <Button variant="secondary" disabled={installing} onClick={setUp}>
-          {installing ? <Icon name="loading" spin size={14} /> : null}
+        <Button variant="secondary" disabled={access.installing} onClick={access.setUp}>
+          {access.installing ? <Icon name="loading" spin size={14} /> : null}
           {agent.id === 'antigravity' ? 'Check again' : 'Set up'}
         </Button>
-      ) : agent.loggedIn === false ? (
-        <AccessActions agent={agent} waiting={login?.state === 'waiting'} />
+      ) : access.needsSignIn ? (
+        <AccessActions agent={agent} access={access} />
       ) : (
         <div className="agent-actions">
           <RemoveKey agent={agent} />

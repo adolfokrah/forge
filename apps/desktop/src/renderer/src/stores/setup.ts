@@ -1,7 +1,10 @@
 import { create } from 'zustand'
 import type { AgentId, Installable, SetupProgress, ToolStatus } from '@shared/models'
+import { isLoginTarget, loginTarget } from '@renderer/lib/agent-login'
+import { queryClient } from '@renderer/lib/query'
 import { detectAgents } from '@renderer/queries/agents'
 import { recheckTools } from '@renderer/queries/setup'
+import { usageKey } from '@renderer/queries/usage'
 
 type Target = SetupProgress['target']
 
@@ -31,7 +34,7 @@ export function wasToured(): boolean {
 interface SetupState {
   progress: Partial<Record<Target, SetupProgress>>
   install: (target: Installable) => Promise<void>
-  /** The AI's own account sign-in (Claude account or ChatGPT), in the browser. */
+  /** The AI's own account sign-in (Claude, ChatGPT, DeepSeek or Gemini), in the browser. */
   signIn: (agent: AgentId) => Promise<void>
   /** Signs the AI's own account out; resolves to an error message, or null. */
   signOut: (agent: AgentId) => Promise<string | null>
@@ -57,11 +60,35 @@ export const useSetup = create<SetupState>((set) => ({
     await window.forge.setup.install(target)
   },
   signIn: async (agent) => {
-    await window.forge.setup.signIn(agent)
+    // An immediate failure (no CLI, bad IPC payload) sends no progress event, so
+    // keep it in the same place both the account row and Settings read from.
+    const target = loginTarget(agent)
+    const failed = (message: string): void =>
+      set((s) => ({
+        progress: {
+          ...s.progress,
+          [target]: { target, state: 'failed', percent: null, message }
+        }
+      }))
+    try {
+      const res = await window.forge.setup.signIn(agent)
+      if (!res.success) failed(res.error.message)
+    } catch (e) {
+      failed((e as Error).message)
+    }
   },
   signOut: async (agent) => {
     const res = await window.forge.setup.signOut(agent)
     detectAgents()
+    // A browser sign-in still waiting is cancelled by main. Drop its “Signing in…”
+    // state too, or the row and card keep it after the account has signed out.
+    const target = loginTarget(agent)
+    set((s) => {
+      if (!s.progress[target]) return {}
+      const progress = { ...s.progress }
+      delete progress[target]
+      return { progress }
+    })
     return res.success ? null : res.error.message
   },
   signInInTerminal: async (agent) => {
@@ -90,6 +117,7 @@ export function subscribeSetup(): () => void {
     if (p.state === 'done') {
       void recheckTools()
       detectAgents()
+      if (isLoginTarget(p.target)) void queryClient.invalidateQueries({ queryKey: usageKey })
     }
     // Apple's git installer runs outside Forge: check every few seconds until git shows up.
     if (p.target === 'git' && p.state === 'waiting' && !polling) {
@@ -107,9 +135,9 @@ export function subscribeSetup(): () => void {
         }
       }, 4000)
     }
-    // Sign-in happens in the browser; check again once it finishes.
-    if ((p.target === 'claude-login' || p.target === 'codex-login') && p.state !== 'running')
-      detectAgents()
+    // Sign-in happens in the browser; check again when it starts or fails. Every AI
+    // reports its own target, so each one's row and card see the result.
+    if (isLoginTarget(p.target) && p.state !== 'running' && p.state !== 'done') detectAgents()
   })
   return () => {
     off()

@@ -15,7 +15,7 @@ export function SetupProgressNote({
           <div className="usage-fill" style={{ width: `${p.percent}%` }} />
         </div>
       )}
-      <small>
+      <small title={p.message}>
         {p.state === 'running' && <Icon name="loading" spin size={12} />}
         {p.state === 'failed' && <Icon name="error" size={12} />}
         {p.message}

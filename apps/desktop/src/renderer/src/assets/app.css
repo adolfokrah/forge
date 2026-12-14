@@ -702,6 +702,13 @@ button.tool-row {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.account-row .setup-progress {
+  margin-top: 2px;
+  max-width: none;
+}
+.account-row .setup-progress small {
+  white-space: normal;
+}
 .titlebar .model-picker .menu {
   top: calc(100% + 6px);
 }

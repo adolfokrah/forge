@@ -7,7 +7,6 @@ import { useGitHub } from '@renderer/stores/github'
 import { useUi } from '@renderer/stores/ui'
 import { accountRows, type AccountRow } from '@renderer/lib/account-rows'
 import { openInstall } from '@renderer/queries/github'
-import { useSetup } from '@renderer/stores/setup'
 
 /** The account menu: the AI and GitHub accounts it lists, whether it's open, and its buttons. */
 export function useAccountMenu(): {
@@ -15,7 +14,6 @@ export function useAccountMenu(): {
   usage: Partial<Record<AgentId, AgentUsage>>
   checking: boolean
   detect: () => void
-  signInAgent: (agent: AgentId) => void
   account: GitHubAccount | null
   signOut: () => void
   open: boolean
@@ -30,7 +28,6 @@ export function useAccountMenu(): {
   const { account } = useGitHubAccount()
   const signOut = useGitHubSignOut()
   const startSignIn = useGitHub((s) => s.startSignIn)
-  const signIn = useSetup((s) => s.signIn)
   const openAppSettings = useUi((s) => s.openAppSettings)
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -53,10 +50,6 @@ export function useAccountMenu(): {
 
   const rows = accountRows(agents)
 
-  const signInAgent = (agent: AgentId): void => {
-    void signIn(agent)
-  }
-
   const toggle = (): void => {
     // Fresh numbers each time the menu opens.
     if (!open) reload()
@@ -76,7 +69,6 @@ export function useAccountMenu(): {
     usage,
     checking,
     detect,
-    signInAgent,
     account,
     signOut: () => signOut.mutate(),
     open,
