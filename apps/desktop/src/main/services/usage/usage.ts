@@ -2,9 +2,12 @@ import type { AgentId, AgentUsage, UsageWindow } from '@shared/models'
 import { getDb } from '../../lib/db'
 import { emit } from '../../lib/events'
 import { getUserEnv } from '../agents/shell-env'
-import { findAgentBinary } from '../agents/locations'
+import { agentProgram, findAgentBinary } from '../agents/locations'
 import { withAppServer } from '../agents/codex/app-server'
 import { e2eHome } from '../../lib/e2e'
+import { run } from '../../lib/process'
+import { DSH_VERSION } from '../agents/pins'
+import { deepseekGrant } from '../agents/deepseek/grant'
 
 // Plan usage for each AI, so people see their limits before a prompt fails.
 // Claude reports it on every run (rate_limit_event); Codex answers on request.
@@ -134,12 +137,175 @@ export async function refreshCodexUsage(): Promise<AgentUsage | null> {
   }
 }
 
+/* ---------- DeepSeek ---------- */
+
+interface Wallet {
+  currency?: string
+  balance?: string
+}
+interface DeepSeekSummary {
+  code?: number
+  data?: {
+    biz_code?: number
+    biz_data?: {
+      normal_wallets?: Wallet[]
+      bonus_wallets?: Wallet[]
+      total_costs?: { currency?: string; amount?: string }[]
+    }
+  }
+}
+
+/** DeepSeek reports a prepaid balance, not plan windows. */
+export function parseDeepSeekBalance(raw: unknown, now = new Date()): AgentUsage | null {
+  const summary = raw as DeepSeekSummary
+  const data = summary?.data?.biz_data
+  if (summary?.code !== 0 || summary.data?.biz_code !== 0 || !data) return null
+  const wallets = [...(data.normal_wallets ?? []), ...(data.bonus_wallets ?? [])].filter(
+    (w): w is Required<Wallet> => typeof w.balance === 'string' && typeof w.currency === 'string'
+  )
+  const costs = (data.total_costs ?? []).filter(
+    (c): c is { currency: string; amount: string } =>
+      typeof c.amount === 'string' && typeof c.currency === 'string'
+  )
+  if (!wallets.length && !costs.length) return null
+  const currency = wallets[0]?.currency ?? costs[0]?.currency ?? 'USD'
+  const amount = wallets
+    .filter((w) => w.currency === currency)
+    .reduce((n, w) => n + (Number(w.balance) || 0), 0)
+  const spent = costs
+    .filter((c) => c.currency === currency)
+    .reduce((n, c) => n + (Number(c.amount) || 0), 0)
+  return {
+    agent: 'deepseek',
+    windows: [],
+    blocked: false,
+    blockedUntil: null,
+    checkedAt: now.toISOString(),
+    balance: { amount: amount.toFixed(2), currency },
+    spent: costs.length ? { amount: spent.toFixed(2), currency } : null
+  }
+}
+
+export async function refreshDeepSeekUsage(): Promise<AgentUsage | null> {
+  const grant = await deepseekGrant()
+  if (!grant) return recalled('deepseek')
+  let origin = 'https://platform.deepseek.com'
+  try {
+    const url = new URL(grant.issuer)
+    if (url.protocol === 'https:') origin = url.origin
+  } catch {
+    // keep the default origin
+  }
+  try {
+    const res = await fetch(`${origin}/api/v0/users/get_user_summary`, {
+      headers: {
+        accept: 'application/json',
+        'x-dsh-auth-token': grant.token,
+        'x-client-platform': 'web',
+        'x-client-version': DSH_VERSION,
+        'x-client-locale': 'en_US'
+      },
+      signal: AbortSignal.timeout(20_000)
+    })
+    if (!res.ok) return recalled('deepseek')
+    const usage = parseDeepSeekBalance(await res.json())
+    return usage ? remember(usage) : recalled('deepseek')
+  } catch {
+    return recalled('deepseek')
+  }
+}
+
+/* ---------- Gemini (Antigravity CLI) ---------- */
+
+interface AgyBucket {
+  name?: string
+  window?: string
+  remaining_fraction?: number
+  reset_time?: string
+}
+interface AgyGroup {
+  name?: string
+  buckets?: AgyBucket[]
+}
+interface AgyUsage {
+  command?: { data?: { groups?: AgyGroup[] } }
+}
+
+const AGY_WINDOWS: Record<string, string> = {
+  weekly: 'Weekly limit',
+  five_hour: '5-hour limit',
+  five_hour_limit: '5-hour limit',
+  daily: 'Daily limit',
+  monthly: 'Monthly limit'
+}
+
+/** Antigravity's quota groups, as `agy usage --json` reports them. */
+export function parseAntigravityUsage(raw: unknown, now = new Date()): AgentUsage | null {
+  const groups = ((raw as AgyUsage)?.command?.data?.groups ?? [])
+    .map((g) => ({
+      name: g.name ?? '',
+      buckets: (g.buckets ?? []).filter(
+        (b): b is Required<Pick<AgyBucket, 'remaining_fraction'>> & AgyBucket =>
+          typeof b.remaining_fraction === 'number'
+      )
+    }))
+    .filter((g) => g.buckets.length)
+  if (!groups.length) return null
+  const multi = groups.length > 1
+  const windows: UsageWindow[] = []
+  for (const group of groups) {
+    for (const bucket of group.buckets) {
+      const remaining = Math.max(0, Math.min(1, bucket.remaining_fraction))
+      const base = AGY_WINDOWS[bucket.window ?? ''] ?? bucket.name ?? 'Limit'
+      const label = multi && group.name ? `${group.name} · ${base}` : base
+      const resetsAt = bucket.reset_time ? new Date(bucket.reset_time) : null
+      windows.push({
+        label,
+        usedPercent: pct((1 - remaining) * 100),
+        resetsAt: resetsAt && !Number.isNaN(resetsAt.getTime()) ? resetsAt.toISOString() : null
+      })
+    }
+  }
+  const usable = groups.filter((g) => g.buckets.every((b) => (b.remaining_fraction ?? 0) > 0))
+  const blocked = usable.length === 0
+  let blockedUntil: string | null = null
+  if (blocked) {
+    const resetTimes = groups
+      .map((g) => Math.max(...g.buckets.map((b) => (b.reset_time ? Date.parse(b.reset_time) : 0))))
+      .filter((t) => t > 0)
+    if (resetTimes.length) blockedUntil = new Date(Math.min(...resetTimes)).toISOString()
+  }
+  return { agent: 'antigravity', windows, blocked, blockedUntil, checkedAt: now.toISOString() }
+}
+
+export async function refreshAntigravityUsage(): Promise<AgentUsage | null> {
+  const prog = await agentProgram('antigravity', await getUserEnv()).catch(() => null)
+  if (!prog) return recalled('antigravity')
+  const res = await run(prog.bin, ['usage', '--json'], {
+    env: prog.env,
+    timeoutMs: 30_000
+  }).catch(() => null)
+  if (!res || res.code !== 0) return recalled('antigravity')
+  try {
+    const usage = parseAntigravityUsage(JSON.parse(res.stdout))
+    return usage ? remember(usage) : recalled('antigravity')
+  } catch {
+    return recalled('antigravity')
+  }
+}
+
 /* ---------- both ---------- */
 
 export async function getUsage(): Promise<AgentUsage[]> {
   if (e2eHome()) return []
-  const codex = await refreshCodexUsage()
-  return [recalled('claude'), codex].filter((u): u is AgentUsage => u !== null)
+  const [codex, deepseek, antigravity] = await Promise.all([
+    refreshCodexUsage(),
+    refreshDeepSeekUsage(),
+    refreshAntigravityUsage()
+  ])
+  return [recalled('claude'), codex, deepseek, antigravity].filter(
+    (u): u is AgentUsage => u !== null
+  )
 }
 
 export function isBlocked(agent: AgentId): AgentUsage | null {

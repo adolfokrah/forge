@@ -148,6 +148,10 @@ export interface AgentUsage {
   blockedUntil: string | null
   /** When these numbers were read. */
   checkedAt: string
+  /** Prepaid balance, for an AI without plan windows (DeepSeek). */
+  balance?: { amount: string; currency: string } | null
+  /** Total spent so far, when the account reports it. */
+  spent?: { amount: string; currency: string } | null
 }
 
 /** A screen in a Figma file, for picking what to build. */

@@ -4,7 +4,8 @@ vi.mock('electron', () => ({
   BrowserWindow: { getAllWindows: () => [] },
   app: { getVersion: () => '0' }
 }))
-const { parseClaudeRateLimit, parseCodexRateLimits } = await import('./usage')
+const { parseAntigravityUsage, parseClaudeRateLimit, parseCodexRateLimits, parseDeepSeekBalance } =
+  await import('./usage')
 
 describe('plan usage', () => {
   it('reads Claude windows and a used-up plan', () => {
@@ -37,6 +38,73 @@ describe('plan usage', () => {
       ['5-hour limit', 40]
     ])
     expect(u.blocked).toBe(false)
+  })
+
+  it('reads the DeepSeek prepaid balance and spend', () => {
+    const u = parseDeepSeekBalance({
+      code: 0,
+      data: {
+        biz_code: 0,
+        biz_data: {
+          normal_wallets: [{ currency: 'USD', balance: '1.8842825590000000' }],
+          bonus_wallets: [{ currency: 'USD', balance: '0' }],
+          total_costs: [{ currency: 'USD', amount: '4.1157174440000000' }]
+        }
+      }
+    })
+    expect(u).toMatchObject({
+      agent: 'deepseek',
+      windows: [],
+      blocked: false,
+      balance: { currency: 'USD', amount: '1.88' },
+      spent: { currency: 'USD', amount: '4.12' }
+    })
+  })
+
+  it('reads Antigravity quota groups, used percentages and reset times', () => {
+    const u = parseAntigravityUsage({
+      command: {
+        data: {
+          groups: [
+            {
+              name: 'Gemini Models',
+              buckets: [
+                {
+                  name: 'Weekly Limit Remaining',
+                  window: 'weekly',
+                  remaining_fraction: 0.955,
+                  reset_time: '2026-12-21T09:15:03.000Z'
+                }
+              ]
+            },
+            {
+              name: 'Claude Models',
+              buckets: [
+                {
+                  name: 'Five Hour Limit Remaining',
+                  window: 'five_hour',
+                  remaining_fraction: 0.5,
+                  reset_time: '2026-12-14T12:00:00.000Z'
+                }
+              ]
+            }
+          ]
+        }
+      }
+    })
+    expect(u?.windows).toEqual([
+      {
+        label: 'Gemini Models · Weekly limit',
+        usedPercent: 5,
+        resetsAt: '2026-12-21T09:15:03.000Z'
+      },
+      {
+        label: 'Claude Models · 5-hour limit',
+        usedPercent: 50,
+        resetsAt: '2026-12-14T12:00:00.000Z'
+      }
+    ])
+    expect(u?.blocked).toBe(false)
   })
 
   it('treats a full Codex window as blocked until it resets', () => {
