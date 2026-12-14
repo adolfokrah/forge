@@ -5598,3 +5598,18 @@ button.art-versions-label:hover {
 .art-brief .codicon-symbol-class {
   color: #9747ff;
 }
+
+/* The model picker's Base UI popover: Forge's menu look, with its own scroll. */
+.model-menu {
+  width: 300px;
+  max-width: calc(100vw - 16px);
+  max-height: min(70vh, 620px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  background: var(--widget-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: var(--widget-shadow);
+  outline: none;
+}
