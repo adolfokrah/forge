@@ -175,6 +175,8 @@ export type IpcChannelMap = {
   'preview:go': { args: [projectId: string, path: string]; return: IpcResult<null> }
   /** The preview's browser view: which site, where it goes, whether it shows (Reload: home). */
   'preview:view': { args: [state: PreviewViewState]; return: IpcResult<null> }
+  /** The preview's current browser tabs, for a renderer that has just mounted. */
+  'preview:tabs': { args: []; return: IpcResult<{ tabs: PreviewTab[]; active: number }> }
   /** Select's bar floating over the preview: shown while Select runs, with its count. */
   'preview:pick-bar': {
     args: [state: { visible: boolean; text: string; count: number; dark: boolean }]

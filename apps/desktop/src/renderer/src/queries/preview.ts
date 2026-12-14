@@ -76,6 +76,11 @@ export function previewTab(
   void window.forge.preview.tab(action, id)
 }
 
+/** The preview's tabs and which one shows, for a renderer that has just mounted. */
+export function currentPreviewTabs(): ReturnType<Preview['tabs']> {
+  return window.forge.preview.tabs()
+}
+
 /** Goes to what was typed in a tab's address field; the error's words, or null. */
 export async function previewTabGo(id: number, typed: string): Promise<string | null> {
   const res = await window.forge.preview.tabGo(id, typed)
