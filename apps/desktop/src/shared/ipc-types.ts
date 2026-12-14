@@ -495,7 +495,7 @@ export type IpcEventMap = {
   'history:changed': { projectId: string }
   'artifacts:changed': { projectId: string }
   'artifacts:draft': { projectId: string; id: string; html: string }
-  'usage:changed': { usage: AgentUsage }
+  'usage:changed': { agent: AgentId; usage: AgentUsage | null }
   'setup:progress': SetupProgress
   'github:changed': { account: GitHubAccount | null }
   'github:sign-in-failed': { message: string }

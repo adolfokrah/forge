@@ -85,8 +85,9 @@ export async function sendMessage({
     )
 
   const project = await getProject(projectId)
-  const chat = getChat(projectId, chatId)
   const agents = await detectAgents()
+  // Detection may have noticed a different Claude account and cleared its saved sessions.
+  const chat = getChat(projectId, chatId)
   // A Claude model: Claude Code takes any of its names (aliases or full IDs), so one saved
   // before its list changed still works. A GPT model: it must be in Codex's list.
   const claude = agents.find((a) => a.id === 'claude')

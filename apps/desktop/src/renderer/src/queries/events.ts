@@ -14,7 +14,7 @@ export function useQueryEvents(): void {
     const now = (keys: QueryKey[]): void =>
       keys.forEach((queryKey) => void client.invalidateQueries({ queryKey }))
     const offs = [
-      window.forge.usage.onChanged(({ usage }) => setAgentUsage(usage)),
+      window.forge.usage.onChanged(({ agent, usage }) => setAgentUsage(agent, usage)),
       window.forge.files.onChanged(({ projectId }) =>
         keysFor({ type: 'files', projectId }).forEach(soon)
       ),
