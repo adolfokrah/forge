@@ -5613,3 +5613,9 @@ button.art-versions-label:hover {
   box-shadow: var(--widget-shadow);
   outline: none;
 }
+
+/* The account menu when no AI tool is downloaded yet */
+.account-none {
+  display: block;
+  padding: 6px 8px;
+}

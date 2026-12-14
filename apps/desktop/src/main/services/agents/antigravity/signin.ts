@@ -1,14 +1,37 @@
 import { run } from '../../../lib/process'
 import { getUserEnv } from '../shell-env'
 import { agentProgram } from '../locations'
+import { progress } from '../../system/setup-progress'
 
 /** Opens Antigravity's Google sign-in. The CLI owns the browser flow; Forge polls status. */
 export async function startAntigravitySignIn(): Promise<void> {
   const prog = await agentProgram('antigravity', await getUserEnv())
   if (!prog) throw new Error('Install the Gemini CLI (agy) first.')
-  // Don't hold the IPC open while the browser flow completes; the card's Check again
-  // reads `agy login --status`.
+  // Don't hold the IPC open while the browser flow completes. The progress event lets
+  // the account row and the setup card notice when it finishes.
+  progress({
+    target: 'antigravity-login',
+    state: 'waiting',
+    percent: null,
+    message: 'Finish signing in in your browser…'
+  })
   void run(prog.bin, ['login'], { env: prog.env, timeoutMs: 300_000 })
+    .then((res) => {
+      progress({
+        target: 'antigravity-login',
+        state: res.code === 0 ? 'done' : 'failed',
+        percent: null,
+        message: res.code === 0 ? 'Signed in.' : 'Google sign-in did not finish.'
+      })
+    })
+    .catch(() => {
+      progress({
+        target: 'antigravity-login',
+        state: 'failed',
+        percent: null,
+        message: 'Google sign-in did not finish.'
+      })
+    })
 }
 
 /** Signs out of the Antigravity CLI, clearing the keyring credentials. */
