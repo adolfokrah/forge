@@ -7,7 +7,7 @@ import {
   PAGE_ONE,
   STYLE_PAGE,
   SYSTEM_PAGES,
-  homePage,
+  isDefaultPageOne,
   isSystemName,
   pageId
 } from './board-pages'
@@ -49,19 +49,18 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
   const board = await readBoard(dir)
   const arranged = await takeArrangeRequests(dir, board)
   let pages = await readPages(dir)
-  // Frames need a page of the person's own. An empty board stays with no pages, so the
-  // starter card can show; the first sketch (or a page the person adds) creates one.
-  if (pages.every((p) => SYSTEM_PAGES.includes(p.id))) {
-    const hasFrames = (await readProjectDir(dir, FRAMES_DIR)).some(
-      (e) => e.isFile() && e.name.endsWith('.html') && FRAME_ID.test(e.name.slice(0, -5))
-    )
-    if (hasFrames) {
-      pages = [...pages, PAGE_ONE]
-      await writePages(dir, pages)
-    }
+  // A frame without a page goes to the person's first page. Forge makes the default
+  // Page 1 only when a frame actually needs it, not just because Forge's own style or
+  // component frames exist.
+  const ensureHome = async (): Promise<string> => {
+    const own = pages.find((p) => !SYSTEM_PAGES.includes(p.id))
+    if (own) return own.id
+    const made = pages.find((p) => p.id === PAGE_ONE.id)
+    if (made) return made.id
+    pages = [...pages, PAGE_ONE]
+    await writePages(dir, pages)
+    return PAGE_ONE.id
   }
-  // The first page the person made (not Site style or Components) takes frames without one.
-  const firstPage = homePage(pages)
   let movedToStyle = false
   const frames: ArtifactFrame[] = []
   const fresh: {
@@ -100,10 +99,10 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
     }
     // Saved with its page, so a page added in front later (Components) never takes it.
     if (!at.page) {
-      at.page = firstPage
+      at.page = await ensureHome()
       movedToStyle = true
     }
-    frames.push(toFrame(id, meta, at, Math.round(s.mtimeMs), firstPage))
+    frames.push(toFrame(id, meta, at, Math.round(s.mtimeMs)))
   }
   // Frames the AI is writing right now: on the board as soon as their first line is in.
   const live = drafts.get(projectId)
@@ -121,8 +120,13 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
     if (d.edit || !d.html.includes('-->')) continue
     const meta = frameMeta(d.html)
     const at = board[id]
-    if (at) frames.push({ ...toFrame(id, meta, at, 0, firstPage), drafting: true })
-    else fresh.push({ id, meta, version: Number.MAX_SAFE_INTEGER, drafting: true })
+    if (at) {
+      if (!at.page) {
+        at.page = await ensureHome()
+        movedToStyle = true
+      }
+      frames.push({ ...toFrame(id, meta, at, 0), drafting: true })
+    } else fresh.push({ id, meta, version: Number.MAX_SAFE_INTEGER, drafting: true })
   }
   // New frames, oldest first, land next to their group (or in a new row).
   let changed = movedToStyle || arranged
@@ -159,7 +163,7 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
       }
       page = p.id
     }
-    if (!page || !pages.some((p) => p.id === page)) page = firstPage
+    if (!page || !pages.some((p) => p.id === page)) page = await ensureHome()
     const onPage = frames.filter((x) => x.page === page)
     const box = { w: size.w, h: f.meta.height ?? size.h }
     const at: BoardEntry = {
@@ -173,7 +177,7 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
     }
     board[f.id] = at
     frames.push({
-      ...toFrame(f.id, f.meta, at, f.drafting ? 0 : f.version, firstPage),
+      ...toFrame(f.id, f.meta, at, f.drafting ? 0 : f.version),
       ...(f.drafting ? { drafting: true } : {})
     })
     changed = true
@@ -187,24 +191,25 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
   if (changed) await writeBoard(dir, board)
   const stylePath = await projectPath(dir, `${FRAMES_DIR}/style.css`).catch(() => null)
   const styleStat = stylePath ? await stat(stylePath).catch(() => null) : null
-  // Frames on a page that's gone go to the first page.
-  for (const f of frames) if (!pages.some((p) => p.id === f.page)) f.page = firstPage
-  // Page 1 is the page Forge makes for a board with no page of the person's. It goes
-  // once it has no sketches and the person has another page (or there are no sketches
-  // at all). Pages the person made stay.
+  // Frames on a page that's gone go to the person's first page.
+  for (const f of frames) if (!pages.some((p) => p.id === f.page)) f.page = await ensureHome()
+  // Forge's synthetic Page 1 goes when it has no frames. Pages the person made stay.
   const pageOne = pages.find((p) => p.id === PAGE_ONE.id)
   const pageOneHasFrames = frames.some((f) => f.page === PAGE_ONE.id)
-  const hasOtherPersonalPage = pages.some(
-    (p) => p.id !== PAGE_ONE.id && !SYSTEM_PAGES.includes(p.id)
-  )
-  if (pageOne && !pageOneHasFrames && (!frames.length || hasOtherPersonalPage)) {
+  if (pageOne && isDefaultPageOne(pageOne) && !pageOneHasFrames) {
     pages = pages.filter((p) => p.id !== PAGE_ONE.id)
     await writePages(dir, pages)
   }
   return {
     base: await artifactsBase(projectId),
     frames,
-    pages: pages.map((p) => ({ ...p, count: frames.filter((f) => f.page === p.id).length })),
+    pages: pages.map((p) => ({
+      id: p.id,
+      name: p.name,
+      ...(p.route ? { route: p.route } : {}),
+      ...(p.icon ? { icon: p.icon } : {}),
+      count: frames.filter((f) => f.page === p.id).length
+    })),
     style: !!styleStat?.isFile(),
     styleVersion: styleStat ? Math.round(styleStat.mtimeMs) : 0,
     styleChanges: styleStat?.isFile() ? await styleChanges(dir) : [],

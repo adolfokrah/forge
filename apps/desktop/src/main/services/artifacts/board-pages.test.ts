@@ -5,6 +5,7 @@ import {
   STYLE_PAGE,
   SYSTEM_PAGES,
   homePage,
+  isDefaultPageOne,
   isSystemName,
   pageId
 } from './board-pages'
@@ -32,6 +33,13 @@ describe('board pages', () => {
 
   it('falls back to Page 1 when the board has no pages yet', () => {
     expect(homePage([])).toBe('page-1')
+  })
+
+  it('tells its own Page 1 from one the person made', () => {
+    expect(isDefaultPageOne(PAGE_ONE)).toBe(true)
+    expect(isDefaultPageOne({ id: 'page-1', name: 'Page 1' })).toBe(true)
+    expect(isDefaultPageOne({ id: 'page-1', name: 'Page 1', auto: false })).toBe(false)
+    expect(isDefaultPageOne({ id: 'page-1', name: 'Ideas' })).toBe(false)
   })
 
   it('makes a page id from its name', () => {

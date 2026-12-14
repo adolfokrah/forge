@@ -24,7 +24,9 @@ const component = (name: string, title = name): Promise<void> =>
     join(dir, '.forge/artifacts/components', `${name}.html`),
     `<!-- component name="${title}" kind="primitive" -->\n<template variant="main"><b>{label}</b></template>`
   )
-const pages = (list: { id: string; name: string; route?: string }[]): Promise<void> =>
+const pages = (
+  list: { id: string; name: string; route?: string; auto?: boolean }[]
+): Promise<void> =>
   writeFile(join(dir, '.forge/artifacts/pages.json'), JSON.stringify({ pages: list }))
 const board = (frames: Record<string, unknown>): Promise<void> =>
   writeFile(join(dir, '.forge/artifacts/board.json'), JSON.stringify({ frames }))
@@ -71,6 +73,29 @@ describe('Forge’s own pages', () => {
     expect(find(l, 'hero').page).toBe(l.pages[0].id)
   })
 
+  it('does not keep the default Page 1 when only Forge’s frames exist', async () => {
+    await pages([SITE_STYLE, { id: 'page-1', name: 'Page 1' }])
+    await frame('style-guide', '<!-- frame name="Site style" group="Site style" -->')
+    const l = await list()
+    expect(l.pages.map((p) => p.id)).toEqual(['site-style'])
+    expect(find(l, 'style-guide').page).toBe('site-style')
+  })
+
+  it('keeps an empty page the person added themselves', async () => {
+    await pages([SITE_STYLE])
+    await frame('style-guide', '<!-- frame name="Site style" group="Site style" -->')
+    const made = await a.changePages(dir, { op: 'add', name: 'Page 1' })
+    const l = await list()
+    expect(l.pages.map((p) => p.id)).toEqual(['site-style', made.id])
+  })
+
+  it('keeps the default page once the person renames it', async () => {
+    await pages([SITE_STYLE, { id: 'page-1', name: 'Page 1', auto: true }])
+    await a.changePages(dir, { op: 'rename', id: 'page-1', name: 'Ideas' })
+    const l = await list()
+    expect(l.pages.find((p) => p.id === 'page-1')?.name).toBe('Ideas')
+  })
+
   it('drops a leftover empty Page 1 once another personal page exists', async () => {
     await pages([SITE_STYLE, COMPONENTS, { id: 'page-1', name: 'Page 1' }])
     await frame('hero', '<!-- frame name="Hero" page="Home" -->')
@@ -102,9 +127,19 @@ describe('Forge’s own pages', () => {
     await frame('site-style', '<!-- frame name="Site style" group="Site style" -->')
     await component('button', 'Button')
     const l = await list()
-    expect(l.pages.map((p) => p.id)).toEqual(['site-style', 'components', 'page-1'])
+    expect(l.pages.map((p) => p.id)).toEqual(['site-style', 'components'])
     expect(find(l, 'site-style').page).toBe('site-style')
     expect(find(l, 'cmp-button').page).toBe('components')
+  })
+
+  it('puts a new frame on a personal page, never on Site style', async () => {
+    await pages([SITE_STYLE])
+    await frame('style-guide', '<!-- frame name="Site style" group="Site style" -->')
+    await list()
+    const id = await a.newArtifact(dir, 'desktop', { x: 0, y: 0 }, 'site-style')
+    const l = await list()
+    expect(find(l, id).page).toBe('page-1')
+    expect(l.pages.map((p) => p.id)).toEqual(['site-style', 'page-1'])
   })
 
   it('counts frames saved without a page on the person’s page when deleting pages', async () => {
@@ -134,6 +169,13 @@ describe('the AI knows the board is pages', () => {
     expect(note).toContain('page="…"')
     // Forge's pages are named only as places not to use.
     expect(note).not.toContain('"Site style":')
+    expect(note).toContain('never put frames there')
+  })
+
+  it('still warns about Forge’s own pages when the person has none yet', async () => {
+    await pages([SITE_STYLE])
+    const note = await a.boardPagesNote(dir)
+    expect(note).not.toContain('The board has pages')
     expect(note).toContain('never put frames there')
   })
 })
