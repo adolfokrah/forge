@@ -40,6 +40,11 @@ async function vscodeExtensionBinary(prefix: string, binary: string): Promise<st
 }
 
 async function candidates(id: AgentId): Promise<string[]> {
+  if (id === 'antigravity') {
+    return IS_WIN
+      ? [join(homedir(), '.local', 'bin', 'agy.exe')]
+      : [join(homedir(), '.local', 'bin', 'agy'), '/opt/homebrew/bin/agy', '/usr/local/bin/agy']
+  }
   if (IS_WIN) {
     return id === 'claude'
       ? [join(homedir(), '.local', 'bin', 'claude.exe')]
@@ -70,7 +75,7 @@ async function isExecutable(path: string): Promise<boolean> {
 
 /** Finds an agent CLI: the user's PATH first, then known bundled locations. */
 export async function findAgentBinary(id: AgentId, env: NodeJS.ProcessEnv): Promise<string | null> {
-  const onPath = await which(id, env)
+  const onPath = await which(id === 'antigravity' ? 'agy' : id, env)
   if (onPath) return onPath
   for (const path of await candidates(id)) if (await isExecutable(path)) return path
   return null
@@ -100,6 +105,11 @@ export async function agentProgram(
   userEnv: NodeJS.ProcessEnv,
   opts: { allowInstalled?: boolean } = {}
 ): Promise<AgentProgram | null> {
+  if (id === 'antigravity') {
+    const bin = await findAgentBinary('antigravity', userEnv)
+    if (!bin) return null
+    return { bin, env: agentEnv('antigravity', userEnv), version: null, managed: false }
+  }
   if (id === 'deepseek') {
     const own = await managedDeepSeek()
     if (!own) return null

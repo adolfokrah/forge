@@ -1,8 +1,9 @@
 import claude from '@renderer/assets/brands/claude.svg?raw'
 import openai from '@renderer/assets/brands/openai.svg?raw'
 import deepseek from '@renderer/assets/brands/deepseek.svg?raw'
+import gemini from '@renderer/assets/brands/gemini.svg?raw'
 
-const MARKS = { claude, gpt: openai, deepseek } as const
+const MARKS = { claude, gpt: openai, deepseek, antigravity: gemini } as const
 
 /**
  * Provider mark for a model family. The SVGs are bundled local files (not user input),

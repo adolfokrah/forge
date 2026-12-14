@@ -538,7 +538,8 @@ select {
   align-items: start;
   row-gap: 8px;
 }
-.check-item.ai-row > .agent-actions {
+.check-item.ai-row > .agent-actions.access-actions,
+.check-item.ai-row > .agent-key {
   grid-column: 2 / -1;
   grid-row: 2;
 }

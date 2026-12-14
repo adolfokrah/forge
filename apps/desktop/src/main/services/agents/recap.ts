@@ -1,5 +1,5 @@
-// When a chat's AI conversation starts fresh (the person switched between Claude and
-// GPT, or the saved conversation is gone), the AI hasn't seen what was said before.
+// When a chat's AI conversation starts fresh (the person switched models, or the
+// saved conversation is gone), the AI hasn't seen what was said before.
 // The first message of the fresh conversation then carries a short recap: what the
 // person and the AI wrote, never tool output, attachments or anything else. An AI that
 // picks its own conversation back up gets a catch-up of what it missed instead.

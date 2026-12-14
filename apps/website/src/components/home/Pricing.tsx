@@ -55,7 +55,8 @@ export function Pricing(): React.JSX.Element {
             </p>
             <p className="mt-4 max-w-[44ch] leading-relaxed text-muted text-pretty">
               These plans are for hosting only. The AI isn’t part of them: it runs on your own
-              Claude or ChatGPT plan, or your own API key, and they bill you for it.
+              Claude, ChatGPT, DeepSeek or Gemini plan, or your own API key, and they bill you for
+              it.
             </p>
           </div>
           <div className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:col-span-7">

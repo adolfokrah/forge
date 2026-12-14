@@ -28,6 +28,7 @@
     "agents:smoke": "vitest run --config vitest.smoke.config.ts"
   },
   "dependencies": {
+    "@base-ui/react": "^1.9.0",
     "@electron-toolkit/utils": "^4.0.0",
     "@monaco-editor/react": "^4.7.0",
     "@neondatabase/serverless": "^1.2.2",

@@ -1,7 +1,7 @@
 // The AI programs and what passes between them and the chat: models, steps, prompts,
 // attachments and plan usage.
 
-export type AgentId = 'claude' | 'codex' | 'deepseek'
+export type AgentId = 'claude' | 'codex' | 'deepseek' | 'antigravity'
 
 export type AgentStatus =
   | { id: AgentId; installed: false }
@@ -27,7 +27,7 @@ export interface ModelOption {
   /** Value passed to the CLI (`claude --model`, Codex `model`). */
   id: string
   label: string
-  family: 'claude' | 'gpt' | 'deepseek'
+  family: 'claude' | 'gpt' | 'deepseek' | 'antigravity'
   agent: AgentId
   available: boolean
   /** Why it can't be used yet, in plain words. */
@@ -148,6 +148,10 @@ export interface AgentUsage {
   blockedUntil: string | null
   /** When these numbers were read. */
   checkedAt: string
+  /** Prepaid balance, for an AI without plan windows (DeepSeek). */
+  balance?: { amount: string; currency: string } | null
+  /** Total spent so far, when the account reports it. */
+  spent?: { amount: string; currency: string } | null
 }
 
 /** A screen in a Figma file, for picking what to build. */

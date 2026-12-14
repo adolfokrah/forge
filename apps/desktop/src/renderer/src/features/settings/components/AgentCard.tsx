@@ -66,7 +66,7 @@ export function AgentCard({
       {!agent.installed ? (
         <Button variant="secondary" disabled={installing} onClick={setUp}>
           {installing ? <Icon name="loading" spin size={14} /> : null}
-          Set up
+          {agent.id === 'antigravity' ? 'Check again' : 'Set up'}
         </Button>
       ) : agent.loggedIn === false ? (
         <AccessActions agent={agent} waiting={login?.state === 'waiting'} />

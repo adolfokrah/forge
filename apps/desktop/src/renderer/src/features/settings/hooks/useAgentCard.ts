@@ -20,10 +20,18 @@ export function useAgentCard(agent: AgentStatus): {
   const signingIn = login?.state === 'waiting' || login?.state === 'failed'
   const installing = progress?.state === 'running'
   const status = !agent.installed
-    ? 'Not set up. Forge downloads it from its maker once.'
+    ? agent.id === 'antigravity'
+      ? 'Install the Gemini CLI (agy) from antigravity.google, then check again.'
+      : 'Not set up. Forge downloads it from its maker once.'
     : agent.loggedIn === false
       ? needsAccessText(agent.id)
       : readyText(agent)
-  const setUp = (): void => void install(agent.id).then(detectAgents)
+  const setUp = (): void => {
+    if (agent.id === 'antigravity') {
+      void detectAgents()
+      return
+    }
+    void install(agent.id).then(detectAgents)
+  }
   return { progress, login, signingIn, installing, status, setUp }
 }

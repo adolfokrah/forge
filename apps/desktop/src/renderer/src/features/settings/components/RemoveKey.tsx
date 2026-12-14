@@ -8,7 +8,7 @@ type Ready = Extract<AgentStatus, { installed: true }>
 export function RemoveKey({ agent }: { agent: Ready }): React.JSX.Element | null {
   const { setApiKey } = useRemoveKey()
   const id = agent.id
-  if (id === 'deepseek' || !agent.apiKey) return null
+  if (id === 'deepseek' || id === 'antigravity' || !agent.apiKey) return null
   return (
     <Button variant="ghost" onClick={() => void setApiKey(id, null)}>
       Remove key

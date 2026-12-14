@@ -13,7 +13,7 @@ export function LimitNotice({ model }: { model: ModelOption | null }): React.JSX
 
   if (!model) return null
   const name = NAME[model.agent]
-  const other = model.agent === 'claude' ? 'a GPT model' : 'a Claude model'
+  const other = model.agent === 'claude' ? 'a GPT, DeepSeek or Gemini model' : 'another model'
 
   if (u?.blocked) {
     return (

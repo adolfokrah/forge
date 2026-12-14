@@ -102,6 +102,26 @@ export function setChatSession(
   getDb().prepare('UPDATE chats SET sessions = ? WHERE id = ?').run(JSON.stringify(sessions), id)
 }
 
+/** Removes one AI's saved conversation pointers (all chats) when its account changes. */
+export function clearAgentSessions(agent: AgentId): void {
+  const d = getDb()
+  const rows = d.prepare('SELECT id, sessions, seen FROM chats').all() as Pick<
+    ChatRow,
+    'id' | 'sessions' | 'seen'
+  >[]
+  const update = d.prepare('UPDATE chats SET sessions = ?, seen = ? WHERE id = ?')
+  transaction(d, () => {
+    for (const r of rows) {
+      const sessions = JSON.parse(r.sessions || '{}') as Record<string, string>
+      const seen = JSON.parse(r.seen || '{}') as Record<string, number>
+      if (!(agent in sessions) && !(agent in seen)) continue
+      delete sessions[agent]
+      delete seen[agent]
+      update.run(JSON.stringify(sessions), JSON.stringify(seen), r.id)
+    }
+  })
+}
+
 export function deleteChat(projectId: string, id: string): void {
   row(projectId, id)
   getDb().prepare('DELETE FROM chats WHERE id = ?').run(id)

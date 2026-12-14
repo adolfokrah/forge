@@ -17,7 +17,8 @@ export function accountRows(
   const names: Record<AgentId, string> = {
     claude: 'Claude',
     codex: 'ChatGPT',
-    deepseek: 'DeepSeek'
+    deepseek: 'DeepSeek',
+    antigravity: 'Gemini'
   }
   return (agents ?? []).map((a) => {
     const name = names[a.id]

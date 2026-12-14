@@ -5,7 +5,7 @@ import type { AgentUsage } from '@shared/models'
 import type { AccountRow } from '@renderer/lib/account-rows'
 
 /** The model family for a brand mark. */
-const familyOf = (id: AccountRow['id']): 'claude' | 'gpt' | 'deepseek' =>
+const familyOf = (id: AccountRow['id']): 'claude' | 'gpt' | 'deepseek' | 'antigravity' =>
   id === 'codex' ? 'gpt' : id
 
 /** One AI account in the account menu, with its plan usage when signed in. */

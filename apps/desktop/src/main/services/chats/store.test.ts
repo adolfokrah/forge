@@ -1,6 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { openDb, closeDb } from '../../lib/db'
-import { createChat, deleteChat, getChat, listChats, saveMessages, setChatSession } from './store'
+import {
+  chatSeen,
+  clearAgentSessions,
+  createChat,
+  deleteChat,
+  getChat,
+  listChats,
+  saveMessages,
+  setChatSession,
+  setChatSeen
+} from './store'
 
 const P = '11111111-1111-4111-8111-111111111111'
 
@@ -26,6 +36,32 @@ describe('chat store (SQLite)', () => {
     const c = createChat(P)
     setChatSession(P, c.id, 'claude', 'session-1')
     expect(getChat(P, c.id).sessions).toEqual({ claude: 'session-1' })
+  })
+
+  it('forgets one AI’s sessions and seen counts when its account changes', () => {
+    const c = createChat(P)
+    setChatSession(P, c.id, 'claude', 'old-claude-session')
+    setChatSession(P, c.id, 'codex', 'codex-session')
+    setChatSeen(P, c.id, 'claude', 4)
+    setChatSeen(P, c.id, 'codex', 2)
+    clearAgentSessions('claude')
+    expect(getChat(P, c.id).sessions).toEqual({ codex: 'codex-session' })
+    expect(chatSeen(P, c.id)).toEqual({ codex: 2 })
+  })
+
+  it('clears whichever AI signed out, leaving the others', () => {
+    const c = createChat(P)
+    for (const a of ['claude', 'codex', 'deepseek', 'antigravity'] as const) {
+      setChatSession(P, c.id, a, `${a}-session`)
+      setChatSeen(P, c.id, a, 3)
+    }
+    clearAgentSessions('deepseek')
+    expect(getChat(P, c.id).sessions).toEqual({
+      claude: 'claude-session',
+      codex: 'codex-session',
+      antigravity: 'antigravity-session'
+    })
+    expect(chatSeen(P, c.id)).toEqual({ claude: 3, codex: 3, antigravity: 3 })
   })
 
   it('does not leak chats across projects and deletes with messages', () => {

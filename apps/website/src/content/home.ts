@@ -7,7 +7,7 @@ export const POINT_ICONS: [RegExp, string][] = [
     /link/i,
     'M8.5 11.5l3-3 M7 9.5l-1.5 1.5a2.5 2.5 0 003.5 3.5l1.5-1.5 M13 10.5l1.5-1.5a2.5 2.5 0 00-3.5-3.5L9.5 7'
   ],
-  [/model|claude|chatgpt/i, 'M4 7h10l-2.5-2.5 M16 13H6l2.5 2.5'],
+  [/model|claude|chatgpt|deepseek|gemini/i, 'M4 7h10l-2.5-2.5 M16 13H6l2.5 2.5'],
   [
     /address|domain/i,
     'M10 3.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13z M3.5 10h13 M10 3.5c1.8 1.8 2.6 4 2.6 6.5s-.8 4.7-2.6 6.5c-1.8-1.8-2.6-4-2.6-6.5s.8-4.7 2.6-6.5z'
@@ -44,7 +44,7 @@ export const showcase: {
     points: [
       'Attach photos, screenshots and PDFs',
       'Paste a link to a site you like as a starting point',
-      'Switch between Claude and ChatGPT models whenever you like'
+      'Switch between Claude, ChatGPT, DeepSeek and Gemini models whenever you like'
     ]
   },
   {
@@ -85,7 +85,7 @@ export const features = [
   ],
   [
     'Your own AI plan',
-    'Forge works with Claude and ChatGPT (Codex) through your own setup or API key. No second AI subscription.'
+    'Forge works with Claude, ChatGPT (Codex), DeepSeek and Gemini through your own setup or API key. No second AI subscription.'
   ],
   [
     'Real code you own',
@@ -131,13 +131,15 @@ export const MORE_CONNECTORS = 8
 // The AI tools Forge runs on, as tiles like the connector logos (marks in public/ai, see BRANDS.md there).
 export const AI_LOGOS = [
   ['claude-code-tile', 'Claude Code'],
-  ['chatgpt-tile', 'ChatGPT (Codex)']
+  ['chatgpt-tile', 'ChatGPT (Codex)'],
+  ['deepseek-tile', 'DeepSeek'],
+  ['gemini-tile', 'Gemini']
 ]
 
 export const appIncludes = [
   'Every feature, with unlimited projects',
   'Mac, Windows and Linux',
-  'Runs on your own Claude or ChatGPT plan or API key: no AI fees from Forge',
+  'Runs on your own Claude, ChatGPT, DeepSeek or Gemini plan or API key: no AI fees from Forge',
   'Open-source code you can read and change'
 ]
 
@@ -173,7 +175,7 @@ export const hostingPlans = [
 export const faqs = [
   [
     'Is Forge really free?',
-    'Yes. Forge is free for Mac, Windows and Linux, and its source is on GitHub. The AI runs on the Claude or ChatGPT plan you already have. Forge hosting is an optional extra for when you want your site online without setting it up yourself.'
+    'Yes. Forge is free for Mac, Windows and Linux, and its source is on GitHub. The AI runs on the Claude, ChatGPT, DeepSeek or Gemini plan you already have. Forge hosting is an optional extra for when you want your site online without setting it up yourself.'
   ],
   [
     'Do I need to know how to code?',
@@ -181,11 +183,11 @@ export const faqs = [
   ],
   [
     'What do I need to run Forge?',
-    'A Mac and a Claude or ChatGPT account. During setup Forge installs everything else it needs, including the AI tools, and walks you through signing in.'
+    'A Mac, Windows or Linux computer and a Claude, ChatGPT, DeepSeek or Gemini account (or an API key). During setup Forge installs everything else it needs, including the AI tools, and walks you through signing in.'
   ],
   [
     'Does Forge charge for the AI?',
-    'No. The AI runs on your own Claude or ChatGPT plan, so your limits are that plan’s limits. Forge shows how much you have left.'
+    'No. The AI runs on your own Claude, ChatGPT, DeepSeek or Gemini plan, so your limits are that plan’s limits. Forge shows how much you have left.'
   ],
   [
     'Who owns the website?',

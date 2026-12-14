@@ -1,4 +1,5 @@
 import type { AgentStatus } from '@shared/models'
+import { detectAgents } from '@renderer/queries/agents'
 import { Button } from '@renderer/components/ui/Button'
 import { AccessActions } from '@renderer/features/settings/AgentAccess'
 import { needsAccessText, readyText } from '@renderer/features/settings/agent-access-text'
@@ -27,11 +28,20 @@ export function AgentRow({
   let action: React.JSX.Element = <span />
   if (!agent.installed) {
     detail = copy.missing
-    action = (
-      <Button variant="secondary" disabled={busy} onClick={() => void install(agent.id)}>
-        Set up
-      </Button>
-    )
+    action =
+      agent.id === 'antigravity' ? (
+        <Button variant="secondary" disabled={busy} onClick={() => void detectAgents()}>
+          Check again
+        </Button>
+      ) : (
+        <Button
+          variant="secondary"
+          disabled={busy}
+          onClick={() => void install(agent.id as 'claude' | 'codex' | 'deepseek')}
+        >
+          Set up
+        </Button>
+      )
   } else if (agent.loggedIn === false) {
     detail = needsAccessText(agent.id)
     action = (
