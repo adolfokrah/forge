@@ -3576,9 +3576,10 @@ button.tool-row {
   flex-wrap: wrap;
   justify-content: flex-end;
 }
-/* The AI helper card: keep the sign-in choices under the text, not in a third column
-   that squeezes it to a few words per line. */
-.provider-card > .agent-actions {
+/* The AI helper card: the wide sign-in choices go under the text, not in the third
+   column that squeezes it. Signed-in Sign out / Check again stay at the far right. */
+.provider-card > .agent-actions.access-actions,
+.provider-card > .agent-key {
   grid-column: 2 / -1;
   grid-row: 2;
   justify-content: flex-start;

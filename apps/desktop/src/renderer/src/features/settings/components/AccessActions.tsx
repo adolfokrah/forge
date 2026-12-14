@@ -38,7 +38,7 @@ export function AccessActions({
   // Antigravity signs in through Google in its own CLI; no API key.
   if (id === 'antigravity')
     return (
-      <div className="agent-actions">
+      <div className="agent-actions access-actions">
         <Button
           variant="secondary"
           disabled={disabled || waiting}
@@ -51,7 +51,7 @@ export function AccessActions({
   // DeepSeek signs in through its own Web UI in the browser; no key, no terminal login.
   if (id === 'deepseek')
     return (
-      <div className="agent-actions">
+      <div className="agent-actions access-actions">
         <Button
           variant="secondary"
           disabled={disabled || waiting}
@@ -86,7 +86,7 @@ export function AccessActions({
     )
 
   return (
-    <div className="agent-actions">
+    <div className="agent-actions access-actions">
       <Button variant="secondary" disabled={disabled || waiting} onClick={() => void signIn(id)}>
         {agent.id === 'claude' ? 'Sign in with your Claude account' : 'Sign in with ChatGPT'}
       </Button>
