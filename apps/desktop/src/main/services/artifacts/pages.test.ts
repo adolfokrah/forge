@@ -64,6 +64,21 @@ describe('Forge’s own pages', () => {
     expect(find(l, 'idea').page).toBe('page-1')
   })
 
+  it('does not leave an empty Page 1 when a sketch names its own page', async () => {
+    await frame('hero', '<!-- frame name="Hero" page="Home" -->')
+    const l = await list()
+    expect(l.pages.map((p) => p.name)).toEqual(['Home'])
+    expect(find(l, 'hero').page).toBe(l.pages[0].id)
+  })
+
+  it('drops a leftover empty Page 1 once another personal page exists', async () => {
+    await pages([SITE_STYLE, COMPONENTS, { id: 'page-1', name: 'Page 1' }])
+    await frame('hero', '<!-- frame name="Hero" page="Home" -->')
+    const l = await list()
+    expect(l.pages.map((p) => p.name)).toEqual(['Site style', 'Components', 'Home'])
+    expect(find(l, 'hero').page).toBe('home')
+  })
+
   it('never puts a sketch on Site style, even when it names that page', async () => {
     await frame('idea', '<!-- frame name="Idea" page="Site style" -->')
     await frame('note', '<!-- frame name="Note" page="components" -->')

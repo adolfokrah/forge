@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import type { AgentId, AgentStatus } from '@shared/models'
+import type { AgentStatus } from '@shared/models'
 import { useSetup } from '@renderer/stores/setup'
 
-/** Giving an AI access: account sign-in, a terminal sign-in, or an API key typed inline. */
+/** The alternative ways to give an AI access: a terminal login, or an API key. */
 export function useAccessActions(agent: Extract<AgentStatus, { installed: true }>): {
-  signIn: (agent: AgentId) => Promise<void>
   signInInTerminal: (agent: 'claude' | 'codex') => Promise<string | null>
   command: string | null
   setCommand: (command: string | null) => void
@@ -17,7 +16,7 @@ export function useAccessActions(agent: Extract<AgentStatus, { installed: true }
   submitKey: (e: React.FormEvent) => void
   copyCommand: (command: string) => void
 } {
-  const { setApiKey, signIn, signInInTerminal } = useSetup()
+  const { setApiKey, signInInTerminal } = useSetup()
   // Shown when Forge couldn't open a terminal: the program's own login, to run by hand.
   const [command, setCommand] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
@@ -43,7 +42,6 @@ export function useAccessActions(agent: Extract<AgentStatus, { installed: true }
     void navigator.clipboard.writeText(command).catch(() => {})
 
   return {
-    signIn,
     signInInTerminal,
     command,
     setCommand,

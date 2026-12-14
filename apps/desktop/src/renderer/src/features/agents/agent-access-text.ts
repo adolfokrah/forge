@@ -1,6 +1,6 @@
-import type { AgentStatus } from '@shared/models'
+import type { AgentId, AgentStatus } from '@shared/models'
 
-// Wording for how each AI is reached (see AgentAccess.tsx).
+// Wording for how each AI is reached (see AccessActions).
 
 type Ready = Extract<AgentStatus, { installed: true }>
 
@@ -9,6 +9,17 @@ export const AGENT_NAMES: Record<AgentStatus['id'], string> = {
   codex: 'ChatGPT (Codex)',
   deepseek: 'DeepSeek',
   antigravity: 'Gemini'
+}
+
+/** What an AI is, and what installing it means. */
+export function missingText(id: AgentId): string {
+  if (id === 'claude')
+    return 'Builds with Claude. Forge downloads it from Anthropic once (about 190 MB).'
+  if (id === 'codex')
+    return 'Optional. Builds with GPT models. Forge downloads Codex from OpenAI once (about 150 MB).'
+  if (id === 'deepseek')
+    return 'Optional. Builds with DeepSeek models. Forge downloads DeepSeek Harness once (about 800 MB).'
+  return 'Optional. Install the Gemini CLI (agy) from antigravity.google, then check again.'
 }
 
 /** "Ready · …" line for a signed-in AI. */
@@ -37,4 +48,19 @@ export function needsAccessText(id: AgentStatus['id']): string {
   return id === 'claude'
     ? 'Sign in with your Claude account, or use your own Anthropic API key.'
     : 'Sign in with ChatGPT, or use your own OpenAI API key.'
+}
+
+/** The line under an AI's name: missing, signed out, or ready. */
+export function agentStatusText(agent: AgentStatus): string {
+  if (!agent.installed) return missingText(agent.id)
+  if (agent.loggedIn === false) return needsAccessText(agent.id)
+  return readyText(agent)
+}
+
+/** The account sign-in label, the same in Setup, Settings and the account menu. */
+export function signInLabel(id: AgentId): string {
+  if (id === 'claude') return 'Sign in with Claude'
+  if (id === 'codex') return 'Sign in with ChatGPT'
+  if (id === 'deepseek') return 'Sign in with DeepSeek'
+  return 'Sign in with Google'
 }

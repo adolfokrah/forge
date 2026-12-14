@@ -189,9 +189,15 @@ async function listNow(projectId: string, dir: string): Promise<Artifacts> {
   const styleStat = stylePath ? await stat(stylePath).catch(() => null) : null
   // Frames on a page that's gone go to the first page.
   for (const f of frames) if (!pages.some((p) => p.id === f.page)) f.page = firstPage
-  // The page the first sketch made is a default, not the person's: when the last
-  // sketch is gone it goes too. Other, deliberately made pages stay.
-  if (!frames.length && pages.some((p) => p.id === PAGE_ONE.id)) {
+  // Page 1 is the page Forge makes for a board with no page of the person's. It goes
+  // once it has no sketches and the person has another page (or there are no sketches
+  // at all). Pages the person made stay.
+  const pageOne = pages.find((p) => p.id === PAGE_ONE.id)
+  const pageOneHasFrames = frames.some((f) => f.page === PAGE_ONE.id)
+  const hasOtherPersonalPage = pages.some(
+    (p) => p.id !== PAGE_ONE.id && !SYSTEM_PAGES.includes(p.id)
+  )
+  if (pageOne && !pageOneHasFrames && (!frames.length || hasOtherPersonalPage)) {
     pages = pages.filter((p) => p.id !== PAGE_ONE.id)
     await writePages(dir, pages)
   }

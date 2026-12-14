@@ -6,37 +6,52 @@ export interface RunResult {
   stderr: string
 }
 
+export interface RunOptions {
+  env?: NodeJS.ProcessEnv
+  cwd?: string
+  timeoutMs?: number
+  input?: string
+  /** Stops the program early (for example, when another sign-in replaces this one). */
+  signal?: AbortSignal
+}
+
 /**
  * Runs a program without a shell and never throws on a non-zero exit.
  * Arguments are passed as an array, so nothing is interpreted by a shell
  * (on Windows, cross-spawn quotes them for .cmd tools such as npm).
  */
-export function run(
-  file: string,
-  args: string[],
-  opts: { env?: NodeJS.ProcessEnv; cwd?: string; timeoutMs?: number; input?: string } = {}
-): Promise<RunResult> {
+export function run(file: string, args: string[], opts: RunOptions = {}): Promise<RunResult> {
   return new Promise((resolve) => {
     let stdout = ''
     let stderr = ''
     let done = false
-    const finish = (code: number): void => {
-      if (done) return
-      done = true
-      clearTimeout(timer)
-      resolve({ code, stdout, stderr })
-    }
     let proc: ReturnType<typeof spawnTool>
     try {
       proc = spawnTool(file, args, { env: opts.env, cwd: opts.cwd, stdio: 'pipe' })
     } catch (e) {
-      stderr = (e as Error).message
-      return finish(1)
+      resolve({ code: 1, stdout, stderr: (e as Error).message })
+      return
+    }
+    const finish = (code: number): void => {
+      if (done) return
+      done = true
+      clearTimeout(timer)
+      opts.signal?.removeEventListener('abort', onAbort)
+      resolve({ code, stdout, stderr })
+    }
+    const onAbort = (): void => {
+      proc.kill()
+      finish(1)
     }
     const timer = setTimeout(() => {
       proc.kill()
       finish(1)
     }, opts.timeoutMs ?? 10_000)
+    if (opts.signal?.aborted) {
+      proc.kill()
+      return finish(1)
+    }
+    opts.signal?.addEventListener('abort', onAbort, { once: true })
     const cap = (chunk: Buffer, into: 'out' | 'err'): void => {
       const text = chunk.toString()
       if (into === 'out') stdout = (stdout + text).slice(-4 * 1024 * 1024)

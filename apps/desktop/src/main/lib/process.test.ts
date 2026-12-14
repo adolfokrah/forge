@@ -14,4 +14,17 @@ describe('running a program', () => {
     expect(res.stdout).toBe('got:y')
     expect(res.code).toBe(0)
   })
+
+  it('stops a program when the caller aborts it', async () => {
+    const abort = new AbortController()
+    const started = Date.now()
+    const pending = run(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {
+      signal: abort.signal,
+      timeoutMs: 30_000
+    })
+    setTimeout(() => abort.abort(), 50)
+    const res = await pending
+    expect(res.code).toBe(1)
+    expect(Date.now() - started).toBeLessThan(5_000)
+  })
 })

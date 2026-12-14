@@ -17,28 +17,6 @@ export const TOOL_COPY: Record<ToolStatus['id'], { name: string; why: string; bu
   }
 }
 
-/** What each AI is called, and what setting it up means. */
-export const AGENT_COPY = {
-  claude: {
-    name: 'Claude',
-    missing: 'Builds with Claude. Forge downloads it from Anthropic once (about 190 MB).'
-  },
-  codex: {
-    name: 'ChatGPT (Codex)',
-    missing:
-      'Optional. Builds with GPT models. Forge downloads Codex from OpenAI once (about 150 MB).'
-  },
-  deepseek: {
-    name: 'DeepSeek',
-    missing:
-      'Optional. Builds with DeepSeek models. Forge downloads DeepSeek Harness once (about 800 MB).'
-  },
-  antigravity: {
-    name: 'Gemini',
-    missing: 'Optional. Install the Gemini CLI (agy) from antigravity.google, then check again.'
-  }
-} as const
-
 /** The line under a build tool: its version when ready, otherwise why it's needed. */
 export function toolDetail(tool: ToolStatus): string {
   const copy = TOOL_COPY[tool.id]

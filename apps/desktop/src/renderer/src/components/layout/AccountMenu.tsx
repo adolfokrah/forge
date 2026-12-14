@@ -12,7 +12,6 @@ export function AccountMenu(): React.JSX.Element {
     usage,
     checking,
     detect,
-    signInAgent,
     account,
     signOut,
     open,
@@ -32,14 +31,7 @@ export function AccountMenu(): React.JSX.Element {
         <div className="menu account-menu">
           <div className="menu-label">AI accounts on this {COMPUTER}</div>
           {rows.length ? (
-            rows.map((r) => (
-              <AccountAgentRow
-                key={r.id}
-                row={r}
-                usage={usage[r.id]}
-                onSignIn={() => signInAgent(r.id)}
-              />
-            ))
+            rows.map((r) => <AccountAgentRow key={r.id} row={r} usage={usage[r.id]} />)
           ) : (
             <small className="muted account-none">No AI tools downloaded yet.</small>
           )}

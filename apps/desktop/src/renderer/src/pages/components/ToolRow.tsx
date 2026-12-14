@@ -1,9 +1,9 @@
 import type { ToolStatus } from '@shared/models'
 import { Button } from '@renderer/components/ui/Button'
+import { SetupProgressNote } from '@renderer/components/SetupProgressNote'
 import { useInstallProgress } from '../hooks/useInstallProgress'
 import { TOOL_COPY, isInstalling, toolDetail } from '../lib/onboarding'
 import { CheckStateIcon } from './CheckStateIcon'
-import { SetupProgressNote } from './SetupProgressNote'
 
 /** One build tool (Git or Node.js) on the Welcome page, with its install button. */
 export function ToolRow({ tool }: { tool: ToolStatus }): React.JSX.Element {
