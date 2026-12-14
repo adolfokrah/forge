@@ -29,6 +29,8 @@ export interface BoardPage {
   route?: string
   /** An icon name from the page icon set (shown in the page list). */
   icon?: string
+  /** Forge's synthetic default page, not one the person made. It goes when empty. */
+  auto?: boolean
 }
 
 export type PageOp =

@@ -33,13 +33,15 @@ export function changePages(
     const pages = await readPages(dir)
     if (change.op === 'add') {
       const name = change.name.trim().slice(0, 60) || 'Page'
-      const page = { id: pageId(name, pages), name }
+      const page: BoardPage = { id: pageId(name, pages), name, auto: false }
       await writePages(dir, [...pages, page])
       return { id: page.id }
     }
     if (change.op === 'rename' || change.op === 'route' || change.op === 'icon') {
       const p = pages.find((x) => x.id === change.id)
       if (!p) throw new Error('That page is gone.')
+      // The person has started using Forge's default page: it is theirs to keep now.
+      p.auto = false
       if (change.op === 'rename') p.name = change.name.trim().slice(0, 60) || p.name
       else if (change.op === 'icon') {
         if (change.icon) p.icon = change.icon
@@ -90,15 +92,17 @@ export function changePages(
  * frames yet (nothing to choose from).
  */
 export async function boardPagesNote(dir: string): Promise<string> {
-  const pages = (await readPages(dir)).filter((p) => !SYSTEM_PAGES.includes(p.id))
+  const allPages = await readPages(dir)
+  const pages = allPages.filter((p) => !SYSTEM_PAGES.includes(p.id))
   const board = await readBoard(dir)
-  const home = homePage(await readPages(dir))
+  const home = homePage(allPages)
   const count = (id: string): number =>
     Object.values(board).filter((e) => (e.page ?? home) === id).length
   const list = pages
     .map((p) => `"${p.name}"${p.route ? ` (${p.route})` : ''}: ${count(p.id)} frames`)
     .join('; ')
-  return ` The board has pages, like a design tool: ${list}. Put each new frame on the page it belongs to with page="…" in its first line: an existing page by its name, or a new name for a new topic or site page (e.g. page="Pricing"), which the board makes. Keep one page per site page or topic; don't pile unrelated frames onto one page. "Site style" and "Components" are Forge's own pages: never put frames there.`
+  const intro = list ? ` The board has pages, like a design tool: ${list}.` : ''
+  return `${intro} Put each new frame on the page it belongs to with page="…" in its first line: an existing page by its name, or a new name for a new topic or site page (e.g. page="Pricing"), which the board makes. Keep one page per site page or topic; don't pile unrelated frames onto one page. "Site style" and "Components" are Forge's own pages: never put frames there.`
 }
 
 /** The name of the page the board is showing, for the AI. */

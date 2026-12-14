@@ -4,8 +4,8 @@ import { mkdirInProject, readProjectFile, writeProjectFile } from '../files/safe
 import { frameHeight, readBoard, serial, writeBoard } from './board-store'
 import { FRAME_ID, SIZES, frameMeta } from './frame-meta'
 import { GAP, freeSpot } from './layout'
-import { homePage } from './board-pages'
-import { readPages } from './pages'
+import { PAGE_ONE, SYSTEM_PAGES, homePage } from './board-pages'
+import { readPages, writePages } from './pages'
 import { FRAMES_DIR } from './paths'
 import type { Box } from './types'
 
@@ -102,11 +102,20 @@ body{margin:0;min-height:${SIZES[size].h}px;display:flex;align-items:center;just
   if (at)
     await serial(dir, async () => {
       const board = await readBoard(dir)
-      const first = homePage(await readPages(dir))
-      const here = page ?? first
+      const pages = await readPages(dir)
+      let here =
+        page && !SYSTEM_PAGES.includes(page) && pages.some((p) => p.id === page)
+          ? page
+          : pages.find((p) => !SYSTEM_PAGES.includes(p.id))?.id
+      if (!here) {
+        here = PAGE_ONE.id
+        pages.push(PAGE_ONE)
+        await writePages(dir, pages)
+      }
+      const home = homePage(pages)
       const placed: Box[] = []
       for (const [other, e] of Object.entries(board)) {
-        if ((e.page ?? first) !== here) continue
+        if ((e.page ?? home) !== here) continue
         const meta = frameMeta((await readProjectFile(dir, `${FRAMES_DIR}/${other}.html`)) ?? '')
         const sz = SIZES[meta.size ?? 'desktop']
         placed.push({ x: e.x, y: e.y, w: sz.w, h: e.h ?? meta.height ?? sz.h })
