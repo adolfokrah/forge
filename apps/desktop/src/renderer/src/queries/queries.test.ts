@@ -18,12 +18,14 @@ describe('cached projects list', () => {
 })
 
 describe('AI plan usage pushed by main', () => {
-  it('updates one agent and keeps the other', () => {
+  it('updates one agent, keeps the other and removes a cleared one', () => {
     const claude = { agent: 'claude', windows: [], blocked: false } as unknown as AgentUsage
     const codex = { agent: 'codex', windows: [], blocked: true } as unknown as AgentUsage
-    setAgentUsage(claude)
-    setAgentUsage(codex)
+    setAgentUsage('claude', claude)
+    setAgentUsage('codex', codex)
     expect(queryClient.getQueryData(usageKey)).toEqual({ claude, codex })
+    setAgentUsage('claude', null)
+    expect(queryClient.getQueryData(usageKey)).toEqual({ codex })
   })
 })
 

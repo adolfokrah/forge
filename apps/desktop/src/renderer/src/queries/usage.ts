@@ -23,9 +23,14 @@ export function useAgentUsage(): { usage: UsageByAgent; reload: () => void } {
 
 const NO_USAGE: UsageByAgent = {}
 
-/** One agent's usage pushed by main. */
-export function setAgentUsage(usage: AgentUsage): void {
-  queryClient.setQueryData<UsageByAgent>(usageKey, (u) => ({ ...u, [usage.agent]: usage }))
+/** One agent's usage pushed by main, or its removal after an account change. */
+export function setAgentUsage(agent: AgentId, usage: AgentUsage | null): void {
+  queryClient.setQueryData<UsageByAgent>(usageKey, (u) => {
+    const next = { ...u }
+    if (usage) next[agent] = usage
+    else delete next[agent]
+    return next
+  })
 }
 
 /** The most-used window of a plan, for warnings. */

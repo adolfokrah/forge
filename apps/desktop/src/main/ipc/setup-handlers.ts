@@ -4,7 +4,7 @@ import { toResult, err } from '../lib/result'
 import { detectTools, install } from '../services/system/toolchain'
 import { signOutDeepSeek, startDeepseekSignIn } from '../services/agents/deepseek/signin'
 import { signOutAntigravity, startAntigravitySignIn } from '../services/agents/antigravity/signin'
-import { clearAgentSessions } from '../services/chats/store'
+import { forgetAgentAccount } from '../services/agents/account-switch'
 import {
   agentSignInInTerminal,
   clearAgentApiKey,
@@ -32,8 +32,8 @@ export function registerSetupHandlers(): void {
     const a = z.enum(['claude', 'codex', 'deepseek', 'antigravity']).safeParse(agent)
     if (!a.success) return err('Unknown AI.', 'INVALID_AGENT')
     const id = a.data
-    // A fresh sign-in may be a different account: never resume the old account's chats.
-    clearAgentSessions(id)
+    // A fresh sign-in may be a different account: never reuse the old account's chats or limits.
+    forgetAgentAccount(id)
     if (id === 'deepseek')
       return toResult('SETUP_SIGN_IN_FAILED', async () => (await startDeepseekSignIn(), null))
     if (id === 'antigravity')
@@ -49,18 +49,18 @@ export function registerSetupHandlers(): void {
     if (id === 'deepseek')
       return toResult('SETUP_SIGN_OUT_FAILED', async () => {
         await signOutDeepSeek()
-        clearAgentSessions(id)
+        forgetAgentAccount(id)
         return null
       })
     if (id === 'antigravity')
       return toResult('SETUP_SIGN_OUT_FAILED', async () => {
         await signOutAntigravity()
-        clearAgentSessions(id)
+        forgetAgentAccount(id)
         return null
       })
     return toResult('SETUP_SIGN_OUT_FAILED', async () => {
       await signOutAgent(id)
-      clearAgentSessions(id)
+      forgetAgentAccount(id)
       return null
     })
   })
@@ -69,7 +69,7 @@ export function registerSetupHandlers(): void {
   ipcMain.handle('setup:sign-in-terminal', async (_e, agent: unknown) => {
     const a = z.enum(['claude', 'codex']).safeParse(agent)
     if (!a.success) return err('Unknown AI.', 'INVALID_AGENT')
-    clearAgentSessions(a.data)
+    forgetAgentAccount(a.data)
     return toResult('SETUP_SIGN_IN_FAILED', () => agentSignInInTerminal(a.data))
   })
 

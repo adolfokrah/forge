@@ -29,8 +29,14 @@ function remember(usage: AgentUsage): AgentUsage {
       'INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value'
     )
     .run(`usage:${usage.agent}`, JSON.stringify(usage))
-  emit('usage:changed', { usage })
+  emit('usage:changed', { agent: usage.agent, usage })
   return usage
+}
+
+/** Forgets the cached plan usage after the AI's account changes. */
+export function clearAgentUsage(agent: AgentId): void {
+  getDb().prepare('DELETE FROM kv WHERE key = ?').run(`usage:${agent}`)
+  emit('usage:changed', { agent, usage: null })
 }
 
 function recalled(agent: AgentId): AgentUsage | null {
