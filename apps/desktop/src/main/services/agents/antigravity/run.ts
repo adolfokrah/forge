@@ -112,6 +112,10 @@ export function runAntigravity(opts: {
   env: NodeJS.ProcessEnv
   cwd: string
   prompt: string
+  /** Chat so far, for a fresh conversation (the person switched models). */
+  recap?: string | null
+  /** What another model said since this one's last reply, for a resumed conversation. */
+  missed?: string | null
   /** The selected Antigravity model id (`gemini-4-hydrogen-high`). */
   model?: string
   effort?: Effort
@@ -249,13 +253,11 @@ export function runAntigravity(opts: {
           modelOpt?.options.find((o) => o.value === opts.model) ??
           modelOpt?.options.find((o) => o.value === base) ??
           modelOpt?.options[0]
-        if (modelChoice)
-          await acp!
-            .setConfigOption(session.sessionId, 'model', modelChoice.value)
-            .catch((e) => console.warn('[antigravity] model option:', (e as Error).message))
-        const thoughtOpt = session.configOptions?.find((o) => o.id === 'thought_level')
+        await acp!
+          .setConfigOption(session.sessionId, 'model', modelChoice?.value ?? base)
+          .catch((e) => console.warn('[antigravity] model option:', (e as Error).message))
         const wanted = suffix ? suffix.slice(1) : opts.effort ? EFFORT[opts.effort] : null
-        if (wanted && thoughtOpt?.options.some((o) => o.value === wanted))
+        if (wanted)
           await acp!
             .setConfigOption(session.sessionId, 'thought_level', wanted)
             .catch((e) => console.warn('[antigravity] thought option:', (e as Error).message))
@@ -266,7 +268,8 @@ export function runAntigravity(opts: {
       await applyOptions(session)
 
       stage = 'sending the message'
-      const prompt = opts.prompt
+      const context = resumed ? (opts.missed ?? '') : (opts.recap ?? '')
+      const prompt = context + opts.prompt
       if (!opts.planFirst) {
         try {
           afterPrompt((await acp.prompt(session.sessionId, prompt)).stopReason)
@@ -280,8 +283,7 @@ export function runAntigravity(opts: {
           opts.onEvent({ type: 'session', sessionId: session.sessionId })
           await applyOptions(session)
           afterPrompt(
-            (await acp.prompt(session.sessionId, (opts.instructions ?? '') + opts.prompt))
-              .stopReason
+            (await acp.prompt(session.sessionId, (opts.recap ?? '') + opts.prompt)).stopReason
           )
         }
       } else {

@@ -33,6 +33,34 @@ describe.skipIf(!live)('the Antigravity CLI', () => {
     expect(models[0].modelId).toMatch(/^gemini-/)
   }, 60_000)
 
+  it('starts a fresh conversation with a recap of the chat', async () => {
+    const cwd = await mkdtemp(join(tmpdir(), 'forge-agy-recap-'))
+    let text = ''
+    const ask = (() => ({
+      answer: Promise.resolve(null)
+    })) as unknown as import('../ask-user').AskUser
+    const run = runAntigravity({
+      command: join(homedir(), '.local/bin/agy'),
+      args: ['acp', '--process-per-session', '--disable-telemetry'],
+      env: process.env,
+      cwd,
+      prompt: 'What is my favorite color? Reply with just the color.',
+      recap:
+        'Earlier in this chat (for context; don’t repeat it):\n\nPerson: My favorite color is blue.\n\nAI: Noted.\n\n---\n\n',
+      model: 'gemini-4-hydrogen-high',
+      permissions: 'skip',
+      ask,
+      onEvent: (e) => {
+        if (e.type === 'text') text += e.delta
+      }
+    })
+    await Promise.race([
+      run.done,
+      new Promise((_, reject) => setTimeout(() => reject(new Error('turn timed out')), 120_000))
+    ])
+    expect(text.toLowerCase()).toContain('blue')
+  }, 150_000)
+
   it('sees a Forge skill and follows it', async () => {
     const cwd = await mkdtemp(join(tmpdir(), 'forge-agy-skill-'))
     const skills = await mkdtemp(join(tmpdir(), 'forge-agy-skills-'))

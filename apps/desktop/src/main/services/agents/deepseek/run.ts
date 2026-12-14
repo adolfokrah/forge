@@ -109,6 +109,10 @@ export function runDeepSeek(opts: {
   env: NodeJS.ProcessEnv
   cwd: string
   prompt: string
+  /** Chat so far, for a fresh conversation (the person switched models). */
+  recap?: string | null
+  /** What another model said since this one's last reply, for a resumed conversation. */
+  missed?: string | null
   /** The ACP model config value (`["deepseek-account","deepseek-flash"]`). */
   model?: string
   effort?: Effort
@@ -274,7 +278,8 @@ export function runDeepSeek(opts: {
       await applyOptions(session)
 
       stage = 'sending the message'
-      const prompt = (resumed ? '' : (opts.instructions ?? '')) + opts.prompt
+      const context = resumed ? (opts.missed ?? '') : (opts.recap ?? '')
+      const prompt = (resumed ? '' : (opts.instructions ?? '')) + context + opts.prompt
       if (!opts.planFirst) {
         try {
           afterPrompt((await acp.prompt(session.sessionId, prompt)).stopReason)
@@ -288,8 +293,12 @@ export function runDeepSeek(opts: {
           opts.onEvent({ type: 'session', sessionId: session.sessionId })
           await applyOptions(session)
           afterPrompt(
-            (await acp.prompt(session.sessionId, (opts.instructions ?? '') + opts.prompt))
-              .stopReason
+            (
+              await acp.prompt(
+                session.sessionId,
+                (opts.instructions ?? '') + (opts.recap ?? '') + opts.prompt
+              )
+            ).stopReason
           )
         }
       } else {

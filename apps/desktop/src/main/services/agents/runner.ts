@@ -275,7 +275,7 @@ export async function sendMessage({
     ? prompt
     : `${prompt}\n\n(${MEDIA_NOTE} ${ARTIFACTS_NOTE}${pagesNote}${target === 'artifacts' ? ` ${ARTIFACTS_TURN}${pageName ? ` It shows the "${pageName}" page: new frames go there unless they name another page.` : ''}` : routeNote})\n\n${connectors.reminder}`
   // A fresh AI conversation in a chat that already has messages (switched between Claude
-  // and GPT, or the saved one is gone) gets a recap of the chat so far. Slash commands
+  // or another AI, or the saved one is gone) gets a recap of the chat so far. Slash commands
   // must stay first, so they don't.
   const recap = /^\//.test(prompt) ? null : chatRecap(chat.messages, text)
   // An AI picking its own conversation back up gets what it missed while the person used
@@ -356,6 +356,8 @@ export async function sendMessage({
             env,
             cwd: project.path,
             prompt: sent,
+            recap,
+            missed,
             model: model.id,
             sessionId: chat.sessions.antigravity,
             instructions,
@@ -381,6 +383,8 @@ export async function sendMessage({
               env: { ...env, DSH_HOME },
               cwd: project.path,
               prompt: sent,
+              recap,
+              missed,
               model: model.id,
               sessionId: chat.sessions.deepseek,
               instructions,
