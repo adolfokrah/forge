@@ -27,10 +27,17 @@ export function ModelPicker({ up = false }: { up?: boolean }): React.JSX.Element
         ? {
             left,
             width,
+            top: 'auto',
             bottom: window.innerHeight - r.top + 6,
             maxHeight: Math.max(160, above)
           }
-        : { left, width, top: r.bottom + 6, maxHeight: Math.max(160, below) }
+        : {
+            left,
+            width,
+            top: r.bottom + 6,
+            bottom: 'auto',
+            maxHeight: Math.max(160, below)
+          }
     )
   }
 
@@ -72,6 +79,7 @@ export function ModelPicker({ up = false }: { up?: boolean }): React.JSX.Element
             role="listbox"
             style={{
               position: 'fixed',
+              zIndex: 1000,
               right: 'auto',
               ...place,
               overflowY: 'auto',

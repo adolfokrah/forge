@@ -34,17 +34,11 @@ export function useModelPicker(): {
       )
         setOpen(false)
     }
-    // A fixed menu would otherwise stay behind when the page scrolls.
-    const onScroll = (e: Event): void => {
-      if (!menuRef.current?.contains(e.target as Node)) setOpen(false)
-    }
     document.addEventListener('mousedown', close)
     document.addEventListener('keydown', close)
-    window.addEventListener('scroll', onScroll, true)
     return () => {
       document.removeEventListener('mousedown', close)
       document.removeEventListener('keydown', close)
-      window.removeEventListener('scroll', onScroll, true)
     }
   }, [open])
 
