@@ -516,21 +516,23 @@ export function ArtifactsView({
             selectedName={selected && !selected.id.startsWith('cmp-') ? selected.name : null}
           />
         )}
-        <Dock
-          tool={tool}
-          setTool={setTool}
-          zoom={view.z}
-          onZoomIn={() => zoomAt(1.25)}
-          onZoomOut={() => zoomAt(0.8)}
-          onFit={() => fit()}
-          onTidy={page === 'components' ? undefined : () => void tidy()}
-          frameSize={frameSize}
-          onFrameSize={chooseSize}
-          imagesOpen={imagesOpen}
-          onImages={() => setImagesOpen((o) => !o)}
-          componentsOpen={componentsOpen}
-          onComponents={() => setComponentsOpen((o) => !o)}
-        />
+        {allFrames.length > 0 && (
+          <Dock
+            tool={tool}
+            setTool={setTool}
+            zoom={view.z}
+            onZoomIn={() => zoomAt(1.25)}
+            onZoomOut={() => zoomAt(0.8)}
+            onFit={() => fit()}
+            onTidy={page === 'components' ? undefined : () => void tidy()}
+            frameSize={frameSize}
+            onFrameSize={chooseSize}
+            imagesOpen={imagesOpen}
+            onImages={() => setImagesOpen((o) => !o)}
+            componentsOpen={componentsOpen}
+            onComponents={() => setComponentsOpen((o) => !o)}
+          />
+        )}
         {error && (
           <div className="art-error msg-error" onClick={() => setError(null)}>
             {error}
