@@ -8,7 +8,7 @@ export const AGENT_NAMES: Record<AgentStatus['id'], string> = {
   claude: 'Claude',
   codex: 'ChatGPT (Codex)',
   deepseek: 'DeepSeek',
-  antigravity: 'Antigravity'
+  antigravity: 'Gemini'
 }
 
 /** "Ready · …" line for a signed-in AI. */
@@ -33,7 +33,7 @@ export function readyText(agent: Ready): string {
 /** How to give an AI access, for one that is set up but signed out. */
 export function needsAccessText(id: AgentStatus['id']): string {
   if (id === 'deepseek') return 'Sign in with your DeepSeek account.'
-  if (id === 'antigravity') return 'Sign in with Google to use Antigravity.'
+  if (id === 'antigravity') return 'Sign in with Google to use Gemini.'
   return id === 'claude'
     ? 'Sign in with your Claude account, or use your own Anthropic API key.'
     : 'Sign in with ChatGPT, or use your own OpenAI API key.'

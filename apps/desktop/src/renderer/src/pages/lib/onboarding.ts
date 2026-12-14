@@ -34,8 +34,8 @@ export const AGENT_COPY = {
       'Optional. Builds with DeepSeek models. Forge downloads DeepSeek Harness once (about 800 MB).'
   },
   antigravity: {
-    name: 'Antigravity',
-    missing: 'Optional. Install Antigravity CLI (agy) from antigravity.google, then check again.'
+    name: 'Gemini',
+    missing: 'Optional. Install the Gemini CLI (agy) from antigravity.google, then check again.'
   }
 } as const
 

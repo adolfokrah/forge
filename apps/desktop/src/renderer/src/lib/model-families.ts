@@ -3,5 +3,5 @@ export const FAMILY = {
   claude: { name: 'Claude' },
   gpt: { name: 'GPT' },
   deepseek: { name: 'DeepSeek' },
-  antigravity: { name: 'Antigravity' }
+  antigravity: { name: 'Gemini' }
 } as const

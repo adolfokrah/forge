@@ -13,6 +13,7 @@ export function useModelPicker(): {
   open: boolean
   setOpen: React.Dispatch<React.SetStateAction<boolean>>
   ref: React.RefObject<HTMLDivElement | null>
+  menuRef: React.RefObject<HTMLDivElement | null>
   current: ModelOption | null
   groups: { family: ModelOption['family']; items: ModelOption[] }[]
 } {
@@ -20,21 +21,30 @@ export function useModelPicker(): {
   const { options } = useModelOptions()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
   const current = currentModel(options, selectedId)
 
   useEffect(() => {
     if (!open) return
     const close = (e: MouseEvent | KeyboardEvent): void => {
       if (
-        e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)
+        e instanceof KeyboardEvent
+          ? e.key === 'Escape'
+          : !ref.current?.contains(e.target as Node) && !menuRef.current?.contains(e.target as Node)
       )
         setOpen(false)
     }
+    // A fixed menu would otherwise stay behind when the page scrolls.
+    const onScroll = (e: Event): void => {
+      if (!menuRef.current?.contains(e.target as Node)) setOpen(false)
+    }
     document.addEventListener('mousedown', close)
     document.addEventListener('keydown', close)
+    window.addEventListener('scroll', onScroll, true)
     return () => {
       document.removeEventListener('mousedown', close)
       document.removeEventListener('keydown', close)
+      window.removeEventListener('scroll', onScroll, true)
     }
   }, [open])
 
@@ -45,5 +55,5 @@ export function useModelPicker(): {
     items: (options ?? []).filter((m) => m.family === f && m.available)
   }))
 
-  return { select, options, open, setOpen, ref, current, groups }
+  return { select, options, open, setOpen, ref, menuRef, current, groups }
 }

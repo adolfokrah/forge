@@ -122,7 +122,7 @@ export async function sendMessage({
         : agent === 'codex'
           ? 'ChatGPT (Codex) isn’t set up yet. Open Settings › AI to set it up.'
           : agent === 'antigravity'
-            ? 'Antigravity isn’t set up yet. Open Settings › AI to sign in and set it up.'
+            ? 'Gemini isn’t set up yet. Open Settings › AI to sign in and set it up.'
             : 'DeepSeek isn’t set up yet. Open Settings › AI to set it up.'
     )
   const { bin: binary, env } = prog

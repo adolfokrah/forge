@@ -97,12 +97,12 @@ export function antigravityOptions(
   agent: AgentStatus | undefined,
   models: AntigravityModel[]
 ): ModelOption[] {
-  const note = unavailableNote(agent, 'Antigravity')
+  const note = unavailableNote(agent, 'Gemini')
   if (!models.length)
     return [
       {
         id: 'antigravity',
-        label: 'Antigravity models',
+        label: 'Gemini models',
         family: 'antigravity',
         agent: 'antigravity',
         available: false,

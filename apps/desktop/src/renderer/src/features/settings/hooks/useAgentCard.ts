@@ -21,7 +21,7 @@ export function useAgentCard(agent: AgentStatus): {
   const installing = progress?.state === 'running'
   const status = !agent.installed
     ? agent.id === 'antigravity'
-      ? 'Install Antigravity CLI (agy) from antigravity.google, then check again.'
+      ? 'Install the Gemini CLI (agy) from antigravity.google, then check again.'
       : 'Not set up. Forge downloads it from its maker once.'
     : agent.loggedIn === false
       ? needsAccessText(agent.id)
