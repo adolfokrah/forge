@@ -12,7 +12,7 @@ import type { AgentId } from '@shared/models'
 export const CLAUDE_SDK_VERSION = '0.3.337'
 /** The Claude Code version inside it (checked by the smoke run, agents.smoke.ts). */
 export const CLAUDE_CODE_VERSION = '2.1.337'
-export const CODEX_VERSION = '0.175.0'
+export const CODEX_VERSION = '0.177.4'
 
 /** DeepSeek Harness, and the Node build its own desktop runtime ships. */
 export const DSH_VERSION = '0.3.0-rc.1'
