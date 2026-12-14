@@ -40,7 +40,7 @@ export function useModelPicker(): {
 
   // Only the models of harnesses that are actually connected; an unavailable
   // Claude (or an unset-up DeepSeek) has no place in the menu.
-  const groups = (['claude', 'gpt', 'deepseek'] as const).map((f) => ({
+  const groups = (['claude', 'gpt', 'deepseek', 'antigravity'] as const).map((f) => ({
     family: f,
     items: (options ?? []).filter((m) => m.family === f && m.available)
   }))

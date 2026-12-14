@@ -2,13 +2,17 @@ import { homedir } from 'os'
 import type { AgentStatus, ModelOption } from '@shared/models'
 import {
   CLAUDE_FALLBACK,
+  antigravityIds,
+  antigravityOptions,
   claudeOptions,
   deepseekOptions,
   gptIds,
   gptOptions,
   unavailableNote,
+  type AntigravityModel,
   type CodexModel
 } from './model-options'
+import { run } from '../../lib/process'
 import { getUserEnv } from './shell-env'
 import { agentProgram } from './locations'
 import { withAppServer } from './codex/app-server'
@@ -19,6 +23,7 @@ export {
   claudeOptions,
   deepseekOptions,
   gptOptions,
+  isAntigravityModel,
   isDeepseekModel,
   isGptModel
 } from './model-options'
@@ -65,9 +70,46 @@ async function listGpt(agent: AgentStatus | undefined): Promise<ModelOption[]> {
   }
 }
 
+const ANTIGRAVITY_CACHE_MS = 10 * 60_000
+let antigravityCache: { at: number; models: AntigravityModel[] } | null = null
+
+/** Antigravity's models for this account, from `agy models` (kept 10 minutes). */
+export async function antigravityModels(
+  agent: AgentStatus | undefined
+): Promise<AntigravityModel[]> {
+  if (!agent?.installed || agent.loggedIn === false) return []
+  if (antigravityCache && Date.now() - antigravityCache.at < ANTIGRAVITY_CACHE_MS)
+    return antigravityCache.models
+  const prog = await agentProgram('antigravity', await getUserEnv()).catch(() => null)
+  if (!prog) return []
+  const res = await run(prog.bin, ['models'], { env: prog.env, timeoutMs: 60_000 }).catch(
+    () => null
+  )
+  if (!res || res.code !== 0) return []
+  const models = res.stdout
+    .split('\n')
+    .map((line) => line.split('\t'))
+    .filter((parts) => parts.length >= 2)
+    .map((parts) => ({ modelId: parts[0].trim(), name: parts.slice(1).join('\t').trim() }))
+    .filter((m) => m.modelId && m.name)
+  for (const m of models) antigravityIds.add(m.modelId)
+  antigravityCache = { at: Date.now(), models }
+  return models
+}
+
 export async function listModels(agents: AgentStatus[]): Promise<ModelOption[]> {
   const byId = (id: AgentStatus['id']): AgentStatus | undefined => agents.find((a) => a.id === id)
   const claude = byId('claude')
-  const [claudeList, gpt] = await Promise.all([claudeModels(claude), listGpt(byId('codex'))])
-  return [...claudeOptions(claude, claudeList), ...gpt, ...deepseekOptions(byId('deepseek'))]
+  const anti = byId('antigravity')
+  const [claudeList, gpt, antigravity] = await Promise.all([
+    claudeModels(claude),
+    listGpt(byId('codex')),
+    antigravityModels(anti)
+  ])
+  return [
+    ...claudeOptions(claude, claudeList),
+    ...gpt,
+    ...deepseekOptions(byId('deepseek')),
+    ...antigravityOptions(anti, antigravity)
+  ]
 }

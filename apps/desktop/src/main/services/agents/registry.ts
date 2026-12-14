@@ -5,6 +5,7 @@ import { detectCodex } from './codex/detect'
 import { e2eHome } from '../../lib/e2e'
 import { managedDeepSeek } from './deepseek/install'
 import { accountSignedIn } from './deepseek/signin'
+import { detectAntigravity } from './antigravity/detect'
 
 /** DeepSeek Harness, once Forge's copy is installed. */
 async function detectDeepSeek(): Promise<AgentStatus> {
@@ -38,5 +39,10 @@ export async function detectAgents(): Promise<AgentStatus[]> {
       { id: 'codex', installed: false }
     ]
   const env = await getUserEnv()
-  return Promise.all([detectClaude(env), detectCodex(env), detectDeepSeek()])
+  return Promise.all([
+    detectClaude(env),
+    detectCodex(env),
+    detectDeepSeek(),
+    detectAntigravity(env)
+  ])
 }

@@ -82,6 +82,43 @@ export function deepseekOptions(agent: AgentStatus | undefined): ModelOption[] {
   }))
 }
 
+export interface AntigravityModel {
+  modelId: string
+  name: string
+}
+
+/** Antigravity's models, as `agy models` lists them (the account decides which exist). */
+export const antigravityIds = new Set<string>()
+
+export const isAntigravityModel = (id: string): boolean =>
+  antigravityIds.has(id) || /^gemini-(3|4)-/.test(id)
+
+export function antigravityOptions(
+  agent: AgentStatus | undefined,
+  models: AntigravityModel[]
+): ModelOption[] {
+  const note = unavailableNote(agent, 'Antigravity')
+  if (!models.length)
+    return [
+      {
+        id: 'antigravity',
+        label: 'Antigravity models',
+        family: 'antigravity',
+        agent: 'antigravity',
+        available: false,
+        note: note ?? 'Sign in with Google in Settings › AI to use these models'
+      }
+    ]
+  return models.map((m) => ({
+    id: m.modelId,
+    label: m.name,
+    family: 'antigravity',
+    agent: 'antigravity',
+    available: note === null,
+    note
+  }))
+}
+
 /** Codex's models as picker entries, its default first. */
 export function gptOptions(models: CodexModel[]): ModelOption[] {
   const shown = models.filter((m) => !m.hidden)

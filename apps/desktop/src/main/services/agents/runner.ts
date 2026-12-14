@@ -22,13 +22,22 @@ import { ask } from './prompts'
 import type { PromptAnswer } from '@shared/models'
 import { getUserEnv } from './shell-env'
 import { agentProgram } from './locations'
-import { claudeModels, claudeOptions, isGptModel, listModels } from './models'
+import {
+  antigravityModels,
+  claudeModels,
+  claudeOptions,
+  isAntigravityModel,
+  isGptModel,
+  listModels
+} from './models'
+import { antigravityOptions } from './model-options'
 import { detectAgents } from './registry'
 import { runClaude } from './claude/run'
 import { hasSavedSession } from './claude/sessions'
 import { catchUp, chatRecap, seenAfterReply } from './recap'
 import { runCodex } from './codex/run'
 import { runDeepSeek } from './deepseek/run'
+import { runAntigravity } from './antigravity/run'
 import { DSH_HOME, runPatch } from './deepseek/launch'
 import { otherFolders } from './sandbox-paths'
 import {
@@ -81,17 +90,24 @@ export async function sendMessage({
   // A Claude model: Claude Code takes any of its names (aliases or full IDs), so one saved
   // before its list changed still works. A GPT model: it must be in Codex's list.
   const claude = agents.find((a) => a.id === 'claude')
+  const anti = agents.find((a) => a.id === 'antigravity')
   const all = await listModels(agents)
-  const model =
-    all.find((m) => m.id === modelId) ??
+  let model = all.find((m) => m.id === modelId)
+  if (!model) {
     // A Claude name saved before the list changed still works; a missing GPT one doesn't.
-    (isGptModel(modelId)
-      ? undefined
-      : {
+    if (!isGptModel(modelId)) {
+      if (isAntigravityModel(modelId)) {
+        const options = antigravityOptions(anti, await antigravityModels(anti))
+        if (options[0]) model = { ...options[0], id: modelId, label: modelId }
+      } else {
+        model = {
           ...claudeOptions(claude, await claudeModels(claude))[0],
           id: modelId,
           label: modelId
-        })
+        }
+      }
+    }
+  }
   if (!model?.available) throw new Error(model?.note ?? 'That model is not available right now.')
 
   const blocked = isBlocked(model.agent)
@@ -105,7 +121,9 @@ export async function sendMessage({
         ? 'Claude isn’t set up yet. Open Settings › AI to set it up.'
         : agent === 'codex'
           ? 'ChatGPT (Codex) isn’t set up yet. Open Settings › AI to set it up.'
-          : 'DeepSeek isn’t set up yet. Open Settings › AI to set it up.'
+          : agent === 'antigravity'
+            ? 'Antigravity isn’t set up yet. Open Settings › AI to sign in and set it up.'
+            : 'DeepSeek isn’t set up yet. Open Settings › AI to set it up.'
     )
   const { bin: binary, env } = prog
   if (agent === 'deepseek' && !prog.launcher)
@@ -326,50 +344,72 @@ export async function sendMessage({
           ask: askUser,
           onEvent
         })
-      : agent === 'deepseek'
-        ? runDeepSeek({
+      : agent === 'antigravity'
+        ? runAntigravity({
             command: binary,
             args: [
-              prog.launcher!,
-              '--profile',
               'acp',
-              '--patch',
-              // Forge's own skills and the project's, alongside the account route.
-              await runPatch([...connectors.skillRoots, join(FORGE_PLUGIN_DIR, 'skills')])
+              '--process-per-session',
+              '--disable-telemetry',
+              ...(permissions === 'skip' ? ['--dangerously-skip-permissions'] : [])
             ],
-            env: { ...env, DSH_HOME },
-            cwd: project.path,
-            prompt: sent,
-            model: model.id,
-            sessionId: chat.sessions.deepseek,
-            instructions,
-            connectors,
-            effort,
-            planFirst,
-            permissions,
-            ask: askUser,
-            onEvent
-          })
-        : runCodex({
-            binary,
             env,
             cwd: project.path,
-            otherProjects: others,
             prompt: sent,
-            images,
             model: model.id,
-            threadId: chat.sessions.codex,
-            recap,
-            missed,
+            sessionId: chat.sessions.antigravity,
             instructions,
             connectors,
             effort,
             planFirst,
             permissions,
             ask: askUser,
-            onGeneratedImage,
             onEvent
           })
+        : agent === 'deepseek'
+          ? runDeepSeek({
+              command: binary,
+              args: [
+                prog.launcher!,
+                '--profile',
+                'acp',
+                '--patch',
+                // Forge's own skills and the project's, alongside the account route.
+                await runPatch([...connectors.skillRoots, join(FORGE_PLUGIN_DIR, 'skills')])
+              ],
+              env: { ...env, DSH_HOME },
+              cwd: project.path,
+              prompt: sent,
+              model: model.id,
+              sessionId: chat.sessions.deepseek,
+              instructions,
+              connectors,
+              effort,
+              planFirst,
+              permissions,
+              ask: askUser,
+              onEvent
+            })
+          : runCodex({
+              binary,
+              env,
+              cwd: project.path,
+              otherProjects: others,
+              prompt: sent,
+              images,
+              model: model.id,
+              threadId: chat.sessions.codex,
+              recap,
+              missed,
+              instructions,
+              connectors,
+              effort,
+              planFirst,
+              permissions,
+              ask: askUser,
+              onGeneratedImage,
+              onEvent
+            })
   active.set(projectId, { ...handle, chatId })
   const watchdog = setInterval(() => {
     const busyElsewhere = openSteps.size > 0 || openPrompts.size > 0

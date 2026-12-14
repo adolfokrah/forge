@@ -6,7 +6,7 @@ import { FORGE_PLUGIN_DIR } from './instructions'
 import { claudeInitialize } from './claude/initialize'
 import { getUserEnv } from './shell-env'
 import { findAgentBinary } from './locations'
-import { isDeepseekModel, isGptModel } from './models'
+import { isAntigravityModel, isDeepseekModel, isGptModel } from './models'
 import { withAppServer } from './codex/app-server'
 
 // Everything the composer's "/" menu can run: the AI's own commands and skills
@@ -34,14 +34,21 @@ export async function listCommands(
   modelId: string
 ): Promise<SlashCommandInfo[]> {
   const project = await getProject(projectId)
-  const agent = isGptModel(modelId) ? 'codex' : isDeepseekModel(modelId) ? 'deepseek' : 'claude'
+  const agent = isGptModel(modelId)
+    ? 'codex'
+    : isDeepseekModel(modelId)
+      ? 'deepseek'
+      : isAntigravityModel(modelId)
+        ? 'antigravity'
+        : 'claude'
   const key = `${projectId}:${agent}`
   const hit = cache.get(key)
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.list
 
   const env = await getUserEnv()
   // DeepSeek's ACP surface has no command list; Forge's and the project's skills are enough.
-  const binary = agent === 'deepseek' ? null : await findAgentBinary(agent, env)
+  const binary =
+    agent === 'deepseek' || agent === 'antigravity' ? null : await findAgentBinary(agent, env)
   const projectSkills = new Set((await listSkills(project.path)).map((s) => s.slug))
   const list: SlashCommandInfo[] = (await listSkills(project.path)).map((s) => ({
     name: s.slug,

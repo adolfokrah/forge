@@ -1,6 +1,7 @@
 import type { AgentStatus } from '@shared/models'
 import { describe, expect, it } from 'vitest'
 import {
+  antigravityOptions,
   claudeLabel,
   claudeOptions,
   deepseekOptions,
@@ -13,6 +14,26 @@ const agent = { id: 'claude', installed: true, loggedIn: true } as Parameters<
 >[0]
 
 describe('the model picker lists what each AI reports', () => {
+  it('lists Antigravity’s account models, with its own mark', () => {
+    const antigravity = {
+      id: 'antigravity',
+      installed: true,
+      path: '/bin/agy',
+      version: '1.5.30',
+      loggedIn: true,
+      account: 'a@b.c',
+      plan: null
+    } as Parameters<typeof antigravityOptions>[0]
+    expect(
+      antigravityOptions(antigravity, [
+        { modelId: 'gemini-4-hydrogen-high', name: 'Gemini 4 Hydrogen (High)' },
+        { modelId: 'gemini-4-hydrogen-low', name: 'Gemini 4 Hydrogen (Low)' }
+      ]).map((m) => [m.id, m.family, m.available])
+    ).toEqual([
+      ['gemini-4-hydrogen-high', 'antigravity', true],
+      ['gemini-4-hydrogen-low', 'antigravity', true]
+    ])
+  })
   it('uses Claude Code’s own models, its default first', () => {
     const opts = claudeOptions(agent, [
       { value: 'opus', displayName: 'Opus 5.5', description: 'For complex work' },

@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { toResult, err } from '../lib/result'
 import { detectTools, install } from '../services/system/toolchain'
 import { signOutDeepSeek, startDeepseekSignIn } from '../services/agents/deepseek/signin'
+import { signOutAntigravity, startAntigravitySignIn } from '../services/agents/antigravity/signin'
 import {
   agentSignInInTerminal,
   clearAgentApiKey,
@@ -27,21 +28,25 @@ export function registerSetupHandlers(): void {
 
   // The AI's own account sign-in (Claude account, ChatGPT, or DeepSeek's browser sign-in).
   ipcMain.handle('setup:sign-in', async (_e, agent: unknown) => {
-    const a = z.enum(['claude', 'codex', 'deepseek']).safeParse(agent)
+    const a = z.enum(['claude', 'codex', 'deepseek', 'antigravity']).safeParse(agent)
     if (!a.success) return err('Unknown AI.', 'INVALID_AGENT')
     const id = a.data
     if (id === 'deepseek')
       return toResult('SETUP_SIGN_IN_FAILED', async () => (await startDeepseekSignIn(), null))
+    if (id === 'antigravity')
+      return toResult('SETUP_SIGN_IN_FAILED', async () => (await startAntigravitySignIn(), null))
     return toResult('SETUP_SIGN_IN_FAILED', async () => (await startAgentSignIn(id), null))
   })
 
   // Signing out of the AI's own account (Claude, ChatGPT, or DeepSeek's harness home).
   ipcMain.handle('setup:sign-out', async (_e, agent: unknown) => {
-    const a = z.enum(['claude', 'codex', 'deepseek']).safeParse(agent)
+    const a = z.enum(['claude', 'codex', 'deepseek', 'antigravity']).safeParse(agent)
     if (!a.success) return err('Unknown AI.', 'INVALID_AGENT')
     const id = a.data
     if (id === 'deepseek')
       return toResult('SETUP_SIGN_OUT_FAILED', async () => (await signOutDeepSeek(), null))
+    if (id === 'antigravity')
+      return toResult('SETUP_SIGN_OUT_FAILED', async () => (await signOutAntigravity(), null))
     return toResult('SETUP_SIGN_OUT_FAILED', async () => (await signOutAgent(id), null))
   })
 

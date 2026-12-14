@@ -35,6 +35,19 @@ export function AccessActions({
   } = useAccessActions(agent)
 
   const id = agent.id
+  // Antigravity signs in through Google in its own CLI; no API key.
+  if (id === 'antigravity')
+    return (
+      <div className="agent-actions">
+        <Button
+          variant="secondary"
+          disabled={disabled || waiting}
+          onClick={() => void signIn('antigravity')}
+        >
+          Sign in with Google
+        </Button>
+      </div>
+    )
   // DeepSeek signs in through its own Web UI in the browser; no key, no terminal login.
   if (id === 'deepseek')
     return (
