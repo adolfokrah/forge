@@ -34,18 +34,18 @@ a live preview as each part lands.
 
 This is a pnpm workspace with three apps:
 
-| Folder | What it is |
-| --- | --- |
+| Folder                         | What it is                                                                                                                                                                                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`apps/desktop`](apps/desktop) | The Forge app: Electron, React and TypeScript. `src/main` is the Node side (agents, projects, preview, history, GitHub, hosting), `src/preload` the typed `window.forge` bridge, `src/renderer` the UI, `src/shared` the types used by all three. |
-| [`apps/cloud`](apps/cloud) | Forge Cloud: the small server behind hosting, billing and downloads (Hono on Cloudflare Workers). It holds the keys the desktop app must never contain. |
-| [`apps/website`](apps/website) | The website (TanStack Start), including the changelog. |
-| [`prototype`](prototype) | The HTML design reference the app's look comes from. |
+| [`apps/cloud`](apps/cloud)     | Forge Cloud: the small server behind hosting, billing and downloads (Hono on Cloudflare Workers). It holds the keys the desktop app must never contain.                                                                                           |
+| [`apps/website`](apps/website) | The website (TanStack Start), including the changelog.                                                                                                                                                                                            |
+| [`prototype`](prototype)       | The HTML design reference the app's look comes from.                                                                                                                                                                                              |
 
 ## Develop
 
 You need Node.js 22 or newer, pnpm 10 and Git. For the AI features, Forge downloads its own pinned
-copies of Claude Code and Codex the first time you set them up (in development it also uses the
-`claude` and `codex` already on your PATH).
+copies of Claude Code, Codex, DeepSeek Harness and Google's Gemini CLI the first time you set them
+up (in development it also uses the `claude`, `codex` and `agy` already on your PATH).
 
 ```bash
 pnpm install
@@ -59,12 +59,15 @@ pnpm website:dev    # the website
 
 Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md).
 
-### Claude Code and Codex versions
+### AI program versions
 
-Forge runs exact versions of both, set in `apps/desktop/src/main/services/agents/pins.ts`. On
-first use it downloads the official npm packages (`@anthropic-ai/claude-agent-sdk-<platform>`,
-which contains Claude Code, and `@openai/codex@<version>-<platform>`) into `~/Forge/runtime/agents`,
-checks each against the registry's sha512 and runs it unmodified. They are not in the installer.
+Forge runs exact versions of each AI, set in
+`apps/desktop/src/main/services/agents/pins.ts`. On first use it downloads Claude Code and Codex
+from npm (`@anthropic-ai/claude-agent-sdk-<platform>` and
+`@openai/codex@<version>-<platform>`), and Gemini's Antigravity CLI from Google's release
+manifest, and DeepSeek Harness plus its Node runtime. Each download is checked against its
+maker's published checksum and run unmodified; none of them are in the installer. Forge switches
+off the Gemini CLI's self-updater for its own copy, so the pinned version is the one that runs.
 
 To move the Codex pin, change `CODEX_VERSION`, open Forge once (or set `CODEX_BIN` to the new
 binary), then run `pnpm --filter forge codex:drift`. It lists every app-server protocol change

@@ -19,7 +19,7 @@ export function missingText(id: AgentId): string {
     return 'Optional. Builds with GPT models. Forge downloads Codex from OpenAI once (about 150 MB).'
   if (id === 'deepseek')
     return 'Optional. Builds with DeepSeek models. Forge downloads DeepSeek Harness once (about 800 MB).'
-  return 'Optional. Install the Gemini CLI (agy) from antigravity.google, then check again.'
+  return 'Optional. Builds with Gemini models. Forge downloads Google’s Gemini CLI once (about 100 MB; Windows about 300 MB).'
 }
 
 /** "Ready · …" line for a signed-in AI. */

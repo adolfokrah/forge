@@ -21,7 +21,7 @@ export interface ToolStatus {
   note: string | null
 }
 
-export type Installable = ToolId | 'claude' | 'codex' | 'deepseek'
+export type Installable = ToolId | 'claude' | 'codex' | 'deepseek' | 'antigravity'
 
 export interface SetupProgress {
   target: Installable | 'claude-login' | 'codex-login' | 'deepseek-login' | 'antigravity-login'

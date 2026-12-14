@@ -63,7 +63,7 @@ export function AgentCard({
       {!agent.installed ? (
         <Button variant="secondary" disabled={access.installing} onClick={access.setUp}>
           {access.installing ? <Icon name="loading" spin size={14} /> : null}
-          {agent.id === 'antigravity' ? 'Check again' : 'Set up'}
+          Set up
         </Button>
       ) : access.needsSignIn ? (
         <AccessActions agent={agent} access={access} />

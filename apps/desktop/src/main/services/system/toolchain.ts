@@ -2,8 +2,9 @@ import { shell } from 'electron'
 import type { Installable, ToolStatus } from '@shared/models'
 import { run } from '../../lib/process'
 import { getUserEnv, resetUserEnv, which } from '../agents/shell-env'
-import { installManaged } from '../agents/managed'
+import { installManaged, type InstallProgress } from '../agents/managed'
 import { installDeepSeek } from '../agents/deepseek/install'
+import { installAntigravity } from '../agents/antigravity/install'
 import { installNode } from './install-node'
 import { nodeIsNewEnough } from './node-version'
 import { progress } from './setup-progress'
@@ -86,11 +87,12 @@ async function installGit(): Promise<void> {
 
 /* ---------- AI helpers ---------- */
 
-/** Forge's own pinned copy of Claude Code or Codex (managed.ts), with download progress. */
-async function installAgent(target: 'claude' | 'codex'): Promise<void> {
-  await installManaged(target, (p) =>
+/** Forge's own pinned copy of Claude Code, Codex or Gemini, with download progress. */
+async function installAgent(target: 'claude' | 'codex' | 'antigravity'): Promise<void> {
+  const onProgress = (p: InstallProgress): void =>
     progress({ target, state: 'running', percent: p.percent, message: p.message })
-  )
+  if (target === 'antigravity') await installAntigravity(onProgress)
+  else await installManaged(target, onProgress)
   resetUserEnv()
 }
 
@@ -99,7 +101,8 @@ export async function install(target: Installable): Promise<void> {
   try {
     if (target === 'git') return await installGit()
     if (target === 'node') await installNode()
-    if (target === 'claude' || target === 'codex') await installAgent(target)
+    if (target === 'claude' || target === 'codex' || target === 'antigravity')
+      await installAgent(target)
     if (target === 'deepseek')
       await installDeepSeek((p) =>
         progress({ target, state: 'running', percent: p.percent, message: p.message })

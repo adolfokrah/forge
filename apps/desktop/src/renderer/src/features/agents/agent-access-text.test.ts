@@ -52,4 +52,10 @@ describe('agent access text', () => {
       expect(agentStatusText(ready)).toBe(readyText(ready))
     }
   })
+
+  it('says Forge downloads Gemini instead of asking people to install it themselves', () => {
+    for (const id of IDS) expect(missingText(id)).toContain('Forge downloads')
+    expect(missingText('antigravity')).toContain('Gemini CLI')
+    expect(missingText('antigravity')).not.toContain('antigravity.google')
+  })
 })

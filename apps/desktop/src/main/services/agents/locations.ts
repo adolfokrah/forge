@@ -7,6 +7,7 @@ import { IS_WIN } from '../../lib/platform'
 import { managedAgent } from './managed'
 import { agentEnv } from './agent-env'
 import { managedDeepSeek } from './deepseek/install'
+import { managedAntigravity } from './antigravity/install'
 
 // Many people never install the CLIs on their PATH: they get them bundled inside
 // a desktop app or an editor extension. Look there after PATH.
@@ -97,8 +98,8 @@ export interface AgentProgram {
 }
 
 /**
- * The Claude Code or Codex program Forge runs: its own pinned copy. While developing
- * Forge, the developer's installed CLI is used when Forge's copy isn't set up yet.
+ * The program Forge runs for an AI: its own pinned copy. While developing Forge, the
+ * developer's installed CLI is used when Forge's copy isn't set up yet.
  */
 export async function agentProgram(
   id: AgentId,
@@ -106,9 +107,23 @@ export async function agentProgram(
   opts: { allowInstalled?: boolean } = {}
 ): Promise<AgentProgram | null> {
   if (id === 'antigravity') {
-    const bin = await findAgentBinary('antigravity', userEnv)
+    const env = agentEnv('antigravity', userEnv)
+    const own = await managedAntigravity()
+    if (own)
+      return {
+        bin: own.bin,
+        // Google only honours the exact value "true" for this switch.
+        env: { ...env, AGY_CLI_DISABLE_AUTO_UPDATE: 'true' },
+        version: own.version,
+        managed: true
+      }
+    if (!(opts.allowInstalled ?? DEV)) return null
+    const bin = await findAgentBinary('antigravity', env)
     if (!bin) return null
-    return { bin, env: agentEnv('antigravity', userEnv), version: null, managed: false }
+    console.log(
+      `[forge] Using the installed antigravity at ${bin} (Forge's own copy isn't set up).`
+    )
+    return { bin, env, version: null, managed: false }
   }
   if (id === 'deepseek') {
     const own = await managedDeepSeek()

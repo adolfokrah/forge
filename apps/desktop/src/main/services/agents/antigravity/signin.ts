@@ -39,7 +39,7 @@ async function doStartSignIn(attempt: Attempt): Promise<void> {
   let cleanup: (() => Promise<void>) | null = null
   try {
     const prog = await agentProgram('antigravity', await getUserEnv())
-    if (!prog) throw new Error('Install the Gemini CLI (agy) first.')
+    if (!prog) throw new Error('Gemini isn’t set up yet. Set it up in Settings › AI first.')
     if (signal.aborted) return
     const picker = await accountPickerEnv(prog.env).catch(() => null)
     cleanup = picker?.cleanup ?? null
@@ -77,7 +77,7 @@ export async function signOutAntigravity(): Promise<void> {
   // A browser sign-in still waiting would sign the account back in after this.
   await cancelAntigravitySignIn()
   const prog = await agentProgram('antigravity', await getUserEnv())
-  if (!prog) throw new Error('The Gemini CLI (agy) isn’t installed.')
+  if (!prog) throw new Error('Gemini isn’t set up on this computer.')
   const res = await run(prog.bin, ['logout'], { env: prog.env, timeoutMs: 30_000 })
   if (res.code !== 0)
     throw new Error(res.stderr.trim() || res.stdout.trim() || 'Gemini didn’t sign out.')

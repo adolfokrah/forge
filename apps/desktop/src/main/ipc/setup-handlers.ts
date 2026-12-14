@@ -13,7 +13,7 @@ import {
   startAgentSignIn
 } from '../services/agents/sign-in'
 
-const Target = z.enum(['git', 'node', 'claude', 'codex', 'deepseek'])
+const Target = z.enum(['git', 'node', 'claude', 'codex', 'deepseek', 'antigravity'])
 const ApiKey = z.string().trim().min(20).max(300)
 
 export function registerSetupHandlers(): void {

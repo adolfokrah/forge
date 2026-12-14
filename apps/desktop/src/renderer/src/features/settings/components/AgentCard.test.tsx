@@ -1,6 +1,6 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentStatus, SetupProgress } from '@shared/models'
 import { useSetup } from '@renderer/stores/setup'
 import { AgentCard } from './AgentCard'
@@ -38,10 +38,10 @@ afterEach(() => {
   container.remove()
 })
 
-const render = (): string => {
+const render = (agent: AgentStatus = GEMINI): string => {
   act(() => {
     root.render(
-      <AgentCard agent={GEMINI} isDefault={false} checking={false} onCheck={() => undefined} />
+      <AgentCard agent={agent} isDefault={false} checking={false} onCheck={() => undefined} />
     )
   })
   return container.innerHTML
@@ -69,5 +69,18 @@ describe('Gemini in Settings › AI helpers', () => {
     expect(html).toContain('Google sign-in did not finish.')
     expect(html).toContain('Sign in with Google to use Gemini.')
     expect(html).toContain('Sign in with Google')
+  })
+
+  it('downloads Gemini when it isn’t installed', async () => {
+    const install = vi.fn(async () => ({ success: true, data: null }))
+    window.forge = { setup: { install } } as unknown as Window['forge']
+    const html = render({ id: 'antigravity', installed: false })
+    expect(html).toContain('Forge downloads Google’s Gemini CLI')
+    const button = container.querySelector('button')
+    expect(button?.textContent).toContain('Set up')
+    await act(async () => {
+      button!.click()
+    })
+    expect(install).toHaveBeenCalledWith('antigravity')
   })
 })
