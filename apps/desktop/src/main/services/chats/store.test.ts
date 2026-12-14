@@ -49,6 +49,21 @@ describe('chat store (SQLite)', () => {
     expect(chatSeen(P, c.id)).toEqual({ codex: 2 })
   })
 
+  it('clears whichever AI signed out, leaving the others', () => {
+    const c = createChat(P)
+    for (const a of ['claude', 'codex', 'deepseek', 'antigravity'] as const) {
+      setChatSession(P, c.id, a, `${a}-session`)
+      setChatSeen(P, c.id, a, 3)
+    }
+    clearAgentSessions('deepseek')
+    expect(getChat(P, c.id).sessions).toEqual({
+      claude: 'claude-session',
+      codex: 'codex-session',
+      antigravity: 'antigravity-session'
+    })
+    expect(chatSeen(P, c.id)).toEqual({ claude: 3, codex: 3, antigravity: 3 })
+  })
+
   it('does not leak chats across projects and deletes with messages', () => {
     const c = createChat(P)
     saveMessages(P, c.id, [{ role: 'user', text: 'hi' }])
