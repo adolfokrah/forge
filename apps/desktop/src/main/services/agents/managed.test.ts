@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { createHash } from 'crypto'
 import { existsSync, mkdtempSync } from 'fs'
-import { mkdir, readFile, rm, symlink, writeFile } from 'fs/promises'
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { execFileSync } from 'child_process'
@@ -26,9 +26,10 @@ const {
   managedAgent,
   onlyFilesAndFolders,
   registryEntry,
+  removeOldAgents,
   resolveIn
 } = await import('./managed')
-const { pinFor, currentPlatform, CLAUDE_SDK_VERSION } = await import('./pins')
+const { AGY_FOLDER, pinFor, currentPlatform, CLAUDE_SDK_VERSION } = await import('./pins')
 const { agentEnv, billingSource } = await import('./agent-env')
 
 afterAll(() => rm(root, { recursive: true, force: true }))
@@ -179,6 +180,24 @@ describe('installManaged', () => {
     await expect(installManaged('codex', () => {}, f)).rejects.toThrow(/didn’t match/)
     expect(await managedAgent('codex')).toBeNull()
     expect(existsSync(join(root, 'agents', pin.folder))).toBe(false)
+  })
+})
+
+describe('old agent copies', () => {
+  it('keeps the pinned Gemini CLI and removes everything else', async () => {
+    if (!currentPlatform()) return
+    const dir = await mkdtemp(join(tmpdir(), 'forge-old-agents-'))
+    try {
+      await mkdir(join(dir, AGY_FOLDER), { recursive: true })
+      await mkdir(join(dir, 'agy-0.0.1'), { recursive: true })
+      await mkdir(join(dir, 'claude-0.0.1'), { recursive: true })
+      await removeOldAgents(dir)
+      expect(existsSync(join(dir, AGY_FOLDER))).toBe(true)
+      expect(existsSync(join(dir, 'agy-0.0.1'))).toBe(false)
+      expect(existsSync(join(dir, 'claude-0.0.1'))).toBe(false)
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
   })
 })
 

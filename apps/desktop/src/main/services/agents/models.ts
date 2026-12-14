@@ -75,12 +75,13 @@ let antigravityCache: { at: number; models: AntigravityModel[] } | null = null
 
 /** Antigravity's models for this account, from `agy models` (kept 10 minutes). */
 export async function antigravityModels(
-  agent: AgentStatus | undefined
+  agent: AgentStatus | undefined,
+  opts: { allowInstalled?: boolean } = {}
 ): Promise<AntigravityModel[]> {
   if (!agent?.installed || agent.loggedIn === false) return []
   if (antigravityCache && Date.now() - antigravityCache.at < ANTIGRAVITY_CACHE_MS)
     return antigravityCache.models
-  const prog = await agentProgram('antigravity', await getUserEnv()).catch(() => null)
+  const prog = await agentProgram('antigravity', await getUserEnv(), opts).catch(() => null)
   if (!prog) return []
   const res = await run(prog.bin, ['models'], { env: prog.env, timeoutMs: 60_000 }).catch(
     () => null

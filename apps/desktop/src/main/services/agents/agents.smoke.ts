@@ -1,15 +1,16 @@
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { mkdtemp, rm } from 'fs/promises'
 import { tmpdir } from 'os'
 import { delimiter, join } from 'path'
 import { run } from '../../lib/process'
 import { installManaged, type ManagedAgent } from './managed'
-import { CLAUDE_CODE_VERSION, CODEX_VERSION } from './pins'
+import { installAntigravity } from './antigravity/install'
+import { AGY_VERSION, CLAUDE_CODE_VERSION, CODEX_VERSION } from './pins'
 import { parseAuthStatus } from './claude/detect'
 
-// Smoke check for Forge's pinned Claude Code and Codex on this OS (CI runs it on macOS,
-// Windows and Linux, see .github/workflows/agents-smoke.yml): download and verify both,
-// then check they start, report not signed in, and Codex's app-server answers.
+// Smoke check for Forge's pinned Claude Code, Codex and Gemini on this OS (CI runs it on
+// macOS, Windows and Linux, see .github/workflows/agents-smoke.yml): download and verify
+// them, then check they start, report not signed in, and Codex's app-server answers.
 // Run with `pnpm --filter forge agents:smoke`. Needs the network; no accounts or keys.
 
 vi.mock('electron', () => ({ app: { getVersion: () => 'smoke' } }))
@@ -36,8 +37,11 @@ function cleanEnv(extra: Record<string, string>, agent?: ManagedAgent): NodeJS.P
 describe(`pinned agents on ${process.platform}-${process.arch}`, () => {
   let agents: string
 
-  it('downloads, verifies and unpacks Claude Code', async () => {
+  beforeAll(async () => {
     agents = await temp('agents')
+  })
+
+  it('downloads, verifies and unpacks Claude Code', async () => {
     const claude = await installManaged('claude', () => {}, fetch, agents)
     const env = cleanEnv({ CLAUDE_CONFIG_DIR: await temp('claude') })
     const version = await run(claude.bin, ['--version'], { env, timeoutMs: 60_000 })
@@ -66,5 +70,13 @@ describe(`pinned agents on ${process.platform}-${process.arch}`, () => {
     } finally {
       server.close()
     }
+  })
+
+  it('downloads and starts the pinned Gemini CLI', async () => {
+    const antigravity = await installAntigravity(() => {}, fetch, agents)
+    const env = cleanEnv({ AGY_CLI_DISABLE_AUTO_UPDATE: 'true' })
+    const version = await run(antigravity.bin, ['--version'], { env, timeoutMs: 60_000 })
+    expect(version.code).toBe(0)
+    expect(version.stdout).toContain(AGY_VERSION)
   })
 })

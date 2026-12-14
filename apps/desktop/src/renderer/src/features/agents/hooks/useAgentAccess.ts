@@ -15,7 +15,7 @@ export interface AgentAccess {
   needsSignIn: boolean
   /** The base line: missing, signed out, or ready. */
   status: string
-  /** Install the AI, or check again for one people install themselves. */
+  /** Install the AI, or check again if it is already installed. */
   setUp: () => void
   /** Start the AI's own account sign-in. */
   signIn: () => void
@@ -41,7 +41,7 @@ export function useAgentAccess(agent: AgentStatus): AgentAccess {
   const needsSignIn = agent.installed && agent.loggedIn === false
 
   const setUp = (): void => {
-    if (agent.installed || agent.id === 'antigravity') {
+    if (agent.installed) {
       detectAgents()
       return
     }

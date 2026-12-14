@@ -2,7 +2,7 @@ import { resolve } from 'path'
 import { defineConfig } from 'vitest/config'
 
 // The pinned-agents smoke check (src/main/services/agents/agents.smoke.ts): downloads
-// Claude Code and Codex, so it isn't part of `pnpm test`.
+// Claude Code, Codex and Gemini, so it isn't part of `pnpm test`.
 export default defineConfig({
   resolve: {
     alias: { '@shared': resolve('src/shared'), '@renderer': resolve('src/renderer/src') }

@@ -22,13 +22,14 @@ const live = existsSync(join(homedir(), '.local/bin/agy')) || !!process.env.AGY_
 describe.skipIf(!live)('the Antigravity CLI', () => {
   it('detects the signed-in account and lists models', async () => {
     const env = await getUserEnv()
-    const status = await detectAntigravity(env)
+    // The live check uses the developer's installed CLI; Forge itself uses its own copy.
+    const status = await detectAntigravity(env, { allowInstalled: true })
     expect(status.installed).toBe(true)
     if (!status.installed) return
     expect(status.version).toContain('1.')
     expect(status.loggedIn).toBe(true)
     expect(status.account).toContain('@')
-    const models = await antigravityModels(status)
+    const models = await antigravityModels(status, { allowInstalled: true })
     expect(models.length).toBeGreaterThan(0)
     expect(models[0].modelId).toMatch(/^gemini-/)
   }, 60_000)

@@ -1,4 +1,4 @@
-# Checks Forge's pinned Claude Code and Codex on every OS Forge ships for: each is
+# Checks Forge's pinned Claude Code, Codex and Gemini on every OS Forge ships for: each is
 # downloaded and verified the way the app does it, then started, asked whether it's
 # signed in (it isn't), and Codex's app-server is asked a question. No accounts or keys.
 name: Agents smoke

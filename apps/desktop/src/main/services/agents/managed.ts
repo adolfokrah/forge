@@ -19,7 +19,7 @@ import type { AgentId } from '@shared/models'
 import { run } from '../../lib/process'
 import { IS_MAC, IS_WIN } from '../../lib/platform'
 import { RUNTIME_DIR } from './shell-env'
-import { currentPlatform, DSH_VERSION, pinFor, type Pin } from './pins'
+import { AGY_FOLDER, currentPlatform, DSH_VERSION, pinFor, type Pin } from './pins'
 
 // Forge's own copies of Claude Code and Codex, at the versions in pins.ts.
 // They come straight from the npm registry on this computer, exactly as Anthropic
@@ -116,7 +116,7 @@ export async function downloadVerified(
   await pipeline(source, createWriteStream(dest))
   if (`sha512-${hash.digest('base64')}` !== integrity) {
     await rm(dest, { force: true })
-    throw new Error('The download didn’t match what the registry published, so Forge deleted it.')
+    throw new Error('The download didn’t match its published checksum, so Forge deleted it.')
   }
 }
 
@@ -250,14 +250,15 @@ async function doInstall(
 }
 
 /** Removes copies of older pinned versions (and leftovers of interrupted downloads). */
-export async function removeOldAgents(): Promise<void> {
+export async function removeOldAgents(dir = AGENTS_DIR): Promise<void> {
   const platform = currentPlatform()
   if (!platform) return
   const keep = new Set([
     ...(['claude', 'codex'] as const).map((a) => pinFor(a, platform).folder),
-    `dsh-${DSH_VERSION}`
+    `dsh-${DSH_VERSION}`,
+    AGY_FOLDER
   ])
-  for (const name of await readdir(AGENTS_DIR).catch(() => [])) {
-    if (!keep.has(name)) await rm(join(AGENTS_DIR, name), { recursive: true, force: true })
+  for (const name of await readdir(dir).catch(() => [])) {
+    if (!keep.has(name)) await rm(join(dir, name), { recursive: true, force: true })
   }
 }

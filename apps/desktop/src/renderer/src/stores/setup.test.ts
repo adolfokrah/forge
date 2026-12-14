@@ -67,13 +67,16 @@ describe('setup progress', () => {
   it('keeps an immediate sign-in failure where the row and card can show it', async () => {
     signIn.mockResolvedValue({
       success: false,
-      error: { code: 'SETUP_SIGN_IN_FAILED', message: 'Install the Gemini CLI (agy) first.' }
+      error: {
+        code: 'SETUP_SIGN_IN_FAILED',
+        message: 'Gemini isn’t set up yet. Set it up in Settings › AI first.'
+      }
     })
     await useSetup.getState().signIn('antigravity')
     expect(useSetup.getState().progress['antigravity-login']).toMatchObject({
       target: 'antigravity-login',
       state: 'failed',
-      message: 'Install the Gemini CLI (agy) first.'
+      message: 'Gemini isn’t set up yet. Set it up in Settings › AI first.'
     })
   })
 

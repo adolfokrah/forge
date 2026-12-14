@@ -278,8 +278,10 @@ export function parseAntigravityUsage(raw: unknown, now = new Date()): AgentUsag
   return { agent: 'antigravity', windows, blocked, blockedUntil, checkedAt: now.toISOString() }
 }
 
-export async function refreshAntigravityUsage(): Promise<AgentUsage | null> {
-  const prog = await agentProgram('antigravity', await getUserEnv()).catch(() => null)
+export async function refreshAntigravityUsage(
+  opts: { allowInstalled?: boolean } = {}
+): Promise<AgentUsage | null> {
+  const prog = await agentProgram('antigravity', await getUserEnv(), opts).catch(() => null)
   if (!prog) return recalled('antigravity')
   const res = await run(prog.bin, ['usage', '--json'], {
     env: prog.env,

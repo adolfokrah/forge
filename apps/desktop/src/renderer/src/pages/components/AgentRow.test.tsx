@@ -88,4 +88,20 @@ describe('Gemini on the Welcome page', () => {
     })
     expect(install).toHaveBeenCalledWith('claude')
   })
+
+  it('downloads Gemini when it is missing', async () => {
+    const install = vi.fn(async () => ({ success: true, data: null }))
+    window.forge = { setup: { install } } as unknown as Window['forge']
+    const gemini: AgentStatus = { id: 'antigravity', installed: false }
+    act(() => {
+      root.render(<AgentRow agent={gemini} isDefault={false} />)
+    })
+    expect(container.innerHTML).toContain('Forge downloads Google’s Gemini CLI')
+    const button = container.querySelector('button')
+    expect(button?.textContent).toContain('Set up')
+    await act(async () => {
+      button!.click()
+    })
+    expect(install).toHaveBeenCalledWith('antigravity')
+  })
 })
