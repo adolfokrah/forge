@@ -1,11 +1,11 @@
 import { CaretRight as ChevronRight } from '@phosphor-icons/react'
-import type { HostingStatus, PublishedSite } from '@shared/models'
+import type { HostingStatus, PublishedSite, SiteDomain } from '@shared/models'
 import { Button } from '@renderer/components/ui/button'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@renderer/components/ui/dropdown-menu'
 import { MenuHead } from '@renderer/components/menu/MenuHead'
 import { MenuNote } from '@renderer/components/menu/MenuNote'
 import { MenuTileItem } from '@renderer/components/menu/MenuTileItem'
-import { liveLine, publishStatus, siteHost } from '../lib/publish-menu'
+import { liveLine, mainHost, ownDomainLine, publishStatus, siteHost } from '../lib/publish-menu'
 
 /**
  * The live site's menu (frames split-publish: .dd): its address and when it went live,
@@ -14,6 +14,7 @@ import { liveLine, publishStatus, siteHost } from '../lib/publish-menu'
 export function PublishMenu({
   site,
   status,
+  ownDomains,
   busy,
   confirmOff,
   openSite,
@@ -24,6 +25,7 @@ export function PublishMenu({
 }: {
   site: PublishedSite
   status: HostingStatus
+  ownDomains: SiteDomain[]
   busy: boolean
   confirmOff: boolean
   openSite: () => void
@@ -37,11 +39,14 @@ export function PublishMenu({
     <>
       <MenuHead
         icon="globe"
-        title={siteHost(site)}
+        title={mainHost(site, ownDomains)}
         sub={
           <>
             <span className="mr-[6px] inline-block size-[6px] rounded-full bg-brand align-[1px]" />
             {liveLine(site)}
+            {mainHost(site, ownDomains) !== siteHost(site) && (
+              <span className="block truncate">Also at {siteHost(site)}</span>
+            )}
           </>
         }
         linkTitle="Open site"
@@ -52,14 +57,17 @@ export function PublishMenu({
         <DropdownMenuItem asChild className="p-0 focus:bg-transparent">
           <Button
             className="h-9 w-full justify-center text-[14px] font-medium focus:bg-primary/90"
+            disabled={!status.hasChanges}
             onClick={publish}
           >
             Publish changes
           </Button>
         </DropdownMenuItem>
-        <small className="mt-[6px] block text-center text-[12.5px] leading-[1.45] text-text-faint">
-          Put your latest changes live.
-        </small>
+        {status.hasChanges && (
+          <small className="mt-[6px] block text-center text-[12.5px] leading-[1.45] text-text-faint">
+            Put your latest changes live.
+          </small>
+        )}
       </div>
       <DropdownMenuSeparator className="mx-1 my-[6px] bg-line" />
       <MenuTileItem
@@ -72,7 +80,7 @@ export function PublishMenu({
       <MenuTileItem
         icon="link"
         title="Your own domain"
-        description="Use an address like yoursite.com"
+        description={ownDomainLine(ownDomains)}
         trailing={<ChevronRight className="size-[14px] text-text-faint" />}
         onSelect={openDomains}
       />

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { liveLine, publishStatus, siteHost } from './publish-menu'
+import type { SiteDomain } from '@shared/models'
+import { liveLine, mainHost, ownDomainLine, publishStatus, siteHost } from './publish-menu'
 
 const site = { name: 'bakery', url: 'https://bakery.forge-app.site', publishedAt: '' }
 
@@ -25,5 +26,23 @@ describe('publish menu', () => {
       'Changes since the last publish'
     )
     expect(publishStatus({ ...base, hasChanges: false }).title).toBe('Your site is up to date')
+  })
+})
+
+describe('own domains in the publish menu', () => {
+  const dom = (hostname: string, state: SiteDomain['state']): SiteDomain =>
+    ({ hostname, state, message: '', apex: false }) as SiteDomain
+  const site = { url: 'https://hill-field-hotel.forge-app.site' } as Parameters<typeof mainHost>[0]
+  it('leads with the own domain once it is live', () => {
+    expect(mainHost(site, [dom('www.dres.app', 'certificate')])).toBe(
+      'hill-field-hotel.forge-app.site'
+    )
+    expect(mainHost(site, [dom('www.dres.app', 'live')])).toBe('www.dres.app')
+  })
+  it('says where each domain is up to', () => {
+    expect(ownDomainLine([])).toBe('Use an address like yoursite.com')
+    expect(ownDomainLine([dom('www.dres.app', 'certificate')])).toBe(
+      'www.dres.app · setting up https'
+    )
   })
 })

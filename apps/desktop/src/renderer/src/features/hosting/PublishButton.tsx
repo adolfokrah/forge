@@ -22,7 +22,7 @@ export function PublishButton({
   openAnalytics: () => void
 }): React.JSX.Element | null {
   const { open, onOpenChange, busy, confirmOff, load, unpublish } = useSiteMenu(projectId)
-  const { status, dialog, setDialog, domains, setDomains } = useSiteState(projectId)
+  const { status, ownDomains, dialog, setDialog, domains, setDomains } = useSiteState(projectId)
   const { openSite } = useHostingActions()
   const publishing = useProjects((s) => !!s.publishing[projectId])
 
@@ -43,6 +43,7 @@ export function PublishButton({
             <PublishMenu
               site={site}
               status={status}
+              ownDomains={ownDomains}
               busy={busy}
               confirmOff={confirmOff}
               openSite={() => void openSite(projectId)}
