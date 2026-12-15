@@ -73,9 +73,7 @@ export function PublishButton({
           onClick={() => setDialog((d) => !d)}
         />
       )}
-      {domains && (
-        <DomainsDialog projectId={projectId} anchor={anchor} onClose={() => setDomains(false)} />
-      )}
+      {domains && <DomainsDialog projectId={projectId} onClose={() => setDomains(false)} />}
       {dialog && (
         <PublishDialog
           projectId={projectId}

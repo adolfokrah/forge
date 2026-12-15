@@ -6,9 +6,11 @@ import {
   useDomainCheck,
   useDomainsInfo,
   useHostingPlan,
+  useHostingStatus,
   type HostingError
 } from '@renderer/queries/hosting'
 import { useUi } from '@renderer/stores/ui'
+import { needsRecords } from '../lib/domain-steps'
 
 /** The site's own domains (Pro): connecting, checking and removing them, and the plan's limits. */
 export function useOwnDomains(
@@ -31,9 +33,16 @@ export function useOwnDomains(
   account: { used: number; included: number } | undefined
   accountFull: boolean
   canAdd: boolean
+  /** The first domain still waiting on its records: the footer's Check now checks it. */
+  waiting: string | null
+  checking: boolean
+  openDomain: (hostname: string) => void
+  /** The site's name on Forge (forge-website), for the dialog's line. */
+  siteName: string | null
 } {
   // Until every domain is live, it checks again every 30 seconds (queries/hosting.ts).
   const infoQ = useDomainsInfo(projectId)
+  const siteName = useHostingStatus(projectId)?.site?.name
   const info: SiteDomains | null = infoQ.data ?? null
   const [host, setHost] = useState('')
   const [busy, setBusy] = useState(false)
@@ -100,6 +109,10 @@ export function useOwnDomains(
     isPro,
     account,
     accountFull,
-    canAdd
+    canAdd,
+    waiting: info?.domains.find((d) => needsRecords(d) && d.state !== 'failed')?.hostname ?? null,
+    checking: check.isPending,
+    siteName: siteName ?? null,
+    openDomain: (hostname) => void window.open(`https://${hostname}`)
   }
 }

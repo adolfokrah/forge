@@ -1,130 +1,145 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button, IconButton } from '@renderer/components/ui/WorkbenchButton'
-import { Popover } from '@renderer/components/ui/WorkbenchPopover'
+import { Alert, AlertDescription } from '@renderer/components/ui/alert'
+import { Button } from '@renderer/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@renderer/components/ui/dialog'
+import { Spinner } from '@renderer/components/ui/spinner'
 import { useOwnDomains } from '../hooks/useOwnDomains'
-import { DomainRow } from './DomainRow'
+import { DomainProgress } from './DomainProgress'
+import { DomainAddField } from './DomainAddField'
 
 /**
- * Connect your own domain (Pro): type it, add two DNS records (a TXT record that proves
- * it's yours and a CNAME that points it here), and Forge does the rest.
+ * Your own domain (Pro), as a centred dialog (frames split-domain): type it, add the DNS
+ * records it shows (a TXT that proves it's yours and a CNAME that points it here), and
+ * Forge does the rest. `anchor` is kept for callers; the dialog no longer needs it.
  */
 export function DomainsDialog({
   projectId,
-  anchor,
   onClose
 }: {
   projectId: string
-  anchor: HTMLElement | null
+  anchor?: HTMLElement | null
   onClose: () => void
 }): React.JSX.Element | null {
-  const {
-    info,
-    host,
-    setHost,
-    busy,
-    error,
-    needsPro,
-    removing,
-    check,
-    checkNow,
-    add,
-    remove,
-    upgrade,
-    isPro,
-    account,
-    accountFull,
-    canAdd
-  } = useOwnDomains(projectId, onClose)
+  const o = useOwnDomains(projectId, onClose)
+  const { info, busy, error, isPro } = o
 
   return (
-    <Popover anchor={anchor} onClose={onClose} busy={busy} width={480} label="Your own domain">
-      <div className="modal-head">
-        <Icon name="globe" size={20} />
-        <h2 className="h2">Your own domain</h2>
-        <IconButton title="Close" disabled={busy} onClick={onClose}>
-          <Icon name="close" />
-        </IconButton>
-      </div>
-      <div className="modal-body">
-        {!info && !error && (
-          <div className="thinking">
-            <Icon name="loading" spin /> Loading…
+    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
+      <DialogContent
+        className="w-[540px] max-h-[calc(100vh-32px)] gap-0 overflow-y-auto leading-[1.6] sm:max-w-[540px]"
+        showCloseButton={false}
+      >
+        <DialogHeader className="flex-row items-start gap-3 text-left">
+          <div className="min-w-0 flex-1">
+            <DialogTitle className="text-[17px] leading-normal font-medium tracking-[-0.01em]">
+              Your own domain
+            </DialogTitle>
+            <DialogDescription className="text-[12.5px] text-text-muted">
+              Show {o.siteName ?? 'this site'} at an address you choose, like yoursite.com.
+            </DialogDescription>
           </div>
-        )}
-        {info && !info.ready && (
-          <p className="muted" style={{ margin: 0 }}>
-            Connecting your own domain is almost ready on Forge hosting. Your site stays on its free
-            address until then.
-          </p>
-        )}
-        {info?.ready && !isPro && (
-          <>
-            <p style={{ margin: 0 }}>
-              Put this site on your own domain, like <b>shop.bakery.com</b>. It&apos;s part of Forge
-              Pro, with https set up and renewed for you.
-            </p>
-            <Button className="btn-upgrade" onClick={upgrade}>
-              <Icon name="star-full" size={14} /> See plans
-            </Button>
-          </>
-        )}
-        {info?.ready && isPro && (
-          <>
-            {info.domains.map((d) => (
-              <DomainRow
-                key={d.hostname}
-                d={d}
-                busy={busy}
-                removing={removing}
-                check={check}
-                checkNow={checkNow}
-                remove={remove}
-              />
-            ))}
-            {isPro && account && (
-              <small className="muted">
-                {account.used} of {account.included} custom domains used
-                {accountFull &&
-                  `. Forge Pro includes ${account.included} custom domains. Remove one to add another.`}
-              </small>
-            )}
-            {canAdd && (
-              <label className="field">
-                <span>{info.domains.length ? 'Add another domain' : 'Your domain'}</span>
-                <div className="domain-add">
-                  <input
-                    className="input"
-                    value={host}
-                    placeholder="bakery.com or shop.bakery.com"
-                    autoFocus
-                    disabled={busy}
-                    onChange={(e) => setHost(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && host.trim() && void add()}
-                  />
-                  <Button disabled={busy || !host.trim()} onClick={() => void add()}>
-                    <Icon name={busy ? 'loading' : 'plus'} spin={busy} size={14} /> Connect
-                  </Button>
-                </div>
-                <small className="muted">
-                  Use your main domain (bakery.com) or a subdomain (shop.bakery.com).
-                </small>
-              </label>
-            )}
-            {!info.domains.length && (
-              <p className="muted" style={{ margin: 0 }}>
-                Don&apos;t have one yet? Buy it from any domain company (Namecheap, GoDaddy,
-                Cloudflare…), then connect it here. Your free address keeps working too.
-              </p>
-            )}
-          </>
-        )}
-        {error && <div className="msg-error">{error}</div>}
-        {needsPro && (
-          <Button className="btn-upgrade" onClick={upgrade}>
-            <Icon name="star-full" size={14} /> See plans
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            title="Close"
+            aria-label="Close"
+            disabled={busy}
+            className="text-text-faint [&_svg:not([class*=size-])]:size-[18px]"
+            onClick={onClose}
+          >
+            <Icon name="close" />
           </Button>
-        )}
-      </div>
-    </Popover>
+        </DialogHeader>
+
+        <div className="mt-4 grid gap-[18px]">
+          {!info && !error && (
+            <div className="flex items-center gap-2 text-text-muted">
+              <Spinner /> Loading…
+            </div>
+          )}
+          {info && !info.ready && (
+            <p className="text-text-muted">
+              Connecting your own domain is almost ready on Forge hosting. Your site stays on its
+              free address until then.
+            </p>
+          )}
+          {info?.ready && !isPro && (
+            <p className="text-text-muted">
+              Put this site on your own domain, like <b className="text-paper">shop.bakery.com</b>.
+              It&apos;s part of Forge Pro, with https set up and renewed for you.
+            </p>
+          )}
+          {info?.ready && isPro && (
+            <>
+              {o.canAdd && (
+                <DomainAddField
+                  label={info.domains.length ? 'Add another domain' : 'Your domain'}
+                  host={o.host}
+                  setHost={o.setHost}
+                  busy={busy}
+                  add={() => void o.add()}
+                />
+              )}
+              {info.domains.map((d) => (
+                <DomainProgress
+                  key={d.hostname}
+                  d={d}
+                  busy={busy}
+                  removing={o.removing}
+                  openSite={o.openDomain}
+                  remove={o.remove}
+                />
+              ))}
+              {o.account && (
+                <small className="text-[12px] text-text-faint">
+                  {o.account.used} of {o.account.included} custom domains used
+                  {o.accountFull &&
+                    `. Forge Pro includes ${o.account.included} custom domains. Remove one to add another.`}
+                </small>
+              )}
+              {!info.domains.length && (
+                <p className="text-[12.5px] text-text-muted">
+                  Don&apos;t have one yet? Buy it from any domain company (Namecheap, GoDaddy,
+                  Cloudflare…), then connect it here. Your free address keeps working too.
+                </p>
+              )}
+            </>
+          )}
+          {error && (
+            <Alert variant="destructive" className="border-line">
+              <Icon name="warning" />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+        </div>
+
+        <DialogFooter className="mt-[18px] items-center gap-2 border-t border-line pt-[14px]">
+          <Button variant="outline" size="sm" disabled={busy} onClick={onClose}>
+            Close
+          </Button>
+          {(o.needsPro || (info?.ready && !isPro)) && (
+            <Button size="sm" onClick={o.upgrade}>
+              See plans
+            </Button>
+          )}
+          {o.waiting && (
+            <Button
+              size="sm"
+              disabled={busy || o.checking}
+              onClick={() => o.waiting && o.checkNow(o.waiting)}
+            >
+              {o.checking && <Spinner className="size-[14px]" />} Check now
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
