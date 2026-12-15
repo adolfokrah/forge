@@ -75,7 +75,7 @@ describe('Gemini in Settings › AI helpers', () => {
     const install = vi.fn(async () => ({ success: true, data: null }))
     window.forge = { setup: { install } } as unknown as Window['forge']
     const html = render({ id: 'antigravity', installed: false })
-    expect(html).toContain('Forge downloads Google’s Gemini CLI')
+    expect(html).toContain('Forge downloads Google’s Antigravity CLI')
     const button = container.querySelector('button')
     expect(button?.textContent).toContain('Set up')
     await act(async () => {

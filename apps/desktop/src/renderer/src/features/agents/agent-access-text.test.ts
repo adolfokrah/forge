@@ -40,7 +40,7 @@ describe('agent access text', () => {
       'Claude',
       'ChatGPT (Codex)',
       'DeepSeek',
-      'Gemini'
+      'Gemini (Antigravity)'
     ])
   })
 
@@ -55,7 +55,7 @@ describe('agent access text', () => {
 
   it('says Forge downloads Gemini instead of asking people to install it themselves', () => {
     for (const id of IDS) expect(missingText(id)).toContain('Forge downloads')
-    expect(missingText('antigravity')).toContain('Gemini CLI')
+    expect(missingText('antigravity')).toContain('Antigravity CLI')
     expect(missingText('antigravity')).not.toContain('antigravity.google')
   })
 })

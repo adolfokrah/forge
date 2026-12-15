@@ -96,7 +96,7 @@ describe('Gemini on the Welcome page', () => {
     act(() => {
       root.render(<AgentRow agent={gemini} isDefault={false} />)
     })
-    expect(container.innerHTML).toContain('Forge downloads Google’s Gemini CLI')
+    expect(container.innerHTML).toContain('Forge downloads Google’s Antigravity CLI')
     const button = container.querySelector('button')
     expect(button?.textContent).toContain('Set up')
     await act(async () => {

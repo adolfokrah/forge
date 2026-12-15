@@ -15,7 +15,7 @@ export function accountRows(agents: AgentStatus[] | null | undefined): AccountRo
     claude: 'Claude',
     codex: 'ChatGPT',
     deepseek: 'DeepSeek',
-    antigravity: 'Gemini'
+    antigravity: 'Gemini (Antigravity)'
   }
   return (agents ?? [])
     .filter((a): a is Extract<AgentStatus, { installed: true }> => a.installed)
