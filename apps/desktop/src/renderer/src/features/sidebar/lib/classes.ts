@@ -10,3 +10,7 @@ export const MORE_ROW = 'text-[12px] text-text-faint'
 
 /** Times and counts at a row's right edge. */
 export const ROW_TIME = 'ml-auto shrink-0 text-[12px] text-text-faint'
+
+/** The sidebar's top-row icon buttons (hide the sidebar, search): 26px, faint until hovered. */
+export const TOP_BUTTON =
+  'app-no-drag size-[26px] rounded-md text-text-faint hover:bg-ink-hover hover:text-paper [&_svg]:size-[15px]'

@@ -1,5 +1,6 @@
 import { Icon } from '@renderer/components/ui/Icon'
 import {
+  SidebarMenuAction,
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem
@@ -41,14 +42,14 @@ export function ProjectChats({
             </button>
           </SidebarMenuSubButton>
           {!(c.id === currentChat && working) && (
-            <button
-              type="button"
+            <SidebarMenuAction
               title="Delete chat"
-              className="absolute top-1/2 right-1.5 hidden -translate-y-1/2 rounded p-0.5 text-text-faint group-hover/chat:block hover:text-paper"
+              aria-label="Delete chat"
+              className="top-1/2! right-1.5 hidden size-5 -translate-y-1/2 rounded text-text-faint group-hover/chat:flex hover:bg-transparent hover:text-paper"
               onClick={() => deleteChat(c.id)}
             >
-              <Icon name="trash" size={13} />
-            </button>
+              <Icon name="trash" className="size-[13px]" />
+            </SidebarMenuAction>
           )}
         </SidebarMenuSubItem>
       ))}

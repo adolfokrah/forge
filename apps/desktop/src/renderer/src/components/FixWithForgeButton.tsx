@@ -1,5 +1,5 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/WorkbenchButton'
+import { Button } from '@renderer/components/ui/button'
 import { useAskForgeToFix } from '@renderer/hooks/useAskForgeToFix'
 
 /** "Let Forge fix it": hands a problem (and what Forge saw) to the AI in the chat. */
@@ -20,12 +20,13 @@ export function FixWithForgeButton({
   if (!canAsk) return null
   return (
     <Button
+      size="sm"
       onClick={() => {
         askToFix(problem, details?.())
         onAsked?.()
       }}
     >
-      <Icon name="sparkle" size={14} /> Let Forge fix it
+      <Icon name="sparkle" className="size-3.5" /> Let Forge fix it
     </Button>
   )
 }

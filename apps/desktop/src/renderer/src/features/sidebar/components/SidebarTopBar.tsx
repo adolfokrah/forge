@@ -1,32 +1,27 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { SidebarHeader, useSidebar } from '@renderer/components/ui/sidebar'
+import { Button } from '@renderer/components/ui/button'
+import { SidebarHeader, SidebarTrigger } from '@renderer/components/ui/sidebar'
 import { useSidebarNav } from '../hooks/useSidebarNav'
+import { TOP_BUTTON } from '../lib/classes'
 
 /**
  * The sidebar's top row: hide the sidebar and search. It is also where the window is
  * dragged from; on macOS it leaves room for the traffic lights.
  */
 export function SidebarTopBar(): React.JSX.Element {
-  const { toggleSidebar } = useSidebar()
   const { openSearch } = useSidebarNav()
   return (
     <SidebarHeader className="app-drag sidebar-top flex-row gap-0.5 px-1 pt-0.5 pb-2.5 text-text-faint">
-      <button
-        type="button"
-        title="Hide sidebar (⌘B)"
-        className="app-no-drag grid size-[26px] place-items-center rounded-md hover:bg-ink-hover hover:text-paper"
-        onClick={toggleSidebar}
-      >
-        <Icon name="layout-sidebar-left" size={15} />
-      </button>
-      <button
-        type="button"
+      <SidebarTrigger title="Hide sidebar (⌘B)" className={TOP_BUTTON} />
+      <Button
+        variant="ghost"
+        size="icon-xs"
         title="Search (⌘K)"
-        className="app-no-drag grid size-[26px] place-items-center rounded-md hover:bg-ink-hover hover:text-paper"
+        className={TOP_BUTTON}
         onClick={openSearch}
       >
-        <Icon name="search" size={15} />
-      </button>
+        <Icon name="search" className="size-[15px]" />
+      </Button>
     </SidebarHeader>
   )
 }
