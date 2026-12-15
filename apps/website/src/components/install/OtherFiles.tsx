@@ -1,6 +1,6 @@
 import { FILES } from '../../content/install-files'
 import { useDownload } from '../../hooks/useDownload'
-import { fileUrl } from '../../lib/install-links'
+import { fileUrl, windowsStore } from '../../lib/install-links'
 import { OS_ICON } from '../icons/os-icons'
 
 /** "Download didn't start?": every installer, each a direct download. */
@@ -17,11 +17,14 @@ export function OtherFiles({ help }: { help: string }): React.JSX.Element {
       <div className="flex flex-wrap content-start gap-2.5">
         {FILES.map((f) => {
           const Icon = OS_ICON[f.os]
+          // The Store listing is a page to open, not a file to download.
+          const store = windowsStore(f.os, f.file)
           return (
             <a
               key={f.detail}
               href={fileUrl(f.os, f.file)}
               onClick={(e) => {
+                if (store) return
                 e.preventDefault()
                 startDownload(fileUrl(f.os, f.file))
               }}

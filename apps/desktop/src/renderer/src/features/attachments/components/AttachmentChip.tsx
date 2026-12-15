@@ -1,6 +1,6 @@
 import { Icon } from '@renderer/components/ui/Icon'
 import type { Draft } from '../types'
-import { draftLabel } from '../lib/drafts'
+import { draftLabel, fileIcon } from '../lib/drafts'
 
 /** One draft above the text box: its picture or icon, its name, and a remove button. */
 export function AttachmentChip({
@@ -19,7 +19,13 @@ export function AttachmentChip({
         <img src={d.preview} alt="" />
       ) : (
         <Icon
-          name={d.kind === 'element' ? 'inspect' : d.kind === 'figma' ? 'symbol-color' : 'file-pdf'}
+          name={
+            d.kind === 'element'
+              ? 'inspect'
+              : d.kind === 'figma'
+                ? 'symbol-color'
+                : fileIcon(d.name)
+          }
           size={12}
         />
       )}

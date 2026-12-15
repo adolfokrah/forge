@@ -11,7 +11,7 @@ import { MacAppList } from '../components/install/art/MacAppList'
 import { SmartScreen } from '../components/install/art/SmartScreen'
 import { StartSearch } from '../components/install/art/StartSearch'
 import { Terminal } from '../components/install/art/Terminal'
-import type { Os } from '../lib/os'
+import { STORE_WINDOWS, type Os } from '../lib/os'
 
 /** One install step: its drawing, title and text. */
 export type Step = { art: React.ReactNode; title: string; body: React.ReactNode }
@@ -67,7 +67,9 @@ export const STEPS: Record<Os, { title: string; lead: string; help: string; step
   windows: {
     title: 'Install Forge on Windows',
     lead: 'It takes about a minute. Forge is free, and there’s nothing to sign up for.',
-    help: 'Pick the file for your computer. Forge for Windows needs a 64-bit PC.',
+    help: STORE_WINDOWS
+      ? 'Prefer no warnings? Get Forge from the Microsoft Store. Either way, Forge for Windows needs a 64-bit PC.'
+      : 'Pick the file for your computer. Forge for Windows needs a 64-bit PC.',
     steps: [
       {
         art: (

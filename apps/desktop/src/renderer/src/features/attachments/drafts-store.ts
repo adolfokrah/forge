@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { AttachmentMime, PickedElement } from '@shared/models'
-import { ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS } from '@shared/constants'
+import { MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS } from '@shared/constants'
 import { figmaPathFor } from '@renderer/queries/attachments'
 import type { Draft } from './types'
 import { isFigma, normalizeUrl } from './lib/drafts'
@@ -47,7 +47,7 @@ function push(scope: string, items: Draft[]): boolean {
   return true
 }
 
-/** Adds images and PDFs; a .fig file opens the screen picker instead. */
+/** Adds files of any kind; a .fig file opens the screen picker instead. */
 export async function addFiles(scope: string, files: FileList | File[]): Promise<void> {
   setError(scope, null)
   const next: Draft[] = []
@@ -58,10 +58,6 @@ export async function addFiles(scope: string, files: FileList | File[]): Promise
       if (path) openFigma(scope, path)
       continue
     }
-    if (!ATTACHMENT_TYPES.includes(f.type as AttachmentMime)) {
-      setError(scope, `${f.name}: only images (PNG, JPG, WebP, GIF, SVG) and PDFs can be attached.`)
-      continue
-    }
     if (f.size > MAX_ATTACHMENT_BYTES) {
       setError(scope, `${f.name} is over 10 MB.`)
       continue
@@ -70,7 +66,8 @@ export async function addFiles(scope: string, files: FileList | File[]): Promise
       id: crypto.randomUUID(),
       kind: 'file',
       name: f.name,
-      mime: f.type as AttachmentMime,
+      // The browser leaves the type empty for files it doesn't know.
+      mime: (f.type as AttachmentMime) || 'application/octet-stream',
       data: new Uint8Array(await f.arrayBuffer()),
       preview: await thumbnail(f)
     })

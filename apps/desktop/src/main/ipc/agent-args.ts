@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS } from '@shared/constants'
+import { MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS } from '@shared/constants'
 
 // What the chat may send to the main process: a message with its attachments, and
 // answers to the AI's questions, permission cards and plans.
@@ -8,7 +8,7 @@ const Attachment = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('file'),
     name: z.string().min(1).max(200),
-    mime: z.enum(ATTACHMENT_TYPES as [string, ...string[]]),
+    mime: z.string().max(200),
     data: z
       .instanceof(Uint8Array)
       .refine((d) => d.byteLength <= MAX_ATTACHMENT_BYTES, 'File is too big')

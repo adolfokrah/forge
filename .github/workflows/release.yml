@@ -8,7 +8,9 @@
 # Cloud changes ship on their own and never need a new app version.
 #
 # Linux: AppImage + .deb (x64, arm64). Windows: NSIS installer (x64, arm64), unsigned
-# for now, so SmartScreen warns until a Windows code-signing certificate is added.
+# for now, so SmartScreen warns until a Windows code-signing certificate is added; and
+# the Microsoft Store package (.appx, x64 and arm64), kept as a workflow artifact for
+# upload to Partner Center, where the Store signs it (see electron-builder.store.yml).
 #
 # macOS: signed with the HOGANAM LTD Developer ID certificate and notarized by Apple.
 # Secrets live in the "release" environment (Settings > Environments > release), never in
@@ -191,3 +193,31 @@ jobs:
         env:
           TAG: ${{ needs.draft.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
+
+  windows-store:
+    needs: draft
+    if: github.ref == 'refs/heads/main' && needs.draft.outputs.go == 'true'
+    runs-on: windows-latest
+    environment: release
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the Microsoft Store package
+        working-directory: apps/desktop
+        run: pnpm exec electron-vite build && pnpm exec electron-builder --win --config electron-builder.store.yml --publish never
+      # Not a release asset: people get this build from the Store, where Microsoft signs it.
+      - name: Keep the .appx files for Partner Center
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: microsoft-store-${{ needs.draft.outputs.tag }}
+          path: apps/desktop/dist/*.appx
+          if-no-files-found: error
+          retention-days: 30

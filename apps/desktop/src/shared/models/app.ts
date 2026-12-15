@@ -40,6 +40,8 @@ export type UpdateStatus =
   | { state: 'ready'; version: string }
   /** A Linux .deb install: it can't update itself, so the person downloads it. */
   | { state: 'manual'; version: string; url: string }
+  /** Installed from the Microsoft Store: the Store keeps it up to date. */
+  | { state: 'store'; version: string }
 
 /** Forge-wide settings (the Settings screen). The first four are defaults for new projects. */
 export interface AppSettings {

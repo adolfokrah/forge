@@ -15,6 +15,7 @@ import { Route as ChangelogRouteImport } from './routes/changelog'
 import { Route as CodeSigningRouteImport } from './routes/code-signing'
 import { Route as InstallRouteImport } from './routes/install'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as SupportRouteImport } from './routes/support'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 
 const IndexRoute = IndexRouteImport.update({
@@ -47,6 +48,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
@@ -60,6 +66,7 @@ export interface FileRoutesByFullPath {
   '/code-signing': typeof CodeSigningRoute
   '/install': typeof InstallRoute
   '/privacy': typeof PrivacyRoute
+  '/support': typeof SupportRoute
   '/api/health': typeof ApiHealthRoute
 }
 export interface FileRoutesByTo {
@@ -69,6 +76,7 @@ export interface FileRoutesByTo {
   '/code-signing': typeof CodeSigningRoute
   '/install': typeof InstallRoute
   '/privacy': typeof PrivacyRoute
+  '/support': typeof SupportRoute
   '/api/health': typeof ApiHealthRoute
 }
 export interface FileRoutesById {
@@ -79,6 +87,7 @@ export interface FileRoutesById {
   '/code-signing': typeof CodeSigningRoute
   '/install': typeof InstallRoute
   '/privacy': typeof PrivacyRoute
+  '/support': typeof SupportRoute
   '/api/health': typeof ApiHealthRoute
 }
 export interface FileRouteTypes {
@@ -90,6 +99,7 @@ export interface FileRouteTypes {
     | '/code-signing'
     | '/install'
     | '/privacy'
+    | '/support'
     | '/api/health'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -99,6 +109,7 @@ export interface FileRouteTypes {
     | '/code-signing'
     | '/install'
     | '/privacy'
+    | '/support'
     | '/api/health'
   id:
     | '__root__'
@@ -108,6 +119,7 @@ export interface FileRouteTypes {
     | '/code-signing'
     | '/install'
     | '/privacy'
+    | '/support'
     | '/api/health'
   fileRoutesById: FileRoutesById
 }
@@ -118,6 +130,7 @@ export interface RootRouteChildren {
   CodeSigningRoute: typeof CodeSigningRoute
   InstallRoute: typeof InstallRoute
   PrivacyRoute: typeof PrivacyRoute
+  SupportRoute: typeof SupportRoute
   ApiHealthRoute: typeof ApiHealthRoute
 }
 
@@ -165,6 +178,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
@@ -182,6 +202,7 @@ const rootRouteChildren: RootRouteChildren = {
   CodeSigningRoute: CodeSigningRoute,
   InstallRoute: InstallRoute,
   PrivacyRoute: PrivacyRoute,
+  SupportRoute: SupportRoute,
   ApiHealthRoute: ApiHealthRoute,
 }
 export const routeTree = rootRouteImport

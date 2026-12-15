@@ -8,6 +8,9 @@ import type { App } from '../env'
 import { recordUpdateCheck, updateCheckPlatform } from '../update-checks'
 import { Heartbeat, recordHeartbeat } from '../usage-stats'
 
+/** The Windows installers the Store may fetch: Forge-Setup-<version>-<arch>.exe. */
+const STORE_FILE = /^Forge-Setup-\d+\.\d+\.\d+-(x64|arm64)\.exe$/
+
 /** Registers the routes that need no sign-in. */
 export function publicRoutes(app: App): void {
   app.get('/', (c) => c.json({ ok: true, service: 'forge-cloud' }))
@@ -41,6 +44,48 @@ export function publicRoutes(app: App): void {
     })
     // GitHub unreachable: its releases page still lists every installer.
     return c.redirect(version ? releaseFile(version, item.file(version)) : LATEST_PAGE, 302)
+  })
+
+  // The Microsoft Store takes a versioned installer address that must not redirect, and
+  // GitHub's release links do. /store/<version>/<file> streams that release's Windows
+  // installer instead (ranges pass through, so a download can resume).
+  app.on(['GET', 'HEAD'], '/store/:version/:file', async (c) => {
+    const version = c.req.param('version')
+    const file = c.req.param('file')
+    if (!/^\d+\.\d+\.\d+$/.test(version) || !STORE_FILE.test(file))
+      return c.json({ error: 'Unknown installer.' }, 404)
+    const range = c.req.header('range')
+    const upstream = await fetch(releaseFile(version, file), {
+      method: c.req.method,
+      redirect: 'follow',
+      headers: { 'User-Agent': 'forge-cloud', ...(range ? { Range: range } : {}) }
+    })
+    if (!upstream.ok) return c.json({ error: 'No such installer.' }, 404)
+    if (c.req.method === 'GET' && !range)
+      await countDownload(c.env, c.req.raw, {
+        kind: 'install',
+        target: `store-${file.endsWith('-arm64.exe') ? 'windows-arm64' : 'windows-x64'}`,
+        version
+      })
+    const headers = new Headers({
+      'Content-Type': 'application/octet-stream',
+      'Content-Disposition': `attachment; filename="${file}"`,
+      'Cache-Control': 'public, max-age=86400'
+    })
+    for (const name of [
+      'Content-Length',
+      'Content-Range',
+      'Accept-Ranges',
+      'ETag',
+      'Last-Modified'
+    ]) {
+      const value = upstream.headers.get(name)
+      if (value) headers.set(name, value)
+    }
+    return new Response(c.req.method === 'HEAD' ? null : upstream.body, {
+      status: upstream.status,
+      headers
+    })
   })
 
   // Updates for installed copies of Forge (electron-updater's "generic" feed): the

@@ -105,7 +105,7 @@ function todosFor(update: AcpUpdate): TodoItem[] {
   })
 }
 
-/** Runs one turn with DeepSeek Harness. `command`/`args`/`env` launch `dsh --profile acp`. */
+/** Runs one turn with Antigravity. `command`/`args`/`env` launch `agy acp`. */
 export function runAntigravity(opts: {
   command: string
   args: readonly string[]
@@ -207,10 +207,18 @@ export function runAntigravity(opts: {
 
   const mcpServers = (): unknown[] => mcpServersFor(opts.connectors?.mcp ?? [])
 
+  /** What a turn's stop reason means for the reply. */
+  const outcome = (stopReason: string | undefined): { ok: boolean; message: string | null } => {
+    if (stopReason === 'cancelled') return { ok: false, message: 'Stopped.' }
+    if (stopReason === 'refusal') return { ok: false, message: 'Antigravity refused to go on.' }
+    return {
+      ok: true,
+      message: stopReason === 'max_tokens' ? 'The reply hit its length limit.' : null
+    }
+  }
   const afterPrompt = (stopReason: string | undefined): void => {
-    if (stopReason === 'cancelled') return finish(false, 'Stopped.')
-    if (stopReason === 'refusal') return finish(false, 'Antigravity refused to go on.')
-    finish(true, stopReason === 'max_tokens' ? 'The reply hit its length limit.' : null)
+    const r = outcome(stopReason)
+    finish(r.ok, r.message)
   }
 
   void (async () => {
@@ -287,16 +295,31 @@ export function runAntigravity(opts: {
           )
         }
       } else {
+        // Plan, show it for approval, then build (or revise with the feedback). The
+        // plan's turn must not end the reply: the approval still waits for the person.
         stage = 'sending the plan'
-        afterPrompt((await acp.prompt(session.sessionId, PLAN_ONLY + prompt)).stopReason)
-        if (finished) return
-        const answer = await opts.ask({ kind: 'plan', plan: turnText.trim() }).answer
-        if (answer?.kind === 'plan' && answer.approve) {
-          const build = BUILD_PLAN + (answer.feedback ? `\n\n${answer.feedback}` : '')
-          afterPrompt((await acp.prompt(session.sessionId, build)).stopReason)
-        } else {
-          finish(true, null)
+        let r = outcome((await acp.prompt(session.sessionId, PLAN_ONLY + prompt)).stopReason)
+        while (r.ok && !cancelled) {
+          const a = await opts.ask({ kind: 'plan', plan: turnText.trim() }).answer
+          if (!a || a.kind !== 'plan') break
+          if (a.approve) {
+            stage = 'building the plan'
+            const build = BUILD_PLAN + (a.feedback?.trim() ? `\n\n${a.feedback.trim()}` : '')
+            r = outcome((await acp.prompt(session.sessionId, build)).stopReason)
+            break
+          }
+          if (!a.feedback?.trim()) break
+          turnText = ''
+          r = outcome(
+            (
+              await acp.prompt(
+                session.sessionId,
+                PLAN_ONLY + `Change the plan: ${a.feedback.trim()}`
+              )
+            ).stopReason
+          )
         }
+        finish(r.ok, r.message)
       }
     } catch (e) {
       finish(false, `Antigravity: ${stage} failed: ${(e as Error).message}`)

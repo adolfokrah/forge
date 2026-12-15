@@ -9,7 +9,8 @@ import { installId } from '../usage/heartbeat'
 // Keeps Forge up to date. New versions come from Forge Cloud's /updates route
 // (see electron-builder.yml `publish`), download in the background, and install
 // when the person restarts or quits Forge. A Linux .deb can't replace itself, so
-// there Forge only says a new version is out and links to the download.
+// there Forge only says a new version is out and links to the download. A copy from
+// the Microsoft Store is updated by the Store, so it never checks.
 
 const { autoUpdater } = electronUpdater
 const CHECK_EVERY = 4 * 60 * 60 * 1000
@@ -33,9 +34,13 @@ export function updateStatus(): UpdateStatus {
 /** Linux installs from a .deb (not an AppImage) can't update themselves. */
 const manualOnly = (): boolean => process.platform === 'linux' && !process.env.APPIMAGE
 
+/** Installed from the Microsoft Store: Windows updates it, so Forge must not. */
+const fromStore = (): boolean => process.windowsStore === true
+
 export function startUpdates(): void {
   // Only real installs update; `pnpm dev` and unpacked test builds don't.
   if (!app.isPackaged) return
+  if (fromStore()) return set({ state: 'store', version: app.getVersion() })
   // NOTE for the next electron-updater upgrade: newer versions (after 6.8.11) require
   // `autoUpdater.crossOriginHeaders` to be set before the first check, because our
   // feed redirects to signed links on another host (the bucket). Without it every
@@ -88,6 +93,7 @@ function setInstallHeader(): void {
 /** Checks now (asked from the command palette). False when this copy can't update (`pnpm dev`). */
 export function checkNow(): boolean {
   if (!app.isPackaged) return false
+  if (fromStore()) return true
   setInstallHeader()
   void autoUpdater.checkForUpdates().catch(() => set({ state: 'idle' }))
   return true

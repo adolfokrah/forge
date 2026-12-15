@@ -1,0 +1,27 @@
+# The Microsoft Store build of Forge (electron-builder). Makes an unsigned .appx per
+# architecture; the Store signs it with Microsoft's certificate when it is published,
+# so it installs without the "Windows protected your PC" screen. Built by the
+# windows-store job in .github/workflows/release.yml:
+#   pnpm exec electron-builder --win --config electron-builder.store.yml --publish never
+#
+# The three identity values match Partner Center (the MSIX app "Forge-app", Store ID
+# 9N2R4RB37VCX, Product management › Product identity). They must stay exactly so, or
+# the Store rejects the upload.
+extends: ./electron-builder.yml
+win:
+  icon: resources/icon.png
+  target:
+    - target: appx
+      arch: [x64, arm64]
+appx:
+  artifactName: Forge-Store-${version}-${arch}.${ext}
+  identityName: Forge-app.Forge-app
+  publisher: CN=775CC754-1A74-48F5-A848-20B7728EEDA0
+  publisherDisplayName: Forge-app
+  applicationId: Forge
+  displayName: Forge
+  backgroundColor: '#070707'
+  languages: [en-US]
+  showNameOnTiles: true
+  # Full trust: Forge runs the AI CLIs and dev servers as ordinary processes.
+  capabilities: [internetClient, runFullTrust]

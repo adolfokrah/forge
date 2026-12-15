@@ -893,3 +893,58 @@ describe('plan limits', () => {
     expect(body.domains).toEqual({ used: 1, included: 2 })
   })
 })
+
+describe('Store installer links', () => {
+  const file = 'Forge-Setup-0.2.7-x64.exe'
+  const github = `https://github.com/adolfokrah/forge/releases/download/v0.2.7/${file}`
+  const serving = (): void => {
+    const orig = globalThis.fetch
+    vi.stubGlobal('fetch', async (i: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(i instanceof Request ? i.url : i)
+      if (url === github)
+        return new Response(init?.method === 'HEAD' ? null : 'EXE BYTES', {
+          status: new Headers(init?.headers).get('Range') ? 206 : 200,
+          headers: { 'Content-Length': '9', 'Accept-Ranges': 'bytes', ETag: '"v1"' }
+        })
+      return orig(i, init)
+    })
+  }
+
+  it('streams the release file without a redirect, as a download', async () => {
+    serving()
+    const res = await worker.fetch(
+      new Request(`https://cloud.test/store/0.2.7/${file}`),
+      env(),
+      ctx
+    )
+    expect(res.status).toBe(200)
+    expect(res.headers.get('Content-Type')).toBe('application/octet-stream')
+    expect(res.headers.get('Content-Disposition')).toBe(`attachment; filename="${file}"`)
+    expect(res.headers.get('Content-Length')).toBe('9')
+    expect(await res.text()).toBe('EXE BYTES')
+  })
+
+  it('answers HEAD and range requests, and knows only the Windows installers', async () => {
+    serving()
+    const head = await worker.fetch(
+      new Request(`https://cloud.test/store/0.2.7/${file}`, { method: 'HEAD' }),
+      env(),
+      ctx
+    )
+    expect(head.status).toBe(200)
+    expect(await head.text()).toBe('')
+    const part = await worker.fetch(
+      new Request(`https://cloud.test/store/0.2.7/${file}`, { headers: { Range: 'bytes=0-3' } }),
+      env(),
+      ctx
+    )
+    expect(part.status).toBe(206)
+    const odd = await worker.fetch(
+      new Request('https://cloud.test/store/0.2.7/Forge-0.2.7-arm64.dmg'),
+      env(),
+      ctx
+    )
+    expect(odd.status).toBe(404)
+    expect(calls.some((c) => c.url.endsWith('.dmg'))).toBe(false)
+  })
+})

@@ -9,13 +9,28 @@ import { bundleScreen, checkFigFile } from '../figma/figlens'
 /** Where a message's attachments are kept, relative to the project. Never committed. */
 export const ATTACHMENT_DIR = '.forge/attachments'
 
-const EXT: Record<AttachmentMime, string> = {
+/** The extension a known media type gets, whatever the file was called. */
+const EXT: Record<string, string> = {
   'image/png': '.png',
   'image/jpeg': '.jpg',
   'image/webp': '.webp',
   'image/gif': '.gif',
   'image/svg+xml': '.svg',
   'application/pdf': '.pdf'
+}
+
+/** Files the agent reads as pictures or pages. */
+const VISUAL = /\.(png|jpe?g|webp|gif|svg|pdf)$/i
+/** Files the agent can't read as text: it needs a script or a skill for them. */
+const BINARY =
+  /\.(docx?|xlsx?|pptx?|odt|ods|odp|pages|numbers|key|zip|gz|tgz|tar|7z|rar|mp[34]|mov|webm|wav|m4a|ogg|woff2?|ttf|otf|exe|dmg|bin|sqlite|db)$/i
+
+/** How the agent should open an attached file. */
+export function fileHint(name: string): string {
+  if (VISUAL.test(name)) return 'open it with the Read tool'
+  if (BINARY.test(name))
+    return 'a binary file: read it with a script or the matching skill, not as text'
+  return 'read it with the Read tool'
 }
 
 export type SavedAttachment =
@@ -49,15 +64,20 @@ export function isFigmaUrl(url: string): boolean {
   }
 }
 
-/** Keeps only safe characters, and the extension always matches the real file type. */
+/**
+ * Keeps only safe characters. A known media type sets the extension; any other file
+ * keeps its own (letters and digits only), so the agent can tell what it is.
+ */
 export function safeFileName(name: string, mime: AttachmentMime): string {
   const base = basename(name)
+  const own = extname(base).toLowerCase()
+  const ext = EXT[mime] ?? (/^\.[a-z0-9]{1,10}$/.test(own) ? own : '')
   const stem = base
     .replace(extname(base), '')
     .replace(/[^\w.-]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 40)
-  return `${stem || 'file'}-${randomUUID().slice(0, 6)}${EXT[mime]}`
+  return `${stem || 'file'}-${randomUUID().slice(0, 6)}${ext}`
 }
 
 export async function saveAttachments(
@@ -129,7 +149,7 @@ export async function saveAttachments(
 export function promptWithAttachments(text: string, saved: SavedAttachment[]): string {
   if (!saved.length) return text
   const lines = saved.map((a) => {
-    if (a.kind === 'file') return `- ${a.name}: ${a.path} (open it with the Read tool)`
+    if (a.kind === 'file') return `- ${a.name}: ${a.path} (${fileHint(a.name)})`
     if (a.kind === 'element' && a.frame && a.brief)
       return [
         `- Build the Artifacts frame \`.forge/artifacts/frames/${a.frame}.html\` into the real site. Follow the brief in \`${a.brief}\` (what to build, notes, what goes with it). Their message says how.`,
