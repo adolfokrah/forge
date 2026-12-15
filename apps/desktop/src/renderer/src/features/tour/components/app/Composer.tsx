@@ -1,10 +1,10 @@
-import { BrandIcon } from '@renderer/components/ui/BrandIcon'
-import { Icon } from '@renderer/components/ui/Icon'
+import { ArrowUp, ChevronDown, Mic, Plus, ShieldCheck } from 'lucide-react'
+import claudeTile from '@renderer/assets/tiles/claude-code-tile.svg?url'
 import { cn } from '@renderer/lib/cn'
 import { HERO_THUMB } from '../../lib/hero-thumb'
 import { TypedText } from './TypedText'
 
-/** The project's chat box, with the same toolbar as the app's. */
+/** The project's chat box, drawn like the app's: attach, model, permissions, talk and send. */
 export function Composer({
   text,
   focused,
@@ -16,44 +16,54 @@ export function Composer({
   attachment: string | null
 }): React.JSX.Element {
   return (
-    <div className="composer">
-      <div className={cn('prompt-box', focused && 'tour-focused')} data-tour="composer">
+    <div className="shrink-0 px-3 pb-3">
+      <div
+        className={cn(
+          'rounded-[16px] border border-line-strong bg-ink-2 px-3 pt-3 pb-2 shadow-[0_-20px_40px_-20px_#000]',
+          focused && 'border-text-faint'
+        )}
+        data-tour="composer"
+      >
         {attachment && (
-          <div className="attach-tray">
-            <div className="ctx-chips">
-              <span className="ctx-chip attach-chip">
-                <img src={HERO_THUMB} alt="" />
-                <Icon name="inspect" size={12} />
-                <span className="attach-name">{attachment}</span>
-              </span>
-            </div>
+          <div className="mb-2 flex">
+            <span className="inline-flex items-center gap-2 rounded-[8px] border border-line bg-ink-3 py-1 pr-2.5 pl-1 text-[12px]">
+              <img src={HERO_THUMB} alt="" className="h-6 w-8 rounded-[5px] object-cover" />
+              {attachment}
+            </span>
           </div>
         )}
         <TypedText
-          className="tour-textarea"
+          className="min-h-[38px] px-0.5 pb-4 leading-[1.6] whitespace-pre-wrap text-paper"
           text={text}
           focused={focused}
-          placeholder="Ask for a change… (/ for skills and commands)"
+          placeholder="Ask for a change, @ a frame, / for actions"
         />
-        <div className="prompt-toolbar">
-          <span className="icon-btn">
-            <Icon name="add" />
+        <div className="flex items-center gap-1 text-[12.5px] text-text-muted">
+          <span className="grid size-7 place-items-center text-text-faint">
+            <Plus className="size-3.5" strokeWidth={1.6} />
           </span>
-          <span className="composer-opt">
-            <Icon name="dashboard" size={14} />
-            Balanced
+          <span className="inline-flex h-7 items-center gap-1.5 px-2">
+            <img src={claudeTile} alt="" className="size-3.5 rounded-[4px]" />
+            Opus 5.5 <span className="text-text-faint">· High</span>
+            <ChevronDown className="size-2.5 text-text-faint" />
           </span>
-          <span className="composer-opt">
-            <Icon name="checklist" size={14} />
+          <span className="flex-1" />
+          <span className="inline-flex h-7 items-center gap-1.5 px-2">
+            <ShieldCheck className="size-3.5" strokeWidth={1.6} /> Auto
+            <ChevronDown className="size-2.5 text-text-faint" />
           </span>
-          <span className="spacer" />
-          <span className="select">
-            <BrandIcon family="claude" />
-            Claude Opus 5.5
-            <Icon name="chevron-down" size={12} />
+          <span className="mx-0.5 h-4 w-px bg-line" />
+          <span className="grid size-7 place-items-center">
+            <Mic className="size-3.5" strokeWidth={1.6} />
           </span>
-          <span className={cn('send-btn', !text && 'tour-idle')} data-tour="send">
-            <Icon name="arrow-up" />
+          <span
+            className={cn(
+              'grid size-7 place-items-center rounded-full bg-paper text-ink',
+              !text && 'opacity-40'
+            )}
+            data-tour="send"
+          >
+            <ArrowUp className="size-[15px]" strokeWidth={2} />
           </span>
         </div>
       </div>

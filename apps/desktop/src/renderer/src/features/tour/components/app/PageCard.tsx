@@ -1,7 +1,6 @@
-import { Icon } from '@renderer/components/ui/Icon'
 import { cn } from '@renderer/lib/cn'
 
-/** "Open in the Preview" under a reply, drawn like the chat's own card, with the page's picture. */
+/** A picture of a page under a reply, with its name on a small label, like the chat's own. */
 export function PageCard({
   page,
   shown,
@@ -15,19 +14,18 @@ export function PageCard({
 }): React.JSX.Element {
   return (
     <span
-      className={cn('page-card tour-in', shown && 'on', !shown && 'tour-gone')}
+      className={cn(
+        'tour-in relative mt-2.5 block h-[120px] overflow-hidden rounded-[10px] border border-line',
+        shown && 'on',
+        !shown && 'tour-gone'
+      )}
       data-tour="page-card"
     >
-      <span className="page-card-shot tour-page-shot">
+      <span className="tour-page-shot">
         <span>{children}</span>
       </span>
-      <span className="page-card-foot">
-        <Icon name="browser" size={14} />
-        <span className="page-card-text">
-          <b>{page}</b>
-          <span className="muted">Open in the Preview</span>
-        </span>
-        <Icon name="arrow-right" size={14} />
+      <span className="absolute bottom-2 left-2 rounded-full border border-line bg-ink px-2 py-0.5 text-[11px] text-paper">
+        {page}
       </span>
     </span>
   )

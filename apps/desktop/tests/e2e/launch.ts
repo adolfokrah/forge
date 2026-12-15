@@ -33,9 +33,10 @@ export async function toHome(win: Page, { tour = false } = {}): Promise<void> {
     if (seen) localStorage.setItem('forge.toured', '1')
   }, !tour)
   await win.reload()
-  await expect(win.getByRole('heading', { name: /what do you want to build/i })).toBeVisible({
-    timeout: 20_000
-  })
+  // The tour is a modal dialog, so Home behind it is hidden from the accessibility tree.
+  await expect(
+    win.getByRole('heading', { name: /what do you want to build/i, includeHidden: tour }).first()
+  ).toBeVisible({ timeout: 20_000 })
 }
 
 /** Opens the sample project from Home's recent list. */
