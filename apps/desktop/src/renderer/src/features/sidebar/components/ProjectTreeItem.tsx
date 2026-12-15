@@ -1,4 +1,5 @@
 import type { Project } from '@shared/models'
+import { ChevronRight } from 'lucide-react'
 import { Button } from '@renderer/components/ui/button'
 import {
   Collapsible,
@@ -54,7 +55,10 @@ export function ProjectTreeItem({
                 title={expanded ? 'Hide chats' : 'Show chats'}
                 className="absolute top-1/2 left-0.5 z-10 h-5 w-3.5 -translate-y-1/2 rounded-[4px] text-[11px] text-text-faint hover:bg-transparent hover:text-paper"
               >
-                {expanded ? '▾' : '▸'}
+                <ChevronRight
+                  className={cn('size-3 transition-transform', expanded && 'rotate-90')}
+                  strokeWidth={2}
+                />
               </Button>
             </CollapsibleTrigger>
             <SidebarMenuButton

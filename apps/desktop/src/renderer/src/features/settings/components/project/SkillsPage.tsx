@@ -6,6 +6,7 @@ import { useSkills } from '../../hooks/useSkills'
 import { PageHeader } from '../layout/PageHeader'
 import { SkillEditor } from './SkillEditor'
 import { SkillListItem } from './SkillListItem'
+import { Plus } from 'lucide-react'
 
 /** Skills: the project's step-by-step instructions, listed beside the one being edited. */
 export function SkillsPage({
@@ -32,7 +33,7 @@ export function SkillsPage({
             />
           ))}
           <Button variant="outline" className={`${ADD_ROW} mt-[6px]`} onClick={startNew}>
-            ＋ New skill
+            <Plus className="size-[14px]" strokeWidth={1.8} /> New skill
           </Button>
         </div>
         {selected ? (

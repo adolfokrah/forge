@@ -9,8 +9,9 @@ import {
 import { ADD_ROW } from '../../lib/classes'
 import type { SiteEntry } from '../../hooks/useHostingPage'
 import { useAddDomainMenu } from '../../hooks/useAddDomainMenu'
+import { Plus } from 'lucide-react'
 
-/** "＋ Add another domain": pick which site it's for, then connect it there. */
+/** "+ Add another domain": pick which site it's for, then connect it there. */
 export function AddDomainButton({
   sites,
   label,
@@ -25,7 +26,7 @@ export function AddDomainButton({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button ref={trigger} variant="outline" className={`${ADD_ROW} mt-[10px]`}>
-          ＋ {label}
+          <Plus className="size-[14px]" strokeWidth={1.8} /> {label}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
