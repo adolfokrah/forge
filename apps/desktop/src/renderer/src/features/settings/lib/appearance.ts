@@ -5,17 +5,17 @@ export const THEMES: { id: 'dark' | 'light' | 'system'; label: string; swatch: s
   {
     id: 'dark',
     label: 'Dark Modern',
-    swatch: 'bg-[linear-gradient(135deg,var(--ink)_50%,var(--ink-3)_50%)]'
+    swatch: 'bg-[linear-gradient(135deg,var(--swatch-dark)_50%,var(--swatch-dark-2)_50%)]'
   },
   {
     id: 'light',
     label: 'Light Modern',
-    swatch: 'bg-[linear-gradient(135deg,var(--paper)_50%,var(--text-muted)_50%)]'
+    swatch: 'bg-[linear-gradient(135deg,var(--swatch-light)_50%,var(--swatch-light-2)_50%)]'
   },
   {
     id: 'system',
     label: `Match ${OS_NAME === 'your system' ? 'system' : OS_NAME}`,
-    swatch: 'bg-[linear-gradient(90deg,var(--ink)_50%,var(--paper)_50%)]'
+    swatch: 'bg-[linear-gradient(90deg,var(--swatch-dark)_50%,var(--swatch-light)_50%)]'
   }
 ]
 

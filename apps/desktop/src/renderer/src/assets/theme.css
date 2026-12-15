@@ -102,4 +102,10 @@
   --r-card: 12px;
   --r-box: 16px; /* prompt box, dialogs */
   --r-pill: 999px;
+
+  /* The theme swatches in Settings › Appearance: the same in either theme. */
+  --swatch-dark: #030202;
+  --swatch-dark-2: #171717;
+  --swatch-light: #ffffff;
+  --swatch-light-2: #a0a0a0;
 }

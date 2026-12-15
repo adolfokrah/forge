@@ -20,7 +20,9 @@ export function SearchResults({
         <div key={g.id} className="flex flex-col gap-10">
           <div className="-mb-8 text-[11px] font-medium text-text-faint">{g.label}</div>
           {g.sections.map((s) => (
-            <SectionPage key={s.id} id={s.id} project={project} />
+            <div key={s.id}>
+              <SectionPage id={s.id} project={project} />
+            </div>
           ))}
         </div>
       ))}
