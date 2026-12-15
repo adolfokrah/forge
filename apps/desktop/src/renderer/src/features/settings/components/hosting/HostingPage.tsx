@@ -1,4 +1,5 @@
 import { DomainsDialog } from '@renderer/features/hosting/components/DomainsDialog'
+import { FOUR_COLUMNS } from '../../lib/classes'
 import { useHostingPage } from '../../hooks/useHostingPage'
 import { PageHeader } from '../layout/PageHeader'
 import { SettingsTable } from '../layout/SettingsTable'
@@ -6,8 +7,6 @@ import { SubHeading } from '../layout/SubHeading'
 import { AddDomainButton } from './AddDomainButton'
 import { DomainTableRow } from './DomainTableRow'
 import { SiteTableRow } from './SiteTableRow'
-
-const WIDTHS = ['37%', '21.7%', '26.1%', '15.2%']
 
 /** Hosting & domains: every project's site, and the addresses people use to reach them. */
 export function HostingPage(): React.JSX.Element {
@@ -19,7 +18,7 @@ export function HostingPage(): React.JSX.Element {
       </PageHeader>
       <SubHeading>Sites</SubHeading>
       {page.sites.length ? (
-        <SettingsTable head={['Site', 'Plan', 'Status', '']} widths={WIDTHS}>
+        <SettingsTable head={['Site', 'Plan', 'Status', '']} widths={FOUR_COLUMNS}>
           {page.sites.map((s) => (
             <SiteTableRow
               key={s.project.id}
@@ -37,7 +36,7 @@ export function HostingPage(): React.JSX.Element {
         <>
           <SubHeading>Your domains</SubHeading>
           {page.domains.length > 0 && (
-            <SettingsTable head={['Domain', 'Site', 'Status', '']} widths={WIDTHS}>
+            <SettingsTable head={['Domain', 'Site', 'Status', '']} widths={FOUR_COLUMNS}>
               {page.domains.map(({ domain, entry }) => (
                 <DomainTableRow
                   key={domain.hostname}

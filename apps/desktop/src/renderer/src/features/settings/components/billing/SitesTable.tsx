@@ -1,17 +1,10 @@
 import type { BillingUsage } from '@shared/models'
 import { TableCell, TableRow } from '@renderer/components/ui/table'
 import { cn } from '@renderer/lib/cn'
-import { BODY_ROW, CELL } from '../../lib/classes'
+import { BODY_ROW, CELL, HEAD_RIGHT, NUM_CELL } from '../../lib/classes'
 import { num } from '../../lib/usage-format'
 import { SettingsTable } from '../layout/SettingsTable'
 import { UsageSection } from './UsageSection'
-
-const NUM = 'text-right tabular-nums'
-const right = (label: string): React.ReactNode => (
-  <span key={label} className="block text-right">
-    {label}
-  </span>
-)
 
 /** "By site": each site's server requests, time, share and errors this month. */
 export function SitesTable({ usage }: { usage: BillingUsage }): React.JSX.Element {
@@ -20,7 +13,15 @@ export function SitesTable({ usage }: { usage: BillingUsage }): React.JSX.Elemen
     <UsageSection title="By site">
       {usage.sites.length ? (
         <SettingsTable
-          head={['Site', right('Server requests'), right('Server time'), right('Share'), 'Errors']}
+          head={[
+            'Site',
+            ...['Server requests', 'Server time', 'Share'].map((h) => (
+              <span key={h} className={HEAD_RIGHT}>
+                {h}
+              </span>
+            )),
+            'Errors'
+          ]}
           widths={['30%', '22%', '22%', '13%', '13%']}
         >
           {usage.sites.map((s) => {
@@ -33,15 +34,17 @@ export function SitesTable({ usage }: { usage: BillingUsage }): React.JSX.Elemen
                     <span className="font-sans text-text-faint"> · paused</span>
                   )}
                 </TableCell>
-                <TableCell className={cn(CELL, NUM)}>{counts ? num(s.requests) : '—'}</TableCell>
-                <TableCell className={cn(CELL, NUM)}>
+                <TableCell className={cn(CELL, NUM_CELL)}>
+                  {counts ? num(s.requests) : '—'}
+                </TableCell>
+                <TableCell className={cn(CELL, NUM_CELL)}>
                   {!counts
                     ? '—'
                     : s.cpuMs < 1000
                       ? `${num(s.cpuMs)} ms`
                       : `${(s.cpuMs / 1000).toFixed(1)} s`}
                 </TableCell>
-                <TableCell className={cn(CELL, NUM)}>
+                <TableCell className={cn(CELL, NUM_CELL)}>
                   {!counts ? (
                     <span className="text-text-faint" title="No server code: free and unlimited.">
                       Free
@@ -52,7 +55,7 @@ export function SitesTable({ usage }: { usage: BillingUsage }): React.JSX.Elemen
                     '0%'
                   )}
                 </TableCell>
-                <TableCell className={cn(CELL, NUM)}>{num(s.errors)}</TableCell>
+                <TableCell className={cn(CELL, NUM_CELL)}>{num(s.errors)}</TableCell>
               </TableRow>
             )
           })}

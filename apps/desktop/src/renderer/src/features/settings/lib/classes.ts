@@ -69,3 +69,19 @@ export const NAV_ITEM =
 /** A group's name in the Settings nav (`.snav h6`); the project's tile shrinks to 13px. */
 export const NAV_GROUP =
   'h-auto gap-[6px] rounded-none px-[10px] pt-[14px] pb-[6px] text-[11px] leading-normal font-medium text-text-faint [&>i]:size-[13px] [&>i]:rounded-[3px] [&>i]:text-[7.5px]'
+
+/** A label over a field in an editor (`.ske label`). */
+export const FIELD_LABEL =
+  'mt-[10px] mb-[6px] text-[11.5px] leading-[1.6] font-normal text-text-muted'
+
+/** The quiet small buttons on a card: "Sign out", "Remove key" (`.ghost2`). */
+export const QUIET_BUTTON = 'h-auto px-[10px] py-[5px] text-[12px] font-normal text-text-faint'
+
+/** A number cell, right-aligned with even digits (`.tr2 .r`). */
+export const NUM_CELL = 'text-right tabular-nums'
+
+/** A header cell's text aligned right, over a number column. */
+export const HEAD_RIGHT = 'block text-right'
+
+/** The design's four-column table (`.tr2`: 1.7fr 1fr 1.2fr 0.7fr). */
+export const FOUR_COLUMNS = ['37%', '21.7%', '26.1%', '15.2%']

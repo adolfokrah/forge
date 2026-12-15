@@ -1,7 +1,7 @@
 import { Button } from '@renderer/components/ui/button'
 import { Switch } from '@renderer/components/ui/switch'
 import { COMPUTER, FILE_MANAGER } from '@renderer/lib/osWords'
-import { SWITCH } from '../../lib/classes'
+import { FOUR_COLUMNS, SWITCH } from '../../lib/classes'
 import { projectCount, tildePath } from '../../lib/project-list'
 import { useAppSettingsForm } from '../../hooks/useAppSettingsForm'
 import { useProjectsLocation } from '../../hooks/useProjectsLocation'
@@ -68,7 +68,7 @@ export function ProjectsPage(): React.JSX.Element {
       {projects.length > 0 && (
         <>
           <SubHeading count={projectCount(projects.length)}>On this {COMPUTER}</SubHeading>
-          <SettingsTable widths={['37%', '21.7%', '26.1%', '15.2%']}>
+          <SettingsTable widths={FOUR_COLUMNS}>
             {projects.map((p) => (
               <ProjectTableRow key={p.id} project={p} onReveal={() => revealProject(p.id)} />
             ))}

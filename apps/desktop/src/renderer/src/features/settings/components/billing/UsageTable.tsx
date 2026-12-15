@@ -1,12 +1,10 @@
 import type { BillingUsage } from '@shared/models'
 import { TableCell, TableRow } from '@renderer/components/ui/table'
 import { cn } from '@renderer/lib/cn'
-import { BODY_ROW, CELL } from '../../lib/classes'
+import { BODY_ROW, CELL, HEAD_RIGHT, NUM_CELL } from '../../lib/classes'
 import { ITEMS, money, num, perMillionShort } from '../../lib/usage-format'
 import { SettingsTable } from '../layout/SettingsTable'
 import { UsageSection } from './UsageSection'
-
-const NUM = 'text-right tabular-nums'
 
 /** "How it's worked out": used, included, extra, price and amount for each kind of usage. */
 export function UsageTable({ usage }: { usage: BillingUsage }): React.JSX.Element {
@@ -15,13 +13,13 @@ export function UsageTable({ usage }: { usage: BillingUsage }): React.JSX.Elemen
       <SettingsTable
         head={[
           '',
-          <span key="u" className="block text-right">
+          <span key="u" className={HEAD_RIGHT}>
             Used
           </span>,
-          <span key="i" className="block text-right">
+          <span key="i" className={HEAD_RIGHT}>
             Included
           </span>,
-          <span key="e" className="block text-right">
+          <span key="e" className={HEAD_RIGHT}>
             Extra
           </span>,
           <span key="p" className="block text-left">
@@ -36,18 +34,18 @@ export function UsageTable({ usage }: { usage: BillingUsage }): React.JSX.Elemen
           return (
             <TableRow key={it.key} className={BODY_ROW}>
               <TableCell className={CELL}>{it.label}</TableCell>
-              <TableCell className={cn(CELL, NUM)}>
+              <TableCell className={cn(CELL, NUM_CELL)}>
                 {num(l.used)}
                 {it.unit}
               </TableCell>
-              <TableCell className={cn(CELL, NUM)}>
+              <TableCell className={cn(CELL, NUM_CELL)}>
                 {num(l.included)}
                 {it.unit}
               </TableCell>
               <TableCell
                 className={cn(
                   CELL,
-                  NUM,
+                  NUM_CELL,
                   l.extra > 0 && 'underline decoration-text-faint underline-offset-[3px]'
                 )}
               >
@@ -59,7 +57,7 @@ export function UsageTable({ usage }: { usage: BillingUsage }): React.JSX.Elemen
                   ? perMillionShort(l.pricePerMillion)
                   : 'Never charged on Free'}
               </TableCell>
-              <TableCell className={cn(CELL, NUM)}>{money(l.cents)}</TableCell>
+              <TableCell className={cn(CELL, NUM_CELL)}>{money(l.cents)}</TableCell>
             </TableRow>
           )
         })}

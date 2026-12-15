@@ -4,10 +4,8 @@ import { Card } from '@renderer/components/ui/card'
 import { Field, FieldDescription, FieldLabel } from '@renderer/components/ui/field'
 import { Input } from '@renderer/components/ui/input'
 import { Textarea } from '@renderer/components/ui/textarea'
-import { FIELD_INPUT } from '../../lib/classes'
+import { FIELD_INPUT, FIELD_LABEL } from '../../lib/classes'
 import { useSkillEditor } from '../../hooks/useSkillEditor'
-
-const LABEL = 'mt-[10px] mb-[6px] text-[11.5px] leading-[1.6] font-normal text-text-muted'
 
 /** One skill, always open beside the list: its name, when to use it, and its instructions. */
 export function SkillEditor({
@@ -25,7 +23,7 @@ export function SkillEditor({
   return (
     <Card className="gap-0 rounded-[12px] border-line bg-ink-2 p-4 shadow-none">
       <Field className="gap-0">
-        <FieldLabel htmlFor="skill-name" className={`${LABEL} mt-0`}>
+        <FieldLabel htmlFor="skill-name" className={`${FIELD_LABEL} mt-0`}>
           Name
         </FieldLabel>
         <Input
@@ -43,7 +41,7 @@ export function SkillEditor({
         )}
       </Field>
       <Field className="gap-0">
-        <FieldLabel htmlFor="skill-when" className={LABEL}>
+        <FieldLabel htmlFor="skill-when" className={FIELD_LABEL}>
           When to use it
         </FieldLabel>
         <Input
@@ -55,7 +53,7 @@ export function SkillEditor({
         />
       </Field>
       <Field className="gap-0">
-        <FieldLabel htmlFor="skill-body" className={LABEL}>
+        <FieldLabel htmlFor="skill-body" className={FIELD_LABEL}>
           Instructions
         </FieldLabel>
         <Textarea
