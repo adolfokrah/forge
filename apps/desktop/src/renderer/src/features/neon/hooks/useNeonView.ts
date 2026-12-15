@@ -1,8 +1,13 @@
 import { useState } from 'react'
-import type { Section } from '../lib/constants'
+import { openConnectorLink } from '@renderer/queries/connectors'
+import { NEON_SITE, type Section } from '../lib/constants'
 
-/** Which Neon section is shown. */
-export function useNeonView(): { section: Section; setSection: (s: Section) => void } {
+/** Which Neon section is shown, and opening Neon itself. */
+export function useNeonView(): {
+  section: Section
+  setSection: (s: Section) => void
+  openNeon: () => void
+} {
   const [section, setSection] = useState<Section>('database')
-  return { section, setSection }
+  return { section, setSection, openNeon: () => void openConnectorLink('neon', NEON_SITE) }
 }

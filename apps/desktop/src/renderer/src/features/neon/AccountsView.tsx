@@ -1,28 +1,32 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { IconButton } from '@renderer/components/ui/WorkbenchButton'
+import { Button } from '@renderer/components/ui/button'
+import { Spinner } from '@renderer/components/ui/spinner'
+import { cn } from '@renderer/lib/cn'
+import { ErrorNote } from '@renderer/features/database/components/ErrorNote'
+import { SearchField } from '@renderer/features/database/components/SearchField'
+import {
+  BAR,
+  MAIN,
+  PAGER,
+  QUIET,
+  ROWS,
+  ROWS_NOTE,
+  SQUARE_BUTTON
+} from '@renderer/features/database/lib/classes'
 import { useSearch } from './hooks/useSearch'
 import { useAccounts } from './hooks/useAccounts'
+import { peopleCount } from './lib/format'
 import { AccountsEmpty } from './components/AccountsEmpty'
 import { AccountsTable } from './components/AccountsTable'
+import { NeonLoading } from './components/NeonLoading'
 
-/** People who signed up to the site (Neon Auth): who, when, and removing an account. */
+/** People who signed up to the site (frame split-neon-accounts): who, when, and removing one. */
 export function AccountsView({ projectId }: { projectId: string }): React.JSX.Element {
   const { search, setSearch, query, setQuery } = useSearch()
   const accounts = useAccounts(projectId, query)
   const { status, users, error } = accounts
 
-  if (!status)
-    return (
-      <div className="preview-empty">
-        {error ? (
-          <div className="msg-error">{error}</div>
-        ) : (
-          <div className="thinking">
-            <Icon name="loading" spin /> Loading…
-          </div>
-        )}
-      </div>
-    )
+  if (!status) return <NeonLoading error={error} />
 
   if (status.state !== 'ready')
     return (
@@ -37,44 +41,38 @@ export function AccountsView({ projectId }: { projectId: string }): React.JSX.El
     )
 
   return (
-    <div className="db-main accounts-main">
-      {error && <div className="msg-error">{error}</div>}
-      <div className="db-bar">
-        <b>Accounts</b>
-        <span className="muted">
-          {users
-            ? `${users.length}${users.length === 500 ? '+' : ''} ${users.length === 1 ? 'person' : 'people'}`
-            : ''}
-        </span>
-        <form
-          className="cx-search db-search"
-          onSubmit={(e) => {
-            e.preventDefault()
-            setQuery(search)
-          }}
+    <div className={cn(MAIN, 'text-[12.5px]')}>
+      {error && <ErrorNote message={error} className="m-3" />}
+      <div className={BAR}>
+        <b className="font-medium">Accounts</b>
+        <span className={QUIET}>{users ? peopleCount(users.length) : ''}</span>
+        <span className="flex-1" />
+        <SearchField
+          value={search}
+          onChange={setSearch}
+          onSubmit={() => setQuery(search)}
+          placeholder="Search by name or email"
+          label="Search accounts"
+          className="w-[210px]"
+        />
+        <Button
+          variant="ghost"
+          size="icon"
+          title="Refresh"
+          className={SQUARE_BUTTON}
+          onClick={accounts.refresh}
         >
-          <Icon name="search" />
-          <input
-            placeholder="Search by name or email"
-            aria-label="Search accounts"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </form>
-        <IconButton title="Refresh" onClick={accounts.refresh}>
           <Icon name="refresh" />
-        </IconButton>
+        </Button>
       </div>
-      <div className="db-grid-wrap">
+      <div className={ROWS}>
         {!users && !error && (
-          <div className="thinking" style={{ padding: 12 }}>
-            <Icon name="loading" spin /> Loading…
+          <div className={cn(ROWS_NOTE, 'flex items-center gap-2')}>
+            <Spinner /> Loading…
           </div>
         )}
         {users && !users.length && (
-          <p className="muted" style={{ padding: 16 }}>
-            {query ? 'No one matches.' : 'No one has signed up yet.'}
-          </p>
+          <p className={ROWS_NOTE}>{query ? 'No one matches.' : 'No one has signed up yet.'}</p>
         )}
         {!!users?.length && (
           <AccountsTable
@@ -84,6 +82,11 @@ export function AccountsView({ projectId }: { projectId: string }): React.JSX.El
             remove={accounts.remove}
           />
         )}
+      </div>
+      <div className={PAGER}>
+        <span className={QUIET}>
+          People who signed up on your site. Each person only sees their own data.
+        </span>
       </div>
     </div>
   )

@@ -28,6 +28,7 @@ import {
   Code,
   Copy,
   CreditCard,
+  Download,
   Database,
   Diff,
   Ellipsis,
@@ -101,6 +102,7 @@ import {
   TriangleAlert,
   Type,
   Undo2,
+  Upload,
   Unplug,
   Variable,
   Wrench,
@@ -230,5 +232,7 @@ export const LUCIDE: Record<string, LucideIcon> = {
   'size-9': Hash,
   terminal: SquareTerminal,
   watch: Eye,
-  table: Table
+  table: Table,
+  download: Download,
+  upload: Upload
 }
