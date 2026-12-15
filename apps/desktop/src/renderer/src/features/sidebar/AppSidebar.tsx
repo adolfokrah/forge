@@ -8,7 +8,7 @@ import { SidebarUpdateCard } from './components/SidebarUpdateCard'
 /** The window's left column: search, New chat, the project's tools, projects and their chats, AI accounts. */
 export function AppSidebar(): React.JSX.Element {
   return (
-    <Sidebar collapsible="offcanvas" className="app-sidebar border-r border-line">
+    <Sidebar collapsible="none" className="app-sidebar h-full w-full">
       <SidebarTopBar />
       <SidebarContent className="gap-0.5 px-2">
         <SidebarNav />
