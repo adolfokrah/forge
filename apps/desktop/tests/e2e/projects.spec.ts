@@ -26,3 +26,15 @@ test('Projects has its own page; the sidebar lists the open project’s chats; N
   await expect(sidebarRow(win, 'Connectors')).toBeVisible()
   await app.close()
 })
+
+test('the project open last time opens again at launch', async () => {
+  const { app, win } = await launch()
+  await toHome(win)
+  await openSample(win)
+  await expect(win.getByTestId('chat-input')).toBeVisible()
+  // A new launch of the window (setup is remembered): straight back into the project.
+  await win.reload()
+  await expect(win.getByTestId('chat-input')).toBeVisible({ timeout: 20_000 })
+  await expect(win.getByRole('heading', { name: /what do you want to build/i })).toHaveCount(0)
+  await app.close()
+})

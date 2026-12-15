@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
 import { useUi } from './ui'
 import type {
   PreviewStatus,
@@ -14,7 +15,10 @@ import { projectsKey } from '@renderer/queries/projects'
 type Setup = Record<SetupStep, StepState>
 
 interface ProjectsState {
-  /** The open project. The list itself is a query (queries/projects.ts). */
+  /**
+   * The open project (the last one opened, also after a restart: Forge reopens it).
+   * The list itself is a query (queries/projects.ts).
+   */
   currentId: string | null
   setup: Record<string, Setup>
   /** Why a setup step failed, per project. */
@@ -37,37 +41,43 @@ const LOG_LIMIT = 500
 const FIRST_STEPS: Setup = { files: 'done', install: 'pending', preview: 'pending' }
 
 /** Which project is open, plus each project's setup steps, preview status and logs. */
-export const useProjects = create<ProjectsState>((set) => ({
-  currentId: null,
-  setup: {},
-  preview: {},
-  setupError: {},
-  logs: {},
-  siteLogs: {},
-  tail: {},
+export const useProjects = create<ProjectsState>()(
+  persist(
+    (set) => ({
+      currentId: null,
+      setup: {},
+      preview: {},
+      setupError: {},
+      logs: {},
+      siteLogs: {},
+      tail: {},
 
-  clearSiteLogs: (id) => set((s) => ({ siteLogs: { ...s.siteLogs, [id]: [] } })),
-  publishing: {},
-  setPublishing: (id, step) =>
-    set((s) => {
-      const publishing = { ...s.publishing }
-      if (step) publishing[id] = step
-      else delete publishing[id]
-      return { publishing }
+      clearSiteLogs: (id) => set((s) => ({ siteLogs: { ...s.siteLogs, [id]: [] } })),
+      publishing: {},
+      setPublishing: (id, step) =>
+        set((s) => {
+          const publishing = { ...s.publishing }
+          if (step) publishing[id] = step
+          else delete publishing[id]
+          return { publishing }
+        }),
+
+      started: (id) => set((s) => ({ currentId: id, setup: { ...s.setup, [id]: FIRST_STEPS } })),
+
+      open: (id) => {
+        set({ currentId: id })
+        // Asking for the status also restarts the preview if it is not running.
+        void window.forge.preview.status(id).then((res) => {
+          if (res.success) set((s) => ({ preview: { ...s.preview, [id]: res.data } }))
+        })
+        // No setup steps here: they start when main reports setup work (a new project), so
+        // a project that's long set up doesn't show "Setting up".
+      }
     }),
-
-  started: (id) => set((s) => ({ currentId: id, setup: { ...s.setup, [id]: FIRST_STEPS } })),
-
-  open: (id) => {
-    set({ currentId: id })
-    // Asking for the status also restarts the preview if it is not running.
-    void window.forge.preview.status(id).then((res) => {
-      if (res.success) set((s) => ({ preview: { ...s.preview, [id]: res.data } }))
-    })
-    // No setup steps here: they start when main reports setup work (a new project), so
-    // a project that's long set up doesn't show "Setting up".
-  }
-}))
+    // Only which project was open is kept; the rest comes from main again.
+    { name: 'forge.projects', partialize: (s) => ({ currentId: s.currentId }) }
+  )
+)
 
 /** Wires main-process push events into the store. Call once at startup; returns cleanup. */
 export function subscribeProjectEvents(): () => void {
