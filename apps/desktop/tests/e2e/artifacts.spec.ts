@@ -95,7 +95,16 @@ test('Forge’s own pages: Components is listed apart with its grid icon, is fix
   const forge = list.getByRole('group', { name: 'Forge’s pages' })
   const components = forge.locator('[data-page-id="components"]')
   await expect(components).toBeVisible()
-  await expect(components.locator('.lucide-layout-grid')).toHaveCSS('color', 'rgb(133, 133, 133)')
+  // The faint grid icon: the theme's --text-faint, whatever its value.
+  const faint = await win.evaluate(() => {
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--text-faint)'
+    document.body.appendChild(probe)
+    const c = getComputedStyle(probe).color
+    probe.remove()
+    return c
+  })
+  await expect(components.locator('.lucide-layout-grid')).toHaveCSS('color', faint)
   // Not renamable: its menu only offers Delete.
   await components.click({ button: 'right' })
   await expect(win.getByRole('menuitem', { name: 'Rename' })).toHaveCount(0)

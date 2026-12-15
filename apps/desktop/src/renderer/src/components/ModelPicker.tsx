@@ -3,7 +3,6 @@ import { Button } from '@renderer/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@renderer/components/ui/popover'
 import { Spinner } from '@renderer/components/ui/spinner'
 import { cn } from '@renderer/lib/cn'
-import { AGENT_TILE } from '@renderer/features/setup/lib/tiles'
 import { SELECT } from '@renderer/features/chat/lib/classes'
 import { LEVELS } from '@renderer/features/chat/lib/constants'
 import { useModelPicker } from '@renderer/hooks/useModelPicker'
@@ -26,7 +25,6 @@ export function ModelPicker(): React.JSX.Element {
         >
           {p.current ? (
             <>
-              <img src={AGENT_TILE[p.current.agent]} alt="" className="size-[14px] rounded-[3px]" />
               <span className="truncate">
                 {shortModelLabel(p.current.label)}
                 <span className="text-text-faint"> · {level.label}</span>

@@ -12,14 +12,13 @@ import {
   DropdownMenuTrigger
 } from '@renderer/components/ui/dropdown-menu'
 import { cn } from '@renderer/lib/cn'
-import { usePermissionsMenu } from '../hooks/usePermissionsMenu'
+import type { PermissionsMenuState } from '../hooks/usePermissionsMenu'
 import { MENU_LABEL, MENU_OPTION, MENU_TILE, SELECT } from '../lib/classes'
 import { PERMISSION_OPTIONS } from '../lib/constants'
 import { SkipPermissionsDialog } from './SkipPermissionsDialog'
 
-/** "Auto ▾": what the AI can do in this project without asking, and "Plan first" (.menu.up.right). */
-export function PermissionsMenu({ projectId }: { projectId: string }): React.JSX.Element {
-  const m = usePermissionsMenu(projectId)
+/** "Auto ▾": what the AI can do without asking (in a project, or for new ones on Home), and "Plan first". */
+export function PermissionsMenu({ menu: m }: { menu: PermissionsMenuState }): React.JSX.Element {
   return (
     <>
       <DropdownMenu>

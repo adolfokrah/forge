@@ -1,6 +1,8 @@
 /*
- * Forge's colours, type and shapes, from the app design (the website project's
- * Artifacts board, page "Artifacts UI", frames/style.css).
+ * Forge's colours, type and shapes. Layout and sizes come from the app design (the
+ * website project's Artifacts board, page "Artifacts UI"); the colours and font are
+ * Google Antigravity's (sampled from its dark mode: #070708 canvas, #111114 sidebar,
+ * #2f71e3 accent; Google Sans).
  *
  * Three layers, each built on the one before:
  *  1. Design tokens: the design's own names. Its --muted, --faint and --dim are text
@@ -16,22 +18,35 @@
 :root,
 [data-theme='dark'] {
   /* 1 · Design tokens */
-  --ink: #030202; /* page */
-  --ink-2: #0f0f0f; /* raised surface: cards, panels */
-  --ink-3: #171717; /* higher surface: hovers, chips, tabs */
-  --line: #222222; /* borders and dividers */
+  --ink: #070708; /* page, the chat */
+  --ink-2: #111114; /* sidebar, top bars, panels */
+  --ink-3: #1f1f24; /* selected rows, hovers, chips */
+  --line: #1f1f24; /* borders and dividers */
+  --card: #15151a; /* cards, menus, dialogs, the composer */
+  --field: #111112; /* text fields */
   --line-soft: color-mix(
     in srgb,
     var(--paper) 10%,
     var(--line)
   ); /* tree guides, outlined New chat */
-  --ink-hover: color-mix(in srgb, var(--ink-3) 70%, var(--ink-2)); /* sidebar rows on hover */
-  --line-strong: #2c2c2c; /* the composer box, cards waiting on you */
-  --paper: #ffffff; /* text, primary buttons */
-  --text-muted: #a0a0a0; /* body copy */
-  --text-faint: #858585; /* small print, eyebrows */
-  --text-dim: #5a5a5a; /* second line of a big headline */
-  --brand: #0078d4; /* Forge blue (not the frames' green): small tags, running dots, focus */
+  --ink-hover: #18181c;
+  --line-strong: #2a2a30; /* the composer box, cards waiting on you */
+  --paper: #ffffff; /* text */
+  --text-muted: #bcbdc6; /* body copy, sidebar rows */
+  --text-faint: #888889; /* small print, labels */
+  --text-dim: #5d5d63; /* second line of a big headline, placeholders */
+  --brand: #2f71e3; /* Antigravity's blue: primary buttons, running dots, focus */
+  --link: #6a9fcb;
+  --brand-hover: #4a85ea;
+  --on-brand: #ffffff;
+  /* Code changes, as every code tool shows them: green added, red removed. */
+  --diff-add: rgba(46, 160, 67, 0.15);
+  --diff-add-num: rgba(46, 160, 67, 0.3);
+  --diff-del: rgba(248, 81, 73, 0.15);
+  --diff-del-num: rgba(248, 81, 73, 0.3);
+  --diff-add-sign: #3fb950;
+  --diff-del-sign: #f85149;
+  --diff-hunk: rgba(56, 139, 253, 0.1);
   --shadow-pop: 0 10px 30px -10px #000;
   --shadow-dialog: 0 30px 80px -20px #000;
   --overlay: color-mix(in srgb, var(--ink) 70%, transparent);
@@ -39,31 +54,30 @@
   /* 2 · shadcn/ui */
   --background: var(--ink);
   --foreground: var(--paper);
-  --card: var(--ink-2);
   --card-foreground: var(--paper);
-  --popover: var(--ink-2);
+  --popover: var(--card);
   --popover-foreground: var(--paper);
-  --primary: var(--paper);
-  --primary-foreground: var(--ink);
+  --primary: var(--brand);
+  --primary-foreground: var(--on-brand);
   --secondary: var(--ink-3);
   --secondary-foreground: var(--paper);
   --muted: var(--ink-3);
   --muted-foreground: var(--text-muted);
   --accent: var(--ink-3);
   --accent-foreground: var(--paper);
-  --destructive: #f85149;
+  --destructive: #de5555;
   --border: var(--line);
   --input: var(--line);
   --ring: var(--brand);
-  --chart-1: #3794ff;
-  --chart-2: #c07510;
-  --chart-3: #9da3ab;
+  --chart-1: #60a5fa;
+  --chart-2: #fbbf24;
+  --chart-3: #34d399;
   --chart-4: var(--brand);
-  --chart-5: #a0a0a0;
+  --chart-5: #fb7185;
   --sidebar: var(--ink-2);
   --sidebar-foreground: var(--text-muted);
-  --sidebar-primary: var(--paper);
-  --sidebar-primary-foreground: var(--ink);
+  --sidebar-primary: var(--brand);
+  --sidebar-primary-foreground: var(--on-brand);
   --sidebar-accent: var(--ink-3);
   --sidebar-accent-foreground: var(--paper);
   --sidebar-border: var(--line);
@@ -72,20 +86,33 @@
 }
 
 [data-theme='light'] {
-  --ink: #ffffff;
-  --ink-2: #f7f7f7;
-  --ink-3: #efefef;
-  --line: #e4e4e4;
-  --line-strong: #d6d6d6;
-  --paper: #0a0a0a;
-  --text-muted: #5c5c5c;
-  --text-faint: #737373;
-  --text-dim: #a3a3a3;
-  --brand: #005fb8;
+  --ink: #fafafa;
+  --ink-2: #f2f2f2;
+  --ink-3: #ececec;
+  --ink-hover: #efefef;
+  --card: #ffffff;
+  --field: #ffffff;
+  --line: #e3e3e3;
+  --line-strong: #c7c7c7;
+  --paper: #101010;
+  --text-muted: #474747;
+  --text-faint: #6e6e6e;
+  --text-dim: #9a9a9a;
+  --brand: #0b57d0;
+  --brand-hover: #0842a0;
+  --link: #0b57d0;
+  --on-brand: #ffffff;
+  --diff-add: #e6ffec;
+  --diff-add-num: #ccffd8;
+  --diff-del: #ffebe9;
+  --diff-del-num: #ffd7d5;
+  --diff-add-sign: #1a7f37;
+  --diff-del-sign: #cf222e;
+  --diff-hunk: #ddf4ff;
   --shadow-pop: 0 10px 30px -12px rgba(0, 0, 0, 0.18);
   --shadow-dialog: 0 30px 80px -20px rgba(0, 0, 0, 0.25);
-  --overlay: color-mix(in srgb, #000 35%, transparent);
-  --destructive: #c72e0f;
+  --overlay: color-mix(in srgb, #000 30%, transparent);
+  --destructive: #dc2626;
   --chart-1: #0066bf;
   --chart-2: #b0650a;
   --chart-3: #6b7078;
@@ -95,8 +122,8 @@
 
 :root {
   /* Type */
-  --font: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-code: 'Geist Mono Variable', ui-monospace, monospace;
+  --font: 'Google Sans Flex Variable', 'Google Sans', system-ui, -apple-system, sans-serif;
+  --font-code: 'Google Sans Code Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Shape */
   --radius: 0.5rem; /* shadcn's base: 8px buttons */

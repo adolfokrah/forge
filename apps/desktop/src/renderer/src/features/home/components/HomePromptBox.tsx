@@ -10,6 +10,8 @@ import { Separator } from '@renderer/components/ui/separator'
 import { AttachButton, AttachmentTray } from '@renderer/features/attachments/Attachments'
 import { dropHandlers } from '@renderer/features/attachments/useAttachments'
 import type { useNewProject } from '../hooks/useNewProject'
+import { PermissionsMenu } from '@renderer/features/chat/components/PermissionsMenu'
+import { useNewProjectPermissionsMenu } from '@renderer/features/chat/hooks/usePermissionsMenu'
 import { SourcePicker } from './SourcePicker'
 
 /** Home's prompt box: attachments, where the files go, the model, the prompt and Send. */
@@ -21,6 +23,7 @@ export function HomePromptBox({
   pickGithub: () => void
 }): React.JSX.Element {
   const { prompt, setPrompt, att, model, busy, blocked, source, start } = box
+  const permissions = useNewProjectPermissionsMenu()
   return (
     <InputGroup
       className="h-auto w-full max-w-[640px] flex-col items-stretch rounded-[16px] border-line-strong bg-ink-2 px-[14px] pt-4 pb-[10px] shadow-[0_-20px_40px_-20px_#000] has-[[data-slot=input-group-control]:focus-visible]:border-line-strong has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:bg-ink-2"
@@ -56,6 +59,7 @@ export function HomePromptBox({
         <Separator orientation="vertical" className="mx-0.5 h-4! bg-line" />
         <ModelPicker />
         <span className="flex-1" />
+        <PermissionsMenu menu={permissions} />
         <Button
           size="icon"
           title="Start building (⌘↵)"

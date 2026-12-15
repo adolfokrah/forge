@@ -9,6 +9,7 @@ import { AttachButton, AttachmentTray } from '@renderer/features/attachments/Att
 import { dropHandlers } from '@renderer/features/attachments/useAttachments'
 import { cn } from '@renderer/lib/cn'
 import { useComposer } from '../hooks/useComposer'
+import { usePermissionsMenu } from '../hooks/usePermissionsMenu'
 import { PermissionsMenu } from './PermissionsMenu'
 import { QueueList } from './QueueList'
 import { SendButtons } from './SendButtons'
@@ -17,6 +18,7 @@ import { SkillMenu } from './SkillMenu'
 /** The chat box (.composer): what to ask, attachments, model, permissions, the "/" menu and the queue. */
 export function Composer({ projectId }: { projectId: string }): React.JSX.Element {
   const c = useComposer(projectId)
+  const permissions = usePermissionsMenu(projectId)
   return (
     <div className="flex-none px-[12px] pb-[12px]">
       {c.queued.length > 0 && (
@@ -70,7 +72,7 @@ export function Composer({ projectId }: { projectId: string }): React.JSX.Elemen
           />
           <ModelPicker />
           <span className="flex-1" />
-          <PermissionsMenu projectId={projectId} />
+          <PermissionsMenu menu={permissions} />
           <Separator
             orientation="vertical"
             className="mx-[2px] h-4 bg-line data-[orientation=vertical]:h-4"

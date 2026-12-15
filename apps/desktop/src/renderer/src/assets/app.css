@@ -8,8 +8,8 @@
 @import 'tailwindcss/preflight.css' layer(base);
 @import 'tailwindcss/utilities.css' layer(utilities);
 @import 'tw-animate-css';
-@import '@fontsource-variable/geist';
-@import '@fontsource-variable/geist-mono';
+@import '@fontsource-variable/google-sans-flex';
+@import '@fontsource-variable/google-sans-code';
 @import '@vscode/codicons/dist/codicon.css' layer(legacy);
 @import './theme.css';
 @import './workbench.css' layer(legacy);
@@ -66,6 +66,17 @@
   --color-line-strong: var(--line-strong);
   --color-line-soft: var(--line-soft);
   --color-ink-hover: var(--ink-hover);
+  --color-field: var(--field);
+  --color-link: var(--link);
+  --color-diff-add: var(--diff-add);
+  --color-diff-add-num: var(--diff-add-num);
+  --color-diff-del: var(--diff-del);
+  --color-diff-del-num: var(--diff-del-num);
+  --color-diff-add-sign: var(--diff-add-sign);
+  --color-diff-del-sign: var(--diff-del-sign);
+  --color-diff-hunk: var(--diff-hunk);
+  --color-brand-hover: var(--brand-hover);
+  --color-on-brand: var(--on-brand);
   --color-paper: var(--paper);
   --color-text-muted: var(--text-muted);
   --color-text-faint: var(--text-faint);
@@ -84,6 +95,13 @@
   --color-warning: var(--warning);
   --color-error: var(--error);
   --font-sans: var(--font);
+  /* The design's text sizes (frames: 12px small print, 13px app text, 14px lead). */
+  --text-xs: 12px;
+  --text-xs--line-height: 1.5;
+  --text-sm: 13px;
+  --text-sm--line-height: 1.5;
+  --text-base: 14px;
+  --text-base--line-height: 1.55;
   --font-ui: var(--font-ui);
   --font-mono: var(--font-code);
 }
@@ -145,4 +163,3 @@ html[data-platform='darwin'] .sidebar-top {
   min-height: 0;
   height: 100%;
 }
-

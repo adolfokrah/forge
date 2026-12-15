@@ -1,11 +1,15 @@
 import { useState } from 'react'
 import type { PermissionLevel } from '@shared/models'
-import { useProjectPermissions } from '@renderer/queries/settings'
+import {
+  useAppSettings,
+  useProjectPermissions,
+  useSetAppSettings
+} from '@renderer/queries/settings'
 import { useComposerOptions } from '../composerOptions'
 import { PERMISSION_OPTIONS } from '../lib/constants'
 
-/** The composer's Permissions menu: this project's level (skipping all is confirmed first), and "Plan first". */
-export function usePermissionsMenu(projectId: string): {
+/** What the Permissions menu shows and does, whichever level it edits. */
+export interface PermissionsMenuState {
   level: PermissionLevel | null
   label: string
   icon: string
@@ -15,8 +19,27 @@ export function usePermissionsMenu(projectId: string): {
   skipAll: () => void
   planFirst: boolean
   setPlanFirst: (on: boolean) => void
-} {
+}
+
+/** The composer's Permissions menu for one project: its level (skipping all is confirmed first), and "Plan first". */
+export function usePermissionsMenu(projectId: string): PermissionsMenuState {
   const { level, setLevel } = useProjectPermissions(projectId)
+  return usePermissionsMenuFor(level, setLevel)
+}
+
+/** Home's Permissions menu: the level a new project starts with (Settings' default). */
+export function useNewProjectPermissionsMenu(): PermissionsMenuState {
+  const { defaultPermissions } = useAppSettings()
+  const setSettings = useSetAppSettings()
+  return usePermissionsMenuFor(defaultPermissions, (level) =>
+    setSettings({ defaultPermissions: level })
+  )
+}
+
+function usePermissionsMenuFor(
+  level: PermissionLevel | null,
+  setLevel: (level: PermissionLevel) => void
+): PermissionsMenuState {
   const { planFirst, setPlanFirst } = useComposerOptions()
   const [confirming, setConfirming] = useState(false)
   const current = PERMISSION_OPTIONS.find((o) => o.id === level)

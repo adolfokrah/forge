@@ -159,9 +159,7 @@
   grid-template-columns: 1fr;
   justify-items: center;
   text-align: center;
-  background:
-    radial-gradient(circle at 50% 120%, #3f6b52 0, transparent 60%),
-    var(--bk-green);
+  background: radial-gradient(circle at 50% 120%, #3f6b52 0, transparent 60%), var(--bk-green);
   color: #fbf7f2;
 }
 .bk-hero.bold h1 {
@@ -373,5 +371,8 @@
   border-radius: 3px;
   background: #0078d4;
   color: #fff;
-  font: 600 11px -apple-system, system-ui, sans-serif;
+  font:
+    600 11px -apple-system,
+    system-ui,
+    sans-serif;
 }
