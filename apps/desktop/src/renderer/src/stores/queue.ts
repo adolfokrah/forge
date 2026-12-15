@@ -18,6 +18,8 @@ interface QueueState {
   remove: (projectId: string, id: string) => void
   /** Takes the oldest message off the queue. */
   shift: (projectId: string) => Queued | undefined
+  /** Empties the project's queue. */
+  clear: (projectId: string) => void
 }
 
 /** Messages waiting for Forge to finish its current reply, per project. */
@@ -38,5 +40,6 @@ export const useQueue = create<QueueState>()((set, get) => ({
     const [first, ...rest] = get().items[projectId] ?? []
     if (first) set((s) => ({ items: { ...s.items, [projectId]: rest } }))
     return first
-  }
+  },
+  clear: (projectId) => set((s) => ({ items: { ...s.items, [projectId]: [] } }))
 }))

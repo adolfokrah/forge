@@ -1,7 +1,8 @@
+import { ArrowUp, Square } from 'lucide-react'
 import type { ModelOption } from '@shared/models'
-import { Icon } from '@renderer/components/ui/Icon'
+import { Button } from '@renderer/components/ui/button'
 
-/** Send, or while Forge works: Queue (when there's text) and Stop. */
+/** Send (a round paper button), or while the AI works: Stop, and Queue ↵ when there's text. */
 export function SendButtons({
   working,
   text,
@@ -17,39 +18,40 @@ export function SendButtons({
   submit: () => void
   stop: () => void
 }): React.JSX.Element {
+  if (!working)
+    return (
+      <Button
+        size="icon"
+        title="Send (Enter)"
+        aria-label="Send"
+        disabled={!text.trim() || !model || blocked}
+        onClick={submit}
+        className="size-7 rounded-full"
+      >
+        <ArrowUp className="size-[15px]" />
+      </Button>
+    )
   return (
     <>
-      {working && text.trim() && (
-        <button
-          type="button"
-          className="send-btn"
-          title="Queue (Enter): sends when Forge finishes"
+      <Button
+        variant="outline"
+        size="icon"
+        title="Stop"
+        aria-label="Stop the AI"
+        onClick={stop}
+        className="size-7 rounded-full"
+      >
+        <Square className="size-[9px] fill-current" />
+      </Button>
+      {text.trim() && (
+        <Button
+          title="Queue (Enter): sends when the AI finishes"
           disabled={!model || blocked}
           onClick={submit}
+          className="h-7 rounded-full px-[10px] text-[12px] font-medium"
         >
-          <Icon name="list-ordered" />
-        </button>
-      )}
-      {working ? (
-        <button
-          type="button"
-          className="send-btn"
-          title="Stop"
-          style={{ background: 'var(--button2-bg)', color: 'var(--fg)' }}
-          onClick={stop}
-        >
-          <Icon name="debug-stop" />
-        </button>
-      ) : (
-        <button
-          type="button"
-          className="send-btn"
-          title="Send (Enter)"
-          disabled={!text.trim() || !model || blocked}
-          onClick={submit}
-        >
-          <Icon name="arrow-up" />
-        </button>
+          Queue ↵
+        </Button>
       )}
     </>
   )

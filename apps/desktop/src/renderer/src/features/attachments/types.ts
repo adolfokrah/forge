@@ -20,6 +20,3 @@ export type Draft =
       screens: { id: string; name: string }[]
       preview: string | null
     }
-
-/** Which part of the "+" menu is open. */
-export type AttachMenu = null | 'menu' | 'link' | 'figma'

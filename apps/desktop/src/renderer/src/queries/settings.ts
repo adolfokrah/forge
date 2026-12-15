@@ -120,3 +120,24 @@ export function setProjectPermissions(
 ): ReturnType<typeof window.forge.settings.setPermissions> {
   return window.forge.settings.setPermissions(projectId, level)
 }
+
+const permissionsKey = (projectId: string): readonly string[] => ['permissions', projectId]
+
+/** How much the AI asks before acting in this project (the composer's Permissions), and changing it. */
+export function useProjectPermissions(projectId: string): {
+  level: PermissionLevel | null
+  setLevel: (level: PermissionLevel) => void
+} {
+  const client = useQueryClient()
+  const q = useQuery({
+    queryKey: permissionsKey(projectId),
+    queryFn: async () => (await unwrap(window.forge.settings.get(projectId))).permissions,
+    // Settings can change it too: read it again each time the chat box opens.
+    staleTime: 0
+  })
+  const m = useMutation({
+    mutationFn: (level: PermissionLevel) => unwrap(setProjectPermissions(projectId, level)),
+    onSuccess: (_r, level) => client.setQueryData(permissionsKey(projectId), level)
+  })
+  return { level: q.data ?? null, setLevel: m.mutate }
+}

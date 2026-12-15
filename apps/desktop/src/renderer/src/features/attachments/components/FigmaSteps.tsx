@@ -1,4 +1,15 @@
-/** How to bring in a Figma design, with the button that chooses the .fig file. */
+import { ChevronRight } from 'lucide-react'
+import { Icon } from '@renderer/components/ui/Icon'
+import {
+  DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger
+} from '@renderer/components/ui/dropdown-menu'
+import { cn } from '@renderer/lib/cn'
+import { MENU_LABEL, MENU_OPTION, MENU_TILE } from '@renderer/features/chat/lib/classes'
+
+/** "Figma design ›": how to bring in a Figma design, and choosing the .fig file. */
 export function FigmaSteps({
   onChoose,
   onPickFiles
@@ -7,19 +18,33 @@ export function FigmaSteps({
   onPickFiles: () => void
 }): React.JSX.Element {
   return (
-    <div className="menu up left menu-form">
-      <div className="menu-label">Figma design</div>
-      <ol className="figma-steps">
-        <li>In Figma, open the file and choose File, Save local copy.</li>
-        <li>Choose that .fig file here (or drop it on the message box).</li>
-        <li>Pick the screens to build.</li>
-      </ol>
-      <button type="button" className="btn" onClick={onChoose}>
-        Choose .fig file…
-      </button>
-      <a className="link" style={{ fontSize: 12 }} onClick={onPickFiles}>
-        Or attach an exported picture instead
-      </a>
-    </div>
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger className={cn(MENU_OPTION, 'p-[8px] [&>svg:last-child]:hidden')}>
+        <span className={MENU_TILE}>
+          <Icon name="symbol-color" className="size-[15px]" />
+        </span>
+        <span className="min-w-0 flex-1">
+          Figma design
+          <small className="mt-[2px] block text-[11.5px] leading-[1.4] text-text-faint">
+            Build screens from a Figma file.
+          </small>
+        </span>
+        <ChevronRight className="size-3 self-center text-text-faint" />
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="w-[280px] p-[6px]">
+        <div className={MENU_LABEL}>Figma design</div>
+        <ol className="list-decimal px-[8px] pb-[6px] pl-[26px] text-[12px] leading-[1.5] text-text-muted">
+          <li>In Figma, open the file and choose File, Save local copy.</li>
+          <li>Choose that .fig file here (or drop it on the message box).</li>
+          <li>Pick the screens to build.</li>
+        </ol>
+        <DropdownMenuItem onSelect={onChoose} className="text-[13px]">
+          Choose .fig file…
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onPickFiles} className="text-[12px] text-text-muted">
+          Or attach an exported picture instead
+        </DropdownMenuItem>
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
   )
 }

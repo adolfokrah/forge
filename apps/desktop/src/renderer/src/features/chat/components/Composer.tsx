@@ -4,126 +4,92 @@ import {
   InputGroupAddon,
   InputGroupTextarea
 } from '@renderer/components/ui/input-group'
+import { Separator } from '@renderer/components/ui/separator'
 import { AttachButton, AttachmentTray } from '@renderer/features/attachments/Attachments'
-import { dropHandlers, useAttachments } from '@renderer/features/attachments/useAttachments'
-import { useComposerKeys } from '../hooks/useComposerKeys'
-import { useComposerModel } from '../hooks/useComposerModel'
-import { useDraftText } from '../hooks/useDraftText'
-import { useMessageOptions } from '../hooks/useMessageOptions'
-import { useMessageQueue } from '../hooks/useMessageQueue'
-import { useReply } from '../hooks/useReply'
-import { useSkillMenu } from '../hooks/useSkillMenu'
-import { useSubmitMessage } from '../hooks/useSubmitMessage'
-import { LimitNotice } from '../LimitNotice'
-import { EffortPicker } from './EffortPicker'
-import { PlanFirstToggle } from './PlanFirstToggle'
+import { dropHandlers } from '@renderer/features/attachments/useAttachments'
+import { cn } from '@renderer/lib/cn'
+import { useComposer } from '../hooks/useComposer'
+import { PermissionsMenu } from './PermissionsMenu'
 import { QueueList } from './QueueList'
 import { SendButtons } from './SendButtons'
 import { SkillMenu } from './SkillMenu'
 
-/** The chat box: what to ask, attachments, options, the "/" menu and the queue. */
+/** The chat box (.composer): what to ask, attachments, model, permissions, the "/" menu and the queue. */
 export function Composer({ projectId }: { projectId: string }): React.JSX.Element {
-  const { lastStatus, working, cancel } = useReply(projectId)
-  const { model, blocked } = useComposerModel()
-  const { text, setText } = useDraftText()
-  const att = useAttachments(projectId)
-  const { reloadSkills, openSettings, query, skillItems, skillIndex, setSkillIndex, pickSkill } =
-    useSkillMenu({ projectId, modelId: model?.id ?? null, text, setText })
-  const { effort, planFirst, setEffort, setPlanFirst, target } = useMessageOptions(projectId)
-  const { queued, queue, sendQueued } = useMessageQueue({ projectId, lastStatus, blocked })
-  const { submit } = useSubmitMessage({
-    projectId,
-    text,
-    setText,
-    att,
-    model,
-    blocked,
-    working,
-    queued,
-    queue,
-    effort,
-    planFirst,
-    target
-  })
-  const { onKeyDown } = useComposerKeys({
-    query,
-    skillItems,
-    skillIndex,
-    setSkillIndex,
-    pickSkill,
-    setText,
-    submit
-  })
-
+  const c = useComposer(projectId)
   return (
-    <div className="composer">
-      <LimitNotice model={model} />
-      {queued.length > 0 && (
+    <div className="flex-none px-[12px] pb-[12px]">
+      {c.queued.length > 0 && (
         <QueueList
-          queued={queued}
-          working={working}
-          sendQueued={sendQueued}
-          onEdit={(q) => {
-            queue.remove(projectId, q.id)
-            setText(q.text)
-          }}
-          onRemove={(q) => queue.remove(projectId, q.id)}
+          queued={c.queued}
+          working={c.working}
+          sendNow={c.sendNow}
+          clear={c.clearQueue}
+          onEdit={c.editQueued}
+          onRemove={c.removeQueued}
         />
       )}
-      <InputGroup className="prompt-box" {...dropHandlers((f) => void att.addFiles(f))}>
-        {query !== null && (
+      <InputGroup
+        data-testid="composer"
+        className={cn(
+          'relative h-auto flex-col items-stretch gap-0 rounded-[16px] border-line-strong bg-ink-2 px-[12px] pt-[12px] pb-[8px] shadow-[0_-20px_40px_-20px_#000] dark:bg-ink-2',
+          'has-[[data-slot=input-group-control]:focus-visible]:border-[color-mix(in_srgb,var(--paper)_30%,transparent)] has-[[data-slot=input-group-control]:focus-visible]:ring-0'
+        )}
+        {...dropHandlers((f) => void c.att.addFiles(f))}
+      >
+        {c.query !== null && (
           <SkillMenu
-            items={skillItems}
-            active={Math.min(skillIndex, Math.max(0, skillItems.length - 1))}
-            onPick={(c) => pickSkill(c.name)}
-            onManage={() => {
-              setText('')
-              openSettings('skills')
-            }}
+            items={c.skillItems}
+            active={Math.min(c.skillIndex, Math.max(0, c.skillItems.length - 1))}
+            onPick={(cmd) => c.pickSkill(cmd.name)}
+            onManage={c.manageSkills}
           />
         )}
-        {(att.drafts.length > 0 || att.error) && (
-          <InputGroupAddon align="block-start" className="p-0">
-            <AttachmentTray drafts={att.drafts} error={att.error} onRemove={att.remove} />
+        {(c.att.drafts.length > 0 || c.att.error) && (
+          <InputGroupAddon align="block-start" className="cursor-default p-0">
+            <AttachmentTray drafts={c.att.drafts} error={c.att.error} onRemove={c.att.remove} />
           </InputGroupAddon>
         )}
         <InputGroupTextarea
-          placeholder={
-            working
-              ? 'Queue another message… (sends when Forge finishes)'
-              : planFirst
-                ? 'Describe the change. Forge plans it first… (/ for skills)'
-                : 'Ask for a change… (/ for skills and commands)'
-          }
-          value={text}
-          onFocus={reloadSkills}
-          onChange={(e) => {
-            setText(e.target.value)
-            setSkillIndex(0)
-          }}
-          onKeyDown={onKeyDown}
+          data-testid="chat-input"
+          placeholder={c.placeholder}
+          value={c.text}
+          onFocus={c.reloadSkills}
+          onChange={(e) => c.type(e.target.value)}
+          onKeyDown={c.onKeyDown}
+          className="min-h-[36px] px-[2px] pt-0 pb-[16px] text-[13px] leading-[1.5] text-paper placeholder:text-text-faint"
         />
-        <InputGroupAddon align="block-end" className="prompt-toolbar cursor-default">
+        <InputGroupAddon
+          align="block-end"
+          className="cursor-default gap-[4px] p-0 text-[12px] font-normal text-text-faint"
+        >
           <AttachButton
             scope={projectId}
-            onFiles={(f) => void att.addFiles(f)}
-            onLink={att.addLink}
+            onFiles={(f) => void c.att.addFiles(f)}
+            onLink={c.att.addLink}
           />
-          <EffortPicker value={effort} onChange={setEffort} />
-          <PlanFirstToggle planFirst={planFirst} setPlanFirst={setPlanFirst} />
-
-          <span className="spacer" />
-          <ModelPicker up />
+          <ModelPicker />
+          <span className="flex-1" />
+          <PermissionsMenu projectId={projectId} />
+          <Separator
+            orientation="vertical"
+            className="mx-[2px] h-4 bg-line data-[orientation=vertical]:h-4"
+          />
           <SendButtons
-            working={working}
-            text={text}
-            model={model}
-            blocked={blocked}
-            submit={submit}
-            stop={() => cancel(projectId)}
+            working={c.working}
+            text={c.text}
+            model={c.model}
+            blocked={c.blocked}
+            submit={c.submit}
+            stop={c.stop}
           />
         </InputGroupAddon>
       </InputGroup>
+      {c.working && c.text.trim() && (
+        <p className="mx-[4px] mt-[6px] text-center text-[11px] text-text-faint">
+          ↵ adds to the queue · it sends when the AI finishes
+        </p>
+      )}
     </div>
   )
 }
