@@ -7,19 +7,6 @@ export function pickedNote(count: number): string {
     : `Added ${count} parts to your message. Now say what to change.`
 }
 
-/** A hint the address field shows in place of the address: the mode's, or a passing note. */
-export function addressHint(
-  picking: boolean,
-  drawing: boolean,
-  note: string | null
-): string | null {
-  return picking
-    ? 'Click the parts you want to change · click one again to unselect it'
-    : drawing
-      ? 'Draw on the page, then attach it to your message · Esc to cancel'
-      : note
-}
-
 /** The address field's two parts: the site's host name, then the page's path. */
 export function addressParts(url: string | null, path: string): { host: string; path: string } {
   return { host: hostOf(url), path: path.startsWith('/') ? path : `/${path}` }
@@ -48,4 +35,13 @@ export function approvalLines(approval: RunApproval): string[] {
     ...(approval.start ? [`Start: ${approval.start}`] : []),
     ...Object.entries(approval.scripts).map(([name, command]) => `Script "${name}": ${command}`)
   ]
+}
+
+/** An address's host ("pay.stripe.com"), or the address itself when it can't be read. */
+export function hostOrUrl(url: string): string {
+  try {
+    return new URL(url).host || url
+  } catch {
+    return url
+  }
 }

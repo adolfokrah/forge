@@ -1,5 +1,4 @@
 import { cn } from '@renderer/lib/cn'
-import { Icon } from '@renderer/components/ui/Icon'
 import { AnnotateOverlay } from './AnnotateOverlay'
 import { PreviewEmptyState } from './components/PreviewEmptyState'
 import { PreviewToolbar } from './components/PreviewToolbar'
@@ -16,6 +15,7 @@ import { PreviewErrorBar } from './components/PreviewErrorBar'
 import { usePreviewView } from './hooks/usePreviewView'
 import { usePreviewTabs } from './hooks/usePreviewTabs'
 import { PreviewOutsideBar } from './components/PreviewOutsideBar'
+import { PreviewAttachedBar } from './components/PreviewAttachedBar'
 import { usePreviewServer } from './hooks/usePreviewServer'
 
 /**
@@ -63,7 +63,6 @@ export function PreviewPane({
         tab={tabs.find((t) => t.id === active) ?? null}
         url={url}
         hidden={hidden}
-        picking={picking}
         annotating={annotating}
         note={note}
         device={device}
@@ -76,18 +75,7 @@ export function PreviewPane({
       />
 
       {status?.state === 'running' && status.attached && (
-        <div className="preview-attached" role="status">
-          <Icon name="plug" size={14} />
-          <span>Using the server already running on port {status.attached.port}</span>
-          <button
-            type="button"
-            className="link"
-            title="Close that server and let Forge run the preview, so Forge and the AI can see its errors"
-            onClick={takeOver}
-          >
-            Let Forge run it
-          </button>
-        </div>
+        <PreviewAttachedBar port={status.attached.port} onTakeOver={takeOver} />
       )}
       {url && outside && <PreviewOutsideBar url={outside} onBack={backHome} />}
       {url && !outside && pageError.message && !aiWorking && (

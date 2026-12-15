@@ -12,30 +12,24 @@ import { useSiteAddress } from '../hooks/useSiteAddress'
 import { ADDRESS_FIELD } from '../lib/address-classes'
 
 /**
- * The site tab's address (frames: .url .field): "localhost/about", or a mode's hint while
- * selecting or drawing. Clicking it lists the site's pages; typing a path goes there.
+ * The site tab's address (frames: .url .field): "localhost /about", or a passing note.
+ * Clicking it lists the site's pages; typing a path goes there.
  */
 export function SiteAddress({
   projectId,
   url,
   active,
-  picking,
-  drawing,
   note
 }: {
   projectId: string
   url: string | null
   active: boolean
-  picking: boolean
-  drawing: boolean
   note: string | null
 }): React.JSX.Element {
   const { host, path, hint, pages, menu, goTyped } = useSiteAddress({
     projectId,
     url,
     active,
-    picking,
-    drawing,
     note
   })
   return (
@@ -50,10 +44,10 @@ export function SiteAddress({
           {hint ? (
             <span className="truncate">{hint}</span>
           ) : (
-            <span className="truncate">
+            <>
               <b className="font-normal text-paper">{host || 'Preview'}</b>
-              {host ? path : ''}
-            </span>
+              {host && <span className="truncate">{path}</span>}
+            </>
           )}
         </button>
       </PopoverTrigger>

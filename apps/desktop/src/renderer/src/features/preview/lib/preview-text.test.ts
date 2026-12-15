@@ -1,19 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { addressHint, addressParts, approvalLines, pickCountText, pickedNote } from './preview-text'
+import { addressParts, approvalLines, hostOrUrl, pickCountText, pickedNote } from './preview-text'
 
 describe('pickedNote', () => {
   it('reads naturally for one part or several', () => {
     expect(pickedNote(1)).toBe('Added to your message. Now say what to change.')
     expect(pickedNote(3)).toBe('Added 3 parts to your message. Now say what to change.')
-  })
-})
-
-describe('addressHint', () => {
-  it('shows the mode hint first, then a note, else nothing (the address shows)', () => {
-    expect(addressHint(true, false, 'n')).toMatch(/^Click the parts/)
-    expect(addressHint(false, true, 'n')).toMatch(/^Draw on the page/)
-    expect(addressHint(false, false, 'n')).toBe('n')
-    expect(addressHint(false, false, null)).toBeNull()
   })
 })
 
@@ -45,5 +36,12 @@ describe('approvalLines', () => {
         files: []
       })
     ).toEqual(['Install: npm i', 'Script "dev": vite'])
+  })
+})
+
+describe('hostOrUrl', () => {
+  it('shows the host, or the address as it is', () => {
+    expect(hostOrUrl('https://pay.stripe.com/c/1')).toBe('pay.stripe.com')
+    expect(hostOrUrl('not a url')).toBe('not a url')
   })
 })

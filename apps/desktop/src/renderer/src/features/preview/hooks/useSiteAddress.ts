@@ -1,25 +1,21 @@
-import { addressHint, addressParts } from '../lib/preview-text'
+import { addressParts } from '../lib/preview-text'
 import { label } from '../lib/pages'
 import { usePagePickerMenu } from './usePagePickerMenu'
 import { usePreviewPage } from './usePreviewPage'
 
 /**
- * The site tab's address field: the host and the open page (or a mode's hint while
- * selecting or drawing), and its page switcher menu.
+ * The site tab's address field: the host and the open page (or, for a moment, a note such
+ * as "Added to your message"), and its page switcher menu.
  */
 export function useSiteAddress({
   projectId,
   url,
   active,
-  picking,
-  drawing,
   note
 }: {
   projectId: string
   url: string | null
   active: boolean
-  picking: boolean
-  drawing: boolean
   note: string | null
 }): {
   host: string
@@ -36,7 +32,7 @@ export function useSiteAddress({
   return {
     host: parts.host,
     path: parts.path,
-    hint: addressHint(picking, drawing, note),
+    hint: note,
     pages: pages.map((p) => ({ path: p, label: label(p), current: p === path })),
     menu,
     goTyped: () => {

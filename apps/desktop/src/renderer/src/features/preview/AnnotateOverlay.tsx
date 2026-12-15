@@ -36,6 +36,8 @@ export function AnnotateOverlay({
   } = useAnnotateShapes(canvas, tool, color)
   useAnnotateKeys(onCancel, typing, setShapes)
   const { capturing, attach } = useAttachDrawing(commitText, onAttach)
+  // A comment still being typed counts: adding it commits it first.
+  const count = shapes.length + (typing?.text.trim() ? 1 : 0)
 
   return (
     <div className="absolute inset-0 z-10">
@@ -71,8 +73,8 @@ export function AnnotateOverlay({
       {!capturing && (
         <AnnotateToolbar
           tool={tool}
-          count={shapes.length + (typing?.text.trim() ? 1 : 0)}
-          attachLabel={attachLabel(shapes.length + (typing?.text.trim() ? 1 : 0))}
+          count={count}
+          attachLabel={attachLabel(count)}
           onTool={setTool}
           onPointAt={onPointAt}
           onUndo={() => setShapes((s) => s.slice(0, -1))}

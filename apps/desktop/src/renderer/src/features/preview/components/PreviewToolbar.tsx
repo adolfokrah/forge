@@ -17,7 +17,6 @@ export function PreviewToolbar({
   projectId,
   url,
   hidden,
-  picking,
   annotating,
   note,
   device,
@@ -32,7 +31,6 @@ export function PreviewToolbar({
   projectId: string
   url: string | null
   hidden: boolean
-  picking: boolean
   annotating: boolean
   note: string | null
   device: PreviewDevice
@@ -84,14 +82,7 @@ export function PreviewToolbar({
       {tab && !tab.site ? (
         <TabAddress tab={tab} />
       ) : (
-        <SiteAddress
-          projectId={projectId}
-          url={url}
-          active={!!url && !hidden}
-          picking={picking}
-          drawing={annotating}
-          note={note}
-        />
+        <SiteAddress projectId={projectId} url={url} active={!!url && !hidden} note={note} />
       )}
       {aiDriving && (
         <Button
