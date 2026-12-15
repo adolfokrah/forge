@@ -14,23 +14,31 @@ export function progressOf(current: number, duration: number): number {
 }
 
 /** Bars shown before the sound is decoded: a flat, quiet line. */
-export const FLAT_WAVE = Array.from({ length: 44 }, () => 12)
+export const FLAT_WAVE = Array.from({ length: 56 }, () => 18)
 
 /**
- * A sound's waveform as bar heights (8–100%): the loudest sample in each of `count`
- * equal slices of the decoded audio, scaled to the loudest slice.
+ * A sound's waveform as bar heights (14–100%), the way voice notes draw it: the energy
+ * (RMS) of each of `count` equal slices, spread from the quietest slice to the loudest so
+ * the shape shows even in loud music.
  */
-export function wavePeaks(samples: Float32Array, count = 44): number[] {
+export function wavePeaks(samples: Float32Array, count = 56): number[] {
   if (!samples.length) return FLAT_WAVE
   const size = Math.max(1, Math.floor(samples.length / count))
-  const peaks = Array.from({ length: count }, (_, b) => {
-    let peak = 0
+  const energy = Array.from({ length: count }, (_, b) => {
+    let sum = 0
+    let n = 0
     const end = Math.min(samples.length, (b + 1) * size)
-    for (let i = b * size; i < end; i++) peak = Math.max(peak, Math.abs(samples[i]))
-    return peak
+    for (let i = b * size; i < end; i++) {
+      sum += samples[i] * samples[i]
+      n++
+    }
+    return n ? Math.sqrt(sum / n) : 0
   })
-  const top = Math.max(...peaks) || 1
-  return peaks.map((p) => Math.round(8 + (p / top) * 92))
+  const top = Math.max(...energy)
+  if (!top) return energy.map(() => 14)
+  const low = Math.min(...energy)
+  const range = top - low || top
+  return energy.map((e) => Math.round(14 + Math.pow((e - low) / range, 0.8) * 86))
 }
 
 /** Playback speeds the video player offers. */
@@ -67,4 +75,42 @@ export function playerKey(
   if (key === 'm') return { kind: 'mute' }
   if (key === 'f') return { kind: 'fullscreen' }
   return null
+}
+
+/** How many loudness readings per second the live waveform keeps. */
+export const ENVELOPE_RATE = 30
+
+/**
+ * The sound's loudness over time, ENVELOPE_RATE readings a second, 0 (quietest) to 1
+ * (loudest): what makes the bars move with the music while it plays.
+ */
+export function envelopeOf(samples: Float32Array, sampleRate: number): number[] {
+  const size = Math.max(1, Math.round(sampleRate / ENVELOPE_RATE))
+  const out: number[] = []
+  for (let start = 0; start < samples.length; start += size) {
+    let sum = 0
+    const end = Math.min(samples.length, start + size)
+    for (let i = start; i < end; i++) sum += samples[i] * samples[i]
+    out.push(Math.sqrt(sum / (end - start)))
+  }
+  const top = Math.max(0, ...out)
+  return top ? out.map((v) => v / top) : out
+}
+
+/** The loudness at `seconds` into the sound, 0–1. */
+export function levelAt(envelope: number[], seconds: number): number {
+  if (!envelope.length) return 0
+  const i = Math.min(envelope.length - 1, Math.max(0, Math.floor(seconds * ENVELOPE_RATE)))
+  return envelope[i]
+}
+
+/**
+ * A bar's height while the sound plays: bars near the play position grow and shrink with
+ * how loud it is right now (strongest at the position, fading over a few bars).
+ */
+export function liveHeight(base: number, bar: number, playBar: number, level: number): number {
+  const distance = Math.abs(bar - playBar)
+  if (distance > 3) return base
+  const pull = (1 - distance / 4) * level
+  return Math.min(100, Math.round(base * (0.7 + 0.8 * pull)))
 }

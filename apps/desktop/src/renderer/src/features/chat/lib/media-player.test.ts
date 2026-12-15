@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  ENVELOPE_RATE,
   FLAT_WAVE,
   bufferedTo,
   clockTime,
+  envelopeOf,
+  levelAt,
+  liveHeight,
   playerKey,
   progressOf,
   speedLabel,
@@ -30,15 +34,17 @@ describe('progressOf', () => {
 })
 
 describe('wavePeaks', () => {
-  it('takes the loudest sample in each slice, scaled to the loudest slice', () => {
-    const samples = new Float32Array([0.1, -0.2, 0.5, -1, 0.25, 0.1])
-    const bars = wavePeaks(samples, 3)
-    expect(bars).toEqual([Math.round(8 + 0.2 * 92), 100, Math.round(8 + 0.25 * 92)])
+  it('draws quiet slices short and loud ones tall, from each slice’s energy', () => {
+    const quiet = Array.from({ length: 100 }, (_, i) => Math.sin(i) * 0.05)
+    const loud = Array.from({ length: 100 }, (_, i) => Math.sin(i) * 0.9)
+    const bars = wavePeaks(new Float32Array([...quiet, ...loud]), 2)
+    expect(bars[0]).toBe(14)
+    expect(bars[1]).toBe(100)
   })
 
   it('stays flat for silence or nothing', () => {
     expect(wavePeaks(new Float32Array(0))).toBe(FLAT_WAVE)
-    expect(wavePeaks(new Float32Array(10), 5).every((h) => h === 8)).toBe(true)
+    expect(wavePeaks(new Float32Array(10), 5).every((h) => h === 14)).toBe(true)
   })
 })
 
@@ -60,5 +66,28 @@ describe('the video player', () => {
     expect(playerKey('f')).toEqual({ kind: 'fullscreen' })
     expect(playerKey('x')).toBeNull()
     expect(speedLabel(1.25)).toBe('1.25×')
+  })
+})
+
+describe('the live waveform', () => {
+  it('reads loudness over time, scaled to the loudest moment', () => {
+    const rate = 300
+    const samples = new Float32Array(rate * 2)
+    for (let i = rate; i < rate * 2; i++) samples[i] = Math.sin(i) * 0.8
+    const env = envelopeOf(samples, rate)
+    expect(env).toHaveLength(2 * ENVELOPE_RATE)
+    expect(levelAt(env, 0.5)).toBe(0)
+    expect(levelAt(env, 1.5)).toBeGreaterThan(0.9)
+    expect(levelAt([], 1)).toBe(0)
+  })
+})
+
+describe('liveHeight', () => {
+  it('moves only the bars near the play position, most at it', () => {
+    expect(liveHeight(50, 20, 5, 1)).toBe(50)
+    expect(liveHeight(50, 5, 5, 1)).toBe(75)
+    expect(liveHeight(50, 7, 5, 1)).toBeLessThan(75)
+    expect(liveHeight(50, 5, 5, 0)).toBe(35)
+    expect(liveHeight(90, 5, 5, 1)).toBe(100)
   })
 })

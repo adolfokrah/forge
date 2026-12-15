@@ -1,8 +1,9 @@
 import { Pause, Play } from 'lucide-react'
 import { Button } from '@renderer/components/ui/button'
-import { cn } from '@renderer/lib/cn'
 import { useMediaPlayer } from '../hooks/useMediaPlayer'
+import { useLiveWave } from '../hooks/useLiveWave'
 import { useWaveform } from '../hooks/useWaveform'
+import { VoiceWave } from './VoiceWave'
 import { clockTime, progressOf } from '../lib/media-player'
 
 /** A sound in a reply (.gm-aud): play, its name and time, and its real waveform, filling as it plays. */
@@ -19,7 +20,7 @@ export function MediaAudio({
   const { ref, events, playing, current, duration, toggle, seekAt } =
     useMediaPlayer<HTMLAudioElement>(wave.duration)
   const done = progressOf(current, duration)
-  const bars = wave.bars
+  const live = useLiveWave(ref, playing, wave.envelope)
   return (
     <span
       title={name}
@@ -45,29 +46,19 @@ export function MediaAudio({
           <Play className="ml-[2px] size-[13px] fill-current" />
         )}
       </Button>
-      <span className="max-w-[45%] min-w-0 text-[13px] leading-[1.6] text-paper">
+      <span className="w-[150px] shrink-0 text-[13px] leading-[1.6] text-paper">
         <span className="block truncate">{name}</span>
         <small className="block font-mono text-[11.5px] text-text-faint">
           {clockTime(current)} / {clockTime(duration)}
         </small>
       </span>
-      <Button
-        variant="ghost"
-        aria-label="Play from here"
-        onClick={seekAt}
-        className="h-[28px] min-w-0 flex-1 gap-[2px] rounded-none p-0 hover:bg-transparent"
-      >
-        {bars.map((h, i) => (
-          <i
-            key={i}
-            style={{ height: `${h}%` }}
-            className={cn(
-              'flex-1 rounded-[2px] transition-colors duration-150',
-              (i + 0.5) / bars.length <= done ? 'bg-paper' : 'bg-text-faint'
-            )}
-          />
-        ))}
-      </Button>
+      <VoiceWave
+        bars={wave.bars}
+        progress={live.time === null ? done : progressOf(live.time, duration)}
+        playing={playing}
+        level={live.level}
+        onSeek={seekAt}
+      />
     </span>
   )
 }

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { mediaBytes } from '@renderer/queries/media'
-import { FLAT_WAVE, wavePeaks } from '../lib/media-player'
+import { FLAT_WAVE, envelopeOf, wavePeaks } from '../lib/media-player'
 
-/** What decoding a sound gives: its waveform and its true length. */
+/** What decoding a sound gives: its waveform, its loudness over time and its true length. */
 interface Wave {
   bars: number[]
+  envelope: number[]
   duration: number
 }
 
@@ -20,7 +21,12 @@ function decode(src: string): Promise<Wave | null> {
         const ctx = new AudioContext()
         try {
           const audio = await ctx.decodeAudioData(bytes)
-          return { bars: wavePeaks(audio.getChannelData(0)), duration: audio.duration }
+          const samples = audio.getChannelData(0)
+          return {
+            bars: wavePeaks(samples),
+            envelope: envelopeOf(samples, audio.sampleRate),
+            duration: audio.duration
+          }
         } finally {
           void ctx.close()
         }
@@ -36,7 +42,7 @@ function decode(src: string): Promise<Wave | null> {
  * decoded) a flat line, and the length the player reports.
  */
 export function useWaveform(src: string): Wave {
-  const [wave, setWave] = useState<Wave>({ bars: FLAT_WAVE, duration: NaN })
+  const [wave, setWave] = useState<Wave>({ bars: FLAT_WAVE, envelope: [], duration: NaN })
   useEffect(() => {
     let live = true
     void decode(src).then((w) => {
