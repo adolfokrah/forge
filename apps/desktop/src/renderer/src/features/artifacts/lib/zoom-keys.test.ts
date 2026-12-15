@@ -32,6 +32,11 @@ describe('zoomKey', () => {
     expect(zoomKey(press('§', { shift: true }, 'Digit1'), false)).toBe('fit')
     expect(zoomKey(press('1'), true)).toBeNull()
   })
+  it('zooms with Z, out with Shift+Z', () => {
+    expect(zoomKey(press('z', {}, 'KeyZ'), true)).toBe('in')
+    expect(zoomKey(press('Z', { shift: true }, 'KeyZ'), false)).toBe('out')
+    expect(zoomKey(press('z', { meta: true }, 'KeyZ'), true)).toBeNull()
+  })
   it('leaves other keys alone', () => {
     expect(zoomKey(press('k', { meta: true }), true)).toBeNull()
     expect(zoomKey(press('=', { meta: true, alt: true }), true)).toBeNull()

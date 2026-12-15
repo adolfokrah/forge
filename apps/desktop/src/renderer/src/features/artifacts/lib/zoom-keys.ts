@@ -8,7 +8,8 @@ export function zoomKeyLabels(mac: boolean): Record<ZoomKey, string> {
 }
 
 /**
- * The zoom a key press asks for: ⌘= or ⌘+ in, ⌘- out, ⌘0 back to 100%, Shift+1 fit
+ * The zoom a key press asks for: ⌘= or ⌘+ in, ⌘- out, ⌘0 back to 100%, Shift+1 fit,
+ * Z in and Shift+Z out
  * (Ctrl instead of ⌘ on Windows and Linux). Null for any other key.
  */
 export function zoomKey(
@@ -30,6 +31,8 @@ export function zoomKey(
     if (e.key === '0' && !e.shiftKey) return 'reset'
     return null
   }
-  if (!e.metaKey && !e.ctrlKey && e.shiftKey && (e.key === '!' || e.code === 'Digit1')) return 'fit'
+  if (e.metaKey || e.ctrlKey) return null
+  if (e.shiftKey && (e.key === '!' || e.code === 'Digit1')) return 'fit'
+  if (e.code === 'KeyZ' || e.key.toLowerCase() === 'z') return e.shiftKey ? 'out' : 'in'
   return null
 }

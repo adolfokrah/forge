@@ -2,6 +2,8 @@ import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/button'
 import { Separator } from '@renderer/components/ui/separator'
 import { ToggleGroup, ToggleGroupItem } from '@renderer/components/ui/toggle-group'
+import { cn } from '@renderer/lib/cn'
+import { BAR_DIVIDER, FLOAT_ACTION, TOOL_BAR } from '@renderer/features/artifacts/lib/classes'
 import { TOOLS } from '../lib/annotate-paint'
 import { ANNOTATE_TOOL } from '../lib/address-classes'
 import type { Tool } from '../types'
@@ -36,7 +38,10 @@ export function AnnotateToolbar({
     <div
       role="toolbar"
       aria-label="Annotate the page"
-      className="absolute bottom-[14px] left-1/2 z-[11] flex -translate-x-1/2 items-center gap-[2px] rounded-[12px] border border-line bg-ink-2 p-1 whitespace-nowrap shadow-[0_16px_40px_-14px_var(--shade)]"
+      className={cn(
+        TOOL_BAR,
+        'absolute bottom-[14px] left-1/2 z-[11] -translate-x-1/2 whitespace-nowrap'
+      )}
     >
       <Button
         variant="ghost"
@@ -51,7 +56,7 @@ export function AnnotateToolbar({
         type="single"
         value={tool}
         onValueChange={(v) => v && onTool(v as Tool)}
-        className="gap-[2px]"
+        className="gap-0.5"
       >
         {TOOLS.map(([t, icon, label]) => (
           <ToggleGroupItem
@@ -65,10 +70,7 @@ export function AnnotateToolbar({
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      <Separator
-        orientation="vertical"
-        className="mx-1 h-[18px] bg-line data-[orientation=vertical]:h-[18px]"
-      />
+      <Separator orientation="vertical" className={BAR_DIVIDER} />
       <Button
         variant="ghost"
         size="icon"
@@ -82,22 +84,15 @@ export function AnnotateToolbar({
       <Button
         variant="ghost"
         size="sm"
-        className="h-[30px] px-2 text-[13px] text-text-muted"
+        className="h-8 px-2 text-[13px] text-text-muted"
         disabled={!count}
         onClick={onClear}
       >
         Clear
       </Button>
-      <Separator
-        orientation="vertical"
-        className="mx-1 h-[18px] bg-line data-[orientation=vertical]:h-[18px]"
-      />
-      <Button
-        size="sm"
-        className="h-[30px] rounded-[8px] bg-brand px-3 text-[13px] font-medium text-ink hover:bg-brand/90"
-        disabled={!count}
-        onClick={onAttach}
-      >
+      <Separator orientation="vertical" className={BAR_DIVIDER} />
+      <Button variant="ghost" className={FLOAT_ACTION} disabled={!count} onClick={onAttach}>
+        <Icon name="comment-discussion" />
         {attachLabel}
       </Button>
       <Button variant="ghost" size="icon" title="Done" className={ANNOTATE_TOOL} onClick={onCancel}>

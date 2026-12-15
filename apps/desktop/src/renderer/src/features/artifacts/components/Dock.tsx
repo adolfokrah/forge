@@ -14,7 +14,8 @@ import { Button } from '@renderer/components/ui/button'
 import { Separator } from '@renderer/components/ui/separator'
 import { Toggle } from '@renderer/components/ui/toggle'
 import { IS_MAC } from '@renderer/lib/osWords'
-import { BAR_DIVIDER, DOCK_BUTTON, DOCK_ZOOM } from '../lib/classes'
+import { cn } from '@renderer/lib/cn'
+import { BAR_DIVIDER, DOCK_BUTTON, DOCK_ZOOM, TOOL_BAR } from '../lib/classes'
 import { zoomKeyLabels } from '../lib/zoom-keys'
 import type { Tool } from '../types'
 import { DockFrameTool } from './DockFrameTool'
@@ -59,7 +60,7 @@ export function Dock({
   return (
     <div
       data-testid="dock"
-      className="absolute bottom-3.5 left-1/2 z-30 flex items-center gap-0.5 rounded-[12px] border border-line bg-ink-2 p-1 shadow-[0_16px_40px_-16px_var(--shade)]"
+      className={cn(TOOL_BAR, 'absolute bottom-3.5 left-1/2 z-30')}
       style={{ transform: `translateX(calc(-50% - ${shift / 2}px))` }}
       onMouseDown={(e) => e.stopPropagation()}
     >
@@ -75,6 +76,7 @@ export function Dock({
       >
         <Hand />
       </DockToolButton>
+      <Separator orientation="vertical" className={BAR_DIVIDER} />
       <DockFrameTool
         tool={tool}
         setTool={setTool}
@@ -132,7 +134,7 @@ export function Dock({
           </Button>
         </DockTip>
       )}
-      <DockTip label="Zoom out" keys={keys.out}>
+      <DockTip label="Zoom out · ⇧Z" keys={keys.out}>
         <Button variant="ghost" aria-label="Zoom out" className={DOCK_BUTTON} onClick={onZoomOut}>
           <ZoomOut />
         </Button>
@@ -142,7 +144,7 @@ export function Dock({
           {Math.round(zoom * 100)}%
         </Button>
       </DockTip>
-      <DockTip label="Zoom in" keys={keys.in}>
+      <DockTip label="Zoom in · Z" keys={keys.in}>
         <Button variant="ghost" aria-label="Zoom in" className={DOCK_BUTTON} onClick={onZoomIn}>
           <ZoomIn />
         </Button>

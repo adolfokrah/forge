@@ -13,7 +13,7 @@ export const BAR_ACTION =
 export const BAR_PRIMARY = 'h-7 gap-1.5 rounded-[8px] px-3 text-[13px] font-medium'
 
 /** The 1×16 divider between a bar's parts (frames: .sd). */
-export const BAR_DIVIDER = 'mx-1 data-[orientation=vertical]:h-4 bg-line'
+export const BAR_DIVIDER = 'mx-1 data-[orientation=vertical]:h-[18px] bg-line'
 
 /** A button floating at the board's top edge (frames: the page picker's .bpb). */
 export const TOP_BUTTON =
@@ -53,13 +53,21 @@ export const EDGE_HANDLE: Record<string, string> = {
 export const CORNER_HANDLE =
   'z-[7] size-[calc(9px*var(--k))] border-[calc(1.5px*var(--k))] border-ink bg-paper'
 
-/** A dock button (frames: .dt2): 30px, muted, the paper fill when it's the tool in use. */
+/** A dock button: 32px, light icon; the tool in use turns the accent blue, with no fill. */
 export const DOCK_BUTTON =
-  'size-[30px] min-w-0 rounded-[8px] p-0 text-text-muted hover:bg-ink-3 hover:text-paper data-[state=on]:bg-paper data-[state=on]:text-ink aria-pressed:bg-paper aria-pressed:text-ink [&_svg]:size-4'
+  'size-8 min-w-0 rounded-[8px] p-0 text-text-muted hover:bg-ink-3 hover:text-paper data-[state=on]:bg-transparent data-[state=on]:text-brand data-[state=on]:hover:bg-ink-3 aria-pressed:bg-transparent aria-pressed:text-brand [&_svg]:size-[17px]'
+
+/** The tool strips on the board and over the preview (dock, annotate): one dark rounded strip. */
+export const TOOL_BAR =
+  'flex items-center gap-0.5 rounded-[12px] border border-line bg-ink-2 p-1 shadow-[0_16px_40px_-16px_var(--shade)]'
+
+/** The bar's main action (Ask the AI): a grey pill with an icon and a label. */
+export const FLOAT_ACTION =
+  'ml-1 h-8 gap-1.5 rounded-[8px] bg-ink-3 px-2.5 text-[13.5px] font-medium text-paper hover:bg-line [&_svg]:size-4'
 
 /** The dock's zoom controls (frames: .zm). */
 export const DOCK_ZOOM =
-  'h-[30px] rounded-[8px] px-1.5 text-[13px] font-normal tabular-nums text-text-muted hover:bg-ink-3 hover:text-paper'
+  'h-8 rounded-[8px] px-1.5 text-[13px] font-normal tabular-nums text-text-muted hover:bg-ink-3 hover:text-paper'
 
 /** A select in a panel, the size of FIELD. */
 export const SELECT = 'h-[30px]! w-full rounded-[7px] bg-ink px-[9px] text-[13px]'

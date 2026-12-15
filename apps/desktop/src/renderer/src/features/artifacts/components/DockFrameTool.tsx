@@ -1,5 +1,5 @@
 import type { ArtifactSize } from '@shared/models'
-import { Check, Monitor, PanelTop, Smartphone, Tablet } from 'lucide-react'
+import { Check, ChevronDown, Monitor, PanelTop, Smartphone, Tablet } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger
 } from '@renderer/components/ui/dropdown-menu'
 import { Toggle } from '@renderer/components/ui/toggle'
+import { cn } from '@renderer/lib/cn'
 import { DOCK_BUTTON } from '../lib/classes'
 import { NEW_FRAME_SIZES, SIZE_LABEL } from '../lib/constants'
 import type { Tool } from '../types'
@@ -38,7 +39,7 @@ export function DockFrameTool({
             aria-label={`New frame: ${SIZE_LABEL[frameSize]} (F). Then click on the board to place it.`}
             pressed={tool === 'frame'}
             onPressedChange={() => tool !== 'frame' && setTool('frame')}
-            className={DOCK_BUTTON}
+            className={cn(DOCK_BUTTON, 'w-auto gap-0.5 px-1.5')}
           >
             <svg
               viewBox="0 0 18 18"
@@ -49,6 +50,7 @@ export function DockFrameTool({
             >
               <path d="M6 2v14M12 2v14M2 6h14M2 12h14" />
             </svg>
+            <ChevronDown className="size-3! text-text-faint" />
           </Toggle>
         </DropdownMenuTrigger>
       </DockTip>
