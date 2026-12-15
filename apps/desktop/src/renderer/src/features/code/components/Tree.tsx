@@ -1,4 +1,4 @@
-import { gitDotClass } from '@renderer/lib/git-status'
+import { gitDotClass, gitLetter, gitTextClass } from '@renderer/lib/git-status'
 import type { FileChange, FileNode } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { cn } from '@renderer/lib/cn'
@@ -7,7 +7,8 @@ import { Item } from '@renderer/components/ui/item'
 
 /**
  * The file tree's files and folders, one level per call (frames split-code: .tr): no
- * chevrons, a folder opens on click, a dot in git's colour on files (and folders) with changes.
+ * chevrons, a folder opens on click. Like VS Code: a changed file's name in git's colour with
+ * its letter (A, M, D), and a dot on folders holding changes.
  */
 export function Tree({
   nodes,
@@ -31,10 +32,9 @@ export function Tree({
     <>
       {nodes.map((n) => {
         const isOpen = expanded.has(n.path)
-        const changed =
-          n.kind === 'file'
-            ? changes.has(n.path)
-            : [...changes.keys()].some((p) => p.startsWith(`${n.path}/`))
+        const fileStatus = n.kind === 'file' ? changes.get(n.path) : undefined
+        const dirChanged =
+          n.kind === 'dir' && [...changes.keys()].some((p) => p.startsWith(`${n.path}/`))
         return (
           <div key={n.path}>
             <Item
@@ -51,14 +51,33 @@ export function Tree({
                   name={n.kind === 'dir' ? (isOpen ? 'folder-opened' : 'folder') : fileIcon(n.name)}
                   className="size-[13px] flex-none text-text-faint"
                 />
-                <span className="min-w-0 truncate">{n.name}</span>
-                {changed && (
+                <span className={cn('min-w-0 truncate', fileStatus && gitTextClass(fileStatus))}>
+                  {n.name}
+                </span>
+                {fileStatus && (
+                  <span
+                    className={cn(
+                      'ml-auto flex-none font-mono text-[12px] font-semibold',
+                      gitTextClass(fileStatus)
+                    )}
+                    title={
+                      fileStatus === 'added'
+                        ? 'Added'
+                        : fileStatus === 'deleted'
+                          ? 'Deleted'
+                          : 'Modified'
+                    }
+                  >
+                    {gitLetter(fileStatus)}
+                  </span>
+                )}
+                {dirChanged && (
                   <span
                     className={cn(
                       'ml-auto size-[6px] flex-none rounded-full',
-                      gitDotClass(changes.get(n.path) ?? 'modified')
+                      gitDotClass('modified')
                     )}
-                    title={n.kind === 'dir' ? 'Has changes' : 'Changed'}
+                    title="Has changes"
                   />
                 )}
               </button>

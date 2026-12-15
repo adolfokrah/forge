@@ -1,13 +1,13 @@
 import { cn } from '@renderer/lib/cn'
-import { gitDotClass } from '@renderer/lib/git-status'
+import { gitLetter, gitTextClass } from '@renderer/lib/git-status'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/button'
 import type { FileChange } from '@shared/models'
 import type { OpenFile } from '../hooks/useOpenFiles'
 
 /**
- * The bar over the editor (frames split-code: .eh): the open files as tabs, a dot in git's colour
- * on changed ones, a close × on hover, and the open file's change hint at the right.
+ * The bar over the editor (frames split-code: .eh): the open files as tabs, changed ones in git's
+ * colour with their letter (A, M, D), a close × on hover, and the open file's change hint at the right.
  */
 export function EditorTabs({
   files,
@@ -41,14 +41,20 @@ export function EditorTabs({
             className="group/et flex min-w-0 cursor-default items-center gap-2 rounded-[6px] py-[5px] pr-[6px] pl-[10px] text-text-faint hover:text-paper data-[on=true]:bg-ink-3 data-[on=true]:text-paper"
             onClick={() => setActive(f.path)}
           >
-            <span className="truncate">{f.path.split('/').pop()}</span>
+            <span
+              className={cn('truncate', changes.has(f.path) && gitTextClass(changes.get(f.path)!))}
+            >
+              {f.path.split('/').pop()}
+            </span>
             {changes.has(f.path) && (
               <span
                 className={cn(
-                  'size-[6px] flex-none rounded-full',
-                  gitDotClass(changes.get(f.path)!)
+                  'flex-none font-mono text-[12px] font-semibold',
+                  gitTextClass(changes.get(f.path)!)
                 )}
-              />
+              >
+                {gitLetter(changes.get(f.path)!)}
+              </span>
             )}
             <Button
               variant="ghost"
