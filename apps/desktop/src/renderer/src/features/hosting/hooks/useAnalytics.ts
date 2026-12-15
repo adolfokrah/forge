@@ -1,15 +1,25 @@
 import { useMemo, useState } from 'react'
 import type { SiteAnalytics } from '@shared/models'
 import { useHostingStatus, useSiteAnalytics } from '@renderer/queries/hosting'
-import { DEVICE, LIST_ROWS, byVisitors, dayLabel } from '../lib/analytics-format'
+import {
+  DEVICE,
+  LIST_ROWS,
+  PLACE_ROWS,
+  byVisitors,
+  dayLabel,
+  type Place
+} from '../lib/analytics-format'
 import { countRows, shareRows, type BarRow } from '../lib/analytics-lists'
 import { countryName } from '../lib/geo'
+import type { MapCity } from '../types'
 
-/** The analytics dashboard's per-day series, totals and top lists. */
+/** The analytics dashboard's per-day series, totals, map and top lists. */
 export interface AnalyticsView {
   /** One point per day for the traffic chart. */
-  points: { label: string; visitors: number; pageViews: number }[]
-  totals: { visitors: number; views: number; live: number; errors: number }
+  points: { label: string; visitors: number; pageViews: number; errors: number }[]
+  totals: { visitors: number; views: number; live: number; errors: number; countries: number }
+  /** The map's countries (by unique visitors) and cities. */
+  map: { countries: { key: string; visits: number }[]; cities: MapCity[] }
   lists: {
     pages: BarRow[]
     referrers: BarRow[]
@@ -19,10 +29,12 @@ export interface AnalyticsView {
   }
 }
 
-/** The analytics dashboard: its range, the site's address, its numbers, and looking again. */
+/** The analytics dashboard: its range, map mode, the site's address, its numbers, and looking again. */
 export function useAnalytics(projectId: string): {
   days: number
   setDays: (days: number) => void
+  place: Place
+  setPlace: (place: Place) => void
   host: string | null
   data: SiteAnalytics | null
   error: string | null
@@ -30,6 +42,7 @@ export function useAnalytics(projectId: string): {
   refetch: () => Promise<unknown>
 } {
   const [days, setDays] = useState(7)
+  const [place, setPlace] = useState<Place>('countries')
   const q = useSiteAnalytics(projectId, days)
   const site = useHostingStatus(projectId)?.site
   const data: SiteAnalytics | null = q.data ?? null
@@ -37,39 +50,39 @@ export function useAnalytics(projectId: string): {
 
   const view = useMemo((): AnalyticsView | null => {
     if (!data) return null
-    const dates = data.series.map((d) => d.date)
     const daily = new Map((data.visits?.daily ?? []).map((r) => [r.key.slice(0, 10), r]))
-    const points = dates.map((d) => ({
-      label: dayLabel(d),
-      visitors: daily.get(d)?.visitors ?? 0,
-      pageViews: daily.get(d)?.visits ?? 0
+    const points = data.series.map((d) => ({
+      label: dayLabel(d.date),
+      visitors: daily.get(d.date)?.visitors ?? 0,
+      pageViews: daily.get(d.date)?.visits ?? 0,
+      errors: d.errors
     }))
     const sum = (a: number[]): number => a.reduce((n, v) => n + v, 0)
     const v = data.visits
+    const countries = byVisitors(v?.countries).filter((c) => c.key !== 'XX')
+    const cities = (v?.cities ?? []).map((c) => ({ ...c, visits: c.visitors ?? c.visits }))
     return {
       points,
       totals: {
         visitors: sum(points.map((p) => p.visitors)),
         views: sum(points.map((p) => p.pageViews)),
         live: v?.live?.[0]?.visitors ?? 0,
-        errors: sum(data.series.map((d) => d.errors))
+        errors: sum(points.map((p) => p.errors)),
+        countries: countries.length
       },
+      map: { countries: byVisitors(v?.countries), cities },
       lists: {
         pages: countRows(byVisitors(v?.pages), LIST_ROWS),
         referrers: countRows(byVisitors(v?.referrers), LIST_ROWS, (k) => k || 'Direct'),
         devices: shareRows(byVisitors(v?.devices), LIST_ROWS, (k) => DEVICE[k] ?? k),
-        countries: countRows(
-          byVisitors(v?.countries).filter((c) => c.key !== 'XX'),
-          LIST_ROWS,
-          countryName
-        ),
+        countries: countRows(countries, PLACE_ROWS, countryName),
         cities: countRows(
-          (v?.cities ?? []).map((c) => ({
-            key: `${c.key}|${c.country}`,
-            visits: c.visitors ?? c.visits
-          })),
-          LIST_ROWS,
-          (k) => k.split('|')[0]
+          cities.map((c) => ({ key: `${c.key}|${c.country}`, visits: c.visits })),
+          PLACE_ROWS,
+          (k) => {
+            const [city, country] = k.split('|')
+            return `${city}, ${countryName(country)}`
+          }
         )
       }
     }
@@ -78,6 +91,8 @@ export function useAnalytics(projectId: string): {
   return {
     days,
     setDays,
+    place,
+    setPlace,
     host: site ? site.url.replace(/^https?:\/\//, '') : null,
     data,
     error,

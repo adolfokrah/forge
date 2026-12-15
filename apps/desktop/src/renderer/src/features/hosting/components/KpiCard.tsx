@@ -8,6 +8,7 @@ export function KpiCard({
   value,
   note,
   live = false,
+  bad = false,
   title
 }: {
   label: string
@@ -15,12 +16,19 @@ export function KpiCard({
   note: string
   /** The "Right now" card: a live dot before the number. */
   live?: boolean
+  /** Something's wrong (errors): the number turns red. */
+  bad?: boolean
   title?: string
 }): React.JSX.Element {
   return (
-    <Card className={PANEL} title={title}>
+    <Card className={PANEL} title={title ?? note}>
       <small className="block text-[12px] text-text-faint">{label}</small>
-      <b className="my-[2px] flex items-center gap-[6px] text-[22px] font-normal">
+      <b
+        className={cn(
+          'my-[2px] flex items-center gap-[6px] text-[22px] font-normal tabular-nums',
+          bad && 'text-destructive'
+        )}
+      >
         {live && (
           <i
             className={cn(

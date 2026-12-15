@@ -10,8 +10,8 @@ const rows = [
 describe('analytics lists', () => {
   it('sizes count bars against the biggest, up to the limit', () => {
     expect(countRows(rows, 2)).toEqual([
-      { key: '/', label: '/', value: '200', width: 100 },
-      { key: '/about', label: '/about', value: '50', width: 25 }
+      { key: '/', label: '/', value: '200', width: 100, title: '200 · 77%' },
+      { key: '/about', label: '/about', value: '50', width: 25, title: '50 · 19%' }
     ])
   })
   it('turns shares into percents of the whole', () => {

@@ -28,8 +28,15 @@ export const DEVICE: Record<string, string> = {
 export const byVisitors = (rows: VisitRow[] = []): { key: string; visits: number }[] =>
   rows.map((r) => ({ key: r.key, visits: r.visitors ?? r.visits }))
 
-/** The traffic chart's two series and their colours (shadcn Chart config). */
+/** The traffic chart's series and their colours (shadcn Chart config). */
 export const TRAFFIC_CHART = {
   visitors: { label: 'Visitors', color: 'var(--brand)' },
-  pageViews: { label: 'Page views', color: 'var(--text-muted)' }
+  pageViews: { label: 'Page views', color: 'var(--text-muted)' },
+  errors: { label: 'Errors', color: 'var(--destructive)' }
 }
+
+/** Rows the top countries or cities list beside the map shows. */
+export const PLACE_ROWS = 8
+
+/** What the map shows: visitors per country, or a dot per city. */
+export type Place = 'countries' | 'cities'
