@@ -13,7 +13,8 @@ const OUT = resolve(__dirname, '../../test-results/reskin')
 const SIZE = { width: 1440, height: 820 }
 
 test.beforeAll(() => {
-  if (!existsSync(FRAMES)) throw new Error(`Design frames not found at ${FRAMES} (set FORGE_FRAMES)`)
+  if (!existsSync(FRAMES))
+    throw new Error(`Design frames not found at ${FRAMES} (set FORGE_FRAMES)`)
   mkdirSync(OUT, { recursive: true })
 })
 
