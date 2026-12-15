@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger
 } from '@renderer/components/ui/dropdown-menu'
 import { SidebarMenuAction } from '@renderer/components/ui/sidebar'
-import { ConfirmDialog } from '@renderer/features/projects/ProjectMenu'
+import { ConfirmDialog } from '@renderer/features/projects/components/ConfirmDialog'
 import { FILE_MANAGER } from '@renderer/lib/osWords'
 import { useProjectRowMenu } from '../hooks/useProjectRowMenu'
 

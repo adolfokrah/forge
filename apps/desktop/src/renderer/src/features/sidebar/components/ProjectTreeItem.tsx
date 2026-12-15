@@ -1,6 +1,6 @@
 import type { Project } from '@shared/models'
 import { SidebarMenuButton, SidebarMenuItem } from '@renderer/components/ui/sidebar'
-import { RenameInput } from '@renderer/features/projects/ProjectMenu'
+import { RenameInput } from '@renderer/features/projects/components/RenameInput'
 import { useAiWorking } from '@renderer/hooks/useAiWorking'
 import { cn } from '@renderer/lib/cn'
 import { shortAgo } from '../lib/short-ago'

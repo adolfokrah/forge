@@ -17,9 +17,16 @@ export function TourStage({
   const { opacity, clicking } = useClipState(script, t)
 
   return (
-    <div className="tour-stage" ref={stageRef} aria-hidden>
-      <div className="tour-clip" style={{ opacity }}>
-        <div className="tour-cam" ref={camRef}>
+    <div
+      className="relative h-[300px] w-full shrink-0 overflow-hidden rounded-[12px] border border-line bg-ink"
+      ref={stageRef}
+      aria-hidden
+    >
+      <div className="absolute inset-0" style={{ opacity }}>
+        <div
+          className="pointer-events-none absolute top-0 left-0 h-[800px] w-[1280px] origin-top-left will-change-transform"
+          ref={camRef}
+        >
           {children}
           <TourCursor ref={cursorRef} clicking={clicking} />
         </div>

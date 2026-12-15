@@ -9,14 +9,24 @@ const TONE: Record<TileTone, string> = {
 }
 
 /** A project's letter tile in the sidebar, coloured the same each time. */
-export function ProjectTile({ id, name }: { id: string; name: string }): React.JSX.Element {
+export function ProjectTile({
+  id,
+  name,
+  className
+}: {
+  id: string
+  name: string
+  /** Home's recent list draws it larger. */
+  className?: string
+}): React.JSX.Element {
   const { letter, tone } = projectTile(id, name)
   return (
     <i
       aria-hidden
       className={cn(
         'grid size-[18px] shrink-0 place-items-center rounded-[5px] text-[10px] font-semibold not-italic',
-        TONE[tone]
+        TONE[tone],
+        className
       )}
     >
       {letter}

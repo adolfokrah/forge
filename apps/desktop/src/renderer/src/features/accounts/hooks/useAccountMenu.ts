@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { AgentId, AgentUsage, GitHubAccount } from '@shared/models'
-import { useAgentList } from '@renderer/queries/agents'
+import { defaultAgent, useAgentList } from '@renderer/queries/agents'
 import { useAgentUsage } from '@renderer/queries/usage'
 import { useGitHubAccount, useGitHubSignOut } from '@renderer/queries/github'
 import { useGitHub } from '@renderer/stores/github'
@@ -12,13 +12,13 @@ import { openInstall } from '@renderer/queries/github'
 export function useAccountMenu(): {
   rows: AccountRow[]
   usage: Partial<Record<AgentId, AgentUsage>>
+  defaultId: AgentId | null
   checking: boolean
   detect: () => void
   account: GitHubAccount | null
   signOut: () => void
   open: boolean
-  ref: React.RefObject<HTMLDivElement | null>
-  toggle: () => void
+  setOpen: (open: boolean) => void
   connect: () => void
   chooseRepositories: () => void
   openSettings: () => void
@@ -29,51 +29,32 @@ export function useAccountMenu(): {
   const signOut = useGitHubSignOut()
   const startSignIn = useGitHub((s) => s.startSignIn)
   const openAppSettings = useUi((s) => s.openAppSettings)
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
+  const [open, setOpenState] = useState(false)
 
-  useEffect(() => {
-    if (!open) return
-    const close = (e: MouseEvent | KeyboardEvent): void => {
-      if (
-        e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)
-      )
-        setOpen(false)
-    }
-    document.addEventListener('mousedown', close)
-    document.addEventListener('keydown', close)
-    return () => {
-      document.removeEventListener('mousedown', close)
-      document.removeEventListener('keydown', close)
-    }
-  }, [open])
-
-  const rows = accountRows(agents)
-
-  const toggle = (): void => {
+  const setOpen = (next: boolean): void => {
     // Fresh numbers each time the menu opens.
-    if (!open) reload()
-    setOpen((o) => !o)
+    if (next && !open) reload()
+    setOpenState(next)
   }
   const connect = (): void => {
-    setOpen(false)
+    setOpenState(false)
     void startSignIn()
   }
   const chooseRepositories = (): void => void openInstall()
   const openSettings = (): void => {
-    setOpen(false)
+    setOpenState(false)
     openAppSettings()
   }
   return {
-    rows,
+    rows: accountRows(agents),
     usage,
+    defaultId: defaultAgent(agents)?.id ?? null,
     checking,
     detect,
     account,
     signOut: () => signOut.mutate(),
     open,
-    ref,
-    toggle,
+    setOpen,
     connect,
     chooseRepositories,
     openSettings

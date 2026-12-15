@@ -387,15 +387,6 @@ select {
   display: flex;
 }
 
-/* ---------- screen: onboarding ---------- */
-.center-page {
-  flex: 1;
-  overflow: auto;
-  display: flex;
-  justify-content: center;
-  padding: 64px 24px;
-}
-
 .logo-mark {
   width: 44px;
   height: 44px;
@@ -421,11 +412,6 @@ select {
   color: var(--fg-strong);
   margin: 0;
 }
-.lede {
-  color: var(--fg-muted);
-  margin: 6px 0 0;
-  max-width: 60ch;
-}
 
 .ok {
   color: var(--success);
@@ -447,14 +433,6 @@ select {
   background: var(--sideBar-bg);
 }
 
-/* ---------- screen: home ---------- */
-.home {
-  width: 100%;
-  max-width: 760px;
-  display: flex;
-  flex-direction: column;
-  gap: 36px;
-}
 .prompt-box {
   border: 1px solid var(--input-border);
   border-radius: 8px;
@@ -515,45 +493,13 @@ select {
 .send-btn:hover {
   background: var(--action-hover);
 }
-.templates {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
+
 .home-cols {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 32px;
 }
-.list-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 6px;
-}
-.recent-row {
-  display: grid;
-  grid-template-columns: 16px 1fr auto;
-  gap: 10px;
-  align-items: center;
-  padding: 6px 8px;
-  border-radius: var(--wb-radius);
-  cursor: pointer;
-}
-.recent-row:hover {
-  background: var(--hover);
-}
-.recent-row .path {
-  font-size: var(--fs-sm);
-  color: var(--fg-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.recent-row .when {
-  font-size: var(--fs-sm);
-  color: var(--fg-faint);
-}
+
 .link {
   color: var(--link);
   cursor: pointer;
@@ -1569,52 +1515,6 @@ select {
 }
 .overlay.open {
   display: flex;
-}
-.palette {
-  width: min(600px, calc(100vw - 32px));
-  background: var(--widget-bg);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  box-shadow: var(--widget-shadow);
-  overflow: hidden;
-}
-.palette .input-wrap {
-  padding: 6px;
-}
-.palette .input {
-  height: 26px;
-}
-.palette .group-label {
-  padding: 6px 12px 2px;
-  font-size: var(--fs-xs);
-  color: var(--fg-muted);
-  display: flex;
-  justify-content: space-between;
-}
-.palette .row {
-  height: 24px;
-  padding: 0 12px;
-}
-.palette .row .codicon {
-  font-size: 14px;
-  color: var(--fg-muted);
-}
-.palette .row .kb {
-  margin-left: auto;
-  display: flex;
-  gap: 3px;
-}
-.palette .row.selected {
-  background: var(--selection);
-}
-.palette .hl {
-  color: var(--link);
-  font-weight: 600;
-}
-.palette .list {
-  padding-bottom: 6px;
-  max-height: 360px;
-  overflow: auto;
 }
 
 /* ---------- dialogs ---------- */
@@ -3362,33 +3262,3 @@ details.steps[open] > .tool {
   color: var(--fg-strong);
 }
 
-/* The composer's starting folder or repository: its name fits beside the model. */
-.source-picker {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-}
-.source-picker .select {
-  min-width: 0;
-}
-.source-select .select-label {
-  max-width: 200px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.source-clear {
-  border: 0;
-  background: transparent;
-  color: var(--fg-muted);
-  height: 24px;
-  width: 18px;
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  cursor: pointer;
-}
-.source-clear:hover {
-  color: var(--fg-strong);
-}

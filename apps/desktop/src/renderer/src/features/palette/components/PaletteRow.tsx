@@ -1,47 +1,31 @@
-import { Icon } from '@renderer/components/ui/Icon'
-import { cn } from '@renderer/lib/cn'
+import { CommandItem } from '@renderer/components/ui/command'
+import { Kbd, KbdGroup } from '@renderer/components/ui/kbd'
 import type { Match } from '../types'
-import { HighlightedLabel } from './HighlightedLabel'
+import { labelParts } from '../lib/label-parts'
+import { KEY, ROW } from '../lib/classes'
+import { PaletteLabel } from './PaletteLabel'
 
-/** One command in the palette: icon, highlighted label and its shortcut keys. */
+/** One command in the palette: its label with the matched letters marked, and its keys. */
 export function PaletteRow({
   match: x,
-  selected,
-  onHover,
   onRun
 }: {
   match: Match
-  selected: boolean
-  onHover: () => void
   onRun: () => void
 }): React.JSX.Element {
+  const { area, action } = labelParts(x.c.label, x.highlight)
   return (
-    <div
-      role="option"
-      aria-selected={selected}
-      className={cn('row', selected && 'selected')}
-      ref={(el) => {
-        if (selected) el?.scrollIntoView({ block: 'nearest' })
-      }}
-      onMouseMove={onHover}
-      onMouseDown={(e) => {
-        e.preventDefault()
-        onRun()
-      }}
-    >
-      <Icon name={x.c.icon} />
-      <span className="palette-label">
-        <HighlightedLabel label={x.c.label} highlight={x.highlight} />
-      </span>
+    <CommandItem value={x.c.id} onSelect={onRun} className={ROW}>
+      <PaletteLabel area={area} action={action} />
       {x.c.keys && (
-        <span className="kb">
+        <KbdGroup className="ml-auto gap-1">
           {x.c.keys.map((k) => (
-            <span key={k} className="kbd">
+            <Kbd key={k} className={KEY}>
               {k}
-            </span>
+            </Kbd>
           ))}
-        </span>
+        </KbdGroup>
       )}
-    </div>
+    </CommandItem>
   )
 }

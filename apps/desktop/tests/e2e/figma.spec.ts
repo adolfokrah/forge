@@ -25,7 +25,7 @@ test('attach screens from a .fig file', async () => {
     )
   })
   await win.reload()
-  await win.locator('.recent-row', { hasText: 'Smoke Test' }).first().click()
+  await win.getByTestId('recent-project').filter({ hasText: 'Smoke Test' }).first().click()
   await win.getByTitle('New chat').click()
 
   await win.getByTitle('Attach images, a website or a Figma design').click()
