@@ -17,13 +17,13 @@ test('the sidebar, chat and pane are each resizable, and the sidebar hides and c
   await win.mouse.up()
   expect((await sidebar.boundingBox())!.width).toBeGreaterThan(before + 40)
 
-  await win.getByTitle(/^Hide sidebar/).click()
+  await win.getByRole('button', { name: 'Hide sidebar' }).click()
   await expect(sidebar).toBeHidden()
   await win.keyboard.press(process.platform === 'darwin' ? 'Meta+B' : 'Control+B')
   await expect(sidebar).toBeVisible()
 
   // Hidden again: the Show sidebar button at the top left brings it back, from a project and Home.
-  await win.getByTitle(/^Hide sidebar/).click()
+  await win.getByRole('button', { name: 'Hide sidebar' }).click()
   await expect(sidebar).toBeHidden()
   await win.getByRole('button', { name: 'Show sidebar' }).click()
   await expect(sidebar).toBeVisible()

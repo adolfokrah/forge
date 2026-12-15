@@ -41,10 +41,16 @@ export async function toHome(win: Page, { tour = false } = {}): Promise<void> {
   ).toBeVisible({ timeout: 20_000 })
 }
 
-/** Opens the sample project from the sidebar's projects. */
+/** Opens a project from the Projects page (the sidebar's Projects). */
+export async function openProject(win: Page, name: string): Promise<void> {
+  await sidebarRow(win, 'Projects').click()
+  await win.getByTestId('project-card').filter({ hasText: name }).first().click()
+}
+
+/** Opens the sample project from the Projects page. */
 export async function openSample(win: Page): Promise<void> {
   await toHome(win)
-  await sidebarRow(win, SAMPLE).click()
+  await openProject(win, SAMPLE)
   await expect(win.getByRole('tab', { name: /Preview$/ })).toBeVisible({ timeout: 15_000 })
 }
 

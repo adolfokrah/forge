@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import { DialogHead } from '@renderer/components/dialog/DialogHead'
 import { Button } from '@renderer/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogFooter } from '@renderer/components/ui/dialog'
@@ -46,9 +47,7 @@ export function ReviewDialog({
         />
         {done ? (
           <div className={WARN}>
-            <span aria-hidden className="text-brand">
-              ✓
-            </span>
+            <Check aria-hidden className="size-[14px] text-brand" strokeWidth={2.2} />
             <div>
               Sent. Your teammate can review it on GitHub.{' '}
               <Button

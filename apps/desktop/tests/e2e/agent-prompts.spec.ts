@@ -1,4 +1,5 @@
 import { _electron as electron, expect, test, type Page } from '@playwright/test'
+import { openProject } from './launch'
 
 // Live runs against the person's own Claude and Codex: questions, approvals and
 // plans show as cards in chat and the answers reach the AI. Set FORGE_LIVE=1.
@@ -24,7 +25,7 @@ async function openSmokeTest(win: Page, agent: 'claude' | 'codex'): Promise<void
     )
   }, model!.id)
   await win.reload()
-  await sidebarRow(win, 'Smoke Test').click()
+  await openProject(win, 'Smoke Test')
   await win.getByTitle('New chat').click()
 }
 

@@ -1,3 +1,4 @@
+import { Check as CheckIcon } from 'lucide-react'
 import type { SiteDomain } from '@shared/models'
 import {
   InputGroup,
@@ -94,7 +95,10 @@ export function PublishForm({
           <div className={cn(OK_LINE, 'text-text-muted')}>Checking…</div>
         )}
         {!updating && check.state === 'ok' && (
-          <div className={OK_LINE}>✓ {check.reason ?? 'Available.'}</div>
+          <div className={OK_LINE}>
+            <CheckIcon aria-hidden className="mr-1 inline size-[13px]" strokeWidth={2.2} />
+            {check.reason ?? 'Available.'}
+          </div>
         )}
         {!updating && check.state === 'bad' && (
           <div className={cn(OK_LINE, 'text-destructive')}>{check.reason}</div>

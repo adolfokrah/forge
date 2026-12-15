@@ -5,17 +5,31 @@ import { useSidebarNav } from '../hooks/useSidebarNav'
 import { ROW } from '../lib/classes'
 import { SidebarNeonItem } from './SidebarNeonItem'
 
-/** New chat, then the open project's Artifacts, Connectors and (once added) Neon. */
+/** New chat, Projects, then the open project's Artifacts, Connectors and (once added) Neon. */
 export function SidebarNav(): React.JSX.Element {
-  const { project, newChat, openArtifacts, openConnectors, connectorsOpen } = useSidebarNav()
+  const {
+    project,
+    newChat,
+    openArtifacts,
+    openConnectors,
+    connectorsOpen,
+    openProjects,
+    projectsOpen
+  } = useSidebarNav()
   return (
     <SidebarMenu className="gap-0.5">
       <SidebarMenuItem>
         <SidebarMenuButton
           className={cn(ROW, 'mb-1.5 border border-line-soft bg-ink-3 text-paper')}
+          title={project ? `New chat in ${project.name}` : 'Start a new project'}
           onClick={newChat}
         >
           <Icon name="add" /> New chat
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+      <SidebarMenuItem>
+        <SidebarMenuButton className={ROW} isActive={projectsOpen} onClick={openProjects}>
+          <Icon name="folder" /> Projects
         </SidebarMenuButton>
       </SidebarMenuItem>
       {project && (

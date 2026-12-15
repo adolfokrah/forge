@@ -12,7 +12,7 @@ export function SidebarTopBar(): React.JSX.Element {
   const { openSearch } = useSidebarNav()
   return (
     <SidebarHeader className="app-drag sidebar-top flex-row gap-0.5 px-1 pt-0.5 pb-2.5 text-text-faint">
-      <SidebarTrigger title="Hide sidebar (⌘B)" className={TOP_BUTTON} />
+      <SidebarTrigger title="Hide sidebar (⌘B)" aria-label="Hide sidebar" className={TOP_BUTTON} />
       <Button
         variant="ghost"
         size="icon-xs"

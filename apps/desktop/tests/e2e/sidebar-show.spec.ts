@@ -18,7 +18,7 @@ test('the Show sidebar button brings it back after dragging it shut, and after a
   await expect(sidebar).toBeVisible()
 
   // Hidden, then the window reloads (a restart keeps it hidden): the button still works.
-  await win.getByTitle(/^Hide sidebar/).click()
+  await win.getByRole('button', { name: 'Hide sidebar' }).click()
   await expect(sidebar).toBeHidden()
   await win.reload()
   await expect(win.getByRole('button', { name: 'Show sidebar' })).toBeVisible({ timeout: 20_000 })

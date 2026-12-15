@@ -1,3 +1,4 @@
+import { ArrowUpRight } from 'lucide-react'
 import { Button } from '@renderer/components/ui/button'
 import { TableCell, TableRow } from '@renderer/components/ui/table'
 import { BODY_ROW, CELL, CELL_NAME, CELL_NOTE, ROW_LINK } from '../../lib/classes'
@@ -36,7 +37,13 @@ export function SiteTableRow({
       </TableCell>
       <TableCell className={CELL}>
         <Button variant="ghost" className={ROW_LINK} onClick={site ? onOpenSite : onOpenProject}>
-          {site ? 'Open ↗' : 'Open project'}
+          {site ? (
+            <>
+              Open <ArrowUpRight className="size-[14px]" strokeWidth={1.8} />
+            </>
+          ) : (
+            'Open project'
+          )}
         </Button>
       </TableCell>
     </TableRow>

@@ -1,3 +1,4 @@
+import { ArrowUpRight } from 'lucide-react'
 import type { ConnectorInfo } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/button'
@@ -101,7 +102,7 @@ export function Detail({
       <div className="mt-auto flex items-center justify-between gap-3 pt-[14px]">
         {link ? (
           <Button variant="outline" size="sm" onClick={() => void openLink(c.id, link.url)}>
-            Open in {link.label} ↗
+            Open in {link.label} <ArrowUpRight className="size-[14px]" strokeWidth={1.8} />
           </Button>
         ) : (
           <span />

@@ -1,3 +1,4 @@
+import { ArrowUpRight } from 'lucide-react'
 import type { BillingUsage } from '@shared/models'
 import { Button } from '@renderer/components/ui/button'
 import { TableCell, TableRow } from '@renderer/components/ui/table'
@@ -33,7 +34,13 @@ export function InvoicesTable({
           <TableCell className={CELL}>
             {i.url && (
               <Button variant="ghost" className={ROW_LINK} onClick={() => openInvoice(i.url!)}>
-                {i.status === 'open' ? 'Pay' : 'View ↗'}
+                {i.status === 'open' ? (
+                  'Pay'
+                ) : (
+                  <>
+                    View <ArrowUpRight className="size-[14px]" strokeWidth={1.8} />
+                  </>
+                )}
               </Button>
             )}
           </TableCell>

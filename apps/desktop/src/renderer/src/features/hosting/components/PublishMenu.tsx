@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react'
 import type { HostingStatus, PublishedSite } from '@shared/models'
 import { Button } from '@renderer/components/ui/button'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@renderer/components/ui/dropdown-menu'
@@ -65,14 +66,14 @@ export function PublishMenu({
         icon="graph"
         title="Visitors"
         description="See who visits your site."
-        trailing={<span className="text-text-faint">›</span>}
+        trailing={<ChevronRight className="size-[14px] text-text-faint" strokeWidth={1.8} />}
         onSelect={openAnalytics}
       />
       <MenuTileItem
         icon="link"
         title="Your own domain"
         description="Use an address like yoursite.com"
-        trailing={<span className="text-text-faint">›</span>}
+        trailing={<ChevronRight className="size-[14px] text-text-faint" strokeWidth={1.8} />}
         onSelect={openDomains}
       />
       <DropdownMenuSeparator className="mx-1 my-[6px] bg-line" />

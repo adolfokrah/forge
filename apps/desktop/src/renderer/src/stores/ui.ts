@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type Page = 'onboarding' | 'home' | 'project' | 'settings'
+export type Page = 'onboarding' | 'home' | 'projects' | 'project' | 'settings'
 
 interface UiState {
   page: Page
@@ -31,9 +31,13 @@ interface UiState {
   projectAction: { kind: 'rename' | 'remove' | 'trash'; n: number } | null
   /** Asks the project page to show a tab. */
   tabRequest: { n: number; tab: RequestTab }
+  /** Asks Home to open its "where your files are kept" picker (a new project starts there). */
+  sourceRequest: number
   /** The open project's full page (Connectors, Neon) in place of the chat and pane; null for those. */
   projectPage: 'connectors' | 'neon' | null
   go: (page: Page) => void
+  /** A new project: Home, with the picker for where its files go open first. */
+  startNewProject: () => void
   setSidebarOpen: (open: boolean) => void
   toggleChat: () => void
   toggleLogs: () => void
@@ -87,8 +91,10 @@ export const useUi = create<UiState>()(
       billing: null,
       projectAction: null,
       tabRequest: { n: 0, tab: 'preview' },
+      sourceRequest: 0,
       projectPage: null,
       go: (page) => set({ page }),
+      startNewProject: () => set((s) => ({ page: 'home', sourceRequest: s.sourceRequest + 1 })),
       setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
       toggleChat: () => set((s) => ({ chatHidden: !s.chatHidden })),
       toggleLogs: () => set((s) => ({ logsOpen: !s.logsOpen })),

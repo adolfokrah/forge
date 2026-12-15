@@ -1,5 +1,5 @@
 import type { ArtifactFrame, Artifacts } from '@shared/models'
-import { LayoutDashboard, Monitor, Smartphone } from 'lucide-react'
+import { LayoutDashboard, Monitor, Smartphone, X } from 'lucide-react'
 import { Button } from '@renderer/components/ui/button'
 import {
   DropdownMenu,
@@ -61,7 +61,7 @@ export function SelectionPanel({
               title="Leave out"
               onClick={() => toggleSel(f.id)}
             >
-              ×
+              <X className="size-[14px]" strokeWidth={1.8} />
             </Button>
           </div>
         ))}

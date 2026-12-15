@@ -1,3 +1,4 @@
+import { ArrowUpRight } from 'lucide-react'
 import { Button } from '@renderer/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@renderer/components/ui/tabs'
 import { DatabaseView } from '@renderer/features/database/DatabaseView'
@@ -40,7 +41,7 @@ export function NeonView({ projectId }: { projectId: string }): React.JSX.Elemen
           className="h-auto px-2 py-1 text-[13px] text-text-muted"
           onClick={openNeon}
         >
-          Open in Neon ↗
+          Open in Neon <ArrowUpRight className="size-[14px]" strokeWidth={1.8} />
         </Button>
       </div>
       {SECTIONS.map((s) => (

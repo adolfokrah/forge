@@ -7,13 +7,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@renderer/components/ui/dropdown-menu'
-import { SidebarMenuAction } from '@renderer/components/ui/sidebar'
-import { ConfirmDialog } from '@renderer/features/projects/components/ConfirmDialog'
+import { Button } from '@renderer/components/ui/button'
+import { ConfirmDialog } from './ConfirmDialog'
 import { FILE_MANAGER } from '@renderer/lib/osWords'
 import { useProjectRowMenu } from '../hooks/useProjectRowMenu'
 
-/** A project's ⋯ in the sidebar: rename, show in Finder, remove from Forge, move to the Trash. */
-export function ProjectRowMenu({
+/** A project card's ⋯ on the Projects page: rename, show in Finder, remove from Forge, move to the Trash. */
+export function ProjectCardMenu({
   project,
   onRename
 }: {
@@ -25,11 +25,18 @@ export function ProjectRowMenu({
     <>
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
-          <SidebarMenuAction showOnHover title="Project actions" className="text-text-faint">
-            <Icon name="ellipsis" />
-          </SidebarMenuAction>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            title="Project actions"
+            aria-label="Project actions"
+            className="text-text-faint hover:text-paper"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Icon name="ellipsis" className="size-4" />
+          </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent side="right" align="start" className="w-56">
+        <DropdownMenuContent side="bottom" align="end" className="w-56">
           <DropdownMenuItem onSelect={onRename}>
             <Icon name="edit" /> Rename…
           </DropdownMenuItem>

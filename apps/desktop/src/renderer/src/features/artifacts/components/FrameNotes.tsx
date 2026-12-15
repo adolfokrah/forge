@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import type { ArtifactFrame } from '@shared/models'
 import { Button } from '@renderer/components/ui/button'
 import { PANEL_LABEL, PANEL_NOTE } from '../lib/classes'
@@ -35,7 +36,7 @@ export function FrameNotes({
                 title="Remove note"
                 onClick={() => removeNote(selected, n.id)}
               >
-                ×
+                <X className="size-[14px]" strokeWidth={1.8} />
               </Button>
             </div>
           ))}
