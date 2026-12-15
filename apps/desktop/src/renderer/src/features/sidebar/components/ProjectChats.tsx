@@ -22,7 +22,7 @@ export function ProjectChats({
   const { chats, hiddenCount, showMore, currentChat, working, openChat, deleteChat } =
     useProjectChats(projectId, isOpenProject)
   return (
-    <SidebarMenuSub className="mx-0 mt-0.5 mb-1.5 ml-[13px] gap-px border-line-soft py-0 pr-0 pl-2">
+    <SidebarMenuSub className="mx-0 mt-0.5 mb-1.5 ml-[13px] gap-px border-l-0 py-0 pr-0 pl-2">
       {chats.map((c) => (
         <SidebarMenuSubItem key={c.id} className="group/chat">
           <SidebarMenuSubButton

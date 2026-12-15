@@ -52,7 +52,13 @@ export function ProjectTabBar({
   const order = useTabOrder([...siteTabs.map(keyOf), ...toolKeys])
 
   return (
-    <div className="app-drag flex h-[42px] min-w-0 flex-none items-center gap-2 pr-[calc(10px+var(--window-controls))] pl-[10px]">
+    <div
+      className={cn(
+        'app-drag flex h-[42px] min-w-0 flex-none items-center gap-2 pr-[calc(10px+var(--window-controls))]',
+        // Leftmost once the chat is hidden: room for the sidebar button too.
+        chatHidden ? 'pl-[calc(10px+var(--shell-inset))]' : 'pl-[10px]'
+      )}
+    >
       {chatHidden && (
         <Button
           variant="ghost"

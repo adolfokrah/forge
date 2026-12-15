@@ -46,9 +46,12 @@ export function PublishFooter({
             Done
           </Button>
         </DialogClose>
-        <Button size="sm" className={PRIMARY} onClick={openSite}>
-          Open site
-        </Button>
+        {/* Opening the site is the last step: the dialog closes too. */}
+        <DialogClose asChild>
+          <Button size="sm" className={PRIMARY} onClick={openSite}>
+            Open site
+          </Button>
+        </DialogClose>
       </DialogFooter>
     )
   return (

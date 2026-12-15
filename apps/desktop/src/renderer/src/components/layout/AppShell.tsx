@@ -7,13 +7,20 @@ import { SidebarInset, SidebarProvider } from '@renderer/components/ui/sidebar'
 import { AppSidebar } from '@renderer/features/sidebar/AppSidebar'
 import { cn } from '@renderer/lib/cn'
 import { ProjectActionHost } from './ProjectActionHost'
+import { ShowSidebarButton } from './ShowSidebarButton'
 import { useAppShell } from './hooks/useAppShell'
 
 /** The window after setup: the sidebar, and the page beside it (Home, a project, Settings); drag between them to resize. */
 export function AppShell({ children }: { children: React.ReactNode }): React.JSX.Element {
   const { layout, sidebarPanel, sidebarOpen, setSidebarOpen, onSidebarResize } = useAppShell()
   return (
-    <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen} className="app-shell min-h-0">
+    <SidebarProvider
+      open={sidebarOpen}
+      onOpenChange={setSidebarOpen}
+      className="app-shell min-h-0"
+      data-sidebar-hidden={sidebarOpen ? undefined : ''}
+    >
+      {!sidebarOpen && <ShowSidebarButton />}
       <ResizablePanelGroup orientation="horizontal" {...layout}>
         <ResizablePanel
           id="sidebar"

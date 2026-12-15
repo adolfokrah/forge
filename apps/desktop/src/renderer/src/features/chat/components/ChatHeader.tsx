@@ -12,7 +12,7 @@ import { useChatHeader } from '../hooks/useChatHeader'
 export function ChatHeader({ projectId }: { projectId: string }): React.JSX.Element {
   const { title, hideChat, newChat, deleteChat, canDelete } = useChatHeader(projectId)
   return (
-    <header className="app-drag flex h-[42px] flex-none items-center gap-[10px] px-[14px]">
+    <header className="app-drag flex h-[42px] flex-none items-center gap-[10px] pr-[14px] pl-[calc(14px+var(--shell-inset))]">
       <b className="min-w-0 flex-1 truncate font-medium">{title}</b>
       <span className="flex items-center gap-[2px] text-text-faint">
         <DropdownMenu>

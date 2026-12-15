@@ -159,6 +159,19 @@ html[data-platform='darwin'] .sidebar-top {
   z-index: 1;
 }
 .app-shell {
+  --shell-inset: 0px;
+  --shell-top: 0px;
+}
+/* With the sidebar hidden, the first column's top bar leaves room at its left for the
+   "Show sidebar" button (and, on macOS, the traffic lights). Settings' nav moves down. */
+.app-shell[data-sidebar-hidden] {
+  --shell-inset: 40px;
+  --shell-top: 34px;
+}
+html[data-platform='darwin'] .app-shell[data-sidebar-hidden] {
+  --shell-inset: 112px;
+}
+.app-shell {
   min-height: 0;
   height: 100%;
 }

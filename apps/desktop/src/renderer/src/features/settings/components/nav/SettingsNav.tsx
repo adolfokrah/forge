@@ -28,7 +28,7 @@ export function SettingsNav({
   return (
     <nav
       aria-label="Settings sections"
-      className="h-full overflow-y-auto bg-ink px-[10px] py-[18px]"
+      className="h-full overflow-y-auto bg-ink px-[10px] pt-[calc(18px+var(--shell-top))] pb-[18px]"
     >
       <InputGroup className="mb-2 h-8 rounded-[8px] border-line bg-ink-2 px-[10px] shadow-none dark:bg-ink-2">
         <InputGroupAddon className="p-0 text-text-faint">
