@@ -20,12 +20,22 @@ export function createWindow(): void {
     // lights sit over the sidebar's top row. Windows and Linux: the system's
     // minimise/maximise/close are drawn over the top right.
     ...(process.platform === 'darwin'
-      ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 14, y: 14 } }
+      ? {
+          titleBarStyle: 'hiddenInset' as const,
+          trafficLightPosition: { x: 14, y: 14 },
+          // The sidebar shows the desktop through a blur (the page leaves it see-through).
+          vibrancy: 'sidebar' as const,
+          visualEffectState: 'active' as const,
+          backgroundColor: '#00000000'
+        }
       : {
           titleBarStyle: 'hidden' as const,
-          titleBarOverlay: { color: '#0f0f0f', symbolColor: '#a0a0a0', height: 35 }
+          titleBarOverlay: { color: '#111114', symbolColor: '#888889', height: 35 },
+          // Windows 11: the same blur through Mica's acrylic (older Windows ignores it).
+          ...(process.platform === 'win32'
+            ? { backgroundMaterial: 'acrylic' as const, backgroundColor: '#00000000' }
+            : { backgroundColor: '#070708' })
         }),
-    backgroundColor: '#030202',
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

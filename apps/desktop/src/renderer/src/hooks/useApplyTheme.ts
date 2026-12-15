@@ -9,7 +9,7 @@ export function useApplyTheme(): void {
     document.documentElement.dataset.platform = appPlatform()
     document.documentElement.dataset.theme = resolved
     document.documentElement.style.colorScheme = resolved
-    // Windows/Linux draw their window buttons over the title bar; match the theme.
-    if (appPlatform() !== 'darwin') setTitlebarTheme(resolved)
+    // The window buttons (Windows/Linux) and the sidebar's blur follow the theme.
+    setTitlebarTheme(resolved)
   }, [resolved])
 }

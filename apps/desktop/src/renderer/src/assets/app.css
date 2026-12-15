@@ -158,6 +158,16 @@ html[data-platform='darwin'] .sidebar-top {
   height: 36px;
   z-index: 1;
 }
+/* macOS and Windows blur the desktop behind the window (vibrancy, acrylic): the page is
+   see-through there and only the sidebar lets it show; every other area paints its own. */
+html[data-platform='darwin'] body,
+html[data-platform='win32'] body {
+  background: transparent;
+}
+html[data-platform='darwin'] .app-sidebar,
+html[data-platform='win32'] .app-sidebar {
+  background: var(--glass);
+}
 .app-shell {
   --shell-inset: 0px;
   --shell-top: 0px;
