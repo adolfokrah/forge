@@ -7,7 +7,7 @@ export function StateDot({ state }: { state: 'ok' | 'missing' | 'busy' }): React
       aria-label={state === 'ok' ? 'Ready' : state === 'busy' ? 'Working' : 'Not ready'}
       className={cn(
         'grid size-[22px] shrink-0 place-items-center rounded-full text-[11px] font-bold',
-        state === 'ok' && 'bg-brand text-ink',
+        state === 'ok' && 'bg-brand text-on-brand',
         state === 'missing' && 'border-[1.5px] border-paper',
         state === 'busy' && 'animate-spin border-2 border-line border-t-paper'
       )}

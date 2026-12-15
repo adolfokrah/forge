@@ -3,7 +3,7 @@ import { projectTile, type TileTone } from '../lib/project-tile'
 
 const TONE: Record<TileTone, string> = {
   paper: 'bg-paper text-ink',
-  brand: 'bg-brand text-ink',
+  brand: 'bg-brand text-on-brand',
   muted: 'bg-text-muted text-ink',
   ink: 'border border-line bg-ink-3 text-paper'
 }

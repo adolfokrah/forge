@@ -69,7 +69,7 @@ export function SaveMenu({
         title="Get latest"
         description="Bring in changes made on GitHub."
         disabled={busy}
-        trailing={s.behind > 0 && <Badge className="bg-brand text-ink">{s.behind} new</Badge>}
+        trailing={s.behind > 0 && <Badge className="bg-brand text-on-brand">{s.behind} new</Badge>}
         onSelect={() => void getUpdates()}
       />
       <MenuTileItem

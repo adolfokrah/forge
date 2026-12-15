@@ -47,7 +47,7 @@ export function TourSidebar({
         <>
           <div className="flex items-center gap-2 rounded-[7px] py-[7px] pr-[9px] pl-1 text-paper">
             <span className="w-2.5 text-center text-[10px] text-text-faint">▾</span>
-            <i className="grid size-[18px] place-items-center rounded-[5px] bg-brand text-[10px] font-semibold text-ink not-italic">
+            <i className="grid size-[18px] place-items-center rounded-[5px] bg-brand text-[10px] font-semibold text-on-brand not-italic">
               C
             </i>
             {project}

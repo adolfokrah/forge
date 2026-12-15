@@ -11,7 +11,7 @@ export function DomainStepRow({ step, n }: { step: DomainStep; n: number }): Rea
         variant={step.state === 'todo' ? 'outline' : 'default'}
         className={cn(
           'size-[22px] flex-none rounded-full p-0 text-[11px] font-semibold',
-          step.state === 'done' && 'bg-brand text-ink',
+          step.state === 'done' && 'bg-brand text-on-brand',
           step.state === 'todo' && 'text-text-muted'
         )}
       >

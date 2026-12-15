@@ -7,7 +7,7 @@ export function SetupCallout(): React.JSX.Element {
     <Alert className="flex gap-2.5 rounded-[12px] border-line bg-ink-2 px-3.5 py-3">
       <span
         aria-hidden
-        className="mt-px grid size-[18px] shrink-0 place-items-center rounded-full bg-brand text-[11px] font-bold text-ink"
+        className="mt-px grid size-[18px] shrink-0 place-items-center rounded-full bg-brand text-[11px] font-bold text-on-brand"
       >
         i
       </span>

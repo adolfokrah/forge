@@ -35,7 +35,7 @@
   --text-muted: #bcbdc6; /* body copy, sidebar rows */
   --text-faint: #888889; /* small print, labels */
   --text-dim: #5d5d63; /* second line of a big headline, placeholders */
-  --brand: #2f71e3; /* Antigravity's blue: primary buttons, running dots, focus */
+  --brand: #2f71e3; /* Antigravity's blue: accents only (running dots, focus, links); buttons stay white */
   --link: #6a9fcb;
   --brand-hover: #4a85ea;
   --on-brand: #ffffff;
@@ -57,8 +57,8 @@
   --card-foreground: var(--paper);
   --popover: var(--card);
   --popover-foreground: var(--paper);
-  --primary: var(--brand);
-  --primary-foreground: var(--on-brand);
+  --primary: var(--paper); /* the design's white buttons */
+  --primary-foreground: var(--ink);
   --secondary: var(--ink-3);
   --secondary-foreground: var(--paper);
   --muted: var(--ink-3);
@@ -76,8 +76,8 @@
   --chart-5: #fb7185;
   --sidebar: var(--ink-2);
   --sidebar-foreground: var(--text-muted);
-  --sidebar-primary: var(--brand);
-  --sidebar-primary-foreground: var(--on-brand);
+  --sidebar-primary: var(--paper);
+  --sidebar-primary-foreground: var(--ink);
   --sidebar-accent: var(--ink-3);
   --sidebar-accent-foreground: var(--paper);
   --sidebar-border: var(--line);
