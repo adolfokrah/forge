@@ -111,14 +111,7 @@
   text-align: center;
   max-width: 36ch;
 }
-.setup-failed {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  margin-top: 8px;
-  color: var(--fg-muted);
-}
+
 .preview-empty-actions {
   display: flex;
   gap: 8px;
@@ -178,30 +171,12 @@
 .attach-chip button:hover {
   color: var(--fg-strong);
 }
-.attach-hint {
-  display: flex;
-  gap: 6px;
-  align-items: flex-start;
-  font-size: var(--fs-xs);
-  color: var(--fg-muted);
-}
-.attach-hint.bad {
-  color: var(--error);
-}
+
 .menu.left {
   right: auto;
   left: 0;
 }
-.menu-form {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 8px;
-  width: 280px;
-}
-.menu-form .btn {
-  align-self: flex-start;
-}
+
 .figma-steps {
   margin: 0;
   padding-left: 18px;
@@ -209,118 +184,6 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
-.sent-attachments {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-.sent-attachments img {
-  width: 64px;
-  height: 64px;
-  object-fit: cover;
-  border-radius: 4px;
-  border: 1px solid var(--border);
-}
-
-/* Images and videos the AI made: one shows large, several sit in a grid. */
-.gen-media-list {
-  display: grid;
-  gap: 8px;
-  margin: 6px 0;
-  max-width: 420px;
-}
-.gen-media-list.grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.gen-media {
-  display: block;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--wb-radius);
-  background: var(--editor-bg);
-  overflow: hidden;
-}
-button.gen-media {
-  cursor: zoom-in;
-}
-.gen-media img,
-.gen-media video {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.gen-media-list.grid .gen-media img {
-  aspect-ratio: 1;
-  object-fit: cover;
-}
-.md .md-media {
-  display: block;
-  max-width: 420px;
-  margin: 6px 0;
-}
-.md-embed iframe {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  border: 0;
-}
-.gen-media-list.grid .gen-audio {
-  grid-column: 1 / -1;
-}
-.gen-audio {
-  padding: 8px;
-}
-.gen-audio-name {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 6px;
-  color: var(--fg-muted);
-  font-size: var(--fs-sm);
-}
-.gen-media audio {
-  display: block;
-  width: 100%;
-}
-.gen-media.missing {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px;
-  color: var(--fg-muted);
-  font-size: var(--fs-sm);
-}
-
-/* Code peek under a file step: collapsed by default, small, scrolls sideways. */
-.step-peek + .step-peek,
-.step-peek + .tool-row,
-.tool-row + .step-peek {
-  border-top: 1px solid var(--border);
-}
-button.tool-row {
-  width: 100%;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-}
-.code-peek {
-  margin: 0;
-  padding: 6px 10px 8px;
-  max-height: 220px;
-  overflow: auto;
-  border-top: 1px solid var(--border);
-  background: var(--sideBar-bg);
-  font: 11.5px/17px var(--font-mono);
-  color: var(--fg);
-}
-.code-peek-file {
-  color: var(--fg-muted);
-  font-size: 11px;
-  margin-bottom: 4px;
 }
 
 /* Resizable panes: the chat fills its panel; the panel sets the width. */
@@ -367,18 +230,7 @@ button.tool-row {
 .sash:focus-visible::after {
   background: var(--focus);
 }
-.code-peek code {
-  background: none;
-  padding: 0;
-  border-radius: 0;
-  font: inherit;
-}
 
-.menu-empty {
-  padding: 6px 8px;
-  color: var(--fg-muted);
-  font-size: var(--fs-sm);
-}
 .menu-row[aria-selected='true'] {
   background: var(--active);
 }
@@ -875,28 +727,6 @@ button.tool-row {
 .account-menu {
   width: 320px;
 }
-.limit-notice {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  margin-bottom: 8px;
-  padding: 8px 10px;
-  border-radius: var(--wb-radius);
-  font-size: var(--fs-sm);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--warning);
-  background: var(--sideBar-bg);
-}
-.limit-notice .codicon {
-  color: var(--warning);
-  margin-top: 1px;
-}
-.limit-notice.blocked {
-  border-left-color: var(--error);
-}
-.limit-notice.blocked .codicon {
-  color: var(--error);
-}
 
 /* Formatted agent replies */
 .md {
@@ -1143,68 +973,14 @@ button.tool-row {
   min-width: 0;
   max-width: 100%;
 }
-.user-bubble {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-.user-text {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.user-text.folded {
-  max-height: 220px;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(#000 70%, transparent);
-  mask-image: linear-gradient(#000 70%, transparent);
-}
-.link-btn {
-  border: 0;
-  padding: 0;
-  margin-top: 4px;
-  background: none;
-  color: var(--link);
-  font: inherit;
-  font-size: var(--fs-sm);
-  cursor: pointer;
-}
-.link-btn:hover {
-  text-decoration: underline;
-}
-.tool-row .step,
-.tool-row {
-  min-width: 0;
-}
-.md pre,
-.code-peek {
+
+.md pre {
   max-width: 100%;
 }
 
 /* Skills in the message box */
 .composer .prompt-box {
   position: relative;
-}
-.skill-menu {
-  width: 100%;
-  max-height: 280px;
-  overflow: auto;
-}
-.skill-menu .menu-text small {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.skill-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 4px;
-  padding: 1px 6px;
-  border-radius: 3px;
-  background: var(--selection);
-  color: var(--fg-strong);
-  font-family: var(--font-mono);
-  font-size: 12px;
 }
 
 /* GitHub */
@@ -1329,48 +1105,6 @@ button.tool-row {
   margin: 4px 0;
 }
 
-/* Agent stream: thinking, plan list, questions / permissions / plan approval */
-.thinking-block {
-  margin: 4px 0;
-  font-size: var(--fs-sm);
-  color: var(--fg-muted);
-}
-.thinking-block summary {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  cursor: pointer;
-  list-style: none;
-}
-.thinking-block summary::-webkit-details-marker {
-  display: none;
-}
-.thinking-block[open] summary .codicon {
-  transform: rotate(90deg);
-}
-.thinking-text {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  margin: 4px 0 0 16px;
-  padding-left: 8px;
-  border-left: 2px solid var(--border);
-  font-style: italic;
-}
-.todo-list {
-  margin: 6px 0;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--sideBar-bg);
-  font-size: var(--fs-sm);
-}
-.todo-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-  margin-bottom: 4px;
-}
 .todo {
   display: flex;
   align-items: flex-start;
@@ -1389,95 +1123,7 @@ button.tool-row {
 .todo.in_progress span {
   color: var(--fg-strong);
 }
-.ask-card {
-  margin: 8px 0;
-  padding: 10px 12px;
-  border: 1px solid var(--focus-border, #0078d4);
-  border-radius: 6px;
-  background: var(--sideBar-bg);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.ask-card.done {
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-  border-color: var(--border);
-  padding: 6px 10px;
-  font-size: var(--fs-sm);
-}
-.ask-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-}
-.ask-q {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.ask-chip {
-  align-self: flex-start;
-  font-size: 11px;
-  padding: 1px 6px;
-  border-radius: 10px;
-  background: var(--badge-bg, #616161);
-  color: var(--badge-fg, #fff);
-}
-.ask-text {
-  overflow-wrap: anywhere;
-}
-.ask-options {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.ask-option {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  text-align: left;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--fg);
-  cursor: pointer;
-  font: inherit;
-}
-.ask-option .codicon {
-  margin-top: 2px;
-  flex: none;
-}
-.ask-option small {
-  display: block;
-  color: var(--fg-muted);
-}
-.ask-option:hover {
-  background: var(--list-hover, rgba(255, 255, 255, 0.05));
-}
-.ask-option.on {
-  border-color: var(--focus-border, #0078d4);
-}
-.ask-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.ask-detail {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.ask-plan {
-  max-height: 320px;
-  overflow: auto;
-  padding: 4px 8px;
-  border-left: 2px solid var(--border);
-}
+
 .composer-opt {
   display: inline-flex;
   align-items: center;
@@ -2051,47 +1697,6 @@ small.bad {
   border-bottom-left-radius: 0;
   padding: 0 6px;
   border-left: 1px solid color-mix(in oklab, currentColor 35%, transparent);
-}
-
-/* Step rows: the expand arrow sits at the far right */
-button.tool-row {
-  width: 100%;
-}
-.tool-row > .stat {
-  margin-left: auto;
-}
-.tool-row > .codicon:last-child {
-  margin-left: auto;
-}
-.tool-row > .stat + .codicon:last-child {
-  margin-left: 8px;
-}
-
-/* Connector card in chat */
-.cx-card {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  margin: 8px 0;
-  padding: 10px 12px;
-  border: 1px solid var(--focus-border, #0078d4);
-  border-radius: 6px;
-  background: var(--sideBar-bg);
-}
-.cx-card .pmark {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-}
-.cx-card-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  font-size: var(--fs-sm);
-}
-.cx-card-text b {
-  color: var(--fg-strong);
 }
 
 /* Analytics tab */
@@ -2936,55 +2541,6 @@ button.tool-row {
   }
 }
 /* Select several: attaches everything picked so far */
-/* Queued messages above the chat box */
-.queue {
-  margin-bottom: 6px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--sideBar-bg);
-  font-size: 12px;
-}
-.queue-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 8px;
-  color: var(--fg-muted);
-  border-bottom: 1px solid var(--border);
-}
-.queue-head .link {
-  margin-left: auto;
-  font-size: 12px;
-}
-.queue-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 4px 3px 8px;
-}
-.queue-row + .queue-row {
-  border-top: 1px solid var(--border);
-}
-.queue-n {
-  flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-  background: var(--badge-bg, #616161);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 600;
-}
-.queue-text {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--fg);
-}
 
 /* Usage: receipts like a bill, running-total charts, and the customer-domain dialog */
 .usage-h {
@@ -4056,13 +3612,6 @@ button.tool-row {
   background: rgba(0, 120, 212, 0.08);
 }
 
-/* The chat on shadcn/ui's Message Scroller, Message, Bubble and Input Group, keeping
-   Forge's look: these rules sit outside Tailwind's layers, so they win over the
-   components' own utility classes. */
-.chat-scroller {
-  flex: 1;
-  min-height: 0;
-}
 .chat .chat-scroll {
   display: block;
   padding: 0;
@@ -4083,11 +3632,7 @@ button.tool-row {
 .chat .msg-body {
   width: auto;
 }
-.chat .user-bubble {
-  width: auto;
-  font-size: inherit;
-  line-height: inherit;
-}
+
 .chat [data-slot='message-scroller-button'] {
   z-index: 5;
 }

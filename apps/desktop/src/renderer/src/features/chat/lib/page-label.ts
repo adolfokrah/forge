@@ -1,8 +1,14 @@
-/** "Home page", "/menu", or "Home page · pricing" for a section. */
+const words = (s: string): string => {
+  const t = decodeURIComponent(s).replace(/[-_]+/g, ' ').trim()
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
+
+/** A page's name on its card: "Home", "About", "Menu · Hot drinks" for a section. */
 export function pageLabel(path: string): string {
   const [page, section] = path.split('#')
-  const name = !page || page === '/' ? 'Home page' : page
-  return section ? `${name} · ${decodeURIComponent(section).replace(/[-_]+/g, ' ')}` : name
+  const last = page.split('/').filter(Boolean).pop()
+  const name = last ? words(last) : 'Home'
+  return section ? `${name} · ${words(section)}` : name
 }
 
 /** A short name for a card's saved picture: the same reply and page give the same name. */

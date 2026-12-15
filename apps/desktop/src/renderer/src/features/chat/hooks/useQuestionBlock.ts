@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { AgentQuestion } from '@shared/models'
+import { OTHER } from '../lib/constants'
 
-/** One question's picks: toggling options, and the person's own typed answer. */
+/** One question's picks: the chips picked, and "Something else…" with the person's own words. */
 export function useQuestionBlock({
   q,
   value,
@@ -10,20 +11,33 @@ export function useQuestionBlock({
   q: AgentQuestion
   value: string[]
   onChange: (v: string[]) => void
-}): { other: string; toggle: (label: string) => void; typeOther: (text: string) => void } {
+}): {
+  selected: string[]
+  otherOpen: boolean
+  other: string
+  pick: (next: string[]) => void
+  typeOther: (text: string) => void
+} {
   const [other, setOther] = useState('')
-  const toggle = (label: string): void =>
-    onChange(
-      q.multi
-        ? value.includes(label)
-          ? value.filter((v) => v !== label)
-          : [...value, label]
-        : [label]
-    )
+  // A question with no options is answered in words only.
+  const [otherOpen, setOtherOpen] = useState(q.options.length === 0)
+  const isOption = (v: string): boolean => q.options.some((o) => o.label === v)
+  const options = value.filter(isOption)
+  const selected = [...options, ...(otherOpen && q.options.length ? [OTHER] : [])]
+  const typed = (open: boolean, text: string): string[] =>
+    open && text.trim() ? [text.trim()] : []
+
+  // A single-answer question keeps only the newest pick; "Something else…" is one of them.
+  const pick = (next: string[]): void => {
+    const added = next.find((v) => !selected.includes(v))
+    const keep = q.multi ? next : added ? [added] : next
+    const open = keep.includes(OTHER)
+    setOtherOpen(open)
+    onChange([...keep.filter(isOption), ...typed(open, other)])
+  }
   const typeOther = (text: string): void => {
     setOther(text)
-    const kept = q.multi ? value.filter((v) => q.options.some((o) => o.label === v)) : []
-    onChange(text.trim() ? [...kept, text.trim()] : kept)
+    onChange([...(q.multi ? options : []), ...typed(true, text)])
   }
-  return { other, toggle, typeOther }
+  return { selected, otherOpen, other, pick, typeOther }
 }

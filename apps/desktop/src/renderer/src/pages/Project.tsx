@@ -30,7 +30,7 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
       <ResizablePanel
         id="chat"
         panelRef={chatPanel}
-        defaultSize={380}
+        defaultSize={424}
         minSize={280}
         maxSize="60%"
         collapsible

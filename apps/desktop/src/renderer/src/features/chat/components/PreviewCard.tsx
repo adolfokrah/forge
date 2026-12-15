@@ -1,14 +1,17 @@
-import { Icon } from '@renderer/components/ui/Icon'
+import { AppWindow, ChevronRight } from 'lucide-react'
+import { Spinner } from '@renderer/components/ui/spinner'
 import { cn } from '@renderer/lib/cn'
 import { pageLabel } from '../lib/page-label'
+import { sectionOf } from '../lib/previews'
 import { usePreviewCard } from '../hooks/usePreviewCard'
 
-/** "See it in the Preview": opens the page the AI just built on. */
+/** A page the AI built (.pcard): its picture, its name and path; opens it in the Preview. */
 export function PreviewCard({
   projectId,
   path,
   reply,
-  ready
+  ready,
+  big = false
 }: {
   projectId: string
   path: string
@@ -16,24 +19,47 @@ export function PreviewCard({
   reply: string
   /** The reply is finished (the picture is taken then, once). */
   ready: boolean
+  /** The first card of a reply: taller, and says where it opens. */
+  big?: boolean
 }): React.JSX.Element {
   const { shot, open } = usePreviewCard({ projectId, path, reply, ready })
+  const section = sectionOf(path)
   return (
-    <button type="button" className="page-card" title="Open it in the Preview" onClick={open}>
-      <span className={cn('page-card-shot', (!ready || shot.isFetching) && 'loading')}>
+    <button
+      type="button"
+      title="Open it in the Preview"
+      onClick={open}
+      className="block w-full overflow-hidden rounded-[12px] border border-line bg-ink-2 text-left hover:border-text-faint"
+    >
+      <span
+        className={cn(
+          'relative grid h-[92px] place-items-center overflow-hidden border-b border-line bg-ink text-text-faint',
+          big && 'h-[150px]'
+        )}
+      >
         {shot.data ? (
-          <img src={shot.data} alt="" />
+          <img src={shot.data} alt="" className="absolute inset-0 block w-full object-top" />
+        ) : !ready || shot.isFetching ? (
+          <Spinner className="size-4" />
         ) : (
-          ready && !shot.isFetching && <Icon name="browser" size={22} />
+          <AppWindow className="size-[22px]" />
+        )}
+        {section && (
+          <span className="absolute top-[10px] left-[10px] rounded-full bg-paper px-[8px] py-[2px] text-[10.5px] font-medium text-ink">
+            #{section}
+          </span>
         )}
       </span>
-      <span className="page-card-foot">
-        <Icon name="browser" size={14} />
-        <span className="page-card-text">
-          <b>{pageLabel(path)}</b>
-          <span className="muted">Open in the Preview</span>
+      <span className="flex items-center gap-[10px] px-[12px] py-[9px] text-[12.5px]">
+        <span className="min-w-0">
+          <b className="block truncate font-medium">{pageLabel(path)}</b>
+          <small className="block truncate text-[11.5px] text-text-faint">{path}</small>
         </span>
-        <Icon name="arrow-right" size={14} />
+        {big && (
+          <span className="ml-auto flex flex-none items-center gap-[5px] text-[12px] text-text-muted">
+            Open in the Preview <ChevronRight className="size-3" />
+          </span>
+        )}
       </span>
     </button>
   )

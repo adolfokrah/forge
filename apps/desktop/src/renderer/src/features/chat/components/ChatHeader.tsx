@@ -1,0 +1,47 @@
+import { Ellipsis, PanelRight, Plus, Trash2 } from 'lucide-react'
+import { Button } from '@renderer/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from '@renderer/components/ui/dropdown-menu'
+import { useChatHeader } from '../hooks/useChatHeader'
+
+/** The chat column's top row: the chat's title, its menu, and hiding the chat. Drags the window. */
+export function ChatHeader({ projectId }: { projectId: string }): React.JSX.Element {
+  const { title, hideChat, newChat, deleteChat, canDelete } = useChatHeader(projectId)
+  return (
+    <header className="app-drag flex h-[42px] flex-none items-center gap-[10px] px-[14px]">
+      <b className="min-w-0 flex-1 truncate font-medium">{title}</b>
+      <span className="flex items-center gap-[2px] text-text-faint">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon-xs" title="Chat options" className="text-text-faint">
+              <Ellipsis className="size-[15px]" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem onSelect={newChat}>
+              <Plus />
+              New chat
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" disabled={!canDelete} onSelect={deleteChat}>
+              <Trash2 />
+              Delete this chat
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          title="Hide chat"
+          className="text-text-faint"
+          onClick={hideChat}
+        >
+          <PanelRight className="size-[15px]" />
+        </Button>
+      </span>
+    </header>
+  )
+}
