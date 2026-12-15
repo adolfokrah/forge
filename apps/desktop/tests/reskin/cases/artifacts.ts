@@ -66,7 +66,7 @@ async function seed(app: ElectronApplication): Promise<void> {
 }
 
 /** The sample project's Artifacts tab, with the first frame selected. */
-async function toBoard(win: Page, app: ElectronApplication): Promise<void> {
+export async function toBoard(win: Page, app: ElectronApplication): Promise<void> {
   await seed(app)
   await openSample(win)
   await sidebarRow(win, 'Artifacts').click()

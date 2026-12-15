@@ -100,7 +100,7 @@ test('Forge’s own pages: Components is listed apart with its grid icon, is fix
     probe.remove()
     return c
   })
-  await expect(components.locator('.lucide-layout-grid')).toHaveCSS('color', faint)
+  await expect(components.locator('svg').first()).toHaveCSS('color', faint)
   // Not renamable: its menu only offers Delete.
   await components.click({ button: 'right' })
   await expect(win.getByRole('menuitem', { name: 'Rename' })).toHaveCount(0)

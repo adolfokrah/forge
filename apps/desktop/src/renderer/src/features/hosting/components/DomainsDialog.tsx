@@ -33,7 +33,7 @@ export function DomainsDialog({
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
       <DialogContent
-        className="w-[540px] max-h-[calc(100vh-32px)] gap-0 overflow-y-auto leading-[1.6] sm:max-w-[540px]"
+        className="w-[680px] max-h-[calc(100vh-32px)] gap-0 overflow-y-auto leading-[1.6] sm:max-w-[680px]"
         showCloseButton={false}
       >
         <DialogHeader className="flex-row items-start gap-3 text-left">
@@ -58,7 +58,7 @@ export function DomainsDialog({
           </Button>
         </DialogHeader>
 
-        <div className="mt-4 grid gap-[18px]">
+        <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-[18px]">
           {!info && !error && (
             <div className="flex items-center gap-2 text-text-muted">
               <Spinner /> Loading…

@@ -8,31 +8,29 @@ import {
   TableRow
 } from '@renderer/components/ui/table'
 import { recordRows } from '../lib/domain-steps'
-import { CopyTextButton } from './CopyTextButton'
+import { CopyValue } from './CopyValue'
 
-/** The DNS records to add, as a table with Copy (frames: .recs). */
+/** The DNS records to add, as a table (frames: .recs): click a name or a value to copy it. */
 export function DomainRecords({ d }: { d: SiteDomain }): React.JSX.Element {
   return (
     <div className="ml-[34px] overflow-hidden rounded-[10px] border border-line bg-ink">
       <Table className="table-fixed text-[13px]">
         <colgroup>
           <col className="w-[76px]" />
-          <col className="w-[128px]" />
+          <col className="w-[150px]" />
           <col />
-          <col className="w-[64px]" />
         </colgroup>
         <TableHeader className="bg-ink-2 [&_tr]:border-line">
           <TableRow className="hover:bg-transparent">
             <TableHead className="h-auto px-3 py-2 text-[12px] font-normal text-text-faint">
               Type
             </TableHead>
-            <TableHead className="h-auto px-1 py-2 text-[12px] font-normal text-text-faint">
+            <TableHead className="h-auto px-2 py-2 text-[12px] font-normal text-text-faint">
               Name
             </TableHead>
-            <TableHead className="h-auto px-1 py-2 text-[12px] font-normal text-text-faint">
+            <TableHead className="h-auto px-2 py-2 text-[12px] font-normal text-text-faint">
               Value / Points to
             </TableHead>
-            <TableHead className="h-auto" />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -41,20 +39,14 @@ export function DomainRecords({ d }: { d: SiteDomain }): React.JSX.Element {
               <TableCell className="px-3 py-2 font-mono text-[12.5px] text-paper">
                 {r.type}
               </TableCell>
-              <TableCell
-                className="truncate px-1 py-2 text-paper"
-                title={`Some providers want the full name: ${r.full}`}
-              >
-                {r.name}
+              <TableCell className="px-1 py-1 whitespace-normal">
+                <CopyValue
+                  text={r.name}
+                  title={`Copy ${r.name} · some providers want the full name: ${r.full}`}
+                />
               </TableCell>
-              <TableCell
-                className="truncate px-1 py-2 font-mono text-[12.5px] text-paper"
-                title={r.value}
-              >
-                {r.value}
-              </TableCell>
-              <TableCell className="py-2 pr-3 pl-0 text-right">
-                <CopyTextButton text={r.value} />
+              <TableCell className="py-1 pr-3 pl-1 whitespace-normal">
+                <CopyValue text={r.value} mono />
               </TableCell>
             </TableRow>
           ))}

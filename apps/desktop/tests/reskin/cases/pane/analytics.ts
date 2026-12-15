@@ -71,7 +71,11 @@ const HOSTING: Record<string, unknown> = {
         apex: true,
         record: { type: 'CNAME', name: 'forgewebsite.com', value: 'forge-website.forge-app.site' },
         records: [
-          { type: 'TXT', name: '_forge-verify.forgewebsite.com', value: 'forge-verify=8f2c1a' },
+          {
+            type: 'TXT',
+            name: '_forge-verify.forgewebsite.com',
+            value: 'forge-verify=0bd8fcf84489268fcf3111a2c7e9d40b6a51f3e2d8c7b9a0e1f2d3c4b5a69788'
+          },
           { type: 'CNAME', name: 'forgewebsite.com', value: 'forge-website.forge-app.site' }
         ]
       }

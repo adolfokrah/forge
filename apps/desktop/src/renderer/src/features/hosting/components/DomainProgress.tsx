@@ -23,7 +23,7 @@ export function DomainProgress({
 }): React.JSX.Element {
   const steps = domainSteps(d)
   return (
-    <section className="grid gap-[10px]">
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-[10px]">
       <div className="flex items-center gap-2">
         <Button
           variant="link"
