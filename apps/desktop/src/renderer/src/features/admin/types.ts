@@ -5,9 +5,3 @@ export interface Kpi {
   sub?: string
   title?: string
 }
-
-/** Day-by-day labels and values for one line of a chart. */
-export interface DailySeries {
-  labels: string[]
-  values: number[]
-}

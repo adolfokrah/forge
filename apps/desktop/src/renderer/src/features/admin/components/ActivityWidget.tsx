@@ -1,50 +1,65 @@
-import { TimeSeries } from '@renderer/features/hosting/components/TimeSeries'
-import { Widget } from '@renderer/features/hosting/components/Widget'
-import type { DailySeries } from '../types'
+import { Area, ComposedChart, Line, XAxis } from 'recharts'
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@renderer/components/ui/chart'
+import { AnalyticsPanel } from '@renderer/features/hosting/components/AnalyticsPanel'
+import { ACTIVITY_CHART, type ActivityPoint } from '../lib/admin-stats'
 
 /** The main chart: active installs, downloads and update checks per day. */
-export function ActivityWidget({
-  activeChart,
-  downloadsChart,
-  checksChart
-}: {
-  activeChart: DailySeries
-  downloadsChart: DailySeries
-  checksChart: DailySeries
-}): React.JSX.Element {
+export function ActivityWidget({ points }: { points: ActivityPoint[] }): React.JSX.Element {
   return (
-    <Widget title="Downloads and active installs" sub="per day">
-      <div className="dd-legend-row">
-        <span>
-          <i style={{ background: 'var(--chart-1)' }} /> Active installs
+    <AnalyticsPanel
+      title="Downloads and active installs, per day"
+      aside={
+        <span className="flex items-center gap-[6px] text-[11px] font-normal text-text-muted">
+          <i className="h-[2px] w-[10px] bg-chart-1" />
+          Active installs
+          <i className="ml-2 h-[2px] w-[10px] bg-chart-2" />
+          Downloads
+          <i className="ml-2 h-[2px] w-[10px] bg-chart-3" />
+          Update checks
         </span>
-        <span>
-          <i style={{ background: 'var(--chart-2)' }} /> Downloads
-        </span>
-        <span title="Networks checking for updates, any version (counts networks, not installs; includes versions before 0.1.5)">
-          <i style={{ background: 'var(--chart-3)' }} /> Update checks
-        </span>
-      </div>
-      <small className="muted">
+      }
+    >
+      <ChartContainer config={ACTIVITY_CHART} className="aspect-auto h-[200px] w-full">
+        <ComposedChart data={points} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
+          <XAxis
+            dataKey="label"
+            tickLine={false}
+            axisLine={false}
+            minTickGap={24}
+            tick={{ fontSize: 11 }}
+          />
+          <ChartTooltip cursor={false} content={<ChartTooltipContent labelKey="label" />} />
+          <Area
+            dataKey="active"
+            type="linear"
+            stroke="var(--color-active)"
+            strokeWidth={2}
+            fill="var(--color-active)"
+            fillOpacity={0.15}
+            isAnimationActive={false}
+          />
+          <Line
+            dataKey="downloads"
+            type="linear"
+            stroke="var(--color-downloads)"
+            strokeWidth={2}
+            dot={false}
+            isAnimationActive={false}
+          />
+          <Line
+            dataKey="checks"
+            type="linear"
+            stroke="var(--color-checks)"
+            strokeWidth={1.4}
+            strokeDasharray="4 3"
+            dot={false}
+            isAnimationActive={false}
+          />
+        </ComposedChart>
+      </ChartContainer>
+      <small className="mt-2 block text-[11px] text-text-faint">
         Update checks count networks, not installs; they include versions before 0.1.5.
       </small>
-      <TimeSeries
-        labels={activeChart.labels}
-        series={[
-          {
-            name: 'Active installs',
-            color: 'var(--chart-1)',
-            values: activeChart.values,
-            area: true
-          },
-          { name: 'Downloads', color: 'var(--chart-2)', values: downloadsChart.values },
-          {
-            name: 'Update checks (networks)',
-            color: 'var(--chart-3)',
-            values: checksChart.values
-          }
-        ]}
-      />
-    </Widget>
+    </AnalyticsPanel>
   )
 }

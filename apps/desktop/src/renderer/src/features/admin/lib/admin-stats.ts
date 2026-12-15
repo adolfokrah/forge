@@ -64,3 +64,39 @@ export const ofKind = (
     .filter((r) => r.kind === kind)
     .map(({ key, count }) => ({ key, count }))
     .sort((a, b) => b.count - a.count)
+
+/** How many rows each breakdown list shows. */
+export const LIST_ROWS = 12
+
+/** The activity chart's colours and names (shadcn chart config). */
+export const ACTIVITY_CHART = {
+  active: { label: 'Active installs', color: 'var(--chart-1)' },
+  downloads: { label: 'Downloads', color: 'var(--chart-2)' },
+  checks: { label: 'Update checks (networks)', color: 'var(--chart-3)' }
+}
+
+/** One day of the activity chart. */
+export interface ActivityPoint {
+  label: string
+  active: number
+  downloads: number
+  checks: number
+}
+
+/** The three day-by-day series as one row per day, for the activity chart. */
+export function activityPoints(
+  active: { labels: string[]; values: number[] },
+  downloads: { values: number[] },
+  checks: { values: number[] }
+): ActivityPoint[] {
+  return active.labels.map((label, i) => ({
+    label,
+    active: active.values[i] ?? 0,
+    downloads: downloads.values[i] ?? 0,
+    checks: checks.values[i] ?? 0
+  }))
+}
+
+/** An operating system's name as people know it. */
+export const osName = (key: string): string =>
+  key === 'mac' ? 'macOS' : key === 'windows' ? 'Windows' : 'Linux'
