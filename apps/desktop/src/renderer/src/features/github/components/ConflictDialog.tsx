@@ -9,6 +9,7 @@ import {
 } from '@renderer/components/ui/alert-dialog'
 import { Button } from '@renderer/components/ui/button'
 import { Spinner } from '@renderer/components/ui/spinner'
+import { Item, ItemGroup } from '@renderer/components/ui/item'
 import { cn } from '@renderer/lib/cn'
 import {
   BODY,
@@ -49,16 +50,16 @@ export function ConflictDialog({
           Someone changed the same parts on GitHub that changed here. Nothing has been lost; your
           project is exactly as it was.
         </AlertDialogDescription>
-        <div className={LIST}>
+        <ItemGroup className={LIST}>
           {files.slice(0, 6).map((f) => (
-            <div key={f} className={LIST_ROW}>
+            <Item key={f} className={LIST_ROW}>
               <span className={cn(MONO, 'min-w-0 flex-1 truncate')} title={f}>
                 {f}
               </span>
               <small className={ROW_NOTE}>here and on GitHub</small>
-            </div>
+            </Item>
           ))}
-        </div>
+        </ItemGroup>
         <div className={WARN}>
           <span aria-hidden>✦</span>
           <div>

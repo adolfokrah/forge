@@ -37,10 +37,10 @@ export const INPUT_IN_GROUP = 'h-full pl-0! text-[13.5px] text-paper disabled:op
 export const TEXTAREA =
   'min-h-[70px] rounded-[8px] border-line bg-ink px-3 py-2.5 text-[12.5px] text-paper shadow-none md:text-[12.5px] dark:bg-ink placeholder:text-text-faint focus-visible:border-text-faint focus-visible:ring-[3px] focus-visible:ring-brand/20'
 
-/** A bordered list box, and its rows (a line between each). */
+/** A bordered list box (on ItemGroup), and its rows (on Item; a line between each). */
 export const LIST = 'overflow-hidden rounded-[10px] border border-line bg-ink'
 export const LIST_ROW =
-  'flex items-center gap-2.5 px-3 py-[9px] text-[12.5px] leading-[1.6] text-paper not-first:border-t not-first:border-line'
+  'flex-nowrap gap-2.5 rounded-none border-0 px-3 py-[9px] text-[12.5px] leading-[1.6] font-normal text-paper not-first:border-t not-first:border-line'
 
 /** A row's second line, or its meta on the right. */
 export const ROW_NOTE = 'block text-[11.5px] leading-[1.6] text-text-faint'

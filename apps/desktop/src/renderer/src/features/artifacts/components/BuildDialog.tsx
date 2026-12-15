@@ -6,6 +6,7 @@ import { Checkbox } from '@renderer/components/ui/checkbox'
 import { Dialog, DialogClose, DialogContent, DialogFooter } from '@renderer/components/ui/dialog'
 import { Label } from '@renderer/components/ui/label'
 import { Textarea } from '@renderer/components/ui/textarea'
+import { Item, ItemGroup } from '@renderer/components/ui/item'
 import { cn } from '@renderer/lib/cn'
 import {
   CARD,
@@ -31,18 +32,20 @@ function Row(p: {
   onChange?: (on: boolean) => void
 }): React.JSX.Element {
   return (
-    <Label className={cn(LIST_ROW, 'font-normal', p.onChange && 'cursor-pointer')}>
-      <Checkbox
-        className={CHECK}
-        checked={p.checked ?? true}
-        disabled={!p.onChange}
-        onCheckedChange={(on) => p.onChange?.(on === true)}
-      />
-      <span className="min-w-0 flex-1">
-        {p.title}
-        {p.note && <small className={ROW_NOTE}>{p.note}</small>}
-      </span>
-    </Label>
+    <Item asChild className={cn(LIST_ROW, p.onChange && 'cursor-pointer')}>
+      <label>
+        <Checkbox
+          className={CHECK}
+          checked={p.checked ?? true}
+          disabled={!p.onChange}
+          onCheckedChange={(on) => p.onChange?.(on === true)}
+        />
+        <span className="min-w-0 flex-1">
+          {p.title}
+          {p.note && <small className={ROW_NOTE}>{p.note}</small>}
+        </span>
+      </label>
+    </Item>
   )
 }
 
@@ -91,7 +94,7 @@ export function BuildDialog({
         <DialogHead title="Build this" subtitle={subtitle} closeDisabled={busy} />
         <div>
           <Label className={LABEL}>What the AI gets</Label>
-          <div className={cn(LIST, 'max-h-[260px] overflow-y-auto')}>
+          <ItemGroup className={cn(LIST, 'max-h-[260px] overflow-y-auto')}>
             {chosen.length === 1 ? (
               <Row title="The frame itself" />
             ) : (
@@ -126,7 +129,7 @@ export function BuildDialog({
                 onChange={setWithStyle}
               />
             )}
-          </div>
+          </ItemGroup>
         </div>
         <div>
           <Label htmlFor="build-ask" className={LABEL}>

@@ -10,6 +10,7 @@ import {
 import { Button } from '@renderer/components/ui/button'
 import { Checkbox } from '@renderer/components/ui/checkbox'
 import { Label } from '@renderer/components/ui/label'
+import { Item, ItemGroup } from '@renderer/components/ui/item'
 import { cn } from '@renderer/lib/cn'
 import {
   CARD,
@@ -48,13 +49,13 @@ export function LinkChoiceDialog(): React.JSX.Element | null {
           </AlertDialogTitle>
         </AlertDialogHeader>
         <AlertDialogDescription asChild>
-          <div className={LIST}>
-            <div className={LIST_ROW}>
+          <ItemGroup className={LIST}>
+            <Item className={LIST_ROW}>
               <span className={cn(MONO, 'max-h-16 overflow-auto break-all')} title={url}>
                 {url}
               </span>
-            </div>
-          </div>
+            </Item>
+          </ItemGroup>
         </AlertDialogDescription>
         <Label className="gap-2 text-[12px] leading-[1.6] font-normal text-text-muted">
           <Checkbox

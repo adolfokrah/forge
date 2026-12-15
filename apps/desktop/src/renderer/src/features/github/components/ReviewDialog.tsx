@@ -5,6 +5,7 @@ import { Input } from '@renderer/components/ui/input'
 import { Label } from '@renderer/components/ui/label'
 import { Spinner } from '@renderer/components/ui/spinner'
 import { Textarea } from '@renderer/components/ui/textarea'
+import { Item, ItemGroup } from '@renderer/components/ui/item'
 import { cn } from '@renderer/lib/cn'
 import {
   CARD,
@@ -50,13 +51,13 @@ export function ReviewDialog({
             </span>
             <div>
               Sent. Your teammate can review it on GitHub.{' '}
-              <button
-                type="button"
-                className="text-paper underline decoration-line underline-offset-[3px] hover:decoration-text-faint"
+              <Button
+                variant="link"
+                className="h-auto p-0 text-[12.5px] font-normal text-paper"
                 onClick={() => void openUrl(done.url)}
               >
                 Open review #{done.number}
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
@@ -93,22 +94,26 @@ export function ReviewDialog({
         {list.length > 0 && (
           <div>
             <Label className={LABEL}>Earlier reviews</Label>
-            <div className={LIST}>
+            <ItemGroup className={LIST}>
               {list.slice(0, 5).map((r) => (
-                <button
+                <Item
                   key={r.number}
-                  type="button"
-                  title={`Open #${r.number} on GitHub`}
+                  asChild
                   className={cn(LIST_ROW, 'w-full text-left hover:bg-ink-3')}
-                  onClick={() => void openUrl(r.url)}
                 >
-                  <span className="min-w-0 flex-1 truncate">{r.title}</span>
-                  <small className={ROW_NOTE}>
-                    {reviewStateLabel(r.state)} · {timeAgo(r.updatedAt)}
-                  </small>
-                </button>
+                  <button
+                    type="button"
+                    title={`Open #${r.number} on GitHub`}
+                    onClick={() => void openUrl(r.url)}
+                  >
+                    <span className="min-w-0 flex-1 truncate">{r.title}</span>
+                    <small className={ROW_NOTE}>
+                      {reviewStateLabel(r.state)} · {timeAgo(r.updatedAt)}
+                    </small>
+                  </button>
+                </Item>
               ))}
-            </div>
+            </ItemGroup>
           </div>
         )}
         <DialogFooter className={FOOTER}>

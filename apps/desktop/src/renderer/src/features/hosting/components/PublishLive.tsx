@@ -1,5 +1,6 @@
 import type { SiteDomain } from '@shared/models'
 import { FixWithForgeButton } from '@renderer/components/FixWithForgeButton'
+import { Item, ItemGroup } from '@renderer/components/ui/item'
 import { cn } from '@renderer/lib/cn'
 import { BODY, ERROR, LIST, LIST_ROW } from '@renderer/lib/dialog-classes'
 import { DomainList } from './DomainList'
@@ -31,16 +32,14 @@ export function PublishLive({
 }): React.JSX.Element {
   return (
     <>
-      <div className={LIST}>
-        <button
-          type="button"
-          className={cn(LIST_ROW, 'w-full text-left hover:bg-ink-3')}
-          onClick={openSite}
-        >
-          <span className="text-brand">✓</span>
-          <span className="flex-1 font-mono text-[12px]">{url.replace('https://', '')}</span>
-        </button>
-      </div>
+      <ItemGroup className={LIST}>
+        <Item asChild className={cn(LIST_ROW, 'w-full text-left hover:bg-ink-3')}>
+          <button type="button" onClick={openSite}>
+            <span className="text-brand">✓</span>
+            <span className="flex-1 font-mono text-[12px]">{url.replace('https://', '')}</span>
+          </button>
+        </Item>
+      </ItemGroup>
       {connected ? (
         <DomainSetup projectId={projectId} d={connected} onChecked={setConnected} />
       ) : (
