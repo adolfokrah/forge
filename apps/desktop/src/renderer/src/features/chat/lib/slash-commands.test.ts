@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SlashCommandInfo } from '@shared/models'
-import { matchCommands, slashQuery } from './slash-commands'
+import { groupBySource, matchCommands, slashQuery } from './slash-commands'
 
 const cmd = (name: string, description = ''): SlashCommandInfo =>
   ({ name, description, source: 'project' }) as SlashCommandInfo
@@ -28,5 +28,24 @@ describe('matchCommands', () => {
   it('shows at most 40', () => {
     const many = Array.from({ length: 50 }, (_, i) => cmd(`c${i}`))
     expect(matchCommands(many, '')).toHaveLength(40)
+  })
+})
+
+describe('groupBySource', () => {
+  it('groups runs of commands from one place', () => {
+    const c = (name: string, source: 'forge' | 'project'): SlashCommandInfo => ({
+      name,
+      description: '',
+      source
+    })
+    expect(
+      groupBySource([c('a', 'project'), c('b', 'project'), c('c', 'forge')]).map((g) => [
+        g.source,
+        g.items.map((i) => i.name)
+      ])
+    ).toEqual([
+      ['project', ['a', 'b']],
+      ['forge', ['c']]
+    ])
   })
 })

@@ -1,4 +1,5 @@
 import { ImageOff } from 'lucide-react'
+import { Button } from '@renderer/components/ui/button'
 import { useMarkdownMedia } from '../hooks/useMarkdownMedia'
 
 const FRAME = 'my-[6px] block max-w-[420px] overflow-hidden rounded-[12px] border border-line'
@@ -47,9 +48,14 @@ export function MarkdownMedia({
       </span>
     )
   return open ? (
-    <button type="button" className={FRAME} onClick={open} title={alt}>
+    <Button
+      variant="ghost"
+      className={`${FRAME} h-auto w-full p-0 hover:bg-transparent`}
+      onClick={open}
+      title={alt}
+    >
       <img src={url} alt={alt} onError={onError} className="block h-auto w-full" />
-    </button>
+    </Button>
   ) : (
     <img src={url} alt={alt} onError={onError} className={FRAME} />
   )

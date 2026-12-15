@@ -1,5 +1,6 @@
 import { ImageOff, Music } from 'lucide-react'
 import type { GeneratedMedia } from '@shared/models'
+import { Button } from '@renderer/components/ui/button'
 import { cn } from '@renderer/lib/cn'
 import { useMediaTile } from '../hooks/useMediaTile'
 
@@ -58,11 +59,11 @@ export function MediaTile({
       </div>
     )
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
       onClick={open}
       title={media.path}
-      className="relative block overflow-hidden rounded-[10px] border border-line"
+      className="relative block h-auto overflow-hidden rounded-[10px] border border-line p-0 hover:bg-transparent"
     >
       <img
         src={src}
@@ -80,6 +81,6 @@ export function MediaTile({
           {number}
         </span>
       )}
-    </button>
+    </Button>
   )
 }
