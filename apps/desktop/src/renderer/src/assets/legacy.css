@@ -119,20 +119,7 @@
   margin-top: 8px;
   color: var(--fg-muted);
 }
-.preview-empty-actions {
-  display: flex;
-  gap: 8px;
-}
-.preview-empty > div:has(.run-approval) {
-  max-width: none;
-}
-.preview-empty .run-approval {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: min(520px, 90vw);
-  text-align: left;
-}
+
 .site-frame {
   border: 0;
   display: block;
@@ -1514,9 +1501,7 @@ button.tool-row {
   height: 100%;
   object-fit: contain;
 }
-.ext-icon.cx-mark {
-  padding: 14px;
-}
+
 .cx-row-text {
   min-width: 0;
 }
@@ -2253,16 +2238,9 @@ button.tool-row {
   display: grid;
   gap: 12px;
 }
-.dd-row-map {
-  grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
-}
+
 .dd-row-3 {
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-}
-@media (max-width: 900px) {
-  .dd-row-map {
-    grid-template-columns: 1fr;
-  }
 }
 .dd-legend-row {
   display: flex;
@@ -2375,45 +2353,7 @@ button.tool-row {
   font-size: 12px;
   color: var(--fg-muted);
 }
-.dd-map {
-  position: relative;
-  width: 100%;
-}
-.dd-country {
-  fill: var(--map-low);
-  stroke: var(--sideBar-bg);
-  stroke-width: 0.5;
-}
-.dd-country:hover {
-  stroke: var(--fg-strong);
-  stroke-width: 1;
-}
-.dd-legend {
-  position: absolute;
-  left: 6px;
-  bottom: 4px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 10px;
-  color: var(--fg-muted);
-  font-family: var(--font-mono);
-}
-.dd-legend-ramp {
-  width: 90px;
-  height: 6px;
-  border-radius: 3px;
-  background: linear-gradient(
-    to right,
-    color-mix(in oklab, var(--map-high) 15%, var(--map-low)),
-    var(--map-high)
-  );
-}
-.dd-note {
-  margin: 4px 0 0;
-  font-size: 11px;
-  color: var(--fg-muted);
-}
+
 .dd-widget > header {
   align-items: center;
 }
@@ -2423,28 +2363,7 @@ button.tool-row {
 .dd-actions .dd-range {
   margin-left: 0;
 }
-.dd-city {
-  fill: var(--map-high);
-  fill-opacity: 0.55;
-  stroke: var(--map-high);
-  stroke-width: 1.5;
-}
-.dd-city:hover {
-  fill-opacity: 0.85;
-}
-.dd-live-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--fg-muted);
-  margin-right: 4px;
-  vertical-align: 1px;
-}
-.dd-live-dot.on {
-  background: var(--testing-passed, #3fb950);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--testing-passed, #3fb950) 25%, transparent);
-}
+
 .dd-widget > header {
   align-items: center;
 }
@@ -2454,28 +2373,7 @@ button.tool-row {
 .dd-actions .dd-range {
   margin-left: 0;
 }
-.dd-city {
-  fill: var(--map-high);
-  fill-opacity: 0.55;
-  stroke: var(--map-high);
-  stroke-width: 1.5;
-}
-.dd-city:hover {
-  fill-opacity: 0.85;
-}
-.dd-live-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--fg-muted);
-  margin-right: 4px;
-  vertical-align: 1px;
-}
-.dd-live-dot.on {
-  background: #3fb950;
-  box-shadow: 0 0 0 3px color-mix(in oklab, #3fb950 25%, transparent);
-}
+
 /* Database empty state: example requests as an even list */
 .db-empty {
   width: min(420px, 100%);
@@ -2816,64 +2714,7 @@ button.tool-row {
   font-size: 12px;
   font-weight: 600;
 }
-.dns-record {
-  display: grid;
-  gap: 4px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  font-size: 12px;
-}
-.dns-record > div {
-  display: grid;
-  grid-template-columns: 120px 1fr auto;
-  align-items: center;
-  gap: 8px;
-  min-height: 24px;
-}
-.dns-record code {
-  font-family: var(--font-mono);
-  overflow-wrap: anywhere;
-}
-.domain-row {
-  display: grid;
-  gap: 6px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--border);
-}
-.domain-row header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.domain-row header .link {
-  font-weight: 600;
-  margin-right: auto;
-}
-.domain-row p {
-  margin: 0;
-  font-size: 12px;
-}
-.domain-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  color: var(--fg-muted);
-}
-.domain-state.live {
-  color: #3fb950;
-}
-.domain-state.failed {
-  color: var(--chart-err);
-}
-.domain-add {
-  display: flex;
-  gap: 8px;
-}
-.domain-add .input {
-  flex: 1;
-}
+
 .usage-limit {
   display: grid;
   gap: 8px;
@@ -2893,37 +2734,6 @@ button.tool-row {
 }
 .usage-limit-row .input {
   width: 90px;
-}
-.pub-domains {
-  display: grid;
-  gap: 4px;
-}
-.pub-domains .pub-url .muted {
-  margin-left: auto;
-  font-size: 11px;
-}
-
-/* Shown when the preview is a dev server that was already running (not started by Forge). */
-.preview-attached {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 10px;
-  border-bottom: 1px solid var(--border);
-  font-size: var(--fs-sm);
-  color: var(--fg-muted);
-}
-.preview-attached .link {
-  margin-left: auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--link, #3794ff);
-  font: inherit;
-  cursor: pointer;
-}
-.preview-attached .link:hover {
-  text-decoration: underline;
 }
 
 /* The Neon tab: Database and Storage sections. */
@@ -4902,49 +4712,6 @@ button.art-versions-label:hover {
   border: 0;
   transform-origin: 0 0;
   pointer-events: none;
-}
-
-/* The preview on another website (a checkout's payment page): where it is, and the way back. */
-.preview-error-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 10px;
-  border-bottom: 1px solid var(--border);
-  background: var(--tag-red-bg);
-  color: var(--tag-red-fg);
-  font-size: var(--fs-sm);
-}
-.preview-error-bar > span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.preview-outside {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 10px;
-  border-bottom: 1px solid var(--border);
-  background: var(--tag-yellow-bg);
-  color: var(--tag-yellow-fg);
-  font-size: var(--fs-sm);
-}
-.preview-outside b {
-  font-weight: 600;
-}
-.preview-outside .link {
-  margin-left: auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  cursor: pointer;
 }
 
 /* The model picker's button stays on one line; a long model name is cut with "…". */
