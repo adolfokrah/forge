@@ -1,8 +1,8 @@
 import { gitDotClass, gitLetter, gitTextClass } from '@renderer/lib/git-status'
 import type { FileChange, FileNode } from '@shared/models'
-import { Icon } from '@renderer/components/ui/Icon'
 import { cn } from '@renderer/lib/cn'
-import { fileIcon, treeIndent } from '../lib/files'
+import { treeIndent } from '../lib/files'
+import { FileIcon } from './FileIcon'
 import { Item } from '@renderer/components/ui/item'
 
 /**
@@ -47,10 +47,7 @@ export function Tree({
               onClick={() => (n.kind === 'dir' ? toggle(n.path) : onOpen(n.path))}
             >
               <button type="button">
-                <Icon
-                  name={n.kind === 'dir' ? (isOpen ? 'folder-opened' : 'folder') : fileIcon(n.name)}
-                  className="size-[13px] flex-none text-text-faint"
-                />
+                <FileIcon name={n.name} kind={n.kind} open={isOpen} />
                 <span className={cn('min-w-0 truncate', fileStatus && gitTextClass(fileStatus))}>
                   {n.name}
                 </span>

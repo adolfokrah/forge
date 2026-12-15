@@ -4,6 +4,7 @@ import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/button'
 import type { FileChange } from '@shared/models'
 import type { OpenFile } from '../hooks/useOpenFiles'
+import { FileIcon } from './FileIcon'
 
 /**
  * The bar over the editor (frames split-code: .eh): the open files as tabs, changed ones in git's
@@ -41,6 +42,7 @@ export function EditorTabs({
             className="group/et flex min-w-0 cursor-default items-center gap-2 rounded-[6px] py-[5px] pr-[6px] pl-[10px] text-text-faint hover:text-paper data-[on=true]:bg-ink-3 data-[on=true]:text-paper"
             onClick={() => setActive(f.path)}
           >
+            <FileIcon name={f.path.split('/').pop() ?? f.path} kind="file" />
             <span
               className={cn('truncate', changes.has(f.path) && gitTextClass(changes.get(f.path)!))}
             >
