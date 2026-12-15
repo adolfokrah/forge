@@ -37,7 +37,7 @@ const LOG_LIMIT = 500
 const FIRST_STEPS: Setup = { files: 'done', install: 'pending', preview: 'pending' }
 
 /** Which project is open, plus each project's setup steps, preview status and logs. */
-export const useProjects = create<ProjectsState>((set, get) => ({
+export const useProjects = create<ProjectsState>((set) => ({
   currentId: null,
   setup: {},
   preview: {},
@@ -64,7 +64,8 @@ export const useProjects = create<ProjectsState>((set, get) => ({
     void window.forge.preview.status(id).then((res) => {
       if (res.success) set((s) => ({ preview: { ...s.preview, [id]: res.data } }))
     })
-    if (!get().setup[id]) set((s) => ({ setup: { ...s.setup, [id]: FIRST_STEPS } }))
+    // No setup steps here: they start when main reports setup work (a new project), so
+    // a project that's long set up doesn't show "Setting up".
   }
 }))
 
