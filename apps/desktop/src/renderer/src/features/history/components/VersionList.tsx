@@ -59,7 +59,7 @@ export function VersionList({
             <Icon
               name={v.current ? 'circle-filled' : 'circle-large-outline'}
               size={10}
-              className={v.current ? 'text-accent' : ''}
+              className={v.current ? 'text-action' : ''}
             />
             <span className="cp-title">{v.title}</span>
             {v.current && <span className="current-tag">Current</span>}

@@ -87,9 +87,9 @@
   font-size: 11px;
 }
 .tour-chapters .on .tour-chapter-n {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-fg);
+  border-color: var(--action);
+  background: var(--action);
+  color: var(--action-fg);
 }
 .tour-chapters .past .tour-chapter-n {
   color: var(--success);
@@ -123,7 +123,7 @@
 }
 .tour-dot.on {
   width: 22px;
-  background: var(--accent);
+  background: var(--action);
 }
 .tour-screen {
   flex: 1;
@@ -180,7 +180,7 @@
   width: 32px;
   height: 32px;
   box-sizing: border-box;
-  border: 3px solid var(--accent);
+  border: 3px solid var(--action);
   border-radius: 50%;
   opacity: 0;
 }
@@ -374,7 +374,7 @@
 }
 /* Text being retyped in a frame; sizes undo the board's zoom (--tour-k). */
 .tour-retype {
-  outline: calc(2px * var(--tour-k, 1)) solid var(--accent);
+  outline: calc(2px * var(--tour-k, 1)) solid var(--action);
   outline-offset: calc(4px * var(--tour-k, 1));
 }
 .tour-retype .tour-caret {

@@ -15,7 +15,7 @@ export function SiteRow({
   if (!site) return null
   return (
     <div className="provider-card" style={{ marginBottom: 8 }}>
-      <div className="pl" style={{ background: 'var(--accent)' }}>
+      <div className="pl" style={{ background: 'var(--action)' }}>
         <Icon name="globe" size={16} />
       </div>
       <div>

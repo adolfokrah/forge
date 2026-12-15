@@ -10,33 +10,32 @@
    ============================================================ */
 :root,
 [data-theme='dark'] {
-  --titleBar-bg: #181818;
-  --sideBar-bg: #181818;
-  --editor-bg: #1f1f1f;
-  --panel-bg: #181818;
-  --statusBar-bg: #181818;
-  --border: #2b2b2b;
-  --fg: #cccccc;
-  --fg-strong: #e7e7e7;
-  --fg-muted: #9d9d9d;
-  --fg-faint: #6e7681;
-  --accent: #0078d4;
-  --accent-hover: #026ec1;
-  --accent-fg: #ffffff;
-  --focus: #0078d4;
-  --link: #4daafc;
-  --hover: #2a2d2e;
-  --active: #37373d;
-  --selection: #04395e;
-  --input-bg: #313131;
-  --input-border: #3c3c3c;
-  --button2-bg: #313131;
-  --button2-hover: #3c3c3c;
+  --titleBar-bg: var(--ink-2);
+  --sideBar-bg: var(--ink-2);
+  --editor-bg: var(--ink);
+  --panel-bg: var(--ink-2);
+  --statusBar-bg: var(--ink-2);
+  --fg: var(--paper);
+  --fg-strong: var(--paper);
+  --fg-muted: var(--text-muted);
+  --fg-faint: var(--text-faint);
+  --action: var(--paper);
+  --action-hover: color-mix(in srgb, var(--paper) 85%, var(--ink));
+  --action-fg: var(--ink);
+  --focus: var(--brand);
+  --link: var(--paper);
+  --hover: var(--ink-3);
+  --active: var(--ink-3);
+  --selection: var(--ink-3);
+  --input-bg: var(--ink);
+  --input-border: var(--line);
+  --button2-bg: var(--ink-3);
+  --button2-hover: var(--line);
   --badge-bg: #616161;
-  --widget-bg: #202020;
-  --widget-shadow: 0 0 8px 2px rgba(0, 0, 0, 0.36);
-  --tab-inactive-bg: #181818;
-  --tab-active-bg: #1f1f1f;
+  --widget-bg: var(--ink-2);
+  --widget-shadow: var(--shadow-pop);
+  --tab-inactive-bg: var(--ink-2);
+  --tab-active-bg: var(--ink-3);
   --error: #f85149;
   --warning: #cca700;
   --success: #2ea043;
@@ -58,7 +57,7 @@
   --tag-blue-bg: #16375a;
   --tag-blue-fg: #a6d4ff;
   /* The Artifacts board (canvas, its grid and what sits on it). */
-  --board-bg: #141414;
+  --board-bg: var(--ink);
   --board-line: #3a3a3a;
   --board-frame-outline: #333333;
   --board-phone: #2b2b2b;
@@ -87,33 +86,32 @@
   color-scheme: dark;
 }
 [data-theme='light'] {
-  --titleBar-bg: #f8f8f8;
-  --sideBar-bg: #f8f8f8;
-  --editor-bg: #ffffff;
-  --panel-bg: #f8f8f8;
-  --statusBar-bg: #f8f8f8;
-  --border: #e5e5e5;
-  --fg: #3b3b3b;
-  --fg-strong: #1f1f1f;
-  --fg-muted: #616161;
-  --fg-faint: #8b949e;
-  --accent: #005fb8;
-  --accent-hover: #0258a8;
-  --accent-fg: #ffffff;
-  --focus: #005fb8;
-  --link: #005fb8;
-  --hover: #f2f2f2;
-  --active: #e4e6f1;
-  --selection: #e8e8e8;
-  --input-bg: #ffffff;
-  --input-border: #cecece;
-  --button2-bg: #e5e5e5;
-  --button2-hover: #cccccc;
+  --titleBar-bg: var(--ink-2);
+  --sideBar-bg: var(--ink-2);
+  --editor-bg: var(--ink);
+  --panel-bg: var(--ink-2);
+  --statusBar-bg: var(--ink-2);
+  --fg: var(--paper);
+  --fg-strong: var(--paper);
+  --fg-muted: var(--text-muted);
+  --fg-faint: var(--text-faint);
+  --action: var(--paper);
+  --action-hover: color-mix(in srgb, var(--paper) 85%, var(--ink));
+  --action-fg: var(--ink);
+  --focus: var(--brand);
+  --link: var(--paper);
+  --hover: var(--ink-3);
+  --active: var(--ink-3);
+  --selection: var(--ink-3);
+  --input-bg: var(--ink);
+  --input-border: var(--line);
+  --button2-bg: var(--ink-3);
+  --button2-hover: var(--line);
   --badge-bg: #cccccc;
-  --widget-bg: #f8f8f8;
-  --widget-shadow: 0 0 8px 2px rgba(0, 0, 0, 0.16);
-  --tab-inactive-bg: #f8f8f8;
-  --tab-active-bg: #ffffff;
+  --widget-bg: var(--ink-2);
+  --widget-shadow: var(--shadow-pop);
+  --tab-inactive-bg: var(--ink-2);
+  --tab-active-bg: var(--ink-3);
   --error: #f85149;
   --warning: #bf8803;
   --success: #2ea043;
@@ -133,7 +131,7 @@
   --tag-red-fg: #9c2019;
   --tag-blue-bg: #dbeafb;
   --tag-blue-fg: #0b4a82;
-  --board-bg: #f4f4f2;
+  --board-bg: var(--ink);
   --board-line: #c4c4c0;
   --board-frame-outline: #d4d4d4;
   --board-phone: #c8c8c8;
@@ -161,16 +159,15 @@
 }
 
 :root {
-  --font-ui:
-    -apple-system, BlinkMacSystemFont, 'Segoe WPC', 'Segoe UI', system-ui, Ubuntu, sans-serif;
-  --font-mono: 'SF Mono', Menlo, Monaco, Consolas, 'Courier New', monospace;
+  --font-ui: var(--font);
+  --font-mono: var(--font-code);
   --fs: 13px;
   --fs-sm: 12px;
   --fs-xs: 11px;
   --row: 22px;
   --bar: 35px;
-  --radius: 4px;
-  --radius-sm: 2px;
+  --wb-radius: 4px;
+  --wb-radius-sm: 2px;
 }
 
 * {
@@ -221,15 +218,15 @@ select {
   gap: 6px;
   height: 26px;
   padding: 0 12px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--wb-radius-sm);
   border: 1px solid transparent;
   cursor: pointer;
   white-space: nowrap;
-  background: var(--accent);
-  color: var(--accent-fg);
+  background: var(--action);
+  color: var(--action-fg);
 }
 .btn:hover {
-  background: var(--accent-hover);
+  background: var(--action-hover);
 }
 /* A button that can't be clicked right now (e.g. while a publish runs) looks it. */
 .btn:disabled,
@@ -262,7 +259,7 @@ select {
   width: 22px;
   height: 22px;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: var(--wb-radius);
   background: transparent;
   color: var(--fg);
   cursor: pointer;
@@ -276,7 +273,7 @@ select {
 .input {
   height: 26px;
   padding: 0 8px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--wb-radius-sm);
   background: var(--input-bg);
   border: 1px solid var(--input-border);
   outline: none;
@@ -297,8 +294,8 @@ select {
   color: var(--fg-strong);
 }
 .badge.accent {
-  background: var(--accent);
-  color: var(--accent-fg);
+  background: var(--action);
+  color: var(--action-fg);
 }
 .section-label {
   font-size: var(--fs-xs);
@@ -453,13 +450,13 @@ select {
   font-size: 14px;
 }
 .sb-remote {
-  background: var(--accent);
-  color: var(--accent-fg);
+  background: var(--action);
+  color: var(--action-fg);
   padding: 0 10px;
 }
 .sb-remote:hover {
-  background: var(--accent-hover);
-  color: var(--accent-fg);
+  background: var(--action-hover);
+  color: var(--action-fg);
 }
 
 .screen {
@@ -518,7 +515,7 @@ select {
 }
 .check-list {
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--wb-radius);
   background: var(--sideBar-bg);
 }
 .check-item {
@@ -573,7 +570,7 @@ select {
   display: flex;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: var(--radius);
+  border-radius: var(--wb-radius);
   font-size: var(--fs-sm);
   border: 1px solid var(--border);
   border-left: 3px solid var(--info);
@@ -623,7 +620,7 @@ select {
   gap: 6px;
   height: 24px;
   padding: 0 8px;
-  border-radius: var(--radius);
+  border-radius: var(--wb-radius);
   border: 1px solid transparent;
   background: transparent;
   cursor: pointer;
@@ -637,16 +634,16 @@ select {
 .send-btn {
   width: 28px;
   height: 28px;
-  border-radius: var(--radius);
+  border-radius: var(--wb-radius);
   border: 0;
   display: grid;
   place-items: center;
-  background: var(--accent);
-  color: var(--accent-fg);
+  background: var(--action);
+  color: var(--action-fg);
   cursor: pointer;
 }
 .send-btn:hover {
-  background: var(--accent-hover);
+  background: var(--action-hover);
 }
 .templates {
   display: flex;
@@ -670,7 +667,7 @@ select {
   gap: 10px;
   align-items: center;
   padding: 6px 8px;
-  border-radius: var(--radius);
+  border-radius: var(--wb-radius);
   cursor: pointer;
 }
 .recent-row:hover {
@@ -704,14 +701,14 @@ select {
   display: flex;
   gap: 10px;
   padding: 8px;
-  border-radius: var(--radius);
+  border-radius: var(--wb-radius);
   cursor: pointer;
 }
 .walk-item:hover {
   background: var(--hover);
 }
 .walk-item .codicon {
-  color: var(--accent);
+  color: var(--action);
   margin-top: 1px;
 }
 .walk-item small {
@@ -815,7 +812,7 @@ select {
 }
 .tool {
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--wb-radius);
   background: var(--editor-bg);
   font-size: var(--fs-sm);
 }
@@ -991,7 +988,7 @@ select {
   right: 0;
   top: 0;
   height: 1px;
-  background: var(--accent);
+  background: var(--action);
 }
 .tab.active::after {
   content: '';
@@ -1045,7 +1042,7 @@ select {
   align-items: center;
   gap: 6px;
   padding: 0 8px;
-  border-radius: var(--radius);
+  border-radius: var(--wb-radius);
   background: var(--input-bg);
   border: 1px solid var(--border);
   font-family: var(--font-mono);
@@ -1058,7 +1055,7 @@ select {
 .seg {
   display: flex;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--wb-radius);
   overflow: hidden;
 }
 .seg button {
@@ -1420,8 +1417,8 @@ select {
   letter-spacing: 0.05em;
   padding: 1px 5px;
   border-radius: 3px;
-  background: var(--accent);
-  color: var(--accent-fg);
+  background: var(--action);
+  color: var(--action-fg);
 }
 .cp-files {
   padding: 2px 0 4px;
@@ -1549,7 +1546,7 @@ select {
   right: 8px;
   bottom: 4px;
   height: 1px;
-  background: var(--accent);
+  background: var(--action);
 }
 .panel-tabs .spacer {
   flex: 1;
@@ -1624,7 +1621,7 @@ select {
 .setting {
   padding: 10px 12px;
   margin: 0 -12px;
-  border-radius: var(--radius);
+  border-radius: var(--wb-radius);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1650,7 +1647,7 @@ select {
   padding: 0 6px;
   background: var(--input-bg);
   border: 1px solid var(--input-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--wb-radius-sm);
   width: 280px;
 }
 .setting .checkbox {
@@ -1662,7 +1659,7 @@ select {
 .setting .checkbox input {
   width: 16px;
   height: 16px;
-  accent-color: var(--accent);
+  accent-color: var(--action);
   margin: 0;
 }
 .provider-card {
@@ -1672,7 +1669,7 @@ select {
   align-items: start;
   padding: 12px;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--wb-radius);
   background: var(--sideBar-bg);
   margin-top: 8px;
 }
@@ -1836,7 +1833,7 @@ select {
   align-items: start;
   padding: 10px;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--wb-radius);
   cursor: pointer;
 }
 .radio-card:hover {
@@ -1848,7 +1845,7 @@ select {
 }
 .radio-card input {
   margin: 2px 0 0;
-  accent-color: var(--accent);
+  accent-color: var(--action);
 }
 .radio-card small {
   display: block;
@@ -1857,7 +1854,7 @@ select {
 }
 .repo-list {
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--wb-radius);
   max-height: 280px;
   overflow: auto;
 }
@@ -1960,7 +1957,7 @@ select {
   transition: transform 0.15s;
 }
 .toggle input:checked + span {
-  background: var(--accent);
+  background: var(--action);
 }
 .toggle input:checked + span::before {
   transform: translateX(14px);
@@ -1976,7 +1973,7 @@ select {
   align-items: stretch;
   height: 24px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--wb-radius-sm);
   overflow: hidden;
   font-size: var(--fs-sm);
 }
@@ -2231,7 +2228,7 @@ table.grid .sku {
   padding: 10px;
   border: 1px solid var(--border);
   border-left: 3px solid #635bff;
-  border-radius: var(--radius);
+  border-radius: var(--wb-radius);
   background: var(--editor-bg);
   flex-wrap: wrap;
 }
@@ -2357,7 +2354,7 @@ table.grid .sku {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--wb-radius);
 }
 .adds > div {
   display: grid;
@@ -2402,7 +2399,7 @@ table.grid .sku {
 }
 .cx-nav .row {
   height: 28px;
-  border-radius: var(--radius);
+  border-radius: var(--wb-radius);
   padding: 0 8px;
   gap: 8px;
 }
@@ -2742,7 +2739,7 @@ table.grid .sku {
 }
 .ext-tabs span.active {
   color: var(--fg-strong);
-  border-bottom-color: var(--accent);
+  border-bottom-color: var(--action);
 }
 .ext-body {
   display: grid;
@@ -2974,7 +2971,7 @@ table.grid .sku {
 }
 .feat-card .codicon {
   font-size: 18px;
-  color: var(--accent);
+  color: var(--action);
   margin-top: 1px;
 }
 .feat-card b {
@@ -2988,7 +2985,7 @@ table.grid .sku {
 }
 .access {
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--wb-radius);
 }
 .access > div {
   display: flex;
@@ -3034,7 +3031,7 @@ table.grid .sku {
 }
 .dom-list {
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--wb-radius);
 }
 .dom {
   display: grid;
@@ -3144,7 +3141,7 @@ table.grid .sku {
 }
 .review {
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--wb-radius);
 }
 .review > div {
   display: grid;
@@ -3317,7 +3314,7 @@ table.grid .sku {
   top: 0;
   bottom: 0;
   border-radius: 0 4px 4px 0;
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  background: color-mix(in srgb, var(--action) 22%, transparent);
 }
 .bar-row span {
   position: relative;
@@ -3389,7 +3386,7 @@ table.grid .sku {
 .ver-code,
 details.adv {
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--wb-radius);
   margin-top: 6px;
 }
 .ver-code > summary,
