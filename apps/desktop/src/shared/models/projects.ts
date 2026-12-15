@@ -3,14 +3,20 @@ import type { AgentId } from './agents'
 
 // Projects and what they hold: the preview, chats, files, versions and settings.
 
-/** What a project is for: a website or web app (the default), or videos made in Motion. */
-export type ProjectKind = 'web' | 'motion'
+/**
+ * What a project is for: a website or web app (the default), videos made in Motion, a phone
+ * app, or designs (Home's "Design"), which become a website or phone app once built.
+ */
+export type ProjectKind = 'web' | 'motion' | 'mobile' | 'design'
 
 export interface Project {
   id: string
   name: string
   path: string
-  /** A video project (made from Home's "Motion"): no site to run; it opens on Motion. */
+  /**
+   * A video project (Home's "Motion": no site to run, opens on Motion) or a phone app
+   * (Home's "Mobile app": Expo, previewed on the person's phone). Websites have none.
+   */
   kind?: ProjectKind
   createdAt: string
   updatedAt: string

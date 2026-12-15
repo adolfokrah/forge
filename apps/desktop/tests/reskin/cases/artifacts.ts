@@ -69,7 +69,7 @@ async function seed(app: ElectronApplication): Promise<void> {
 export async function toBoard(win: Page, app: ElectronApplication): Promise<void> {
   await seed(app)
   await openSample(win)
-  await openToolTab(win, 'Artifacts')
+  await openToolTab(win, 'Design')
   await win.getByTestId('page-picker').click()
   await win.getByRole('option', { name: /Artifacts UI/ }).click()
   const head = win.locator(`[data-frame-id="${NAMES[0][0]}"] [data-testid="frame-head"]`)

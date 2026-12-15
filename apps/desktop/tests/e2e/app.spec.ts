@@ -21,11 +21,8 @@ test('setup checks the computer, shows the tour once, then later launches go str
   const tour = win.getByRole('dialog')
   await expect(tour.getByRole('heading', { name: 'A quick look at Forge' })).toBeVisible()
   await expect(tour.getByRole('tab', { name: /AI chat/ })).toHaveAttribute('aria-selected', 'true')
-  await tour.getByRole('tab', { name: /Artifacts/ }).click()
-  await expect(tour.getByRole('tab', { name: /Artifacts/ })).toHaveAttribute(
-    'aria-selected',
-    'true'
-  )
+  await tour.getByRole('tab', { name: /Design/ }).click()
+  await expect(tour.getByRole('tab', { name: /Design/ })).toHaveAttribute('aria-selected', 'true')
   await tour.getByRole('tab', { name: /Connectors/ }).click()
   await expect(tour.getByRole('tab', { name: /Connectors/ })).toHaveAttribute(
     'aria-selected',

@@ -28,7 +28,7 @@ export function styleSection(changes: StyleChange[]): string[] {
     '',
     '## Site style changes to apply across the whole site',
     '',
-    'The person changed the site’s style on the Artifacts board. Apply these to the project’s own design tokens so every page follows, not only the page you build:',
+    'The person changed the site’s style on the Design board. Apply these to the project’s own design tokens so every page follows, not only the page you build:',
     '',
     ...changes.map(
       (c) => `- \`${c.name}\`: ${c.before ? `\`${c.before}\` → ` : 'new: '}\`${c.after}\``
@@ -56,7 +56,7 @@ export function componentsSection(used: UsedComponent[]): string[] {
     '',
     '## Components it uses',
     '',
-    'The frames use these components from the Artifacts board (`<c-name variant="…" prop="…">`). Each one’s file defines its variants, properties and look:',
+    'The frames use these components from the Design board (`<c-name variant="…" prop="…">`). Each one’s file defines its variants, properties and look:',
     '',
     ...used.map(
       (c) =>

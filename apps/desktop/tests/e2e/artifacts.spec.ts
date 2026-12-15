@@ -48,7 +48,7 @@ async function openBoard(): Promise<{
   const { app, win, home } = await launch()
   const root = await seed(home)
   await openSample(win)
-  await openToolTab(win, 'Artifacts')
+  await openToolTab(win, 'Design')
   await expect(win.locator('[data-frame-id="alpha"]')).toBeVisible({ timeout: 15_000 })
   return { app, win, root }
 }
@@ -334,7 +334,7 @@ test('the style and components sync either way with the site', async () => {
           .getByTestId('chat-input')
           .inputValue()
           .catch(() => '')) + (await win.getByTestId('chat-message').allTextContents()).join(' ')
-      ).includes('Apply my Artifacts components to the site')
+      ).includes('Apply my Design components to the site')
     )
     .toBe(true)
   await app.close()

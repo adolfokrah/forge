@@ -46,7 +46,7 @@ export function HomePromptBox({
         className="gap-1 p-0 text-[13px] font-normal text-text-faint"
       >
         <AttachButton scope="home" onFiles={(f) => void att.addFiles(f)} onLink={att.addLink} />
-        {box.kind !== 'motion' && (
+        {box.kind === 'web' && (
           <SourcePicker
             source={source}
             pickFolder={() => void box.pickFolder()}

@@ -2,17 +2,17 @@ import { expect, test } from '@playwright/test'
 import { launch, toHome } from './launch'
 
 // Home's "what to create": a website or web app (the default), Motion (videos) or a mobile
-// app, which isn't ready yet. Choosing Motion swaps the starters and the box's example.
+// app. Choosing Motion swaps the starters and the box's example.
 // (Nothing is sent: sending would start a real AI turn.)
 
-test('Home offers a website, Motion, or a mobile app that is coming soon', async () => {
+test('Home offers a website, Motion or a mobile app', async () => {
   const { app, win } = await launch()
   try {
     await toHome(win)
     const picker = win.getByRole('radiogroup', { name: 'What to create' })
     await expect(picker).toBeVisible()
     await expect(picker.getByRole('radio', { name: /Website or web app/ })).toBeChecked()
-    await expect(picker.getByRole('radio', { name: /Mobile app \(coming soon\)/ })).toBeDisabled()
+    await expect(picker.getByRole('radio', { name: /^Mobile app/ })).toBeEnabled()
 
     await picker.getByRole('radio', { name: /^Motion/ }).click()
     const box = win.getByPlaceholder(/launch video/)

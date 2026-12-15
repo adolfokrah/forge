@@ -68,7 +68,7 @@ export async function writeBrief(
         : [])
     ].join('\n')
   const md = [
-    `# Build from Artifacts`,
+    `# Build from Design`,
     '',
     `## What the person wants`,
     '',

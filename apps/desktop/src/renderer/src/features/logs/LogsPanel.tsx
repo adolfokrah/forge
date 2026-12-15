@@ -7,21 +7,26 @@ import { useLogsPanel, type LogsTab } from './hooks/useLogsPanel'
 import { useSiteHistory } from './hooks/useSiteHistory'
 import { useSiteTail } from './hooks/useSiteTail'
 import { SiteLog } from './components/SiteLog'
+import { PlainLog } from './components/PlainLog'
 import { LogsRangeSelect } from './components/LogsRangeSelect'
 import { DOCK_ICON, DOCK_TAB } from './lib/classes'
 
 /**
  * The logs dock under the pane's view (frames split-logs: .logs): the preview server's
- * output, and for a published project the live site's log: the kept entries of the last
+ * output, for a phone app what the app on the phone logs, and for a published project the live site's log: the kept entries of the last
  * hour, day or week, then each request as it happens. Newest at the bottom. Opened and
  * closed from the pane's tab row.
  */
 export function LogsPanel({ projectId }: { projectId: string }): React.JSX.Element | null {
-  const { lines, open, toggle, tab, setTab, published } = useLogsPanel(projectId)
+  const { lines, phoneLines, open, toggle, tab, setTab, published, isPhoneApp } =
+    useLogsPanel(projectId)
   const siteActive = open && tab === 'site'
   const site = useSiteTail(projectId, siteActive)
   const history = useSiteHistory(projectId, siteActive)
-  const { body } = useFollowLogs(tab === 'site' ? site.lines : lines, open)
+  const { body } = useFollowLogs(
+    tab === 'site' ? site.lines : tab === 'phone' ? phoneLines : lines,
+    open
+  )
 
   if (!open) return null
   return (
@@ -36,8 +41,13 @@ export function LogsPanel({ projectId }: { projectId: string }): React.JSX.Eleme
             className="h-auto gap-[2px] p-0 group-data-[orientation=horizontal]/tabs:h-auto"
           >
             <TabsTrigger value="preview" className={DOCK_TAB}>
-              Logs
+              {isPhoneApp ? 'Server' : 'Logs'}
             </TabsTrigger>
+            {isPhoneApp && (
+              <TabsTrigger value="phone" className={DOCK_TAB}>
+                Phone
+              </TabsTrigger>
+            )}
             {published && (
               <TabsTrigger value="site" className={DOCK_TAB}>
                 <span
@@ -90,14 +100,13 @@ export function LogsPanel({ projectId }: { projectId: string }): React.JSX.Eleme
             live={site.lines}
             status={site.status}
           />
-        ) : lines.length ? (
-          lines.map((l, i) => (
-            <div key={i} className="break-words whitespace-pre-wrap">
-              {l || ' '}
-            </div>
-          ))
+        ) : tab === 'phone' ? (
+          <PlainLog
+            lines={phoneLines}
+            empty="Nothing from the phone yet. Open the app on your phone, and what it logs shows here."
+          />
         ) : (
-          <div className="text-text-faint">Nothing here yet.</div>
+          <PlainLog lines={lines} empty="Nothing here yet." />
         )}
       </div>
     </section>

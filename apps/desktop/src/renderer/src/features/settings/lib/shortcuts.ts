@@ -1,5 +1,5 @@
 /** Where a shortcut works, for the groups on the Shortcuts page. */
-export type ShortcutGroup = 'Everywhere' | 'Chat' | 'Artifacts board'
+export type ShortcutGroup = 'Everywhere' | 'Chat' | 'Design board'
 
 /** A shortcut listed in Settings: what it does and its keys ("mod" is ⌘ on a Mac, else Ctrl). */
 export interface Shortcut {
@@ -9,7 +9,7 @@ export interface Shortcut {
 }
 
 /** The groups, in the order the page shows them. */
-export const SHORTCUT_GROUPS: ShortcutGroup[] = ['Everywhere', 'Chat', 'Artifacts board']
+export const SHORTCUT_GROUPS: ShortcutGroup[] = ['Everywhere', 'Chat', 'Design board']
 
 /** Forge's keyboard shortcuts, the ones that work today, most used first. */
 export const SHORTCUTS: Shortcut[] = [
@@ -22,22 +22,22 @@ export const SHORTCUTS: Shortcut[] = [
   { label: 'New chat', keys: [['mod', 'L']], group: 'Chat' },
   { label: 'Send message', keys: [['↵']], group: 'Chat' },
   { label: 'New line in a message', keys: [['⇧', '↵']], group: 'Chat' },
-  { label: 'Select and move', keys: [['V']], group: 'Artifacts board' },
-  { label: 'Move around', keys: [['H'], ['Space']], group: 'Artifacts board' },
-  { label: 'New frame', keys: [['F']], group: 'Artifacts board' },
-  { label: 'Draw on a frame', keys: [['D']], group: 'Artifacts board' },
-  { label: 'Pin a note for the AI', keys: [['N']], group: 'Artifacts board' },
-  { label: 'Zoom in', keys: [['Z'], ['mod', '+']], group: 'Artifacts board' },
+  { label: 'Select and move', keys: [['V']], group: 'Design board' },
+  { label: 'Move around', keys: [['H'], ['Space']], group: 'Design board' },
+  { label: 'New frame', keys: [['F']], group: 'Design board' },
+  { label: 'Draw on a frame', keys: [['D']], group: 'Design board' },
+  { label: 'Pin a note for the AI', keys: [['N']], group: 'Design board' },
+  { label: 'Zoom in', keys: [['Z'], ['mod', '+']], group: 'Design board' },
   {
     label: 'Zoom out',
     keys: [
       ['⇧', 'Z'],
       ['mod', '−']
     ],
-    group: 'Artifacts board'
+    group: 'Design board'
   },
-  { label: 'Zoom to 100%', keys: [['mod', '0']], group: 'Artifacts board' },
-  { label: 'Fit everything', keys: [['⇧', '1']], group: 'Artifacts board' }
+  { label: 'Zoom to 100%', keys: [['mod', '0']], group: 'Design board' },
+  { label: 'Fit everything', keys: [['⇧', '1']], group: 'Design board' }
 ]
 
 /** The shortcuts split by where they work, in the page's order; empty groups left out. */

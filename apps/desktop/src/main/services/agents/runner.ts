@@ -48,7 +48,7 @@ import {
   setTurnPage
 } from '../artifacts/artifacts'
 import { previewPath } from '../preview/inspect'
-import { previewStatus } from '../preview/dev-server'
+import { previewLogs, previewStatus } from '../preview/dev-server'
 import { refreshSite } from '../preview/preview-view'
 import { webContents } from 'electron'
 import { join } from 'path'
@@ -67,6 +67,9 @@ import { withMotionTools } from '../motion/agent-env'
 import { MOTION_NOTE, motionTurnNote } from '../motion/motion-note'
 import { MOTION_SKILLS_DIR } from '../motion/paths'
 import { watchVideos } from '../motion/watch'
+import { growDesignProject, hasNoSite } from '../projects/grow'
+import { EXPO_PLUGIN_DIR, EXPO_SKILLS_DIR } from '../mobile/paths'
+import { mobileTurnNote } from '../mobile/mobile-note'
 
 // Which turns are running lives in active-runs.ts; re-exported for existing importers.
 export { cancelAll, cancelMessage, isBusy } from './active-runs'
@@ -92,8 +95,14 @@ export async function sendMessage({
     )
 
   const project = await getProject(projectId)
-  // In a video project, messages are about its videos (except from the Artifacts board).
-  const target = project.kind === 'motion' && sentFrom !== 'artifacts' ? 'motion' : sentFrom
+  // In a video project messages are about its videos, in a design project about its designs
+  // (except from another tab that says otherwise).
+  const target =
+    project.kind === 'motion' && sentFrom !== 'artifacts'
+      ? 'motion'
+      : project.kind === 'design' && sentFrom !== 'motion'
+        ? 'artifacts'
+        : sentFrom
   const agents = await detectAgents()
   // Detection may have noticed a different Claude account and cleared its saved sessions.
   const chat = getChat(projectId, chatId)
@@ -254,6 +263,11 @@ export async function sendMessage({
     connectors.pluginDirs.push(ownSkills.dir)
     connectors.skillRoots.push(ownSkills.skillsRoot)
   }
+  // A phone app gets Expo's own skills too.
+  if (project.kind === 'mobile') {
+    connectors.pluginDirs.push(EXPO_PLUGIN_DIR)
+    connectors.skillRoots.push(EXPO_SKILLS_DIR)
+  }
   // The AI's hands in the live preview (forge-browser), reachable only by this run.
   const browser = grant(projectId, (p) => askUser(p))
   connectors.mcp.push({
@@ -288,7 +302,7 @@ export async function sendMessage({
     : ''
   const sent = /^\//.test(prompt)
     ? prompt
-    : `${prompt}\n\n(${MEDIA_NOTE} ${ARTIFACTS_NOTE}${pagesNote} ${MOTION_NOTE}${target === 'artifacts' ? ` ${ARTIFACTS_TURN}${pageName ? ` It shows the "${pageName}" page: new frames go there unless they name another page.` : ''}` : target === 'motion' ? ` ${motionTurnNote({ video: motionVideo ?? null, skillsDir: MOTION_SKILLS_DIR, previewUrl: status.state === 'running' ? status.url : null })}` : routeNote})\n\n${connectors.reminder}`
+    : `${prompt}\n\n(${MEDIA_NOTE} ${ARTIFACTS_NOTE}${pagesNote} ${MOTION_NOTE}${project.kind === 'mobile' ? ` ${mobileTurnNote(previewLogs(projectId))}` : ''}${target === 'artifacts' ? ` ${ARTIFACTS_TURN}${pageName ? ` It shows the "${pageName}" page: new frames go there unless they name another page.` : ''}` : target === 'motion' ? ` ${motionTurnNote({ video: motionVideo ?? null, skillsDir: MOTION_SKILLS_DIR, previewUrl: status.state === 'running' ? status.url : null })}` : routeNote})\n\n${connectors.reminder}`
   // A fresh AI conversation in a chat that already has messages (switched between Claude
   // or another AI, or the saved one is gone) gets a recap of the chat so far. Slash commands
   // must stay first, so they don't.
@@ -456,8 +470,11 @@ export async function sendMessage({
       ? await saveVersionFiles(project.path, projectId, text, lastText)
       : await unsavedFiles(project.path)
     if (changed?.length && getAppSettings().saveVersions) void autoBackup(projectId, project.path)
-    const latest = await getProject(projectId).catch(() => null)
-    if (!latest) return
+    const fetched = await getProject(projectId).catch(() => null)
+    if (!fetched) return
+    // A design project the AI just set a website or phone app up in becomes that kind.
+    const latest = await growDesignProject(fetched)
+    if (latest.kind !== fetched.kind) emit('projects:changed', null)
     // The AI may have just set the project up, changed how it starts, or fixed what
     // stopped the preview. Whether that runs without asking follows the permission level.
     // Decided by the level the reply started with, not one switched to mid-reply.
@@ -468,6 +485,7 @@ export async function sendMessage({
     }
     if (await afterReply(latest, permissions, changed, finished, { hidden, approvedBefore })) return
     const status = previewStatus(projectId)
+    if (hasNoSite(latest)) return
     if (status.state !== 'running') void prepareProject(latest)
     // What it changed shows in the preview without a refresh by hand.
     else if (changed?.length) refreshSite(status.url)

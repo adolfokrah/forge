@@ -47,6 +47,7 @@ import {
   startPreviewByHand,
   takeOverPreview
 } from '../services/preview/control'
+import { mobileConnect } from '../services/mobile/connect'
 
 const Id = z.string().uuid()
 const Prompt = z.string().trim().min(1).max(20_000)
@@ -95,7 +96,7 @@ export function registerProjectHandlers(): void {
     const prompt = Prompt.safeParse(raw)
     if (!prompt.success) return err('Describe what you want to build first.', 'INVALID_PROMPT')
     const kind = z
-      .enum(['web', 'motion'])
+      .enum(['web', 'motion', 'mobile', 'design'])
       .default('web')
       .safeParse(kindRaw ?? undefined)
     if (!kind.success) return err('Choose what to create first.', 'INVALID_KIND')
@@ -132,6 +133,12 @@ export function registerProjectHandlers(): void {
     const id = Id.safeParse(raw)
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('PREVIEW_STATUS_FAILED', () => previewStatusAndResume(id.data))
+  })
+
+  ipcMain.handle('mobile:connect', async (_e, raw: unknown) => {
+    const id = Id.safeParse(raw)
+    if (!id.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('MOBILE_CONNECT_FAILED', () => mobileConnect(id.data))
   })
 
   ipcMain.handle('preview:start', async (_e, raw: unknown) => {

@@ -35,4 +35,10 @@ describe('frameOutline', () => {
   it('draws component sheets dashed', () => {
     expect(frameOutline('component', false, 1).outline).toContain('dashed var(--component)')
   })
+
+  it('draws phones like pages: square, a thin line, no device edge', () => {
+    expect(frameOutline('phone', false, 1)).toEqual(frameOutline('page', false, 1))
+    expect(frameOutline('phone', true, 1)).toEqual(frameOutline('page', true, 1))
+    expect(frameOutline('phone', true, 1).borderRadius).toBeUndefined()
+  })
 })

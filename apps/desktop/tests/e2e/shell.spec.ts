@@ -30,3 +30,28 @@ test('the sidebar, chat and pane are each resizable, and the sidebar hides and c
   expect((await sidebar.boundingBox())!.width).toBeGreaterThan(150)
   await app.close()
 })
+
+test('the chat can take the whole width, and the pane comes back', async () => {
+  const { app, win } = await launch()
+  await openSample(win)
+  const composer = win.getByRole('textbox').first()
+  const before = (await composer.boundingBox())!.width
+  await win.getByRole('button', { name: 'Chat full width' }).click()
+  await expect.poll(async () => (await composer.boundingBox())!.width).toBeGreaterThan(before + 200)
+  await win.getByRole('button', { name: 'Show the preview again' }).click()
+  await expect.poll(async () => (await composer.boundingBox())!.width).toBeLessThan(before + 50)
+  await app.close()
+})
+
+test('closing the last tab hides the pane, and bringing it back opens the site', async () => {
+  const { app, win } = await launch()
+  await openSample(win)
+  const composer = win.getByRole('textbox').first()
+  const before = (await composer.boundingBox())!.width
+  await win.getByRole('tab', { name: /Preview$/ }).hover()
+  await win.getByRole('button', { name: /^Close .*Preview$/ }).click()
+  await expect.poll(async () => (await composer.boundingBox())!.width).toBeGreaterThan(before + 200)
+  await win.getByRole('button', { name: 'Show the preview again' }).click()
+  await expect(win.getByRole('tab', { name: /Preview$/ })).toBeVisible()
+  await app.close()
+})

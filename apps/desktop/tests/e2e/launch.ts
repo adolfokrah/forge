@@ -57,7 +57,7 @@ export async function openSample(win: Page): Promise<void> {
 /** The sample project's folder (the starter is named after the project). */
 export const sampleDir = (home: string): string => join(home, 'projects', 'sample-shop')
 
-/** Opens a tool tab (Artifacts, Motion…) from the pane's "+" menu. */
+/** Opens a tool tab (Design, Motion…) from the pane's "+" menu. */
 export async function openToolTab(win: Page, label: string): Promise<void> {
   // The row's "+" (a browser tab can be called "New tab" too).
   await win.locator('[aria-label="New tab"][data-slot="dropdown-menu-trigger"]').click()

@@ -1,0 +1,21 @@
+import type { ProjectKind } from '@shared/models'
+
+// A design project grows into a website or a phone app once the AI builds one in it.
+
+/**
+ * What a design project has become, from its package.json: a phone app when it uses Expo,
+ * a website or web app otherwise; still a design project without one.
+ */
+export function grownKind(packageJson: string | null): ProjectKind {
+  if (!packageJson) return 'design'
+  try {
+    const pkg = JSON.parse(packageJson) as {
+      dependencies?: Record<string, string>
+      devDependencies?: Record<string, string>
+    }
+    const deps = { ...pkg.dependencies, ...pkg.devDependencies }
+    return 'expo' in deps ? 'mobile' : 'web'
+  } catch {
+    return 'design'
+  }
+}

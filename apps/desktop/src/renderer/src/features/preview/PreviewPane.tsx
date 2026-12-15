@@ -19,6 +19,7 @@ import { PreviewAttachedBar } from './components/PreviewAttachedBar'
 import { usePreviewServer } from './hooks/usePreviewServer'
 import { useSiteShown } from './hooks/useSiteShown'
 import { NothingOpen } from './components/NothingOpen'
+import { MobilePreview } from '@renderer/features/mobile/MobilePreview'
 
 /**
  * The Preview tab: the address bar, then the running site in the pane's well, with
@@ -32,8 +33,10 @@ export function PreviewPane({
   projectId: string
   hidden?: boolean
 }): React.JSX.Element {
-  const { status, url, autoStartPreview, start, openInBrowser, takeOver } =
-    usePreviewServer(projectId)
+  const { status, url, autoStartPreview, start, openInBrowser, takeOver } = usePreviewServer(
+    projectId,
+    !hidden
+  )
   const { device, setDevice, reloadKey, setReloadKey, slot } = usePreviewPane()
   // On another website (a checkout's payment page): Reload or Back goes to the site's home.
   const outside = usePreviewOutside(reloadKey)
@@ -55,9 +58,11 @@ export function PreviewPane({
   // or while Forge's own menus cover it.
   // A browser tab (not the site's) showing: the view shows even with no site running.
   const browsing = tabs.some((t) => !t.site && t.id === active)
+  const { siteShown, isVideoProject, isPhoneApp, instead, openInstead } = useSiteShown(projectId)
   const still = usePreviewView({
     slot,
-    url,
+    // A phone app's server isn't a page to show: the phone frame shows its QR code instead.
+    url: isPhoneApp ? null : url,
     browsing,
     scope: projectId,
     hidden,
@@ -67,13 +72,36 @@ export function PreviewPane({
   // While the AI is working, a failed preview is usually about to be fixed.
   const aiWorking = useAiWorking(projectId)
   const { aiBusy, stopAi } = useAiPreviewControl(projectId, setDevice)
-  const { siteShown, isVideoProject, openMotion } = useSiteShown(projectId)
 
   // No site to show (a video project, or its tab closed) and no browser tab: nothing here.
   if (!siteShown && !browsing)
     return (
       <div className="flex min-h-0 flex-1 flex-col" hidden={hidden}>
-        <NothingOpen isVideoProject={isVideoProject} onOpenMotion={openMotion} />
+        <NothingOpen
+          insteadLabel={instead?.label ?? null}
+          isVideoProject={isVideoProject}
+          onOpenInstead={openInstead}
+        />
+      </div>
+    )
+
+  // A phone app: the code to open it on a phone once it runs; until then, the usual start.
+  if (isPhoneApp && !browsing)
+    return (
+      <div className="flex min-h-0 flex-1 flex-col" hidden={hidden}>
+        <div className="mx-2 mb-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-line bg-ink">
+          {url ? (
+            <MobilePreview projectId={projectId} />
+          ) : (
+            <PreviewEmptyState
+              projectId={projectId}
+              status={status}
+              aiWorking={aiWorking}
+              autoStartPreview={autoStartPreview}
+              start={start}
+            />
+          )}
+        </div>
       </div>
     )
 

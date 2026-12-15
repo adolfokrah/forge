@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   FRESH_PANE,
+  hasAppKind,
   paneClosingSite,
   siteAvailable,
   paneShowing,
@@ -98,5 +99,16 @@ describe('the site’s tab', () => {
     expect(siteAvailable('motion', 'stopped')).toBe(false)
     expect(siteAvailable('motion', undefined)).toBe(false)
     expect(siteAvailable('motion', 'running')).toBe(true)
+    expect(siteAvailable('design', 'stopped')).toBe(false)
+    expect(siteAvailable('mobile', 'stopped')).toBe(true)
+  })
+})
+
+describe('hasAppKind', () => {
+  it('is false for design and video projects, true for websites and phone apps', () => {
+    expect(hasAppKind('design')).toBe(false)
+    expect(hasAppKind('motion')).toBe(false)
+    expect(hasAppKind(undefined)).toBe(true)
+    expect(hasAppKind('mobile')).toBe(true)
   })
 })

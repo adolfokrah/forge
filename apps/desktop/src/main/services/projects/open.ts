@@ -6,7 +6,7 @@ import { getUserEnv } from '../agents/shell-env'
 import { isForgeFolder } from './manage'
 import { nameFromPrompt } from './naming'
 import { scaffoldProject } from './scaffold'
-import { scaffoldMotionProject } from './scaffold-motion'
+import { scaffoldDesignProject, scaffoldMotionProject } from './scaffold-empty'
 import { stackForPrompt } from './stack'
 import { approveRun, approveStart, prepareProject } from './setup'
 import { addProject, getProject } from './store'
@@ -19,9 +19,24 @@ export async function createProjectFromPrompt(
   kind: ProjectKind = 'web'
 ): Promise<Project> {
   const name = nameFromPrompt(prompt)
-  // A video project has no site: nothing to install or start.
+  // A video or design project has no site: nothing to install or start.
   if (kind === 'motion')
     return addProject(name, await scaffoldMotionProject(name, await getUserEnv()), { kind })
+  if (kind === 'design')
+    return addProject(name, await scaffoldDesignProject(name, await getUserEnv()), { kind })
+  // A phone app: the Expo starter, started the way its start file says (Forge wrote it).
+  if (kind === 'mobile') {
+    const project = await addProject(
+      name,
+      await scaffoldProject(name, await getUserEnv(), 'expo'),
+      {
+        kind
+      }
+    )
+    await approveStart(project)
+    void prepareProject(project)
+    return project
+  }
   const dir = await scaffoldProject(name, await getUserEnv(), stackForPrompt(prompt))
   const project = await addProject(name, dir)
   void prepareProject(project)

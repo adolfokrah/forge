@@ -1,4 +1,6 @@
 import {
+  ArrowsInLineHorizontal,
+  ArrowsOutLineHorizontal,
   DotsThree as Ellipsis,
   SidebarSimple as PanelRight,
   Plus,
@@ -13,9 +15,10 @@ import {
 } from '@renderer/components/ui/dropdown-menu'
 import { useChatHeader } from '../hooks/useChatHeader'
 
-/** The chat column's top row: the chat's title, its menu, and hiding the chat. Drags the window. */
+/** The chat column's top row: the chat's title, its menu, full width, and hiding the chat. Drags the window. */
 export function ChatHeader({ projectId }: { projectId: string }): React.JSX.Element {
-  const { title, hideChat, newChat, deleteChat, canDelete } = useChatHeader(projectId)
+  const { title, hideChat, wide, toggleWide, newChat, deleteChat, canDelete } =
+    useChatHeader(projectId)
   return (
     <header className="app-drag flex h-[42px] flex-none items-center gap-[10px] pr-[14px] pl-[calc(14px+var(--shell-inset))]">
       <b className="min-w-0 flex-1 truncate font-medium">{title}</b>
@@ -40,12 +43,29 @@ export function ChatHeader({ projectId }: { projectId: string }): React.JSX.Elem
         <Button
           variant="ghost"
           size="icon-xs"
-          title="Hide chat"
+          title={wide ? 'Show the preview again' : 'Chat full width'}
+          aria-label={wide ? 'Show the preview again' : 'Chat full width'}
+          aria-pressed={wide}
           className="text-text-faint"
-          onClick={hideChat}
+          onClick={toggleWide}
         >
-          <PanelRight className="size-[15px]" />
+          {wide ? (
+            <ArrowsInLineHorizontal className="size-[15px]" />
+          ) : (
+            <ArrowsOutLineHorizontal className="size-[15px]" />
+          )}
         </Button>
+        {!wide && (
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            title="Hide chat"
+            className="text-text-faint"
+            onClick={hideChat}
+          >
+            <PanelRight className="size-[15px]" />
+          </Button>
+        )}
       </span>
     </header>
   )

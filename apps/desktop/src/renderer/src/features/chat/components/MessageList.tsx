@@ -24,7 +24,7 @@ export function MessageList({ projectId }: { projectId: string }): React.JSX.Ele
         {/* The 10px scrollbar always keeps its room, so the log never shifts: 12px + 10px = the design's 22px. */}
         <MessageScrollerViewport className="[scrollbar-gutter:stable]!">
           <MessageScrollerContent
-            className="justify-end gap-[14px] py-[18px] pr-[12px] pl-[22px]"
+            className="justify-end gap-[14px] py-[18px] pr-[12px] pl-[22px] group-data-[wide]/chat:mx-auto group-data-[wide]/chat:w-full group-data-[wide]/chat:max-w-[820px]"
             data-testid="chat-log"
           >
             <SetupCard projectId={projectId} />

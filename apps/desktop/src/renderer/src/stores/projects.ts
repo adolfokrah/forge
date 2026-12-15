@@ -35,6 +35,8 @@ interface ProjectsState {
   /** A project Forge just made: open it, with its first setup steps still to come. */
   started: (id: string) => void
   open: (id: string) => void
+  /** Asks main for the preview's status again (which also restarts a stopped preview). */
+  refreshPreview: (id: string) => void
 }
 
 const LOG_LIMIT = 500
@@ -64,12 +66,16 @@ export const useProjects = create<ProjectsState>()(
 
       started: (id) => set((s) => ({ currentId: id, setup: { ...s.setup, [id]: FIRST_STEPS } })),
 
-      open: (id) => {
-        set({ currentId: id })
-        // Asking for the status also restarts the preview if it is not running.
+      refreshPreview: (id) => {
         void window.forge.preview.status(id).then((res) => {
           if (res.success) set((s) => ({ preview: { ...s.preview, [id]: res.data } }))
         })
+      },
+
+      open: (id) => {
+        set({ currentId: id })
+        // Asking for the status also restarts the preview if it is not running.
+        useProjects.getState().refreshPreview(id)
         // No setup steps here: they start when main reports setup work (a new project), so
         // a project that's long set up doesn't show "Setting up".
       }

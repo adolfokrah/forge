@@ -24,7 +24,7 @@ export function Composer({ projectId }: { projectId: string }): React.JSX.Elemen
   const c = useComposer(projectId)
   const permissions = usePermissionsMenu(projectId)
   return (
-    <div className="flex-none px-[12px] pb-[12px]">
+    <div className="flex-none px-[12px] pb-[12px] group-data-[wide]/chat:mx-auto group-data-[wide]/chat:w-full group-data-[wide]/chat:max-w-[820px]">
       {c.queued.length > 0 && (
         <QueueList
           queued={c.queued}

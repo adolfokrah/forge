@@ -4,6 +4,7 @@ import { join } from 'path'
 import type { PreviewStatus } from '@shared/models'
 import { getProject } from '../projects/store'
 import { prepareProject } from '../projects/setup'
+import { hasNoSite } from '../projects/grow'
 import { getAppSettings } from '../settings/app-settings'
 import { previewStatus, releaseAttached } from './dev-server'
 import { capture, pageInfo, type PageInfo, type Rect } from './inspect'
@@ -40,7 +41,7 @@ export async function previewStatusAndResume(projectId: string): Promise<Preview
   if (status.state === 'stopped' && (getAppSettings().autoStartPreview || started.has(projectId))) {
     const project = await getProject(projectId)
     // A video project has no site to start until the person asks the AI for one.
-    if (project.kind !== 'motion' || (await hasSite(project.path))) void prepareProject(project)
+    if (!hasNoSite(project) || (await hasSite(project.path))) void prepareProject(project)
   }
   return status
 }

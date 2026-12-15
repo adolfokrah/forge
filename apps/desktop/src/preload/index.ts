@@ -244,6 +244,9 @@ const forge = {
     baseFile: (projectId: string, base: string, path: string) =>
       invoke('changes:base-file', projectId, base, path)
   },
+  mobile: {
+    connect: (projectId: string) => invoke('mobile:connect', projectId)
+  },
   motion: {
     status: () => invoke('motion:status'),
     install: () => invoke('motion:install'),

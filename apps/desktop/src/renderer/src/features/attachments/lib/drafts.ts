@@ -124,7 +124,7 @@ export function draftMeta(d: Draft): string {
   if (d.kind === 'figma')
     return `Figma · ${d.screens.length} ${d.screens.length === 1 ? 'screen' : 'screens'}`
   if (d.motion) return `From Motion · at ${d.motion.time.toFixed(1)}s`
-  return d.frame ? 'From Artifacts' : 'From the preview'
+  return d.frame ? 'From Design' : 'From the preview'
 }
 
 /** The line under a message's text while it has drafts: "7 of 10 attachments". */

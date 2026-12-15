@@ -13,7 +13,7 @@ export type ProjectPage = 'connectors' | 'neon'
 export const TOOL_TABS: { id: ToolTab; icon: IconName; label: string }[] = [
   { id: 'code', icon: 'code', label: 'Code' },
   { id: 'history', icon: 'clock', label: 'History' },
-  { id: 'artifacts', icon: 'layout', label: 'Artifacts' },
+  { id: 'artifacts', icon: 'layout', label: 'Design' },
   { id: 'motion', icon: 'film', label: 'Motion' },
   { id: 'analytics', icon: 'graph', label: 'Analytics' }
 ]
@@ -72,9 +72,18 @@ export function paneClosingSite(pane: PaneTabs, otherBrowserTab: boolean): PaneT
   }
 }
 
-/** Whether the project has a website to show: a video project only once it runs one. */
+/**
+ * Whether the project is (or has become) a website or app: design and video projects aren't,
+ * so there's nothing to run, save to GitHub or publish yet.
+ */
+export function hasAppKind(kind: string | undefined): boolean {
+  return kind !== 'design' && kind !== 'motion'
+}
+
+/** Whether the project has a website to show: a video or design project only once it runs one. */
 export function siteAvailable(kind: string | undefined, previewState: string | undefined): boolean {
-  return kind !== 'motion' || (!!previewState && previewState !== 'stopped')
+  if (kind !== 'motion' && kind !== 'design') return true
+  return !!previewState && previewState !== 'stopped'
 }
 
 /** The open tool tabs with one more, in the row's order. */

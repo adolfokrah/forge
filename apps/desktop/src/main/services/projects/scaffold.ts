@@ -11,7 +11,9 @@ import type { Stack } from './stack'
 // client-side, static). The caller picks from what the person described.
 const TEMPLATES: Record<Stack, string> = {
   'tanstack-start': 'tanstack-start',
-  'tanstack-router': 'tanstack-router'
+  'tanstack-router': 'tanstack-router',
+  // A phone app (Home's "Mobile app"): Expo Router, previewed in Expo Go.
+  expo: 'expo'
 }
 
 /** Copies the starter template into a new folder and saves it as version 1. Returns the folder. */
@@ -54,13 +56,37 @@ export async function scaffoldProject(
   // folder; package.json is the fallback when the project is shared).
   await mkdir(join(dir, '.forge'), { recursive: true })
   await writeFile(join(dir, '.forge', 'stack.json'), JSON.stringify({ stack }, null, 2) + '\n')
+  if (stack === 'expo') await nameExpoApp(dir, name, slug)
 
   await saveFirstVersion(
     dir,
     env,
-    stack === 'tanstack-router' ? 'Started from a blank app' : 'Started from a blank site'
+    stack === 'tanstack-start' ? 'Started from a blank site' : 'Started from a blank app'
   )
   return dir
+}
+
+/**
+ * An Expo app: its name, address and link scheme in app.json, its start screen's title, and
+ * how Forge starts it (the dev server on the local network, so the person's phone reaches it).
+ */
+async function nameExpoApp(dir: string, name: string, slug: string): Promise<void> {
+  const appPath = join(dir, 'app.json')
+  const app = JSON.parse(await readFile(appPath, 'utf-8')) as {
+    expo: { name: string; slug: string; scheme: string }
+  }
+  app.expo.name = name
+  app.expo.slug = slug
+  app.expo.scheme = slug.replace(/[^a-z0-9]/g, '') || 'app'
+  await writeFile(appPath, JSON.stringify(app, null, 2) + '\n')
+  const home = join(dir, 'src', 'app', 'index.tsx')
+  const text = await readFile(home, 'utf-8').catch(() => null)
+  if (text?.includes('>New app<'))
+    await writeFile(home, text.replace('>New app<', `>${name.replace(/[<>{}]/g, '')}<`))
+  await writeFile(
+    join(dir, '.forge', 'start.json'),
+    JSON.stringify({ start: 'npx expo start --port $PORT --host lan' }, null, 2) + '\n'
+  )
 }
 
 /** History is plain git. Without git the project still works, just without versions. */

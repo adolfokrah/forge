@@ -14,12 +14,13 @@ import { useChatPane } from './hooks/useChatPane'
  * box at the bottom. Files dropped anywhere on it go to the chat box (frame split-attach-drop).
  */
 export function ChatPane({ projectId }: { projectId: string }): React.JSX.Element {
-  useChatPane(projectId)
+  const { wide } = useChatPane(projectId)
   const drop = useFileDrop(projectId)
   return (
     <aside
       {...drop.handlers}
-      className="relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-ink text-[14px] text-paper"
+      data-wide={wide || undefined}
+      className="group/chat relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-ink text-[14px] text-paper"
     >
       <ChatHeader projectId={projectId} />
       <MessageList projectId={projectId} />

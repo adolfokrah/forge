@@ -8,13 +8,16 @@ import {
   EmptyTitle
 } from '@renderer/components/ui/empty'
 
-/** The pane with no tab to show: how to open one (and, in a video project, Motion). */
+/** The pane with no tab to show: how to open one (and the project's own tab: Motion, Design). */
 export function NothingOpen({
+  insteadLabel,
   isVideoProject,
-  onOpenMotion
+  onOpenInstead
 }: {
+  /** "Open Motion", "Open Design", or null when there's nothing to offer. */
+  insteadLabel: string | null
   isVideoProject: boolean
-  onOpenMotion: () => void
+  onOpenInstead: () => void
 }): React.JSX.Element {
   return (
     <Empty className="flex-1 p-6">
@@ -27,9 +30,9 @@ export function NothingOpen({
           Open a tab with + above: a browser tab, Code, History and more.
         </EmptyDescription>
       </EmptyHeader>
-      {isVideoProject && (
-        <Button size="sm" onClick={onOpenMotion}>
-          <Icon name="film" /> Open Motion
+      {insteadLabel && (
+        <Button size="sm" onClick={onOpenInstead}>
+          <Icon name={isVideoProject ? 'film' : 'layout'} /> {insteadLabel}
         </Button>
       )}
     </Empty>

@@ -18,7 +18,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'artifacts',
-    label: 'Artifacts',
+    label: 'Design',
     summary: 'Sketch ideas side by side, then build the one you like.'
   },
   {

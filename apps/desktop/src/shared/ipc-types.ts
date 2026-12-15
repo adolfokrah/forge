@@ -334,6 +334,8 @@ export type IpcChannelMap = {
     return: IpcResult<ChatSummary>
   }
   'chats:delete': { args: [projectId: string, chatId: string]; return: IpcResult<null> }
+  /** A phone app's Expo Go address and QR code (while its dev server runs). */
+  'mobile:connect': { args: [projectId: string]; return: IpcResult<{ url: string; qr: string }> }
   'motion:status': { args: []; return: IpcResult<MotionRuntimeStatus> }
   'motion:install': { args: []; return: IpcResult<null> }
   'motion:videos': { args: [projectId: string]; return: IpcResult<MotionVideo[]> }

@@ -16,7 +16,8 @@ export default defineConfig(
       'test-results/**',
       'scripts/**',
       'templates/**',
-      'resources/motion-editor/**'
+      'resources/motion-editor/**',
+      'resources/expo-plugin/**'
     ]
   },
   tseslint.configs.recommended,

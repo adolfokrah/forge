@@ -157,13 +157,13 @@ export function promptWithAttachments(text: string, saved: SavedAttachment[]): s
     if (a.kind === 'element' && a.motion) return motionPickLine(a, a.motion)
     if (a.kind === 'element' && a.frame && a.brief)
       return [
-        `- Build the Artifacts frame \`.forge/artifacts/frames/${a.frame}.html\` into the real site. Follow the brief in \`${a.brief}\` (what to build, notes, what goes with it). Their message says how.`,
+        `- Build the Design frame \`.forge/artifacts/frames/${a.frame}.html\` into the real site. Follow the brief in \`${a.brief}\` (what to build, notes, what goes with it). Their message says how.`,
         `  Screenshot of the frame: ${a.path} (open it with the Read tool)`
       ].join('\n')
     // A sketch drawn over a frame: the picture shows the frame with the drawing on top.
     if (a.kind === 'element' && a.frame && a.tag === 'drawing')
       return [
-        `- A sketch the user drew over the Artifacts frame \`.forge/artifacts/frames/${a.frame}.html\`: ${a.path} (open it with the Read tool).`,
+        `- A sketch the user drew over the Design frame \`.forge/artifacts/frames/${a.frame}.html\`: ${a.path} (open it with the Read tool).`,
         "  Turn it into a high-fidelity design in that frame file: boxes are images or cards, scribbles and lines are text, arrows are movement or flow, written words are content or instructions. Follow the layout of the sketch, keep the frame's look (style.css), and leave no sketch marks. Their message may say more."
       ].join('\n')
     // A board component the user wants used (from the Components panel or a frame).
@@ -171,12 +171,12 @@ export function promptWithAttachments(text: string, saved: SavedAttachment[]): s
       return `- The board component \`${a.selector}\` ("${a.text}", file \`.forge/artifacts/components/${a.selector.replace(/^c-/, '')}.html\`)${a.html && a.html !== `<${a.selector}>` ? `, used as \`${a.html.slice(0, 600)}\`` : ''}. In a frame, use it as a tag (\`<${a.selector} …>\`). Their message says where or what to change.`
     // An image from the site the user wants used (dragged or clicked in the Images panel).
     if (a.kind === 'element' && a.frame && a.tag === 'site-image')
-      return `- An image to use in the Artifacts frame \`.forge/artifacts/frames/${a.frame}.html\`: \`${a.selector}\` (in a frame, \`public/<path>\` loads as \`__site/<path>\` and \`.forge/artifacts/frames/assets/<name>\` as \`assets/<name>\`). Their message says where.`
+      return `- An image to use in the Design frame \`.forge/artifacts/frames/${a.frame}.html\`: \`${a.selector}\` (in a frame, \`public/<path>\` loads as \`__site/<path>\` and \`.forge/artifacts/frames/assets/<name>\` as \`assets/<name>\`). Their message says where.`
     if (a.kind === 'element' && a.frame)
       return [
         a.selector === 'body'
-          ? `- The Artifacts frame \`.forge/artifacts/frames/${a.frame}.html\` (a sketch, not the site). Their message is about this frame.`
-          : `- An element the user picked in the Artifacts frame \`.forge/artifacts/frames/${a.frame}.html\` (a sketch, not the site). Their message is about this element: change the frame file, not the site, unless they ask to build it.`,
+          ? `- The Design frame \`.forge/artifacts/frames/${a.frame}.html\` (a sketch, not the site). Their message is about this frame.`
+          : `- An element the user picked in the Design frame \`.forge/artifacts/frames/${a.frame}.html\` (a sketch, not the site). Their message is about this element: change the frame file, not the site, unless they ask to build it.`,
         a.selector === 'body' ? null : `  Selector in the frame: ${a.selector}`,
         a.text && a.selector !== 'body'
           ? `  Its text: "${a.text.replace(/\s+/g, ' ').slice(0, 200)}"`

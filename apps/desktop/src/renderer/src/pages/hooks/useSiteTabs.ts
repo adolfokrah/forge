@@ -4,7 +4,7 @@ import { previewTab } from '@renderer/queries/preview'
 import { useProjects } from '@renderer/stores/projects'
 import { usePreviewTabs } from '@renderer/features/preview/hooks/usePreviewTabs'
 import { tabLabel } from '@renderer/features/preview/lib/tab-label'
-import { siteAvailable, siteTabLabel, type Tab } from '../lib/project-tabs'
+import { hasAppKind, siteAvailable, siteTabLabel, type Tab } from '../lib/project-tabs'
 
 /**
  * The pane row's browser tabs: the site's own tab (named after the project; only while the
@@ -23,6 +23,10 @@ export function useSiteTabs(
   /** The site's tab can be brought back from "+". */
   siteHidden: boolean
   siteLabel: string
+  /** A phone app (its Publish goes to the stores). */
+  isPhoneApp: boolean
+  /** A website or app to run, save and publish (not a design or video project). */
+  hasApp: boolean
   labelOf: (t: PreviewTab | null) => string
   pick: (id: number) => void
   close: (id: number) => void
@@ -43,6 +47,8 @@ export function useSiteTabs(
     otherTab: others.find((t) => t.id === active)?.id ?? others[0]?.id ?? null,
     siteHidden: hasSite && siteClosed,
     siteLabel,
+    isPhoneApp: project?.kind === 'mobile',
+    hasApp: hasAppKind(project?.kind),
     labelOf: (t) => (!t || t.site ? siteLabel : tabLabel(t)),
     pick: (id) => {
       show('preview')

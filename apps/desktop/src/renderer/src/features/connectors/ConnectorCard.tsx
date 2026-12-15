@@ -20,7 +20,7 @@ export function ConnectorCard({
   projectId: string
   id: string
 }): React.JSX.Element | null {
-  const { c, busy, add, openConnectors, setDraft } = useConnectorCard(projectId, id)
+  const { c, busy, add, openConnectors, carryOn } = useConnectorCard(projectId, id)
   if (!c) return null
 
   const needsSetup =
@@ -45,14 +45,23 @@ export function ConnectorCard({
         </div>
       </div>
       {ready ? (
-        <Button
-          variant="outline"
-          className={CARD_BUTTON}
-          onClick={() => setDraft(`${c.name} is set up. Please continue.`)}
-          title="Puts a message in the chat box for you to send"
-        >
-          Continue
-        </Button>
+        <span className="flex flex-none gap-[6px]">
+          <Button
+            variant="outline"
+            className={CARD_BUTTON}
+            title={`Open ${c.name} in Connectors`}
+            onClick={() => openConnectors(c.id)}
+          >
+            View
+          </Button>
+          <Button
+            className={CARD_BUTTON_PRIMARY}
+            title="Tells the AI to carry on"
+            onClick={() => carryOn(`${c.name} is set up. Please continue.`)}
+          >
+            Continue
+          </Button>
+        </span>
       ) : needsSetup ? (
         <Button className={CARD_BUTTON_PRIMARY} onClick={() => openConnectors(c.id)}>
           Finish setting up

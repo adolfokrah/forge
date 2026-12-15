@@ -34,7 +34,7 @@ export function TourSidebar({
       {project && (
         <>
           <div className="flex items-center gap-[9px] rounded-[7px] px-[9px] py-[7px]">
-            <LayoutGrid className="size-[15px]" /> Artifacts
+            <LayoutGrid className="size-[15px]" /> Design
           </div>
           <div
             className={cn(
