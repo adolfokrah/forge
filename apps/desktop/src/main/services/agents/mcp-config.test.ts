@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync, statSync } from 'fs'
-import { writeMcpConfig } from './mcp-config'
+import { writeMcpConfig, writeRunFile } from './mcp-config'
 
 describe('connector keys for a Claude run', () => {
   it('go in a private file that is removed afterwards', () => {
@@ -25,5 +25,17 @@ describe('connector keys for a Claude run', () => {
       mcpServers: { context7: { type: 'http', url: 'https://mcp.context7.com/mcp' } }
     })
     f.remove()
+  })
+})
+
+describe('a private run file', () => {
+  it('holds the text for this user only and is gone after remove', () => {
+    const f = writeRunFile('instructions.md', 'Be kind.\n')
+    expect(f.path.endsWith('instructions.md')).toBe(true)
+    expect(statSync(f.path).mode & 0o777).toBe(0o600)
+    expect(readFileSync(f.path, 'utf-8')).toBe('Be kind.\n')
+    f.remove()
+    f.remove()
+    expect(existsSync(f.path)).toBe(false)
   })
 })

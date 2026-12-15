@@ -3,9 +3,12 @@ import { readdir, rm } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 
-// Connector and preview tool keys for one Claude run. They go in a private file that
-// only Claude reads when it starts (it's removed straight after), never in the AI's
-// environment: commands the AI runs, and project scripts those run, inherit that.
+// Private files for one Claude run, read once when it starts and removed straight
+// after. The connector and preview tool keys go here so they never reach the AI's
+// environment (commands the AI runs, and project scripts those run, inherit that). The
+// instructions and settings go here too: on Windows a command line is capped at about
+// 32,000 characters, and a project with many connectors and skills blows past it
+// (`spawn ENAMETOOLONG`).
 
 const PREFIX = 'forge-mcp-'
 
@@ -22,9 +25,23 @@ export interface McpConfigFile {
   remove: () => void
 }
 
-export function writeMcpConfig(servers: McpServer[]): McpConfigFile {
+/** One private file for a run: readable by this user only, gone after `remove()`. */
+export function writeRunFile(name: string, contents: string): McpConfigFile {
   const dir = mkdtempSync(join(tmpdir(), PREFIX))
-  const path = join(dir, 'mcp.json')
+  const path = join(dir, name)
+  writeFileSync(path, contents, { mode: 0o600, flag: 'wx' })
+  let removed = false
+  return {
+    path,
+    remove: () => {
+      if (removed) return
+      removed = true
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }
+}
+
+export function writeMcpConfig(servers: McpServer[]): McpConfigFile {
   const config = {
     mcpServers: Object.fromEntries(
       servers.map((s) => [
@@ -42,16 +59,7 @@ export function writeMcpConfig(servers: McpServer[]): McpConfigFile {
       ])
     )
   }
-  writeFileSync(path, JSON.stringify(config), { mode: 0o600, flag: 'wx' })
-  let removed = false
-  return {
-    path,
-    remove: () => {
-      if (removed) return
-      removed = true
-      rmSync(dir, { recursive: true, force: true })
-    }
-  }
+  return writeRunFile('mcp.json', JSON.stringify(config))
 }
 
 /** Removes files left by runs that didn't finish (Forge quit or crashed). */

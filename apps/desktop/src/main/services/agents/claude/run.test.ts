@@ -1,3 +1,4 @@
+import { readFileSync } from 'fs'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({ BrowserWindow: { getAllWindows: () => [] } }))
@@ -60,7 +61,7 @@ describe('connector keys never reach the AI environment', () => {
       cwd: '/tmp',
       prompt: 'hi',
       model: 'opus',
-      instructions: '',
+      instructions: 'Project notes: the site is a bakery.',
       connectors: {
         // The project's own skills arrive as a plugin folder Forge built (project-skills.ts).
         pluginDirs: ['/tmp/forge-skills-abc'],
@@ -85,7 +86,16 @@ describe('connector keys never reach the AI environment', () => {
     expect(args[args.indexOf('/tmp/forge-skills-abc') - 1]).toBe('--plugin-dir')
     const file = args[args.indexOf('--mcp-config') + 1]
     expect(existsSync(file)).toBe(true)
+    // Long texts go in files, not the command line (Windows caps it at ~32,000 characters).
+    expect(args).not.toContain('--append-system-prompt')
+    const prompt = args[args.indexOf('--append-system-prompt-file') + 1]
+    expect(readFileSync(prompt, 'utf-8')).toBe('Project notes: the site is a bakery.')
+    expect(args.join(' ')).not.toContain('bakery')
+    const settings = args[args.indexOf('--settings') + 1]
+    expect(JSON.parse(readFileSync(settings, 'utf-8'))).toHaveProperty('sandbox')
     procs[0].emit('exit', 0, null)
     expect(existsSync(file)).toBe(false)
+    expect(existsSync(prompt)).toBe(false)
+    expect(existsSync(settings)).toBe(false)
   })
 })

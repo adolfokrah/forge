@@ -8,7 +8,7 @@ import type { AskUser } from '../ask-user'
 import { withdraw } from '../prompts'
 import type { RunConnectors } from '../../connectors/run-config'
 import { recordClaudeRateLimit } from '../../usage/usage'
-import { writeMcpConfig } from '../mcp-config'
+import { writeMcpConfig, writeRunFile } from '../mcp-config'
 import { hasSavedSession } from './sessions'
 import { sandboxSettings } from './sandbox'
 import { createWriteTap, type FileDraft } from './write-tap'
@@ -93,16 +93,27 @@ export function runClaude(opts: {
   ask: AskUser
   onEvent: (e: AgentEvent) => void
 }): ClaudeRun {
-  const mcpFile = opts.connectors.mcp.length
-    ? writeMcpConfig(
-        opts.connectors.mcp.map(({ name, url, token, header }) => ({ name, url, token, header }))
-      )
-    : null
   // Commands run in Claude Code's sandbox (see sandbox.ts); Forge's skills stay readable.
   const sandbox = sandboxSettings(opts.permissions, opts.cwd, opts.otherProjects ?? [], [
     FORGE_PLUGIN_DIR,
     ...opts.connectors.pluginDirs
   ])
+  // Private files Claude reads at start (see mcp-config.ts): the keys, and the long
+  // texts that would overflow a Windows command line.
+  const files = {
+    mcp: opts.connectors.mcp.length
+      ? writeMcpConfig(
+          opts.connectors.mcp.map(({ name, url, token, header }) => ({ name, url, token, header }))
+        )
+      : null,
+    instructions: writeRunFile('instructions.md', opts.instructions),
+    settings: sandbox ? writeRunFile('settings.json', JSON.stringify(sandbox)) : null
+  }
+  const removeFiles = (): void => {
+    files.mcp?.remove()
+    files.instructions.remove()
+    files.settings?.remove()
+  }
   const args = [
     '-p',
     '--output-format',
@@ -119,7 +130,7 @@ export function runClaude(opts: {
     // project's notes reach Claude through Forge's instructions instead.
     '--setting-sources',
     'user',
-    ...(sandbox ? ['--settings', JSON.stringify(sandbox)] : []),
+    ...(files.settings ? ['--settings', files.settings.path] : []),
     '--strict-mcp-config',
     '--model',
     opts.model,
@@ -132,9 +143,9 @@ export function runClaude(opts: {
     allowedTools(opts.permissions, opts.connectors.alwaysTools),
     // Connector skills, and their tools (keys in a private file read once at start).
     ...opts.connectors.pluginDirs.flatMap((d) => ['--plugin-dir', d, '--add-dir', d]),
-    ...(mcpFile ? ['--mcp-config', mcpFile.path] : []),
-    '--append-system-prompt',
-    opts.instructions,
+    ...(files.mcp ? ['--mcp-config', files.mcp.path] : []),
+    '--append-system-prompt-file',
+    files.instructions.path,
     // Forge's built-in design skills, and permission to read them.
     '--plugin-dir',
     FORGE_PLUGIN_DIR,
@@ -265,8 +276,8 @@ export function runClaude(opts: {
   const tap = opts.onFileDraft ? createWriteTap(opts.onFileDraft) : null
   createInterface({ input: proc.stdout }).on('line', (line) => {
     tap?.(line)
-    // Claude has read its settings by the time it says anything: remove the keys file.
-    mcpFile?.remove()
+    // Claude has read its settings by the time it says anything: remove the files.
+    removeFiles()
     // Claude withdrew a question (e.g. it was answered another way).
     if (line.startsWith('{"type":"control_cancel_request"')) {
       try {
@@ -305,9 +316,9 @@ export function runClaude(opts: {
   proc.stdin.on('error', () => null)
 
   const done = new Promise<void>((resolve) => {
-    proc.on('exit', () => mcpFile?.remove())
+    proc.on('exit', removeFiles)
     proc.on('error', (e) => {
-      mcpFile?.remove()
+      removeFiles()
       finished = true
       opts.onEvent({ type: 'done', ok: false, message: e.message })
       resolve()
