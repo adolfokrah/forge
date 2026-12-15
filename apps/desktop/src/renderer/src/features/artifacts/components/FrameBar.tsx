@@ -2,18 +2,21 @@ import type { ArtifactFrame, Artifacts } from '@shared/models'
 import { Button } from '@renderer/components/ui/button'
 import { Separator } from '@renderer/components/ui/separator'
 import { cn } from '@renderer/lib/cn'
+import { Rocket, Upload } from 'lucide-react'
 import { BAR_ACTION, BAR_DIVIDER, BAR_PRIMARY, FLOAT_BAR } from '../lib/classes'
+import { useFrameBarPlace } from '../hooks/useFrameBarPlace'
+import type { View } from '../types'
 import { frameKind } from '../lib/frame-look'
 import { FrameMoreMenu } from './FrameMoreMenu'
 import { FrameWidthMenu } from './FrameWidthMenu'
 
 /**
- * The bar at the bottom of the board for the selected frame (frames: .seltool): its name, its
+ * The bar over the selected frame (frames: .seltool), centred above its name row: its name, its
  * width, phone and tablet versions, ask about it, and Build this (or Apply, for the Site style).
  */
 export function FrameBar({
   selected,
-  shift,
+  view,
   pages,
   page,
   styleChanges,
@@ -31,8 +34,7 @@ export function FrameBar({
   onDetails
 }: {
   selected: ArtifactFrame
-  /** A panel's width on the board's right: the bar centres in what's left. */
-  shift: number
+  view: View
   pages: Artifacts['pages']
   page: string
   /** Style changes on the board that aren't on the site yet. */
@@ -51,12 +53,14 @@ export function FrameBar({
   onDetails: () => void
 }): React.JSX.Element {
   const kind = frameKind(selected)
+  const { setBar, style: barStyle } = useFrameBarPlace(selected, view)
   const sketch = kind === 'page' || kind === 'phone'
   return (
     <div
+      ref={setBar}
       data-testid="selection-bar"
-      className={cn(FLOAT_BAR, 'bottom-[66px] left-1/2')}
-      style={{ transform: `translateX(calc(-50% - ${shift / 2}px))` }}
+      className={cn(FLOAT_BAR, '-translate-x-1/2')}
+      style={barStyle}
       onMouseDown={(e) => e.stopPropagation()}
     >
       <span className="max-w-[220px] truncate font-medium">{selected.name}</span>
@@ -84,6 +88,7 @@ export function FrameBar({
       {/* The Site style frame isn't a page: it applies to the site instead of building. */}
       {kind === 'style' && (
         <Button className={BAR_PRIMARY} onClick={applyStyle}>
+          <Upload />
           Apply to my site
           {styleChanges > 0 && (
             <span className="rounded-full bg-ink px-1.5 text-[11.5px] text-paper">
@@ -95,6 +100,7 @@ export function FrameBar({
       {/* A component sheet has no Build: the Components button syncs with the site. */}
       {sketch && (
         <Button className={BAR_PRIMARY} onClick={() => void openBuild([selected.id])}>
+          <Rocket />
           Build this
         </Button>
       )}

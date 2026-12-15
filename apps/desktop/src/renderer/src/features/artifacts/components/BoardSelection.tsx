@@ -28,7 +28,7 @@ export function BoardSelection({ b }: { b: ArtifactsBoard }): React.JSX.Element 
       {bar === 'one' && selected && (
         <FrameBar
           selected={selected}
-          shift={side.shift}
+          view={core.boardView.view}
           pages={pages}
           page={page}
           styleChanges={data?.styleChanges.length ?? 0}

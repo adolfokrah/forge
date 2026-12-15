@@ -3,14 +3,15 @@
 
 /** A bar floating over the board: the selection bar, Undo, hints (frames: .seltool). */
 export const FLOAT_BAR =
-  'absolute z-30 flex items-center gap-1 whitespace-nowrap rounded-[10px] border border-line bg-ink-2 py-1 pr-1 pl-3 text-[13px] text-paper shadow-[0_16px_40px_-16px_var(--shade)]'
+  'absolute z-30 flex items-center gap-0.5 whitespace-nowrap rounded-[12px] border border-line bg-ink-2 py-1 pr-1 pl-3 text-[13.5px] text-paper shadow-[0_16px_40px_-16px_var(--shade)]'
 
 /** A text action in a floating bar (frames: .seltool .sa). */
 export const BAR_ACTION =
-  'h-auto gap-1 rounded-[6px] px-2 py-[5px] text-[13px] font-normal text-text-muted hover:bg-ink-3 hover:text-paper aria-expanded:bg-ink-3 aria-expanded:text-paper'
+  'h-8 gap-1.5 rounded-[8px] px-2.5 text-[13.5px] font-normal text-text-muted hover:bg-ink-3 hover:text-paper aria-expanded:bg-ink-3 aria-expanded:text-paper [&_svg]:size-4'
 
 /** The small primary button at a bar's end (frames: "Build this"). */
-export const BAR_PRIMARY = 'h-7 gap-1.5 rounded-[8px] px-3 text-[13px] font-medium'
+export const BAR_PRIMARY =
+  'ml-0.5 h-8 gap-1.5 rounded-[8px] bg-ink-3 px-2.5 text-[13.5px] font-medium text-paper hover:bg-line [&_svg]:size-4'
 
 /** The 1×16 divider between a bar's parts (frames: .sd). */
 export const BAR_DIVIDER = 'mx-1 data-[orientation=vertical]:h-[18px] bg-line'
@@ -55,7 +56,7 @@ export const CORNER_HANDLE =
 
 /** A dock button: 32px, light icon; the tool in use turns the accent blue, with no fill. */
 export const DOCK_BUTTON =
-  'size-8 min-w-0 rounded-[8px] p-0 text-text-muted hover:bg-ink-3 hover:text-paper data-[state=on]:bg-transparent data-[state=on]:text-brand data-[state=on]:hover:bg-ink-3 aria-pressed:bg-transparent aria-pressed:text-brand [&_svg]:size-[17px]'
+  'size-8 min-w-0 rounded-[8px] p-0 text-text-muted hover:bg-ink-3 hover:text-paper data-[state=on]:bg-brand/15 data-[state=on]:text-brand data-[state=on]:hover:bg-brand/20 aria-pressed:bg-brand/15 aria-pressed:text-brand focus-visible:ring-0 focus-visible:border-transparent [&_svg]:size-[17px]'
 
 /** The tool strips on the board and over the preview (dock, annotate): one dark rounded strip. */
 export const TOOL_BAR =
