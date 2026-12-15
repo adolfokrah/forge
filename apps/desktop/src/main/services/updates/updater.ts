@@ -1,4 +1,4 @@
-import { app } from 'electron'
+import { app, shell } from 'electron'
 import electronUpdater from 'electron-updater'
 import { addSensitiveRedirectHeader } from 'builder-util-runtime/out/httpExecutor'
 import type { UpdateStatus } from '@shared/models'
@@ -10,11 +10,14 @@ import { installId } from '../usage/heartbeat'
 // (see electron-builder.yml `publish`), download in the background, and install
 // when the person restarts or quits Forge. A Linux .deb can't replace itself, so
 // there Forge only says a new version is out and links to the download. A copy from
-// the Microsoft Store is updated by the Store, so it never checks.
+// the Microsoft Store is updated by the Store, so it never checks; "Check for Updates"
+// opens the Store's updates page instead.
 
 const { autoUpdater } = electronUpdater
 const CHECK_EVERY = 4 * 60 * 60 * 1000
 const DEB_DOWNLOAD = 'https://forge-cloud.forge-live.workers.dev/download/linux-deb'
+/** The Microsoft Store's "Downloads and updates" page, where a Store install updates. */
+const STORE_UPDATES = 'ms-windows-store://downloadsandupdates'
 // The anonymous install id (the heartbeat's), so Forge Cloud counts an update once per
 // install and version instead of once per request. Only sent to Forge Cloud: it's
 // dropped when the download redirects to GitHub.
@@ -93,7 +96,10 @@ function setInstallHeader(): void {
 /** Checks now (asked from the command palette). False when this copy can't update (`pnpm dev`). */
 export function checkNow(): boolean {
   if (!app.isPackaged) return false
-  if (fromStore()) return true
+  if (fromStore()) {
+    void shell.openExternal(STORE_UPDATES).catch(() => undefined)
+    return true
+  }
   setInstallHeader()
   void autoUpdater.checkForUpdates().catch(() => set({ state: 'idle' }))
   return true
