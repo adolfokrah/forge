@@ -107,8 +107,8 @@ export interface GeneratedMedia {
   kind: 'image' | 'video' | 'audio'
 }
 
-export type AttachmentMime =
-  'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif' | 'image/svg+xml' | 'application/pdf'
+/** The file's media type as the browser reports it. Any kind of file can be attached. */
+export type AttachmentMime = string
 
 /** What the renderer sends with a message. Files travel as bytes; links as URLs. */
 export type AttachmentInput =

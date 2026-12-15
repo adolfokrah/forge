@@ -16,6 +16,7 @@ export const FOOTER_LINKS = [
   { href: 'download', label: 'Download' },
   { href: SOURCE_URL, label: 'GitHub' },
   { href: '/changelog', label: 'Changelog' },
+  { href: '/support', label: 'Support' },
   { href: '/privacy', label: 'Privacy' },
   { href: '/code-signing', label: 'Code signing' }
 ]

@@ -1,4 +1,3 @@
-import { ATTACHMENT_TYPES } from '@shared/constants'
 import { Icon } from '@renderer/components/ui/Icon'
 import { IconButton } from '@renderer/components/ui/Button'
 import { useAttachMenu } from '../hooks/useAttachMenu'
@@ -8,7 +7,7 @@ import { AttachMenuList } from './AttachMenuList'
 import { LinkForm } from './LinkForm'
 import { FigmaSteps } from './FigmaSteps'
 
-/** The "+" button: images and PDFs, a website link, or a Figma export. */
+/** The "+" button: any files, a website link, or a Figma export. */
 export function AttachButton({
   scope,
   onFiles,
@@ -25,7 +24,7 @@ export function AttachButton({
   return (
     <div className="model-picker" ref={ref}>
       <IconButton
-        title="Attach images, a website or a Figma design"
+        title="Attach files, a website or a Figma design"
         onClick={() => setOpen(open ? null : 'menu')}
       >
         <Icon name="add" />
@@ -35,7 +34,6 @@ export function AttachButton({
         type="file"
         multiple
         hidden
-        accept={ATTACHMENT_TYPES.join(',')}
         onChange={(e) => {
           if (e.target.files?.length) onFiles(e.target.files)
           e.target.value = ''

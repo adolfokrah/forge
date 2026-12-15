@@ -1,4 +1,5 @@
 import { type DocSection } from '../components/DocPage'
+import { STORE_WINDOWS } from '../lib/os'
 
 // The code signing policy page's text.
 
@@ -17,11 +18,20 @@ export const SECTIONS: DocSection[] = [
     body: (
       <>
         <p>The macOS app is signed with HOGANAM LTD’s Apple Developer ID and notarized by Apple.</p>
-        <p>
-          Windows installers aren’t signed yet, so Windows may say “Windows protected your PC” the
-          first time you open one. Choose More info, then Run anyway. Linux packages aren’t signed
-          either.
-        </p>
+        {STORE_WINDOWS ? (
+          <p>
+            On Windows, Forge from the {link(STORE_WINDOWS, 'Microsoft Store')} is signed by
+            Microsoft and opens without warnings. The installer from this site isn’t signed yet, so
+            Windows may say “Windows protected your PC” the first time you open it. Choose More
+            info, then Run anyway. Linux packages aren’t signed either.
+          </p>
+        ) : (
+          <p>
+            Windows installers aren’t signed yet, so Windows may say “Windows protected your PC” the
+            first time you open one. Choose More info, then Run anyway. Linux packages aren’t signed
+            either.
+          </p>
+        )}
       </>
     )
   },

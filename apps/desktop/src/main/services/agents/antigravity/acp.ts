@@ -88,7 +88,7 @@ interface Message {
   params?: unknown
 }
 
-/** One live DeepSeek Harness ACP process. */
+/** One live Antigravity ACP process. */
 export class AntigravityAcp {
   private proc: ChildProcessWithoutNullStreams
   private nextId = 1
@@ -122,7 +122,7 @@ export class AntigravityAcp {
       'initialize',
       {
         protocolVersion: 1,
-        // DeepSeek runs its own tools on the local folder; Forge does not serve files.
+        // Antigravity runs its own tools on the local folder; Forge does not serve files.
         clientCapabilities: { fs: { readTextFile: false, writeTextFile: false } },
         clientInfo: { name: 'forge', version: '1' }
       },

@@ -1,0 +1,33 @@
+# Builds the Microsoft Store package of Forge (.appx, x64 and arm64) on demand, without
+# making a release: "Run workflow" on the Actions tab, on any branch. The files land in
+# the run's artifacts, for upload to Partner Center (see apps/desktop/electron-builder.store.yml).
+# The release workflow builds the same package with every release.
+name: Store package
+
+on:
+  workflow_dispatch:
+
+jobs:
+  windows-store:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the Microsoft Store package
+        working-directory: apps/desktop
+        run: pnpm exec electron-vite build && pnpm exec electron-builder --win --config electron-builder.store.yml --publish never
+      - name: Keep the .appx files for Partner Center
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: microsoft-store-package
+          path: apps/desktop/dist/*.appx
+          if-no-files-found: error
+          retention-days: 30

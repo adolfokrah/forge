@@ -302,3 +302,90 @@ describe('a resumed session that refuses the message', () => {
     expect(events.some((e) => e.type === 'text')).toBe(true)
   }, 20_000)
 })
+
+describe('plan first', () => {
+  const planning = (answers: PromptAnswer[], asked: unknown[]): AskUser => {
+    return (prompt) => {
+      asked.push(prompt)
+      const answer =
+        prompt.kind === 'plan'
+          ? answers.shift()!
+          : ({ kind: 'permission', decision: 'allow' } as PromptAnswer)
+      return { id: 'ask-1', answer: Promise.resolve(answer) }
+    }
+  }
+
+  const prompts = async (log: string): Promise<string[]> =>
+    (await readFile(log, 'utf-8'))
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l))
+      .filter((l) => l.prompt)
+      .map((l) => l.prompt[0].text as string)
+
+  it('shows the plan, waits for approval, then builds in the same session', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-dsh-plan-'))
+    const log = join(dir, 'plan.log')
+    const events: AgentEvent[] = []
+    const asked: unknown[] = []
+    const run = runDeepSeek({
+      command: process.execPath,
+      args: ['-e', FAKE_AGENT],
+      env: { ...process.env, DEEPSEEK_TEST_LOG: log },
+      cwd: dir,
+      prompt: 'Build the page',
+      planFirst: true,
+      permissions: 'skip',
+      ask: planning([{ kind: 'plan', approve: true, feedback: 'Keep it blue' }], asked),
+      onEvent: (e) => events.push(e)
+    })
+    await run.done
+    expect(asked.filter((a) => (a as { kind: string }).kind === 'plan')).toEqual([
+      { kind: 'plan', plan: 'Hello' }
+    ])
+    const sent = await prompts(log)
+    expect(sent).toHaveLength(2)
+    expect(sent[0]).toContain('Plan first')
+    expect(sent[0]).toContain('Build the page')
+    expect(sent[1]).toContain('The plan is approved')
+    expect(sent[1]).toContain('Keep it blue')
+    // One done, after the build, not after the plan.
+    expect(events.filter((e) => e.type === 'done')).toEqual([
+      { type: 'done', ok: true, message: null }
+    ])
+    expect(events.at(-1)?.type).toBe('done')
+  }, 20_000)
+
+  it('revises the plan on feedback, and ends without building when declined', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-dsh-plan-'))
+    const log = join(dir, 'plan.log')
+    const events: AgentEvent[] = []
+    const asked: unknown[] = []
+    const run = runDeepSeek({
+      command: process.execPath,
+      args: ['-e', FAKE_AGENT],
+      env: { ...process.env, DEEPSEEK_TEST_LOG: log },
+      cwd: dir,
+      prompt: 'Build the page',
+      planFirst: true,
+      permissions: 'skip',
+      ask: planning(
+        [
+          { kind: 'plan', approve: false, feedback: 'Make it two pages' },
+          { kind: 'plan', approve: false, feedback: '' }
+        ],
+        asked
+      ),
+      onEvent: (e) => events.push(e)
+    })
+    await run.done
+    expect(asked.filter((a) => (a as { kind: string }).kind === 'plan')).toHaveLength(2)
+    const sent = await prompts(log)
+    expect(sent).toHaveLength(2)
+    expect(sent[1]).toContain('Change the plan: Make it two pages')
+    expect(sent[1]).not.toContain('The plan is approved')
+    expect(events.filter((e) => e.type === 'done')).toEqual([
+      { type: 'done', ok: true, message: null }
+    ])
+  }, 20_000)
+})

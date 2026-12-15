@@ -13,6 +13,10 @@ export function StatusUpdateItem(): React.JSX.Element | null {
           <>
             <Icon name="check" /> Forge {s.version} is up to date
           </>
+        ) : s.state === 'store' ? (
+          <>
+            <Icon name="check" /> Forge {s.version} updates through the Microsoft Store
+          </>
         ) : (
           <>
             <Icon name="sync" spin /> Checking for updates…

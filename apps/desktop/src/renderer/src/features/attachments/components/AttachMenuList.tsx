@@ -15,8 +15,8 @@ export function AttachMenuList({
       <button type="button" className="menu-row" onClick={onFiles}>
         <Icon name="file-media" size={14} />
         <span className="menu-text">
-          Image or PDF
-          <small>Screenshots, sketches, mockups. You can also paste or drop them.</small>
+          File
+          <small>Images, PDFs, documents, data or code. You can also paste or drop them.</small>
         </span>
       </button>
       <button type="button" className="menu-row" onClick={onLink}>

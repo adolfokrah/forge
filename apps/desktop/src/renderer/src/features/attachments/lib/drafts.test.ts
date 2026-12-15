@@ -4,6 +4,7 @@ import {
   describeElement,
   draftLabel,
   figmaLabel,
+  fileIcon,
   isFigma,
   normalizeUrl,
   toInputs,
@@ -69,5 +70,17 @@ describe('toInputs and toSent', () => {
       { kind: 'file', name: 'a.png', preview: 'p' },
       { kind: 'link', url: 'https://a.io/' }
     ])
+  })
+})
+
+describe('file icons', () => {
+  it('picks a codicon by extension, with a plain file as the fallback', () => {
+    expect(fileIcon('brief.pdf')).toBe('file-pdf')
+    expect(fileIcon('site.zip')).toBe('file-zip')
+    expect(fileIcon('clip.MP4')).toBe('file-media')
+    expect(fileIcon('Q3 report.docx')).toBe('file-text')
+    expect(fileIcon('prices.csv')).toBe('file-text')
+    expect(fileIcon('app.tsx')).toBe('file-code')
+    expect(fileIcon('notes')).toBe('file')
   })
 })

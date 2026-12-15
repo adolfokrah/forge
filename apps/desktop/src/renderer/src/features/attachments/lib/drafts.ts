@@ -36,6 +36,22 @@ export function figmaLabel(d: { name: string; screens: { name: string }[] }): st
     : `${d.name}: ${d.screens.length} screens`
 }
 
+/** The codicon for a file that has no picture of its own, by its extension. */
+export function fileIcon(name: string): string {
+  const ext = name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? ''
+  if (ext === 'pdf') return 'file-pdf'
+  if (/^(zip|gz|tgz|tar|7z|rar)$/.test(ext)) return 'file-zip'
+  if (/^(mp4|mov|webm|mp3|wav|m4a|ogg|png|jpe?g|webp|gif|svg)$/.test(ext)) return 'file-media'
+  if (/^(txt|md|rtf|docx?|odt|csv|tsv|xlsx?|pptx?|pages|numbers|key)$/.test(ext)) return 'file-text'
+  if (
+    /^(json|ya?ml|toml|xml|html?|css|scss|[cm]?[jt]sx?|py|rb|go|rs|java|kt|swift|php|sh|sql|env)$/.test(
+      ext
+    )
+  )
+    return 'file-code'
+  return 'file'
+}
+
 /** The name on a draft's chip. */
 export function draftLabel(d: Draft): string {
   return d.kind === 'file'
