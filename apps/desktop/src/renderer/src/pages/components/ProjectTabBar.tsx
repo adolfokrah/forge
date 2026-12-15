@@ -11,6 +11,7 @@ import { useTabOrder } from '../hooks/useTabOrder'
 import { TOOL_TABS, type Tab, type ToolTab } from '../lib/project-tabs'
 import { ROW_ICON_BUTTON } from '../lib/pane-classes'
 import { PaneTab } from './PaneTab'
+import { TabRowDnd } from './TabRowDnd'
 import { NewTabButton } from './NewTabButton'
 
 /**
@@ -71,68 +72,70 @@ export function ProjectTabBar({
           <Icon name="layout-sidebar-left" />
         </Button>
       )}
-      <Tabs
-        value={value}
-        onValueChange={(v) =>
-          v.startsWith('site-') ? site.pick(Number(v.slice(5))) : show(v as ToolTab)
-        }
-        className="min-w-0 flex-[0_1_auto] flex-row gap-0 overflow-hidden"
-      >
-        <TabsList
-          variant="line"
-          aria-label="Project tabs"
-          className="h-auto min-w-0 justify-start gap-[2px] overflow-hidden rounded-none p-0 group-data-[orientation=horizontal]/tabs:h-[30px]"
+      <TabRowDnd>
+        <Tabs
+          value={value}
+          onValueChange={(v) =>
+            v.startsWith('site-') ? site.pick(Number(v.slice(5))) : show(v as ToolTab)
+          }
+          className="min-w-0 flex-[0_1_auto] flex-row gap-0 overflow-hidden"
         >
-          {/* Before the preview starts there are no browser tabs yet: the site's tab stands in. */}
-          {order.ordered.map((key) => {
-            const t = siteTabs.find((x) => keyOf(x) === key)
-            if (t !== undefined)
+          <TabsList
+            variant="line"
+            aria-label="Project tabs"
+            className="h-auto min-w-0 justify-start gap-[2px] overflow-hidden rounded-none p-0 group-data-[orientation=horizontal]/tabs:h-[30px]"
+          >
+            {/* Before the preview starts there are no browser tabs yet: the site's tab stands in. */}
+            {order.ordered.map((key, index) => {
+              const t = siteTabs.find((x) => keyOf(x) === key)
+              if (t !== undefined)
+                return (
+                  <PaneTab
+                    key={key}
+                    value={`site-${t?.id ?? site.active}`}
+                    selected={tab === 'preview' && (!t || t.id === site.active)}
+                    icon={
+                      <Icon
+                        name={t?.loading ? 'loading' : !t || t.site ? 'browser' : 'globe'}
+                        spin={t?.loading}
+                      />
+                    }
+                    label={site.labelOf(t)}
+                    title={t?.url}
+                    sort={{ id: key, index, move: order.move }}
+                    // The site's own preview can't be closed; pages it opened can.
+                    onClose={t && !t.site ? () => site.close(t.id) : undefined}
+                  />
+                )
+              const tool = TOOL_TABS.find((x) => x.id === key)
+              if (!tool) return null
               return (
                 <PaneTab
                   key={key}
-                  value={`site-${t?.id ?? site.active}`}
-                  selected={tab === 'preview' && (!t || t.id === site.active)}
-                  icon={
-                    <Icon
-                      name={t?.loading ? 'loading' : !t || t.site ? 'browser' : 'globe'}
-                      spin={t?.loading}
-                    />
+                  value={tool.id}
+                  tool
+                  selected={tab === tool.id}
+                  icon={<Icon name={tool.icon} />}
+                  label={tool.label}
+                  badge={
+                    !!badges[tool.id] && (
+                      <Badge
+                        data-testid="tab-badge"
+                        title={`${badges[tool.id]} new since you last looked`}
+                        className="h-4 min-w-4 px-1 text-[11.5px] font-semibold"
+                      >
+                        {badges[tool.id]}
+                      </Badge>
+                    )
                   }
-                  label={site.labelOf(t)}
-                  title={t?.url}
-                  drag={order.dragOf(key)}
-                  // The site's own preview can't be closed; pages it opened can.
-                  onClose={t && !t.site ? () => site.close(t.id) : undefined}
+                  sort={{ id: key, index, move: order.move }}
+                  onClose={() => closeTool(tool.id)}
                 />
               )
-            const tool = TOOL_TABS.find((x) => x.id === key)
-            if (!tool) return null
-            return (
-              <PaneTab
-                key={key}
-                value={tool.id}
-                tool
-                selected={tab === tool.id}
-                icon={<Icon name={tool.icon} />}
-                label={tool.label}
-                badge={
-                  !!badges[tool.id] && (
-                    <Badge
-                      data-testid="tab-badge"
-                      title={`${badges[tool.id]} new since you last looked`}
-                      className="h-4 min-w-4 px-1 text-[11.5px] font-semibold"
-                    >
-                      {badges[tool.id]}
-                    </Badge>
-                  )
-                }
-                drag={order.dragOf(key)}
-                onClose={() => closeTool(tool.id)}
-              />
-            )
-          })}
-        </TabsList>
-      </Tabs>
+            })}
+          </TabsList>
+        </Tabs>
+      </TabRowDnd>
       <NewTabButton
         closed={closed}
         canBrowse={site.tabs.length > 0}
