@@ -28,7 +28,7 @@ export function GitHubCard({
   return (
     <Item
       variant="outline"
-      className="mb-[14px] gap-4 rounded-[14px] border-line bg-[radial-gradient(ellipse_at_top_left,color-mix(in_srgb,var(--paper)_7%,transparent),transparent_60%)] p-[18px]"
+      className="mb-[14px] gap-4 rounded-[14px] border-line bg-ink-2 p-[18px]"
     >
       <ItemMedia>
         <Avatar className="size-12 border border-line-strong bg-ink-3">

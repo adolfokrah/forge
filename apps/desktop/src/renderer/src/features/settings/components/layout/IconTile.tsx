@@ -15,7 +15,7 @@ export function IconTile({
     <span
       aria-hidden
       className={cn(
-        'grid shrink-0 place-items-center border border-line-strong bg-linear-to-b from-ink-3 to-ink-2 text-paper shadow-[inset_0_1px_0_color-mix(in_srgb,var(--paper)_8%,transparent)]',
+        'grid shrink-0 place-items-center border border-line-strong bg-ink-3 text-paper',
         size === 'lg'
           ? 'size-12 rounded-[14px] [&_svg]:size-[22px]'
           : 'size-8 rounded-[9px] [&_svg]:size-4',

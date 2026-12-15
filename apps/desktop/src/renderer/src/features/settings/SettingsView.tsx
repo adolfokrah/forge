@@ -41,7 +41,7 @@ export function SettingsView(): React.JSX.Element {
             aria-label="Settings page"
             className="h-full min-w-0 overflow-y-auto"
           >
-            <div className="max-w-[760px] px-[44px] py-[30px]">
+            <div className="mx-auto w-full max-w-[1040px] px-[44px] py-[30px]">
               {results ? (
                 <SearchResults results={results} query={query} project={project} />
               ) : (

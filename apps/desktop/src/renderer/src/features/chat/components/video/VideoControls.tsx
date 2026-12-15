@@ -22,7 +22,7 @@ export function VideoControls({ p }: { p: Omit<VideoPlayer, 'setVideo'> }): Reac
   return (
     <div
       className={cn(
-        'absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-linear-to-t from-black/80 via-black/40 to-transparent px-3 pt-8 pb-2 text-white transition-opacity duration-200',
+        'absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-black/65 px-3 pt-2 pb-2 text-white transition-opacity duration-200',
         p.controlsShown ? 'opacity-100' : 'pointer-events-none opacity-0'
       )}
       onClick={(e) => e.stopPropagation()}

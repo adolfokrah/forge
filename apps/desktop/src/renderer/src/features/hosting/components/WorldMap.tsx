@@ -80,7 +80,13 @@ export function WorldMap({
           className="absolute bottom-1 left-1 flex items-center gap-2 text-[11.5px] text-text-faint tabular-nums"
         >
           <span>0</span>
-          <span className="h-[6px] w-[90px] rounded-full bg-linear-to-r from-[color-mix(in_oklab,var(--brand)_15%,var(--ink-3))] to-brand" />
+          <span className="flex h-[6px] w-[90px] gap-px overflow-hidden rounded-full">
+            <i className="flex-1 bg-[color-mix(in_oklab,var(--brand)_15%,var(--ink-3))]" />
+            <i className="flex-1 bg-[color-mix(in_oklab,var(--brand)_35%,var(--ink-3))]" />
+            <i className="flex-1 bg-[color-mix(in_oklab,var(--brand)_55%,var(--ink-3))]" />
+            <i className="flex-1 bg-[color-mix(in_oklab,var(--brand)_78%,var(--ink-3))]" />
+            <i className="flex-1 bg-brand" />
+          </span>
           <span>{fmt(m.max)}</span>
         </div>
       )}

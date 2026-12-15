@@ -19,7 +19,7 @@ export function SetupView(): React.JSX.Element {
   const { finish } = useFinishOnboarding()
 
   return (
-    <div className="h-full w-full overflow-auto bg-ink bg-[radial-gradient(ellipse_55%_35%_at_50%_0%,color-mix(in_srgb,var(--paper)_5%,transparent),transparent_70%)] pb-10 text-[14px]">
+    <div className="h-full w-full overflow-auto bg-ink pb-10 text-[14px]">
       <div className="mx-auto flex w-[720px] max-w-[calc(100%-32px)] flex-col gap-5 pt-[62px]">
         <header className="flex items-center gap-4">
           <img src={logo} width={48} height={48} alt="Forge" className="size-12 shrink-0" />

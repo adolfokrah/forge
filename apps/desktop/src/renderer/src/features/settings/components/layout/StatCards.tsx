@@ -9,10 +9,7 @@ export function StatCards({
   return (
     <ul className="mb-[18px] grid grid-cols-4 gap-2">
       {stats.map(({ icon: StatIcon, label, value, note }) => (
-        <li
-          key={label}
-          className="rounded-[12px] border border-line bg-linear-to-b from-ink-2 to-ink p-[14px]"
-        >
+        <li key={label} className="rounded-[12px] border border-line bg-ink-2 p-[14px]">
           <span className="flex items-center gap-[6px] text-[12.5px] text-text-faint">
             <StatIcon className="size-[13px]" strokeWidth={1.8} />
             {label}

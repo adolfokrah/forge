@@ -28,7 +28,7 @@ export function SettingsEmpty({
   return (
     <Empty
       className={cn(
-        'gap-3 rounded-[12px] border border-dashed border-line-strong bg-[radial-gradient(ellipse_at_top,color-mix(in_srgb,var(--paper)_5%,transparent),transparent_70%)] px-6 py-9',
+        'gap-3 rounded-[12px] border border-dashed border-line-strong bg-ink-2 px-6 py-9',
         className
       )}
     >

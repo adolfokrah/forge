@@ -18,7 +18,7 @@ export function HomeView(): React.JSX.Element {
   return (
     <main
       className={cn(
-        'relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto bg-ink bg-[radial-gradient(ellipse_50%_35%_at_50%_62%,color-mix(in_srgb,var(--paper)_4%,transparent),transparent_70%)] px-12 pb-10 text-[14px] text-paper',
+        'relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto bg-ink px-12 pb-10 text-[14px] text-paper',
         'justify-center'
       )}
     >

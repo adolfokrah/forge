@@ -14,7 +14,7 @@ export function HomeScreen({
   focused: boolean
 }): React.JSX.Element {
   return (
-    <main className="relative flex flex-1 flex-col items-center bg-ink bg-[radial-gradient(ellipse_50%_35%_at_50%_62%,color-mix(in_srgb,var(--paper)_4%,transparent),transparent_70%)] px-12 pt-[70px]">
+    <main className="relative flex flex-1 flex-col items-center bg-ink px-12 pt-[70px]">
       <div className="absolute inset-x-0 top-0 flex h-[42px] items-center justify-end px-[14px] text-[13px] text-text-faint">
         Opus 5.5 · your Claude plan
       </div>

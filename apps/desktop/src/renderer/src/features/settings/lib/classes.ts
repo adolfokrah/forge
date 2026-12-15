@@ -53,7 +53,7 @@ export const FIELD_INPUT =
 
 /** The design's switch (`.tog`): 34×20, a grey thumb on ink when off, an ink thumb on paper when on. */
 export const SWITCH =
-  'h-5 w-[34px] border-line px-px shadow-none data-[state=checked]:border-transparent data-[state=checked]:bg-paper data-[state=unchecked]:bg-ink-3 dark:data-[state=unchecked]:bg-ink-3 *:data-[slot=switch-thumb]:size-[14px] *:data-[slot=switch-thumb]:data-[state=checked]:translate-x-4 *:data-[slot=switch-thumb]:data-[state=checked]:bg-ink *:data-[slot=switch-thumb]:data-[state=unchecked]:bg-text-faint'
+  'h-5! w-[34px]! border-line px-px shadow-none data-[state=checked]:border-transparent data-[state=checked]:bg-paper data-[state=unchecked]:bg-ink-3 dark:data-[state=unchecked]:bg-ink-3 *:data-[slot=switch-thumb]:size-[14px]! *:data-[slot=switch-thumb]:data-[state=checked]:translate-x-4! *:data-[slot=switch-thumb]:data-[state=checked]:bg-ink *:data-[slot=switch-thumb]:data-[state=unchecked]:bg-text-faint'
 
 /** The design's segmented choice (`.segx`). */
 export const SEGMENTS = 'shrink-0 gap-[2px] rounded-[9px] border border-line bg-ink p-[3px]'

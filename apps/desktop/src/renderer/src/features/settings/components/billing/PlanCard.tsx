@@ -25,9 +25,7 @@ export function PlanCard({
     <Card
       className={cn(
         'gap-0 rounded-[14px] border-line bg-ink-2 p-5 shadow-none',
-        p.id === 'pro' &&
-          'bg-[radial-gradient(ellipse_at_top_right,color-mix(in_srgb,var(--brand)_16%,transparent),transparent_60%)]',
-        mine && 'border-[color-mix(in_srgb,var(--paper)_35%,transparent)]'
+        p.id === 'pro' && mine && 'border-[color-mix(in_srgb,var(--paper)_35%,transparent)]'
       )}
     >
       <div className="flex items-center gap-[10px]">

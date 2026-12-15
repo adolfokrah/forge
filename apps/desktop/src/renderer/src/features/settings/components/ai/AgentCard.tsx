@@ -44,7 +44,7 @@ export function AgentCard({
     <Item
       variant="outline"
       className={cn(
-        'group/agent gap-3 rounded-[14px] border-line bg-linear-to-b from-ink-2 to-ink p-[14px]',
+        'group/agent gap-3 rounded-[14px] border-line bg-ink-2 p-[14px]',
         isDefault && access.ready && 'border-[color-mix(in_srgb,var(--paper)_28%,transparent)]'
       )}
     >
@@ -52,10 +52,10 @@ export function AgentCard({
         <img src={AGENT_TILE[agent.id]} alt="" className="size-10" />
       </ItemMedia>
       <ItemContent className="min-w-0 gap-0">
-        <ItemTitle className="text-[14.5px] leading-[1.6] font-medium text-paper">
-          {AGENT_NAMES[agent.id]}
+        <ItemTitle className="w-full min-w-0 text-[14.5px] leading-[1.6] font-medium whitespace-nowrap text-paper">
+          <span className="truncate">{AGENT_NAMES[agent.id]}</span>
           {isDefault && access.ready && (
-            <Badge className="h-[18px] rounded-full border-0 bg-ink-3 px-[7px] text-[11px] font-medium text-paper">
+            <Badge className="h-[18px] shrink-0 rounded-full border-0 bg-ink-3 px-[7px] text-[11px] font-medium text-paper">
               Default
             </Badge>
           )}
