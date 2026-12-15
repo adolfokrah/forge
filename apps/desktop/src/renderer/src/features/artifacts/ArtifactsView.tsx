@@ -22,7 +22,7 @@ export function ArtifactsView({
   active: boolean
 }): React.JSX.Element {
   const b = useArtifactsBoard(projectId, active)
-  const { tool, space, setGhost } = b.core.tools
+  const { tool, space, zoomHeld, setGhost } = b.core.tools
   const { board, toBoard } = b.core.boardView
   return (
     <div className="relative h-full min-h-0 overflow-hidden bg-ink">
@@ -31,7 +31,7 @@ export function ArtifactsView({
         data-testid="board"
         className="absolute inset-0 overflow-hidden select-none"
         // A plain canvas: no dot grid.
-        style={{ cursor: boardCursor(tool, space) }}
+        style={{ cursor: boardCursor(tool, space, zoomHeld) }}
         onMouseDown={b.parts.pointer.onBoardDown}
         onMouseMove={(e) => tool === 'frame' && setGhost(toBoard(e))}
         onMouseLeave={() => setGhost(null)}

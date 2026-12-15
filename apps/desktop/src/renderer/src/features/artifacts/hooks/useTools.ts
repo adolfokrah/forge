@@ -3,7 +3,7 @@ import type { ArtifactSize } from '@shared/models'
 import { FRAME_SIZE_KEY, NEW_SIZE } from '../lib/constants'
 import type { Tool } from '../types'
 
-/** The dock's tool, the size the frame tool drops and its outline, and Space held. */
+/** The dock's tool, the size the frame tool drops and its outline, and Space or Z held. */
 export function useTools(): {
   tool: Tool
   setTool: (t: Tool) => void
@@ -13,6 +13,9 @@ export function useTools(): {
   setGhost: (g: { x: number; y: number } | null) => void
   space: boolean
   setSpace: (held: boolean) => void
+  /** Z held: the zoom tool (click zooms in there, ⌥-click out), whatever the tool. */
+  zoomHeld: boolean
+  setZoomHeld: (held: boolean) => void
 } {
   const [tool, setTool] = useState<Tool>('select')
   // The frame tool: which size it drops (remembered), and where its outline is (board pixels).
@@ -36,5 +39,17 @@ export function useTools(): {
   const [ghost, setGhost] = useState<{ x: number; y: number } | null>(null)
   // Space held: move around, whatever the tool.
   const [space, setSpace] = useState(false)
-  return { tool, setTool, frameSize, chooseSize, ghost, setGhost, space, setSpace }
+  const [zoomHeld, setZoomHeld] = useState(false)
+  return {
+    tool,
+    setTool,
+    frameSize,
+    chooseSize,
+    ghost,
+    setGhost,
+    space,
+    setSpace,
+    zoomHeld,
+    setZoomHeld
+  }
 }

@@ -242,6 +242,20 @@ export const FRAME_HELPER = String.raw`<script>(() => {
   const letGo = () => { if (spaceHeld) { spaceHeld = false; send({ type: 'space', down: false }) } }
   addEventListener('keyup', (e) => { if (e.code === 'Space') letGo() })
   addEventListener('blur', letGo)
+  // Holding Z is the board's zoom tool, also while this page has the keyboard.
+  let zHeld = false
+  addEventListener('keydown', (e) => {
+    if (!on || editing || e.code !== 'KeyZ' || e.metaKey || e.ctrlKey) return
+    const t = e.target
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
+    e.preventDefault()
+    if (e.repeat || zHeld) return
+    zHeld = true
+    send({ type: 'zoomkey', down: true })
+  })
+  const letGoZ = () => { if (zHeld) { zHeld = false; send({ type: 'zoomkey', down: false }) } }
+  addEventListener('keyup', (e) => { if (e.code === 'KeyZ') letGoZ() })
+  addEventListener('blur', letGoZ)
   // The page doesn't scroll on the board: scrolling and pinching move the board instead.
   addEventListener('wheel', (e) => {
     if (!on) return

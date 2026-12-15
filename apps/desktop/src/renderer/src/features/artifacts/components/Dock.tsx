@@ -134,7 +134,7 @@ export function Dock({
           </Button>
         </DockTip>
       )}
-      <DockTip label="Zoom out · ⇧Z" keys={keys.out}>
+      <DockTip label="Zoom out · hold Z and ⌥-click" keys={keys.out}>
         <Button variant="ghost" aria-label="Zoom out" className={DOCK_BUTTON} onClick={onZoomOut}>
           <ZoomOut />
         </Button>
@@ -144,7 +144,7 @@ export function Dock({
           {Math.round(zoom * 100)}%
         </Button>
       </DockTip>
-      <DockTip label="Zoom in · Z" keys={keys.in}>
+      <DockTip label="Zoom in · hold Z and click" keys={keys.in}>
         <Button variant="ghost" aria-label="Zoom in" className={DOCK_BUTTON} onClick={onZoomIn}>
           <ZoomIn />
         </Button>

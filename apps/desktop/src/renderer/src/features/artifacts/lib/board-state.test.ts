@@ -21,6 +21,7 @@ const f = (id: string): ArtifactFrame =>
 describe('boardCursor', () => {
   it('grabs with the hand or Space, aims for placing tools', () => {
     expect(boardCursor('select', true)).toBe('grab')
+    expect(boardCursor('note', false, true)).toBe('zoom-in')
     expect(boardCursor('hand', false)).toBe('grab')
     expect(boardCursor('note', false)).toBe('crosshair')
     expect(boardCursor('select', false)).toBe('default')

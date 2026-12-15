@@ -56,7 +56,7 @@ export const CORNER_HANDLE =
 
 /** A dock button: 32px, light icon; the tool in use turns the accent blue, with no fill. */
 export const DOCK_BUTTON =
-  'size-8 min-w-0 rounded-[8px] p-0 text-text-muted hover:bg-ink-3 hover:text-paper data-[state=on]:bg-brand/15 data-[state=on]:text-brand data-[state=on]:hover:bg-brand/20 aria-pressed:bg-brand/15 aria-pressed:text-brand focus-visible:ring-0 focus-visible:border-transparent [&_svg]:size-[17px]'
+  'size-8 min-w-0 rounded-[8px] p-0 text-text-muted hover:bg-ink-3 hover:text-paper data-[state=on]:bg-brand/15 data-[state=on]:text-brand data-[state=on]:hover:bg-brand/20 data-[state=on]:[&_svg]:fill-current data-[state=on]:[&_svg]:stroke-ink-2 aria-pressed:bg-brand/15 aria-pressed:text-brand aria-pressed:[&_svg]:fill-current aria-pressed:[&_svg]:stroke-ink-2 focus-visible:ring-0 focus-visible:border-transparent [&_svg]:size-[17px]'
 
 /** The tool strips on the board and over the preview (dock, annotate): one dark rounded strip. */
 export const TOOL_BAR =

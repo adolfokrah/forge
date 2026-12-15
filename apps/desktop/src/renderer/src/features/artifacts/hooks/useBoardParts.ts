@@ -35,7 +35,9 @@ export function useBoardParts(core: BoardCore, edit: BoardEditing): BoardParts {
   const { setHint, setError } = notices
   const { data, allFrames, pages, page, showPage } = boardPage
   const { frameEls } = bridge
-  const { tool, setTool, space, setSpace, frameSize, setGhost } = tools
+  const { tool, setTool, space, setSpace, zoomHeld, setZoomHeld, frameSize, setGhost } = tools
+  // Space or Z held: the board takes presses (pans or zooms), frames don't.
+  const holding = space || zoomHeld
   const { sel, selIds, setSel, setSelIds, toggleSel } = selection
   const { selected, many } = core.shownFrames
   const { board, view, setView, viewNow, zoomAt, toBoard, framePoint } = core.boardView
@@ -92,7 +94,7 @@ export function useBoardParts(core: BoardCore, edit: BoardEditing): BoardParts {
     active,
     setError
   })
-  const editMode = useFrameEditMode({ frameEls, tool, space, sel })
+  const editMode = useFrameEditMode({ frameEls, tool, space: holding, sel })
   useFrameMessages({
     projectId,
     sel,
@@ -112,7 +114,8 @@ export function useBoardParts(core: BoardCore, edit: BoardEditing): BoardParts {
     viewNow,
     zoomAt,
     setView,
-    setSpace
+    setSpace,
+    setZoomHeld
   })
   const panel = useInspectorWidth({ setDragging: core.drags.setDragging })
   const side = useSidePanel({
@@ -132,7 +135,9 @@ export function useBoardParts(core: BoardCore, edit: BoardEditing): BoardParts {
   const pointer = useBoardPointer({
     tool,
     setTool,
-    space,
+    space: holding,
+    zoomHeld,
+    zoomAt,
     frameSize,
     setGhost,
     board,

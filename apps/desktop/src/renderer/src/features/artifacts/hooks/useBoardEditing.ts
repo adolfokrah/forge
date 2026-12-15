@@ -40,7 +40,7 @@ export function useBoardEditing(core: BoardCore): BoardEditing {
   const { setTarget, setDraft, lastStatus } = chat
   const { setHint, setError } = notices
   const { data, allFrames, pages, page, setPageSel, showPage, frames } = boardPage
-  const { setTool, setGhost, setSpace } = tools
+  const { setTool, setGhost, setSpace, setZoomHeld } = tools
   const { selIds, setSelIds, setSel } = selection
   const { shown } = core.shownFrames
   const { board, view, setView, fit, zoomAt, toBoard, framePoint } = core.boardView
@@ -72,7 +72,7 @@ export function useBoardEditing(core: BoardCore): BoardEditing {
     setDraft
   })
   useAutoFit({ active, allFrames, frames, page, showPage, fit, setSel })
-  useToolShortcuts({ active, setSpace, setTool, setGhost, setSelIds })
+  useToolShortcuts({ active, setSpace, setZoomHeld, setTool, setGhost, setSelIds })
   useZoomShortcuts({ active, zoom: view.z, zoomAt, fit })
   useLookingAt({ active, projectId, page, view, board })
   const notes = useNotes({ projectId, frames, view, setTool, setSel, setError })
