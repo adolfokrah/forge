@@ -80,13 +80,9 @@ async function showPage(win: Page, id: string): Promise<void> {
 async function moreActions(win: Page): Promise<void> {
   await win.getByTestId('selection-bar').getByTitle('More actions').click()
 }
-/** The dock's ⋯ (new frame, images, components, tidy up), opened. */
-async function moreTools(win: Page): Promise<void> {
-  await win
-    .getByTestId('dock')
-    .getByTitle(/^More tools/)
-    .click()
-}
+/** A button in the dock. */
+const dockButton = (win: Page, name: string | RegExp): Locator =>
+  win.getByTestId('dock').getByRole('button', { name })
 
 test('Forge’s own pages: Components is listed apart with its grid icon, is fixed, and holds the sheets', async () => {
   const { app, win } = await openBoard()
@@ -267,8 +263,7 @@ test('deleting a page with frames asks first; an empty page goes at once', async
 test('Tidy up lays the page out in rows, and Undo puts it back', async () => {
   const { app, win, root } = await openBoard()
   const before = await boardOf(root)
-  await moreTools(win)
-  await win.getByTitle(/Tidy up this page/).click()
+  await dockButton(win, 'Tidy up this page').click()
   await expect(win.getByText('Tidied this page')).toBeVisible()
   await expect.poll(async () => (await boardOf(root)).charlie.x).not.toBe(before.charlie.x)
   const tidy = await boardOf(root)
@@ -281,9 +276,8 @@ test('Tidy up lays the page out in rows, and Undo puts it back', async () => {
   await expect.poll(async () => (await boardOf(root)).charlie.y).toBe(before.charlie.y)
   // Not offered on Components, whose sheets keep their grid.
   await showPage(win, 'components')
-  await moreTools(win)
-  await expect(win.getByRole('menuitemcheckbox', { name: /Images/ })).toBeVisible()
-  await expect(win.getByTitle(/Tidy up this page/)).toHaveCount(0)
+  await expect(dockButton(win, 'Images')).toBeVisible()
+  await expect(dockButton(win, 'Tidy up this page')).toHaveCount(0)
   await app.close()
 })
 
@@ -343,5 +337,40 @@ test('the style and components sync either way with the site', async () => {
       ).includes('Apply my Artifacts components to the site')
     )
     .toBe(true)
+  await app.close()
+})
+
+test('the dock has every tool, and the zoom keys zoom the board, not the window', async () => {
+  const { app, win } = await openBoard()
+  for (const name of [
+    /^Select/,
+    /^Move around/,
+    /^New frame/,
+    'Images',
+    'Components',
+    /^Draw/,
+    /^Pin a note/,
+    'Tidy up this page',
+    'Zoom out',
+    'Fit everything',
+    'Zoom in'
+  ])
+    await expect(dockButton(win, name)).toBeVisible()
+  // The frame tool picks a size from its menu.
+  await dockButton(win, /^New frame/).click()
+  await win.getByRole('menuitem', { name: /Phone/ }).click()
+  await expect(dockButton(win, /^New frame: Phone/)).toHaveAttribute('aria-pressed', 'true')
+  await win.keyboard.press('Escape')
+  const zoom = dockButton(win, 'Fit everything')
+  const ratio = await win.evaluate(() => window.devicePixelRatio)
+  await win.keyboard.press('ControlOrMeta+0')
+  await expect(zoom).toHaveText('100%')
+  await win.keyboard.press('ControlOrMeta+=')
+  await expect(zoom).toHaveText('125%')
+  await win.keyboard.press('ControlOrMeta+-')
+  await expect(zoom).toHaveText('100%')
+  await win.keyboard.press('Shift+1')
+  await expect(zoom).not.toHaveText('100%')
+  expect(await win.evaluate(() => window.devicePixelRatio)).toBe(ratio)
   await app.close()
 })

@@ -1,13 +1,27 @@
 import type { ArtifactSize } from '@shared/models'
-import { Hand, MessageSquare, MousePointer2, PenLine } from 'lucide-react'
+import {
+  Box,
+  Hand,
+  Image,
+  LayoutDashboard,
+  MessageSquare,
+  MousePointer2,
+  PenLine,
+  ZoomIn,
+  ZoomOut
+} from 'lucide-react'
 import { Button } from '@renderer/components/ui/button'
 import { Separator } from '@renderer/components/ui/separator'
-import { ToggleGroup, ToggleGroupItem } from '@renderer/components/ui/toggle-group'
+import { Toggle } from '@renderer/components/ui/toggle'
+import { IS_MAC } from '@renderer/lib/osWords'
 import { BAR_DIVIDER, DOCK_BUTTON, DOCK_ZOOM } from '../lib/classes'
+import { zoomKeyLabels } from '../lib/zoom-keys'
 import type { Tool } from '../types'
-import { DockMoreMenu } from './DockMoreMenu'
+import { DockFrameTool } from './DockFrameTool'
+import { DockTip } from './DockTip'
+import { DockToolButton } from './DockToolButton'
 
-/** The dock at the bottom of the board: the tools, more tools, and zoom (frames: .dock). */
+/** The dock at the bottom of the board: tools, panels, tidy up and zoom. */
 export function Dock({
   tool,
   setTool,
@@ -32,6 +46,7 @@ export function Dock({
   onZoomIn: () => void
   onZoomOut: () => void
   onFit: () => void
+  /** Tidy up this page (not on Components, whose sheets keep their grid). */
   onTidy?: () => void
   frameSize: ArtifactSize
   onFrameSize: (s: ArtifactSize) => void
@@ -40,6 +55,7 @@ export function Dock({
   componentsOpen: boolean
   onComponents: () => void
 }): React.JSX.Element {
+  const keys = zoomKeyLabels(IS_MAC)
   return (
     <div
       data-testid="dock"
@@ -47,58 +63,90 @@ export function Dock({
       style={{ transform: `translateX(calc(-50% - ${shift / 2}px))` }}
       onMouseDown={(e) => e.stopPropagation()}
     >
-      <ToggleGroup
-        type="single"
-        spacing={0.5}
-        value={tool}
-        onValueChange={(v) => v && setTool(v as Tool)}
-      >
-        <ToggleGroupItem value="select" title="Select and move (V)" className={DOCK_BUTTON}>
-          <MousePointer2 />
-        </ToggleGroupItem>
-        <ToggleGroupItem
-          value="hand"
-          title="Move around (H, or hold Space)"
-          className={DOCK_BUTTON}
-        >
-          <Hand />
-        </ToggleGroupItem>
-        <ToggleGroupItem value="note" title="Pin a note for the AI (N)" className={DOCK_BUTTON}>
-          <MessageSquare />
-        </ToggleGroupItem>
-        <ToggleGroupItem
-          value="draw"
-          title="Draw on a frame, then turn it into a design (D)"
-          className={DOCK_BUTTON}
-        >
-          <PenLine />
-        </ToggleGroupItem>
-      </ToggleGroup>
-      <DockMoreMenu
+      <DockToolButton tool={tool} value="select" label="Select and move" keys="V" setTool={setTool}>
+        <MousePointer2 />
+      </DockToolButton>
+      <DockToolButton
         tool={tool}
+        value="hand"
+        label="Move around, or hold Space"
+        keys="H"
+        setTool={setTool}
+      >
+        <Hand />
+      </DockToolButton>
+      <DockFrameTool
+        tool={tool}
+        setTool={setTool}
         frameSize={frameSize}
         onFrameSize={onFrameSize}
-        imagesOpen={imagesOpen}
-        onImages={onImages}
-        componentsOpen={componentsOpen}
-        onComponents={onComponents}
-        onTidy={onTidy}
       />
-      <Separator orientation="vertical" className={BAR_DIVIDER} />
-      <Button variant="ghost" className={DOCK_ZOOM} title="Zoom out" onClick={onZoomOut}>
-        −
-      </Button>
-      <Button
-        variant="ghost"
-        className={DOCK_ZOOM}
-        title="Fit everything (Shift+1)"
-        onClick={onFit}
+      <DockTip label="Images: drag your site's images onto frames">
+        <Toggle
+          aria-label="Images"
+          pressed={imagesOpen}
+          onPressedChange={onImages}
+          className={DOCK_BUTTON}
+        >
+          <Image />
+        </Toggle>
+      </DockTip>
+      <DockTip label="Components: drag them onto frames">
+        <Toggle
+          aria-label="Components"
+          pressed={componentsOpen}
+          onPressedChange={onComponents}
+          className={DOCK_BUTTON}
+        >
+          <Box />
+        </Toggle>
+      </DockTip>
+      <DockToolButton
+        tool={tool}
+        value="draw"
+        label="Draw on a frame, then turn it into a design"
+        keys="D"
+        setTool={setTool}
       >
-        {Math.round(zoom * 100)}%
-      </Button>
-      <Button variant="ghost" className={DOCK_ZOOM} title="Zoom in" onClick={onZoomIn}>
-        ＋
-      </Button>
+        <PenLine />
+      </DockToolButton>
+      <DockToolButton
+        tool={tool}
+        value="note"
+        label="Pin a note for the AI"
+        keys="N"
+        setTool={setTool}
+      >
+        <MessageSquare />
+      </DockToolButton>
+      <Separator orientation="vertical" className={BAR_DIVIDER} />
+      {onTidy && (
+        <DockTip label="Tidy up this page: a row per group, even gaps">
+          <Button
+            variant="ghost"
+            aria-label="Tidy up this page"
+            className={DOCK_BUTTON}
+            onClick={onTidy}
+          >
+            <LayoutDashboard />
+          </Button>
+        </DockTip>
+      )}
+      <DockTip label="Zoom out" keys={keys.out}>
+        <Button variant="ghost" aria-label="Zoom out" className={DOCK_BUTTON} onClick={onZoomOut}>
+          <ZoomOut />
+        </Button>
+      </DockTip>
+      <DockTip label={`Fit everything · ${keys.reset} for 100%`} keys={keys.fit}>
+        <Button variant="ghost" aria-label="Fit everything" className={DOCK_ZOOM} onClick={onFit}>
+          {Math.round(zoom * 100)}%
+        </Button>
+      </DockTip>
+      <DockTip label="Zoom in" keys={keys.in}>
+        <Button variant="ghost" aria-label="Zoom in" className={DOCK_BUTTON} onClick={onZoomIn}>
+          <ZoomIn />
+        </Button>
+      </DockTip>
     </div>
   )
 }

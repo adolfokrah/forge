@@ -80,7 +80,7 @@ export const DIALOGS: Case[] = [
       await seedBoard(app)
       await openSample(win)
       await sidebarRow(win, 'Artifacts').click()
-      await win.locator('[data-frame-id="hero"]').locator('.art-frame-head').click()
+      await win.locator('[data-frame-id="hero"]').getByTestId('frame-head').click()
       await win
         .getByRole('button', { name: /Build this/ })
         .first()
