@@ -3,6 +3,7 @@ import { Icon } from '@renderer/components/ui/Icon'
 import { Badge } from '@renderer/components/ui/badge'
 import { COMPUTER } from '@renderer/lib/osWords'
 import { SectionLabel } from './SectionLabel'
+import { Button } from '@renderer/components/ui/button'
 
 /** The detail's Features: what you can build, what it adds, what Forge may do, and links. */
 export function FeaturesTab({
@@ -61,14 +62,14 @@ export function FeaturesTab({
           <SectionLabel title="Resources" />
           <div className="flex flex-wrap gap-x-3 gap-y-1">
             {c.links.map((l) => (
-              <button
+              <Button
                 key={l.url}
-                type="button"
-                className="text-text-muted underline-offset-4 hover:text-paper hover:underline"
+                variant="link"
+                className="h-auto p-0 text-[13px] font-normal text-text-muted hover:text-paper"
                 onClick={() => void openLink(c.id, l.url)}
               >
                 {l.label}
-              </button>
+              </Button>
             ))}
           </div>
         </div>

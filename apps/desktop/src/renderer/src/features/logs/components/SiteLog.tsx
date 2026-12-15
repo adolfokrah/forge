@@ -31,13 +31,13 @@ export function SiteLog({
     <>
       {history.more && !history.loading && (
         <div>
-          <button
-            type="button"
-            className="font-sans text-text-muted underline hover:text-paper"
+          <Button
+            variant="link"
+            className="h-auto p-0 font-sans text-[11.5px] font-normal text-text-muted underline hover:text-paper"
             onClick={history.loadOlder}
           >
             Load older
-          </button>
+          </Button>
         </div>
       )}
       {history.loading && (

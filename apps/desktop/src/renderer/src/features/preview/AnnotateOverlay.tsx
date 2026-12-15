@@ -1,4 +1,5 @@
 import { cn } from '@renderer/lib/cn'
+import { Input } from '@renderer/components/ui/input'
 import { AnnotateToolbar } from './components/AnnotateToolbar'
 import { useAnnotateKeys } from './hooks/useAnnotateKeys'
 import { useAnnotateOverlay } from './hooks/useAnnotateOverlay'
@@ -53,8 +54,8 @@ export function AnnotateOverlay({
         onPointerUp={onPointerUp}
       />
       {typing && (
-        <input
-          className="absolute z-[11] min-h-[34px] w-[230px] rounded-[7px] border border-text-faint bg-ink px-[9px] py-[7px] text-[12px] text-paper outline-none placeholder:text-text-faint"
+        <Input
+          className="absolute z-[11] h-[34px] w-[230px] rounded-[7px] border-text-faint bg-ink px-[9px] py-[7px] text-[12px] text-paper shadow-none placeholder:text-text-faint focus-visible:ring-0 md:text-[12px] dark:bg-ink"
           autoFocus
           placeholder="Type a comment, then Enter"
           style={{ left: typing.at.x, top: typing.at.y - 17 }}

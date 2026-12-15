@@ -1,6 +1,7 @@
 import { cn } from '@renderer/lib/cn'
 import { DIFF_CAP, parseDiff, visibleRows } from '../lib/diff'
 import { useDiffView } from '../hooks/useDiffView'
+import { Button } from '@renderer/components/ui/button'
 
 /**
  * One file's diff (frames split-history: .diff): a sign column, removed lines struck
@@ -43,13 +44,13 @@ export function DiffView({ text }: { text: string }): React.JSX.Element {
         )
       )}
       {!all && allRows.length > DIFF_CAP && (
-        <button
-          type="button"
-          className="px-[10px] font-sans text-[11.5px] text-text-muted underline underline-offset-2 hover:text-paper"
+        <Button
+          variant="link"
+          className="h-auto px-[10px] py-0 font-sans text-[11.5px] font-normal text-text-muted underline underline-offset-2 hover:text-paper"
           onClick={() => setAll(true)}
         >
           Show all {allRows.length} lines
-        </button>
+        </Button>
       )}
     </div>
   )

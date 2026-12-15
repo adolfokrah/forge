@@ -1,4 +1,5 @@
 import { Icon } from '@renderer/components/ui/Icon'
+import { Button } from '@renderer/components/ui/button'
 import {
   Command,
   CommandGroup,
@@ -35,11 +36,14 @@ export function SiteAddress({
   return (
     <Popover open={menu.open} onOpenChange={menu.setOpen}>
       <PopoverTrigger asChild disabled={!active}>
-        <button
-          type="button"
+        <Button
+          variant="outline"
           title="Switch page"
           aria-label="Address"
-          className={cn(ADDRESS_FIELD, 'cursor-default text-left disabled:opacity-100')}
+          className={cn(
+            ADDRESS_FIELD,
+            'cursor-default justify-start font-normal hover:bg-ink hover:text-text-muted disabled:opacity-100'
+          )}
         >
           {hint ? (
             <span className="truncate">{hint}</span>
@@ -49,7 +53,7 @@ export function SiteAddress({
               {host && <span className="truncate">{path}</span>}
             </>
           )}
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[280px] p-[6px]">
         <Command>

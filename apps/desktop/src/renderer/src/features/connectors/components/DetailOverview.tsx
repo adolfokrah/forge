@@ -2,6 +2,7 @@ import type { ConnectorInfo } from '@shared/models'
 import { statusOf } from '../lib/connector-status'
 import { SectionLabel } from './SectionLabel'
 import { StatusDot } from './StatusDot'
+import { Button } from '@renderer/components/ui/button'
 
 /** The detail's Overview (frames: .kv, .ask): its state and facts, then examples to ask. */
 export function DetailOverview({
@@ -41,15 +42,15 @@ export function DetailOverview({
         <div className="mt-[18px]">
           <SectionLabel title="Try asking" />
           {c.tryAsking.map((t) => (
-            <button
+            <Button
               key={t}
-              type="button"
+              variant="outline"
               title="Put this in the chat box"
-              className="mb-[6px] block w-full rounded-[10px] border border-line bg-ink px-3 py-[9px] text-left text-[12.5px] text-text-muted hover:border-text-faint hover:text-paper"
+              className="mb-[6px] h-auto w-full justify-start rounded-[10px] bg-ink px-3 py-[9px] text-left text-[12.5px] font-normal whitespace-normal text-text-muted hover:border-text-faint hover:bg-ink hover:text-paper"
               onClick={() => setDraft(t)}
             >
               “{t}”
-            </button>
+            </Button>
           ))}
         </div>
       )}
