@@ -1,3 +1,4 @@
+import { Cpu, RefreshCw } from 'lucide-react'
 import { Button } from '@renderer/components/ui/button'
 import { Spinner } from '@renderer/components/ui/spinner'
 import { COMPUTER } from '@renderer/lib/osWords'
@@ -10,7 +11,7 @@ import { ModelSelect } from './ModelSelect'
 
 /** AI helpers: the AI apps on this computer, the model new chats start with, and looking again. */
 export function AiHelpersPage(): React.JSX.Element {
-  const { agents, checking, detect, def, models, current, select } = useAiHelpers()
+  const { agents, checking, detect, def, usage, models, current, select } = useAiHelpers()
   return (
     <>
       <PageHeader title="AI helpers">
@@ -18,9 +19,15 @@ export function AiHelpersPage(): React.JSX.Element {
         charges for AI.
       </PageHeader>
       {agents ? (
-        <div className="mb-[14px] grid grid-cols-2 gap-2">
+        <div className="mb-[14px] grid grid-cols-2 items-start gap-2">
           {agents.map((a) => (
-            <AgentCard key={a.id} agent={a} isDefault={def?.id === a.id} onCheck={detect} />
+            <AgentCard
+              key={a.id}
+              agent={a}
+              isDefault={def?.id === a.id}
+              usage={usage[a.id]}
+              onCheck={detect}
+            />
           ))}
         </div>
       ) : (
@@ -31,12 +38,14 @@ export function AiHelpersPage(): React.JSX.Element {
       <SettingsRows>
         <SettingRow
           title="AI model"
+          icon={Cpu}
           description="What new chats start with. You can change it in any chat."
         >
           <ModelSelect models={models} current={current} onSelect={select} />
         </SettingRow>
         <SettingRow
           title="Check for AI helpers again"
+          icon={RefreshCw}
           description="Installed one yourself, or signed in elsewhere? Forge looks again."
         >
           <Button variant="outline" size="sm" disabled={checking} onClick={detect}>

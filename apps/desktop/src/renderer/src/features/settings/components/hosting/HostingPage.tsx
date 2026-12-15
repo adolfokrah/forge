@@ -1,7 +1,9 @@
+import { CreditCard, Globe, Link2, Radio } from 'lucide-react'
 import { DomainsDialog } from '@renderer/features/hosting/components/DomainsDialog'
 import { FOUR_COLUMNS } from '../../lib/classes'
 import { useHostingPage } from '../../hooks/useHostingPage'
 import { PageHeader } from '../layout/PageHeader'
+import { StatCards } from '../layout/StatCards'
 import { SettingsTable } from '../layout/SettingsTable'
 import { SubHeading } from '../layout/SubHeading'
 import { AddDomainButton } from './AddDomainButton'
@@ -16,6 +18,34 @@ export function HostingPage(): React.JSX.Element {
       <PageHeader title="Hosting & domains">
         Your published sites and the addresses people use to reach them.
       </PageHeader>
+      <StatCards
+        stats={[
+          {
+            icon: Globe,
+            label: 'Projects',
+            value: page.sites.length,
+            note: 'Each can have a site'
+          },
+          {
+            icon: Radio,
+            label: 'Live',
+            value: page.published.length,
+            note: page.published.length ? 'Published and online' : 'Nothing published yet'
+          },
+          {
+            icon: Link2,
+            label: 'Own domains',
+            value: page.domains.length,
+            note: page.pro ? 'Your own addresses' : 'With Forge Pro'
+          },
+          {
+            icon: CreditCard,
+            label: 'Plan',
+            value: page.pro ? 'Pro' : 'Free',
+            note: page.pro ? 'Own domains included' : 'A forge-app.site address'
+          }
+        ]}
+      />
       <SubHeading>Sites</SubHeading>
       {page.sites.length ? (
         <SettingsTable head={['Site', 'Plan', 'Status', '']} widths={FOUR_COLUMNS}>

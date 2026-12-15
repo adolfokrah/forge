@@ -1,3 +1,4 @@
+import { CloudUpload, Eye } from 'lucide-react'
 import { COMPUTER } from '@renderer/lib/osWords'
 import { Switch } from '@renderer/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@renderer/components/ui/toggle-group'
@@ -27,6 +28,7 @@ export function AccountsPage(): React.JSX.Element {
       />
       <SettingsRows>
         <SettingRow
+          icon={CloudUpload}
           title="Back up to GitHub automatically"
           description="Saves each new version to GitHub as you work."
         >
@@ -38,6 +40,7 @@ export function AccountsPage(): React.JSX.Element {
           />
         </SettingRow>
         <SettingRow
+          icon={Eye}
           title="Who can see new GitHub copies"
           description="What Forge picks first when you save a project to GitHub."
         >

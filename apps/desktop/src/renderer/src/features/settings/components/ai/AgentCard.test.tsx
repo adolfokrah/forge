@@ -40,7 +40,9 @@ afterEach(() => {
 
 const render = (agent: AgentStatus = GEMINI): string => {
   act(() => {
-    root.render(<AgentCard agent={agent} isDefault={false} onCheck={() => undefined} />)
+    root.render(
+      <AgentCard agent={agent} isDefault={false} usage={undefined} onCheck={() => undefined} />
+    )
   })
   return container.innerHTML
 }

@@ -1,8 +1,11 @@
 import type { EnvVar } from '@shared/models'
+import { Globe, HardDrive, KeyRound, ShieldOff } from 'lucide-react'
 import { COMPUTER } from '@renderer/lib/osWords'
 import { useLiveEnv } from '../../hooks/useLiveEnv'
 import { useSecrets } from '../../hooks/useSecrets'
 import { Hint } from '../layout/Hint'
+import { InfoTiles } from '../layout/InfoTiles'
+import { SettingsEmpty } from '../layout/SettingsEmpty'
 import { PageHeader } from '../layout/PageHeader'
 import { SettingsTable } from '../layout/SettingsTable'
 import { LiveEnvNote } from './LiveEnvNote'
@@ -29,6 +32,31 @@ export function SecretsPage({
         Private keys this project uses, kept in .env.local on this {COMPUTER} and never saved to
         GitHub. The preview restarts when you save.
       </PageHeader>
+      <InfoTiles
+        tiles={[
+          {
+            icon: HardDrive,
+            title: `Kept on this ${COMPUTER}`,
+            text: 'Saved in .env.local inside the project folder.'
+          },
+          {
+            icon: ShieldOff,
+            title: 'Never on GitHub',
+            text: 'Backups and copies leave them out.'
+          },
+          {
+            icon: Globe,
+            title: 'VITE_ reaches the page',
+            text: 'Only those names are visible in the browser.'
+          }
+        ]}
+      />
+      {vars.length === 0 && live.removed.length === 0 && (
+        <SettingsEmpty icon={KeyRound} title="No secrets yet" className="mb-3">
+          Add the keys your site needs, like a Stripe or Supabase key. The AI uses them without ever
+          seeing the values in the chat.
+        </SettingsEmpty>
+      )}
       {(vars.length > 0 || live.removed.length > 0) && (
         <SettingsTable
           head={['Name', 'Value', 'On the live site', '']}

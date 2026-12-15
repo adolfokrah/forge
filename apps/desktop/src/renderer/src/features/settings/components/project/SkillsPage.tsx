@@ -1,12 +1,12 @@
 import type { Skill } from '@shared/models'
 import { Button } from '@renderer/components/ui/button'
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@renderer/components/ui/empty'
 import { ADD_ROW } from '../../lib/classes'
 import { useSkills } from '../../hooks/useSkills'
 import { PageHeader } from '../layout/PageHeader'
 import { SkillEditor } from './SkillEditor'
 import { SkillListItem } from './SkillListItem'
-import { Plus } from 'lucide-react'
+import { BookOpen, Plus } from 'lucide-react'
+import { SettingsEmpty } from '../layout/SettingsEmpty'
 
 /** Skills: the project's step-by-step instructions, listed beside the one being edited. */
 export function SkillsPage({
@@ -44,14 +44,10 @@ export function SkillsPage({
             onDelete={remove}
           />
         ) : (
-          <Empty className="rounded-[12px] border border-dashed border-line p-8">
-            <EmptyHeader>
-              <EmptyTitle className="text-[14px] font-medium">No skills yet</EmptyTitle>
-              <EmptyDescription className="text-[13px] text-text-faint">
-                Add one for anything the AI should do the same way each time, like your brand voice.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <SettingsEmpty icon={BookOpen} title="No skills yet">
+            Add one for anything the AI should do the same way each time, like your brand voice, how
+            blog posts are laid out, or how products are added.
+          </SettingsEmpty>
         )}
       </div>
     </>

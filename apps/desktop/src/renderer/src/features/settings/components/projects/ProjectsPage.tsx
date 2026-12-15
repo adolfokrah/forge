@@ -1,3 +1,4 @@
+import { FolderOpen, History, Play } from 'lucide-react'
 import { Button } from '@renderer/components/ui/button'
 import { Switch } from '@renderer/components/ui/switch'
 import { COMPUTER, FILE_MANAGER } from '@renderer/lib/osWords'
@@ -23,6 +24,7 @@ export function ProjectsPage(): React.JSX.Element {
       </PageHeader>
       <SettingsRows>
         <SettingRow
+          icon={FolderOpen}
           title="Where projects are saved"
           description="New projects get their own folder here."
           className="[&>[data-slot=item-actions]]:min-w-0 [&>[data-slot=item-actions]]:shrink [&>[data-slot=item-actions]]:gap-2"
@@ -43,6 +45,7 @@ export function ProjectsPage(): React.JSX.Element {
           </Button>
         </SettingRow>
         <SettingRow
+          icon={History}
           title="Save versions automatically"
           description="A version is saved after each change, so you can always go back."
         >
@@ -54,6 +57,7 @@ export function ProjectsPage(): React.JSX.Element {
           />
         </SettingRow>
         <SettingRow
+          icon={Play}
           title="Start the preview automatically"
           description="Opens the live preview as soon as you open a project."
         >

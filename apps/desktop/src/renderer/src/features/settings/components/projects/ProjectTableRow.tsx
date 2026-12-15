@@ -16,13 +16,19 @@ export function ProjectTableRow({
   return (
     <TableRow className={BODY_ROW}>
       <TableCell className={CELL}>
-        <b className={`${CELL_NAME} [&>i]:size-4 [&>i]:rounded-[4px] [&>i]:text-[10.5px]`}>
-          <ProjectTile id={project.id} />
-          <span className="truncate">{project.name}</span>
-        </b>
-        <small className={`${CELL_NOTE} truncate`} title={project.path}>
-          {tildePath(project.path)}
-        </small>
+        <span className="flex min-w-0 items-center gap-3">
+          <span className="grid size-8 shrink-0 place-items-center rounded-[9px] border border-line-strong bg-ink-3">
+            <ProjectTile id={project.id} />
+          </span>
+          <span className="min-w-0">
+            <b className={CELL_NAME}>
+              <span className="truncate">{project.name}</span>
+            </b>
+            <small className={`${CELL_NOTE} truncate`} title={project.path}>
+              {tildePath(project.path)}
+            </small>
+          </span>
+        </span>
       </TableCell>
       <TableCell className={CELL} />
       <TableCell className={`${CELL} text-text-faint`}>{lastOpened(project.updatedAt)}</TableCell>

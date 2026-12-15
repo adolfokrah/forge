@@ -1,8 +1,10 @@
+import { Cloud } from 'lucide-react'
 import { Button } from '@renderer/components/ui/button'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Spinner } from '@renderer/components/ui/spinner'
 import { useBilling, type BillingTab } from '../../hooks/useBilling'
 import { Hint } from '../layout/Hint'
+import { SettingsEmpty } from '../layout/SettingsEmpty'
 import { BillingCallout } from './BillingCallout'
 import { BillingHeader } from './BillingHeader'
 import { InvoicesPage } from './InvoicesPage'
@@ -29,13 +31,18 @@ export function BillingPage({ tab }: { tab: BillingTab }): React.JSX.Element {
         </p>
       )}
       {b.signedOut && (
-        <div className="flex flex-col items-start gap-3 rounded-[12px] border border-line bg-ink-2 p-4 text-[13.5px] text-text-muted">
+        <SettingsEmpty
+          icon={Cloud}
+          title="Connect GitHub to see your plan"
+          action={
+            <Button size="sm" onClick={() => void b.startSignIn()}>
+              <Icon name="github" size={14} /> Connect GitHub
+            </Button>
+          }
+        >
           Hosting is linked to your GitHub sign-in, so your sites and plan follow you to any
           computer.
-          <Button size="sm" onClick={() => void b.startSignIn()}>
-            <Icon name="github" size={14} /> Connect GitHub
-          </Button>
-        </div>
+        </SettingsEmpty>
       )}
       {b.plan && tab === 'plan' && (
         <PlanPage

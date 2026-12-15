@@ -1,9 +1,11 @@
+import { Check } from 'lucide-react'
 import { Label } from '@renderer/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@renderer/components/ui/radio-group'
 import { cn } from '@renderer/lib/cn'
 import { THEMES } from '../../lib/appearance'
+import { ThemePreview } from './ThemePreview'
 
-/** Dark, light or match the system, each as a small swatch with its name. */
+/** Dark, light or match the system, each as a little Forge window in that theme. */
 export function ThemeChoice({
   theme,
   onChange
@@ -14,7 +16,7 @@ export function ThemeChoice({
   return (
     <RadioGroup
       aria-label="Theme"
-      className="flex shrink-0 gap-2"
+      className="grid grid-cols-3 gap-3"
       value={theme}
       onValueChange={(v) => onChange(v as typeof theme)}
     >
@@ -22,18 +24,34 @@ export function ThemeChoice({
         <Label
           key={t.id}
           htmlFor={`theme-${t.id}`}
-          className="flex cursor-pointer flex-col items-center gap-[6px] text-[12.5px] leading-[1.6] font-normal text-text-muted has-[[data-state=checked]]:text-paper"
+          className={cn(
+            'flex cursor-pointer flex-col gap-0 overflow-hidden rounded-[12px] border border-line bg-ink-2 p-0 text-[13.5px] font-normal text-text-muted transition-colors hover:border-line-strong',
+            theme === t.id && 'border-paper/70 text-paper'
+          )}
         >
           <RadioGroupItem id={`theme-${t.id}`} value={t.id} className="sr-only" />
-          <i
-            aria-hidden
-            className={cn(
-              'h-9 w-14 rounded-[7px] border border-line',
-              t.swatch,
-              theme === t.id && 'outline-[1.5px] outline-offset-2 outline-paper outline-solid'
+          <span className="relative h-[92px] w-full overflow-hidden border-b border-line">
+            {t.id === 'system' ? (
+              <>
+                <span className="absolute inset-0">
+                  <ThemePreview mode="dark" />
+                </span>
+                <span className="absolute inset-0 [clip-path:polygon(55%_0,100%_0,100%_100%,45%_100%)]">
+                  <ThemePreview mode="light" />
+                </span>
+              </>
+            ) : (
+              <ThemePreview mode={t.id} />
             )}
-          />
-          {t.label}
+          </span>
+          <span className="flex w-full items-center justify-between px-3 py-[9px]">
+            {t.label}
+            {theme === t.id && (
+              <span className="grid size-[18px] place-items-center rounded-full bg-paper text-ink">
+                <Check className="size-3" strokeWidth={3} />
+              </span>
+            )}
+          </span>
         </Label>
       ))}
     </RadioGroup>

@@ -126,3 +126,12 @@ export const BILLING_IDS = {
   usage: billingSection('usage'),
   invoices: billingSection('invoices')
 }
+
+/** A page's section by its title, for the icon in its header; null for a page that has none. */
+export function sectionByTitle(title: string): Section | null {
+  return (
+    [...SECTIONS, ...PROJECT_SECTIONS, ADMIN_SECTION, ...BILLING_SECTIONS].find(
+      (s) => s.title === title
+    ) ?? null
+  )
+}

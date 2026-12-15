@@ -1,3 +1,4 @@
+import { Activity } from 'lucide-react'
 import { Switch } from '@renderer/components/ui/switch'
 import { COMPUTER } from '@renderer/lib/osWords'
 import { SWITCH } from '../../lib/classes'
@@ -18,6 +19,7 @@ export function PrivacyPage(): React.JSX.Element {
       </PageHeader>
       <SettingsRows>
         <SettingRow
+          icon={Activity}
           title="Send anonymous usage stats"
           description="A tiny daily note that Forge is in use, so we know which versions people run. No names, no projects."
         >

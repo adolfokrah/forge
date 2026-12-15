@@ -1,9 +1,11 @@
-import type { AgentStatus } from '@shared/models'
+import type { AgentStatus, AgentUsage } from '@shared/models'
+import { Badge } from '@renderer/components/ui/badge'
 import {
   Item,
   ItemActions,
   ItemContent,
   ItemDescription,
+  ItemFooter,
   ItemMedia,
   ItemTitle
 } from '@renderer/components/ui/item'
@@ -17,15 +19,21 @@ import { agentCardLine } from '../../lib/agent-card'
 import { useAgentSignOut } from '../../hooks/useAgentSignOut'
 import { AgentInstallButton } from './AgentInstallButton'
 import { AgentReadyActions } from './AgentReadyActions'
+import { AgentUsageMeters } from './AgentUsageMeters'
 
-/** One AI helper as a card: install it, give it access, or (when ready) sign it out. */
+/**
+ * One AI helper as a card: install it, give it access, or (when ready) sign it out, with
+ * how much of its plan is used.
+ */
 export function AgentCard({
   agent,
   isDefault,
+  usage,
   onCheck
 }: {
   agent: AgentStatus
   isDefault: boolean
+  usage: AgentUsage | undefined
   /** Look for the AIs again (after signing out). */
   onCheck: () => void
 }): React.JSX.Element {
@@ -36,16 +44,21 @@ export function AgentCard({
     <Item
       variant="outline"
       className={cn(
-        'group/agent gap-3 rounded-[12px] border-line bg-ink-2 p-3',
+        'group/agent gap-3 rounded-[14px] border-line bg-linear-to-b from-ink-2 to-ink p-[14px]',
         isDefault && access.ready && 'border-[color-mix(in_srgb,var(--paper)_28%,transparent)]'
       )}
     >
-      <ItemMedia className="size-8 shrink-0 self-center overflow-hidden rounded-[8px]">
-        <img src={AGENT_TILE[agent.id]} alt="" className="size-8" />
+      <ItemMedia className="size-10 shrink-0 self-center overflow-hidden rounded-[10px] shadow-[0_6px_16px_-8px_var(--shade)]">
+        <img src={AGENT_TILE[agent.id]} alt="" className="size-10" />
       </ItemMedia>
       <ItemContent className="min-w-0 gap-0">
         <ItemTitle className="text-[14.5px] leading-[1.6] font-medium text-paper">
           {AGENT_NAMES[agent.id]}
+          {isDefault && access.ready && (
+            <Badge className="h-[18px] rounded-full border-0 bg-ink-3 px-[7px] text-[11px] font-medium text-paper">
+              Default
+            </Badge>
+          )}
         </ItemTitle>
         <ItemDescription
           title={line}
@@ -69,6 +82,11 @@ export function AgentCard({
           signingOut={signingOut}
           onSignOut={() => void signOutNow()}
         />
+      )}
+      {access.ready && (
+        <ItemFooter className="mt-1 border-t border-line pt-3">
+          <AgentUsageMeters usage={usage} />
+        </ItemFooter>
       )}
     </Item>
   )

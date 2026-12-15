@@ -4,6 +4,7 @@ import { day } from '../../lib/billing-format'
 import { Hint } from '../layout/Hint'
 import { BillingCallout } from './BillingCallout'
 import { PlanCard } from './PlanCard'
+import { PlanUsage } from './PlanUsage'
 
 /** Billing › Plan: renewal, what's used of the plan, and the plans side by side. */
 export function PlanPage({
@@ -32,20 +33,22 @@ export function PlanPage({
           </BillingCallout>
         </div>
       )}
+      {plan.sites && plan.domains && (
+        <PlanUsage
+          sites={plan.sites}
+          domains={plan.domains}
+          note={
+            current === 'pro'
+              ? `${plan.sites.used - plan.sites.included} additional × ${dollars(plan.sites.extraPrice)}/month`
+              : undefined
+          }
+        />
+      )}
       <div className="grid grid-cols-2 gap-3">
         {plan.plans.map((p) => (
           <PlanCard key={p.id} p={p} current={current} opening={opening} stripe={stripe} />
         ))}
       </div>
-      {plan.sites && plan.domains && (
-        <Hint>
-          Sites: {plan.sites.used} of {plan.sites.included} included
-          {current === 'pro' && plan.sites.used > plan.sites.included
-            ? ` (${plan.sites.used - plan.sites.included} additional × ${dollars(plan.sites.extraPrice)}/month)`
-            : ''}
-          . Custom domains: {plan.domains.used} of {plan.domains.included}.
-        </Hint>
-      )}
       {sent && current !== 'pro' && (
         <Hint>Finish in your browser. When you come back, this window shows your new plan.</Hint>
       )}
