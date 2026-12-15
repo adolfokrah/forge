@@ -88,7 +88,7 @@
   --sidebar-accent: var(--ink-3);
   --sidebar-accent-foreground: var(--paper);
   --sidebar-border: var(--line);
-  --sidebar-ring: var(--brand);
+  --sidebar-ring: var(--line-strong); /* a quiet focus outline in the sidebar */
   color-scheme: dark;
 }
 
