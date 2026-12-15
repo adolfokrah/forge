@@ -1,4 +1,5 @@
 import type { Effort, ModelOption } from '@shared/models'
+import type { ChatTarget } from '@shared/ipc-types'
 import { useChat } from '@renderer/stores/chat'
 import type { Queued, useQueue } from '@renderer/stores/queue'
 import { toSent, type useAttachments } from '@renderer/features/attachments/useAttachments'
@@ -16,7 +17,8 @@ export function useSubmitMessage({
   queue,
   effort,
   planFirst,
-  target
+  target,
+  motionVideo
 }: {
   projectId: string
   text: string
@@ -29,7 +31,8 @@ export function useSubmitMessage({
   queue: ReturnType<typeof useQueue.getState>
   effort: Effort
   planFirst: boolean
-  target: 'site' | 'artifacts'
+  target: ChatTarget
+  motionVideo: string | undefined
 }): { submit: () => void } {
   const send = useChat((s) => s.send)
   const submit = (): void => {
@@ -44,9 +47,16 @@ export function useSubmitMessage({
         text: t,
         modelId: model.id,
         attachments: { inputs, shown },
-        options: { effort, planFirst, target }
+        options: { effort, planFirst, target, motionVideo }
       })
-    else void send(projectId, t, model.id, { inputs, shown }, { effort, planFirst, target })
+    else
+      void send(
+        projectId,
+        t,
+        model.id,
+        { inputs, shown },
+        { effort, planFirst, target, motionVideo }
+      )
   }
   return { submit }
 }

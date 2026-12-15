@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { queryClient } from '@renderer/lib/query'
 import { chatsKey, fetchChat, fetchChatList, setChatList } from '@renderer/queries/chats'
-import type { AgentEvent, AttachmentInput, ChatSummary, Effort } from '@shared/models'
+import type { AgentEvent, AttachmentInput, ChatSummary } from '@shared/models'
+import type { MessageOptions } from '@shared/ipc-types'
 import {
   applyEvent,
   forStorage,
@@ -30,7 +31,7 @@ interface ChatState {
     text: string,
     modelId: string,
     attachments?: { inputs: AttachmentInput[]; shown: SentAttachment[] },
-    options?: { effort?: Effort; planFirst?: boolean; target?: 'site' | 'artifacts' }
+    options?: MessageOptions
   ) => Promise<void>
   cancel: (projectId: string) => void
 }

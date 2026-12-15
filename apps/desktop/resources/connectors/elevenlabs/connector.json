@@ -1,0 +1,63 @@
+{
+  "id": "elevenlabs",
+  "name": "ElevenLabs",
+  "publisher": "ElevenLabs",
+  "tagline": "Lifelike voices, sound effects and music",
+  "category": "Media",
+  "description": "Give your Forge Motion videos voiceovers that sound human, sound effects made to fit each moment and original music. The AI uses your ElevenLabs API key while it makes your videos. It can also build site features that read text aloud, talk to visitors or turn speech into text.",
+  "canBuild": [
+    "A voiceover for your launch film or explainer",
+    "Sound effects timed to what happens on screen",
+    "An original music track for your video",
+    "A 'listen to this article' button on your site"
+  ],
+  "tryAsking": [
+    "Add a calm, confident voiceover to the launch video",
+    "Add a whoosh when each feature card slides in",
+    "Make a short upbeat music track for the social clip",
+    "Let visitors listen to each blog post"
+  ],
+  "features": [
+    {
+      "icon": "key",
+      "title": "Your ElevenLabs key",
+      "text": "Paste an API key from your ElevenLabs account. Forge keeps it in the project's secrets."
+    },
+    {
+      "icon": "film",
+      "title": "Made for Forge Motion",
+      "text": "Voices, sound effects and music go straight into your videos in the Motion tab."
+    },
+    {
+      "icon": "credit-card",
+      "title": "Billed by ElevenLabs",
+      "text": "Each voice, sound and track uses characters or credits on your ElevenLabs plan."
+    }
+  ],
+  "actions": [
+    {
+      "text": "Make voiceovers, sound effects and music for your videos with your ElevenLabs key",
+      "mode": "always"
+    },
+    {
+      "text": "Call ElevenLabs from your site's server for visitor features",
+      "mode": "always"
+    }
+  ],
+  "secrets": [
+    {
+      "name": "ELEVENLABS_API_KEY",
+      "label": "ElevenLabs API key",
+      "help": "In ElevenLabs, open Developers, then API Keys, and create a key. It's kept in this project's secrets and only used while building or on your site's server.",
+      "url": "https://elevenlabs.io/app/developers/api-keys",
+      "placeholder": "sk_...",
+      "pattern": "^(sk_)?[A-Za-z0-9]{24,}$",
+      "patternHint": "An ElevenLabs API key, usually starting with sk_."
+    }
+  ],
+  "links": [
+    { "label": "ElevenLabs", "url": "https://elevenlabs.io" },
+    { "label": "API keys", "url": "https://elevenlabs.io/app/developers/api-keys" },
+    { "label": "API docs", "url": "https://elevenlabs.io/docs" }
+  ]
+}

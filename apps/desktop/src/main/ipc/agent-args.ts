@@ -27,6 +27,16 @@ const Attachment = z.discriminatedUnion('kind', [
       .string()
       .regex(/^\.forge\/artifacts\/briefs\/[a-z0-9-]{1,120}\.md$/)
       .optional(),
+    motion: z
+      .object({
+        video: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/),
+        file: z
+          .string()
+          .max(300)
+          .regex(/^(?!.*\.\.)[\w][\w./-]*\.html$/),
+        time: z.number().min(0).max(36_000)
+      })
+      .optional(),
     image: z
       .instanceof(Uint8Array)
       .refine((d) => d.byteLength <= MAX_ATTACHMENT_BYTES, 'Image is too big')
@@ -61,7 +71,11 @@ export const Send = z.object({
   attachments: z.array(Attachment).max(MAX_ATTACHMENTS).default([]),
   effort: z.enum(['low', 'medium', 'high']).optional(),
   planFirst: z.boolean().optional(),
-  target: z.enum(['site', 'artifacts']).optional()
+  target: z.enum(['site', 'artifacts', 'motion']).optional(),
+  motionVideo: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9-]{0,63}$/)
+    .optional()
 })
 
 export const Answer = z.discriminatedUnion('kind', [

@@ -1,5 +1,5 @@
 import { realpath } from 'fs/promises'
-import { isAbsolute, relative, resolve, win32 } from 'path'
+import { isAbsolute, relative, resolve, win32, join } from 'path'
 import { run } from '../../lib/process'
 import { IS_WIN } from '../../lib/platform'
 
@@ -76,6 +76,14 @@ export function insideFolder(dir: string, folder: string): boolean {
 }
 
 /**
+ * Whether a process running from `dir` can be the project's own site: inside the project,
+ * but not in its .forge folder, where Forge's own tools run (the Motion editor's server).
+ */
+export function runsSiteFrom(dir: string, folder: string): boolean {
+  return insideFolder(dir, folder) && !insideFolder(dir, join(folder, '.forge'))
+}
+
+/**
  * Windows: does a process's command line run something from inside `folder`? Each
  * argument that's an absolute path must sit in the folder (C:\\a\\shop old is not
  * inside C:\\a\\shop). Quoted arguments may hold spaces.
@@ -123,7 +131,14 @@ async function fromFolder(pids: number[], folder: string): Promise<Set<number>> 
     if (res.code !== 0) return keep
     for (const line of res.stdout.split(/\r?\n/)) {
       const [pid, ...rest] = line.split('\t')
-      if (Number(pid) && commandLineIn(rest.join('\t'), folder)) keep.add(Number(pid))
+      const command = rest.join('\t')
+      // Forge's own tools in .forge (the Motion editor) aren't the site.
+      if (
+        Number(pid) &&
+        commandLineIn(command, folder) &&
+        !commandLineIn(command, join(folder, '.forge'))
+      )
+        keep.add(Number(pid))
     }
     return keep
   }
@@ -132,7 +147,7 @@ async function fromFolder(pids: number[], folder: string): Promise<Set<number>> 
   })
   const real = await realpath(folder).catch(() => folder)
   for (const [pid, cwd] of parseLsofCwds(res.stdout))
-    if (insideFolder(cwd, folder) || insideFolder(cwd, real)) keep.add(pid)
+    if (runsSiteFrom(cwd, folder) || runsSiteFrom(cwd, real)) keep.add(pid)
   return keep
 }
 

@@ -13,12 +13,16 @@ import { cleanupProjectSkills } from './services/agents/project-skills'
 import { removeOldAgents } from './services/agents/managed'
 import { cancelAntigravitySignIn } from './services/agents/antigravity/signin'
 import { stopAllPreviews } from './services/preview/dev-server'
+import { editorPorts, stopAllEditors } from './services/motion/editor-server'
+import { isEditorUrl } from './services/motion/frame-headers'
+import { unwatchVideos } from './services/motion/watch'
+import { stopAllExports } from './services/motion/export'
 import { stopLeftovers } from './services/preview/leftovers'
 import { startUpdates } from './services/updates/updater'
 import { startHeartbeat } from './services/usage/heartbeat'
 import { cancelAll } from './services/agents/runner'
 import { e2eHome } from './lib/e2e'
-import { applyContentPolicy, limitPermissions, refererForVideoEmbeds } from './app/security'
+import { applyResponseHeaders, limitPermissions, refererForVideoEmbeds } from './app/security'
 import { createWindow } from './app/window'
 import { registerHandlers } from './ipc/register'
 import { seedForE2E } from './services/projects/e2e-seed'
@@ -37,7 +41,7 @@ app.whenReady().then(async () => {
   // Packaged builds take the icon from the bundle; this covers `pnpm dev` too.
   if (process.platform === 'darwin') app.dock?.setIcon(icon)
 
-  if (!is.dev) applyContentPolicy()
+  applyResponseHeaders(!is.dev, (url) => isEditorUrl(url, editorPorts()))
 
   // F12 opens DevTools in dev; Cmd+R reload is blocked in production.
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
@@ -68,6 +72,9 @@ app.on('before-quit', () => {
   // A Gemini sign-in waiting on the browser must not outlive Forge and sign in later.
   void cancelAntigravitySignIn()
   stopAllPreviews()
+  stopAllEditors()
+  stopAllExports()
+  unwatchVideos()
   unwatchAll()
   unwatchArtifacts()
   void stopArtifactsServer()

@@ -12,6 +12,7 @@ import { registerGitHubHandlers } from './github-handlers'
 import { registerConnectorHandlers } from './connector-handlers'
 import { registerCustomMcpHandlers } from './custom-mcp-handlers'
 import { registerHostingHandlers } from './hosting-handlers'
+import { registerMotionHandlers } from './motion-handlers'
 
 /** Registers every IPC handler, each one only answering Forge's own page. */
 export function registerHandlers(): void {
@@ -29,4 +30,5 @@ export function registerHandlers(): void {
   registerConnectorHandlers()
   registerCustomMcpHandlers()
   registerHostingHandlers()
+  registerMotionHandlers()
 }

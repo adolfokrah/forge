@@ -42,6 +42,8 @@ describe('connectors', () => {
       'context7',
       'datadog',
       'datadog-eu',
+      'elevenlabs',
+      'heygen',
       'higgsfield',
       'linear',
       'neon',

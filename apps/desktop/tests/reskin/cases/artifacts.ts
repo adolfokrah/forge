@@ -1,7 +1,7 @@
 import { expect, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdir, writeFile } from 'fs/promises'
 import { join } from 'path'
-import { openSample, sampleDir, sidebarRow } from '../../e2e/launch'
+import { openSample, openToolTab, sampleDir } from '../../e2e/launch'
 import type { Case } from '../cases'
 
 // The Artifacts board, seeded like the design: a page "Artifacts UI" with four frames in
@@ -69,7 +69,7 @@ async function seed(app: ElectronApplication): Promise<void> {
 export async function toBoard(win: Page, app: ElectronApplication): Promise<void> {
   await seed(app)
   await openSample(win)
-  await sidebarRow(win, 'Artifacts').click()
+  await openToolTab(win, 'Artifacts')
   await win.getByTestId('page-picker').click()
   await win.getByRole('option', { name: /Artifacts UI/ }).click()
   const head = win.locator(`[data-frame-id="${NAMES[0][0]}"] [data-testid="frame-head"]`)

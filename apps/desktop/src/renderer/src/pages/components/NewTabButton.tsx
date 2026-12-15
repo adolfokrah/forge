@@ -12,20 +12,25 @@ import { cn } from '@renderer/lib/cn'
 import { TOOL_TABS, type ToolTab } from '../lib/project-tabs'
 import { ROW_ICON_BUTTON } from '../lib/pane-classes'
 
-/** "+" at the end of the pane's tabs: a new browser tab, or a closed tab (Code, History…) back. */
+/**
+ * "+" at the end of the pane's tabs: a new browser tab (with or without the site running),
+ * the site's own tab back once closed, or a closed tool tab (Code, History…) back.
+ */
 export function NewTabButton({
   closed,
-  canBrowse,
   openBrowserTab,
+  siteLabel,
+  openSite,
   openTool
 }: {
   closed: ToolTab[]
-  /** Browser tabs open once the preview runs. */
-  canBrowse: boolean
   openBrowserTab: () => void
+  /** The closed site tab's name ("Shop · Preview"), or null when it's in the row. */
+  siteLabel: string | null
+  openSite: () => void
   openTool: (t: ToolTab) => void
 }): React.JSX.Element {
-  if (!closed.length)
+  if (!closed.length && !siteLabel)
     return (
       <Button
         variant="ghost"
@@ -33,7 +38,6 @@ export function NewTabButton({
         title="New tab"
         aria-label="New tab"
         className={cn(ROW_ICON_BUTTON, 'ml-[2px]')}
-        disabled={!canBrowse}
         onClick={openBrowserTab}
       >
         <Plus />
@@ -57,10 +61,15 @@ export function NewTabButton({
         className="w-[200px] p-[6px]"
         onCloseAutoFocus={(e) => e.preventDefault()}
       >
-        <DropdownMenuItem disabled={!canBrowse} onSelect={openBrowserTab}>
+        <DropdownMenuItem onSelect={openBrowserTab}>
           <Icon name="globe" /> Browser tab
         </DropdownMenuItem>
-        <DropdownMenuSeparator className="mx-1 my-[6px] bg-line" />
+        {siteLabel && (
+          <DropdownMenuItem onSelect={openSite}>
+            <Icon name="browser" /> {siteLabel}
+          </DropdownMenuItem>
+        )}
+        {closed.length > 0 && <DropdownMenuSeparator className="mx-1 my-[6px] bg-line" />}
         {TOOL_TABS.filter((t) => closed.includes(t.id)).map((t) => (
           <DropdownMenuItem key={t.id} onSelect={() => openTool(t.id)}>
             <Icon name={t.icon} /> {t.label}

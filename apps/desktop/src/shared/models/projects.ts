@@ -1,11 +1,17 @@
+import type { MotionPick } from './motion'
 import type { AgentId } from './agents'
 
 // Projects and what they hold: the preview, chats, files, versions and settings.
+
+/** What a project is for: a website or web app (the default), or videos made in Motion. */
+export type ProjectKind = 'web' | 'motion'
 
 export interface Project {
   id: string
   name: string
   path: string
+  /** A video project (made from Home's "Motion"): no site to run; it opens on Motion. */
+  kind?: ProjectKind
   createdAt: string
   updatedAt: string
   /** Agent session per CLI, so chats continue across launches. */
@@ -114,6 +120,8 @@ export interface PickedElement {
   frame?: string
   /** "Build this": the brief the AI follows (.forge/artifacts/briefs/…). */
   brief?: string
+  /** Selected in the Motion editor: the video, file and moment. */
+  motion?: MotionPick
 }
 
 /** A secret or setting in the project's .env.local. */

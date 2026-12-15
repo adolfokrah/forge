@@ -67,7 +67,8 @@ interface UiState {
 export type BillingTab = 'plan' | 'usage' | 'invoices'
 
 /** The project tabs other parts of the window can ask for. */
-export type RequestTab = 'preview' | 'artifacts' | 'code' | 'history' | 'analytics' | 'neon'
+export type RequestTab =
+  'preview' | 'artifacts' | 'motion' | 'code' | 'history' | 'analytics' | 'neon'
 
 /** The Settings section for each Billing page. */
 export const billingSection = (tab: BillingTab): string => `billing-${tab}`

@@ -17,12 +17,19 @@ const STILL_MS = 120
 export function usePreviewView({
   slot,
   url,
+  browsing,
+  scope,
   hidden,
   reload,
   freeze
 }: {
   slot: React.RefObject<HTMLDivElement | null>
+  /** The site's address while it runs. */
   url: string | null
+  /** A browser tab (not the site's) is showing: the view shows even with no site running. */
+  browsing: boolean
+  /** The project: another project's preview tabs close. */
+  scope: string
   hidden: boolean
   reload: number
   freeze: boolean
@@ -34,7 +41,8 @@ export function usePreviewView({
     visible: boolean
     url: string | null
     reload: number
-  }>({ bounds: null, visible: false, url: null, reload: -1 })
+    scope: string
+  }>({ bounds: null, visible: false, url: null, reload: -1, scope: '' })
   const stillRef = useRef<string | null>(null)
   const pending = useRef(false)
 
@@ -65,7 +73,7 @@ export function usePreviewView({
     const update = async (): Promise<void> => {
       if (stopped || pending.current) return
       const box = hidden ? null : measure()
-      const live = !!url && !!box && !freeze && !coveredNow(box)
+      const live = (!!url || browsing) && !!box && !freeze && !coveredNow(box)
       const last = sent.current
       // Covered (or drawing): the still picture goes up first, then the live view hides.
       if (!live && last.visible && box) {
@@ -78,13 +86,14 @@ export function usePreviewView({
       }
       if (
         last.url === url &&
+        last.scope === scope &&
         last.visible === live &&
         last.reload === reload &&
         sameRect(last.bounds, box)
       )
         return
-      sent.current = { bounds: box, visible: live, url, reload }
-      setPreviewView({ url, bounds: box, visible: live, reload })
+      sent.current = { bounds: box, visible: live, url, reload, scope }
+      setPreviewView({ url, bounds: box, visible: live, reload, scope })
       // Live again: the still picture goes once the view is back on top.
       if (live && stillRef.current) {
         stillRef.current = null
@@ -124,13 +133,21 @@ export function usePreviewView({
       resize.disconnect()
       window.removeEventListener('resize', tick)
     }
-  }, [slot, url, hidden, reload, freeze])
+  }, [slot, url, browsing, scope, hidden, reload, freeze])
 
-  // Leaving (another tab of Forge's, or the project closes): the view hides.
+  // Leaving (another page of Forge's, or the project closes): the view hides. The site's
+  // tab stays open (it closes only when the site stops), so its address goes along.
   useEffect(
     () => () => {
-      sent.current = { bounds: null, visible: false, url: null, reload: -1 }
-      setPreviewView({ url: null, bounds: null, visible: false, reload: 0 })
+      const last = sent.current
+      sent.current = { bounds: null, visible: false, url: null, reload: -1, scope: '' }
+      setPreviewView({
+        url: last.url,
+        bounds: null,
+        visible: false,
+        reload: Math.max(0, last.reload),
+        scope: last.scope
+      })
     },
     []
   )

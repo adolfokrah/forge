@@ -5,6 +5,8 @@ import { randomUUID } from 'crypto'
 import type { AttachmentInput, AttachmentMime } from '@shared/models'
 import { captureSite } from './screenshot'
 import { bundleScreen, checkFigFile } from '../figma/figlens'
+import type { MotionPick } from '@shared/models'
+import { motionPickLine } from '../motion/motion-note'
 
 /** Where a message's attachments are kept, relative to the project. Never committed. */
 export const ATTACHMENT_DIR = '.forge/attachments'
@@ -44,6 +46,7 @@ export type SavedAttachment =
       html: string
       frame?: string
       brief?: string
+      motion?: MotionPick
     }
   | { kind: 'link'; url: string; screenshot: string | null; figma: boolean }
   | {
@@ -103,7 +106,8 @@ export async function saveAttachments(
           text: a.text,
           html: a.html,
           ...(a.frame ? { frame: a.frame } : {}),
-          ...(a.brief ? { brief: a.brief } : {})
+          ...(a.brief ? { brief: a.brief } : {}),
+          ...(a.motion ? { motion: a.motion } : {})
         }
       }
       if (a.kind === 'figma') {
@@ -150,6 +154,7 @@ export function promptWithAttachments(text: string, saved: SavedAttachment[]): s
   if (!saved.length) return text
   const lines = saved.map((a) => {
     if (a.kind === 'file') return `- ${a.name}: ${a.path} (${fileHint(a.name)})`
+    if (a.kind === 'element' && a.motion) return motionPickLine(a, a.motion)
     if (a.kind === 'element' && a.frame && a.brief)
       return [
         `- Build the Artifacts frame \`.forge/artifacts/frames/${a.frame}.html\` into the real site. Follow the brief in \`${a.brief}\` (what to build, notes, what goes with it). Their message says how.`,

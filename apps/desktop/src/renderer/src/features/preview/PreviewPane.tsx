@@ -17,6 +17,8 @@ import { usePreviewTabs } from './hooks/usePreviewTabs'
 import { PreviewOutsideBar } from './components/PreviewOutsideBar'
 import { PreviewAttachedBar } from './components/PreviewAttachedBar'
 import { usePreviewServer } from './hooks/usePreviewServer'
+import { useSiteShown } from './hooks/useSiteShown'
+import { NothingOpen } from './components/NothingOpen'
 
 /**
  * The Preview tab: the address bar, then the running site in the pane's well, with
@@ -51,10 +53,29 @@ export function PreviewPane({
   })
   // The site in a real browser view over this spot; a still picture while drawing on it
   // or while Forge's own menus cover it.
-  const still = usePreviewView({ slot, url, hidden, reload: reloadKey, freeze: drawing })
+  // A browser tab (not the site's) showing: the view shows even with no site running.
+  const browsing = tabs.some((t) => !t.site && t.id === active)
+  const still = usePreviewView({
+    slot,
+    url,
+    browsing,
+    scope: projectId,
+    hidden,
+    reload: reloadKey,
+    freeze: drawing
+  })
   // While the AI is working, a failed preview is usually about to be fixed.
   const aiWorking = useAiWorking(projectId)
   const { aiBusy, stopAi } = useAiPreviewControl(projectId, setDevice)
+  const { siteShown, isVideoProject, openMotion } = useSiteShown(projectId)
+
+  // No site to show (a video project, or its tab closed) and no browser tab: nothing here.
+  if (!siteShown && !browsing)
+    return (
+      <div className="flex min-h-0 flex-1 flex-col" hidden={hidden}>
+        <NothingOpen isVideoProject={isVideoProject} onOpenMotion={openMotion} />
+      </div>
+    )
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" hidden={hidden}>
@@ -82,7 +103,7 @@ export function PreviewPane({
         <PreviewErrorBar projectId={projectId} message={pageError.message} logs={pageError.logs} />
       )}
       <div className="mx-2 mb-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-line bg-ink">
-        {url ? (
+        {url || browsing ? (
           <div
             className={cn(
               'relative flex min-h-0 flex-1 justify-center overflow-hidden',

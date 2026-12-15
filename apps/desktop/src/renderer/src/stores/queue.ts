@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import type { AttachmentInput, Effort } from '@shared/models'
+import type { AttachmentInput } from '@shared/models'
+import type { MessageOptions } from '@shared/ipc-types'
 import type { SentAttachment } from './chat'
 
 /** A message written while Forge was still working, waiting its turn. */
@@ -8,7 +9,7 @@ export interface Queued {
   text: string
   modelId: string
   attachments: { inputs: AttachmentInput[]; shown: SentAttachment[] }
-  options: { effort?: Effort; planFirst?: boolean; target?: 'site' | 'artifacts' }
+  options: MessageOptions
 }
 
 interface QueueState {

@@ -6,6 +6,7 @@ import { splitConnectorMarkers } from '@renderer/features/connectors/lib/chat-ma
 import { Markdown } from './Markdown'
 import { groupPreviews } from '../lib/previews'
 import { PreviewCards } from './PreviewCards'
+import { VideoCard } from './VideoCard'
 import { PromptCard } from './PromptCard'
 import { Steps } from './Steps'
 import { ThinkingView } from './ThinkingView'
@@ -31,12 +32,15 @@ export const PartView = memo(function PartView({
 }): React.JSX.Element | null {
   switch (part.kind) {
     case 'text':
-      // [connect:<id>] lines become connector cards, [preview:/path] lines preview cards.
+      // [connect:<id>] lines become connector cards, [preview:/path] lines preview cards,
+      // [video:<folder>] lines video cards.
       return (
         <>
           {groupPreviews(splitConnectorMarkers(part.text)).map((seg, i) =>
             'connector' in seg ? (
               <ConnectorCard key={i} projectId={projectId} id={seg.connector} />
+            ) : 'video' in seg ? (
+              <VideoCard key={i} projectId={projectId} id={seg.video} ready={!working} />
             ) : 'previews' in seg ? (
               <PreviewCards
                 key={i}

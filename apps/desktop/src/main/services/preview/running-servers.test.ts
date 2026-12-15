@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   commandLineIn,
   insideFolder,
+  runsSiteFrom,
   isLocalHost,
   parseLsofCwds,
   parseLsofListeners,
@@ -71,5 +72,14 @@ describe('matching the project folder', () => {
     expect(commandLineIn('node "C:\\Users\\a\\shop old\\server.js"', 'C:\\Users\\a\\shop')).toBe(
       false
     )
+  })
+})
+
+describe('runsSiteFrom', () => {
+  it("never takes Forge's own tools in .forge for the site", () => {
+    expect(runsSiteFrom('/a/shop', '/a/shop')).toBe(true)
+    expect(runsSiteFrom('/a/shop/apps/web', '/a/shop')).toBe(true)
+    expect(runsSiteFrom('/a/shop/.forge/motion/launch-film', '/a/shop')).toBe(false)
+    expect(runsSiteFrom('/b/other', '/a/shop')).toBe(false)
   })
 })

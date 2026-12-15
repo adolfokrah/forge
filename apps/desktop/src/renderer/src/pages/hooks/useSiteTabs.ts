@@ -1,18 +1,28 @@
 import type { PreviewTab } from '@shared/ipc-types'
 import { useCurrentProject } from '@renderer/queries/projects'
 import { previewTab } from '@renderer/queries/preview'
+import { useProjects } from '@renderer/stores/projects'
 import { usePreviewTabs } from '@renderer/features/preview/hooks/usePreviewTabs'
 import { tabLabel } from '@renderer/features/preview/lib/tab-label'
-import { siteTabLabel, type Tab } from '../lib/project-tabs'
+import { siteAvailable, siteTabLabel, type Tab } from '../lib/project-tabs'
 
 /**
- * The pane row's browser tabs: the site's own tab (named after the project) and the pages
- * the site or the AI opened. Picking one shows the Preview at that tab.
+ * The pane row's browser tabs: the site's own tab (named after the project; only while the
+ * project has a site and the person hasn't closed it) and the pages opened in other tabs.
+ * Picking one shows the Preview at that tab.
  */
-export function useSiteTabs(show: (t: Tab) => void): {
-  tabs: PreviewTab[]
+export function useSiteTabs(
+  show: (t: Tab) => void,
+  siteClosed: boolean
+): {
+  /** The tabs the row shows; `null` stands in for the site's tab before it opens. */
+  rowTabs: (PreviewTab | null)[]
   active: number
-  /** A tab's label: the project's Preview for the site's tab (or before any tab exists). */
+  /** A browser tab other than the site's, to show when the site's tab closes. */
+  otherTab: number | null
+  /** The site's tab can be brought back from "+". */
+  siteHidden: boolean
+  siteLabel: string
   labelOf: (t: PreviewTab | null) => string
   pick: (id: number) => void
   close: (id: number) => void
@@ -20,10 +30,20 @@ export function useSiteTabs(show: (t: Tab) => void): {
 } {
   const { tabs, active } = usePreviewTabs()
   const project = useCurrentProject()
+  const status = useProjects((s) => (project ? s.preview[project.id] : undefined))
+  const hasSite = siteAvailable(project?.kind, status?.state)
+  const showSite = hasSite && !siteClosed
+  const others = tabs.filter((t) => !t.site)
+  const siteTab = tabs.find((t) => t.site)
+  const rowTabs: (PreviewTab | null)[] = [...(showSite ? [siteTab ?? null] : []), ...others]
+  const siteLabel = siteTabLabel(project?.name)
   return {
-    tabs,
+    rowTabs,
     active,
-    labelOf: (t) => (!t || t.site ? siteTabLabel(project?.name) : tabLabel(t)),
+    otherTab: others.find((t) => t.id === active)?.id ?? others[0]?.id ?? null,
+    siteHidden: hasSite && siteClosed,
+    siteLabel,
+    labelOf: (t) => (!t || t.site ? siteLabel : tabLabel(t)),
     pick: (id) => {
       show('preview')
       if (id !== active) previewTab('switch', id)

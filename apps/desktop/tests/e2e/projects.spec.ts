@@ -22,7 +22,6 @@ test('Projects has its own page; the sidebar lists the open project’s chats; N
   // Going to Projects keeps that project's chats and its tools in the sidebar.
   await sidebarRow(win, 'Projects').click()
   await expect(win.locator('[data-sidebar="group-label"]', { hasText: SAMPLE })).toBeVisible()
-  await expect(sidebarRow(win, 'Artifacts')).toBeVisible()
   await expect(sidebarRow(win, 'Connectors')).toBeVisible()
   await app.close()
 })

@@ -12,6 +12,7 @@ export {
   addFiles,
   addLink,
   addElement,
+  setMotionPicks,
   addImage
 } from './drafts-store'
 export { normalizeUrl, describeElement, figmaLabel, toInputs, toSent } from './lib/drafts'

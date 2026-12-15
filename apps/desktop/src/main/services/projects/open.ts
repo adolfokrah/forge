@@ -1,11 +1,12 @@
 import { BrowserWindow, dialog, shell, type WebContents } from 'electron'
 import { access, stat } from 'fs/promises'
 import { basename, join } from 'path'
-import type { Project } from '@shared/models'
+import type { Project, ProjectKind } from '@shared/models'
 import { getUserEnv } from '../agents/shell-env'
 import { isForgeFolder } from './manage'
 import { nameFromPrompt } from './naming'
 import { scaffoldProject } from './scaffold'
+import { scaffoldMotionProject } from './scaffold-motion'
 import { stackForPrompt } from './stack'
 import { approveRun, approveStart, prepareProject } from './setup'
 import { addProject, getProject } from './store'
@@ -13,8 +14,14 @@ import { addProject, getProject } from './store'
 // Making, opening and approving projects: the steps behind the project buttons.
 
 /** Makes a new project from the person's first prompt and starts setting it up. */
-export async function createProjectFromPrompt(prompt: string): Promise<Project> {
+export async function createProjectFromPrompt(
+  prompt: string,
+  kind: ProjectKind = 'web'
+): Promise<Project> {
   const name = nameFromPrompt(prompt)
+  // A video project has no site: nothing to install or start.
+  if (kind === 'motion')
+    return addProject(name, await scaffoldMotionProject(name, await getUserEnv()), { kind })
   const dir = await scaffoldProject(name, await getUserEnv(), stackForPrompt(prompt))
   const project = await addProject(name, dir)
   void prepareProject(project)

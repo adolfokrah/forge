@@ -26,7 +26,7 @@ export function HomePromptBox({
   const permissions = useNewProjectPermissionsMenu()
   return (
     <InputGroup
-      className="h-auto w-full max-w-[640px] flex-col items-stretch rounded-[16px] border-line-strong bg-ink-2 px-[14px] pt-4 pb-[10px] shadow-[0_-20px_40px_-20px_var(--shade)] has-[[data-slot=input-group-control]:focus-visible]:border-line-strong has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:bg-ink-2"
+      className="h-auto w-full max-w-[640px] flex-col items-stretch rounded-[16px] border-line-strong bg-ink-2 px-[14px] pt-4 pb-[10px] has-[[data-slot=input-group-control]:focus-visible]:border-line-strong has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:bg-ink-2"
       {...dropHandlers((f) => void att.addFiles(f))}
     >
       <AttachmentTray drafts={att.drafts} error={att.error} onRemove={att.remove} />
@@ -38,11 +38,7 @@ export function HomePromptBox({
         onKeyDown={(e) => {
           if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void start()
         }}
-        placeholder={
-          source
-            ? 'What should the AI do with it? Describe it in your own words…'
-            : 'A website for my bakery in Osu, with the menu and opening hours…'
-        }
+        placeholder={box.placeholder}
         className="min-h-[52px] px-0.5 pt-0 pb-[28px] text-[16px] leading-[1.6] text-paper placeholder:text-text-faint"
       />
       <InputGroupAddon
@@ -50,20 +46,22 @@ export function HomePromptBox({
         className="gap-1 p-0 text-[13px] font-normal text-text-faint"
       >
         <AttachButton scope="home" onFiles={(f) => void att.addFiles(f)} onLink={att.addLink} />
-        <SourcePicker
-          source={source}
-          pickFolder={() => void box.pickFolder()}
-          pickGithub={pickGithub}
-          clearSource={box.clearSource}
-        />
+        {box.kind !== 'motion' && (
+          <SourcePicker
+            source={source}
+            pickFolder={() => void box.pickFolder()}
+            pickGithub={pickGithub}
+            clearSource={box.clearSource}
+          />
+        )}
         <Separator orientation="vertical" className="mx-0.5 h-4! bg-line" />
         <ModelPicker />
         <span className="flex-1" />
         <PermissionsMenu menu={permissions} />
         <Button
           size="icon"
-          title="Start building (⌘↵)"
-          aria-label="Start building"
+          title={box.kind === 'motion' ? 'Make the video (⌘↵)' : 'Start building (⌘↵)'}
+          aria-label={box.kind === 'motion' ? 'Make the video' : 'Start building'}
           className="size-7 rounded-full"
           disabled={!prompt.trim() || !model || busy || blocked}
           onClick={() => void start()}

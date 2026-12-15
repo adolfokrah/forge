@@ -13,6 +13,8 @@ import { useChat } from '@renderer/stores/chat'
 import { useProjects } from '@renderer/stores/projects'
 import { useUi } from '@renderer/stores/ui'
 import { toSent, useAttachments } from '@renderer/features/attachments/useAttachments'
+import { useChatTarget } from '@renderer/features/chat/composerOptions'
+import { placeholderFor, type CreateKind } from '../lib/create-kinds'
 
 /** A folder or repository the first prompt should start from. */
 export type HomeSource =
@@ -36,8 +38,13 @@ export function useNewProject(): {
   pickGithub: (repo: GitHubRepo) => void
   clearSource: () => void
   start: () => Promise<void>
+  /** What to create: a website or app, or a video project. */
+  kind: CreateKind
+  setKind: (kind: CreateKind) => void
+  placeholder: string
 } {
   const [prompt, setPrompt] = useState('')
+  const [kind, setKindState] = useState<CreateKind>('web')
   const [source, setSource] = useState<HomeSource | null>(null)
   const [sourceError, setSourceError] = useState<string | null>(null)
   const [cloning, setCloning] = useState(false)
@@ -51,6 +58,7 @@ export function useNewProject(): {
   const blocked = useBlocked(model)
   const send = useChat((s) => s.send)
   const go = useUi((s) => s.go)
+  const setTarget = useChatTarget((s) => s.setTarget)
 
   const pickFolder = async (): Promise<void> => {
     setSourceError(null)
@@ -64,6 +72,12 @@ export function useNewProject(): {
   }
 
   const clearSource = (): void => setSource(null)
+
+  // A video starts fresh: a folder or repository only goes with a website or app.
+  const setKind = (next: CreateKind): void => {
+    setKindState(next)
+    if (next === 'motion') setSource(null)
+  }
 
   /** The project this prompt starts from: a folder, a cloned repository, or a new one. */
   const startProject = async (text: string): Promise<Project | null> => {
@@ -80,7 +94,9 @@ export function useNewProject(): {
       useProjects.setState({ currentId: res.data.id })
       return res.data
     }
-    return create.mutateAsync(text).catch(() => null)
+    return create
+      .mutateAsync({ prompt: text, kind: kind === 'motion' ? 'motion' : 'web' })
+      .catch(() => null)
   }
 
   const start = async (): Promise<void> => {
@@ -95,7 +111,15 @@ export function useNewProject(): {
     att.clear()
     setPrompt('')
     go('project')
-    void send(project.id, text, model.id, { inputs, shown })
+    // A video project opens on Motion (useProjectTabs), and the first message asks for the video.
+    if (kind === 'motion') setTarget(project.id, 'motion')
+    void send(
+      project.id,
+      text,
+      model.id,
+      { inputs, shown },
+      kind === 'motion' ? { target: 'motion' } : undefined
+    )
   }
 
   return {
@@ -110,6 +134,9 @@ export function useNewProject(): {
     pickFolder,
     pickGithub,
     clearSource,
-    start
+    start,
+    kind,
+    setKind,
+    placeholder: placeholderFor(kind, !!source)
   }
 }

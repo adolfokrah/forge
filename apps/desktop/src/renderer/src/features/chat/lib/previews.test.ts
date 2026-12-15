@@ -19,6 +19,13 @@ describe('preview cards', () => {
     ])
   })
 
+  it('keeps video cards as they are', () => {
+    expect(groupPreviews([{ video: 'launch' }, { preview: '/' }])).toEqual([
+      { video: 'launch' },
+      { previews: ['/'] }
+    ])
+  })
+
   it('reads the section from the path', () => {
     expect(sectionOf('/#download')).toBe('download')
     expect(sectionOf('/about')).toBeNull()

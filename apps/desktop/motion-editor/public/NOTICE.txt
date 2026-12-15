@@ -1,0 +1,4 @@
+Forge Motion's editor is built from HyperFrames Studio (https://github.com/heygen-com/hyperframes),
+Copyright HeyGen, licensed under the Apache License, Version 2.0
+(https://www.apache.org/licenses/LICENSE-2.0). Forge changes a few files at build time to
+replace branding and turn off usage data; see motion-editor/brand-swaps.ts in Forge's source.

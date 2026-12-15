@@ -8,8 +8,10 @@ import { useOpenProject } from './hooks/useOpenProject'
 import { HomePromptBox } from './components/HomePromptBox'
 import { StarterCards } from './components/StarterCards'
 import { StarterChips } from './components/StarterChips'
+import { CreateKindPicker } from './components/CreateKindPicker'
+import { cardsFor, startersFor } from './lib/create-kinds'
 
-/** Home: "Good to see you", the prompt box and starters. Projects are in the sidebar. */
+/** Home: "Good to see you", what to create, the prompt box and starters. Projects are in the sidebar. */
 export function HomeView(): React.JSX.Element {
   const { firstRun, plan } = useHomeView()
   const box = useNewProject()
@@ -38,8 +40,16 @@ export function HomeView(): React.JSX.Element {
       <h1 className="mb-7 max-w-[480px] text-center text-[44px] leading-[1.05] font-normal tracking-[-0.04em]">
         Good to see you, <span className="text-text-dim">what do you want to build today?</span>
       </h1>
-      <HomePromptBox box={box} pickGithub={openFromGitHub} />
-      {firstRun ? <StarterCards onPick={box.setPrompt} /> : <StarterChips onPick={box.setPrompt} />}
+      {/* What to create, docked on top of the prompt box. */}
+      <div className="flex w-full max-w-[640px] flex-col items-start">
+        <CreateKindPicker kind={box.kind} onPick={box.setKind} />
+        <HomePromptBox box={box} pickGithub={openFromGitHub} />
+      </div>
+      {firstRun ? (
+        <StarterCards cards={cardsFor(box.kind)} onPick={box.setPrompt} />
+      ) : (
+        <StarterChips starters={startersFor(box.kind)} onPick={box.setPrompt} />
+      )}
       <div className="flex w-full max-w-[640px] flex-col gap-2 empty:hidden">
         <LimitNotice model={box.model} />
         {box.error && <span className="mt-3 text-[13px] text-destructive">{box.error}</span>}

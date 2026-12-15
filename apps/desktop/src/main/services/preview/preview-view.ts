@@ -21,8 +21,8 @@ import { clearPageError, watchPageErrors } from './page-error'
 
 // The live preview is a real browser, with tabs, over Forge's window (not an iframe):
 // the site runs as a top-level page, so payment pages, sign-ins and card checks work as
-// in a browser. Tab 1 is always the person's site; a page opening a new window opens a
-// tab. The renderer says where the preview goes (a placeholder's box), when it shows
+// in a browser. The person's site has its own tab while it runs (the first one); other
+// tabs open with or without it (a page opening a new window, or "+"). The renderer says where the preview goes (a placeholder's box), when it shows
 // and which site; Forge's own menus and dialogs hide it (the renderer shows a still
 // picture meanwhile). Tabs share their own cookies and have no way into Forge.
 
@@ -38,6 +38,11 @@ interface Tab {
 let tabs: Tab[] = []
 let active = 0
 let nextId = 1
+/** The site's own tab, while the site runs. */
+let siteId: number | null = null
+/** Whose tabs these are (the project); another project's tabs close. */
+let scope = ''
+let hooked = false
 /** The site's address the renderer asked for, and its Reload count. */
 let home = ''
 let reloads = 0
@@ -51,21 +56,23 @@ export interface PreviewViewState {
   visible: boolean
   /** Goes up on Reload: the site's tab goes back to its home page. */
   reload: number
+  /** The project the preview belongs to: switching projects closes the last one's tabs. */
+  scope: string
 }
 
 const activeTab = (): Tab | undefined => tabs.find((t) => t.id === active)
-const siteTab = (): Tab | undefined => tabs[0]
+const siteTab = (): Tab | undefined => tabs.find((t) => t.id === siteId)
 
 /** The preview's tabs and which one shows, as the renderer and the AI see them. */
 export function previewTabState(): { tabs: PreviewTab[]; active: number } {
   return {
     active,
-    tabs: tabs.map((t, i) => {
+    tabs: tabs.map((t) => {
       const wc = t.view.webContents
       const url = wc.isDestroyed() ? '' : wc.getURL()
       return {
         id: t.id,
-        site: i === 0,
+        site: t.id === siteId,
         title: (wc.isDestroyed() ? '' : wc.getTitle()) || url,
         url,
         loading: !wc.isDestroyed() && wc.isLoading()
@@ -132,7 +139,7 @@ function openView(url: string | null, made?: WebContentsViewConstructorOptions):
   // A new window (a checkout's payment page, a link with target=_blank) opens a tab,
   // handed back to the page as its window.
   wc.setWindowOpenHandler(({ url: to }) => {
-    if (!previewMayOpen(to) || !siteTab()) return { action: 'deny' }
+    if (!previewMayOpen(to)) return { action: 'deny' }
     return {
       action: 'allow',
       createWindow: (options) => {
@@ -169,8 +176,11 @@ function addTab(url: string | null, made?: WebContentsViewConstructorOptions): T
   const tab = openView(url, made)
   if (!tab) return null
   tabs.push(tab)
-  // Too many: the oldest extra tab goes.
-  if (tabs.length > MAX_TABS) closeView(tabs.splice(1, 1)[0])
+  // Too many: the oldest tab that isn't the site goes.
+  if (tabs.length > MAX_TABS) {
+    const i = tabs.findIndex((t) => t.id !== siteId)
+    closeView(tabs.splice(i, 1)[0])
+  }
   active = tab.id
   layout()
   report()
@@ -182,7 +192,7 @@ function addTab(url: string | null, made?: WebContentsViewConstructorOptions): T
  * address (any tab, the site's too). Returns the tab's id.
  */
 export function openTab(url: string): number | null {
-  if (!previewMayOpen(url) || !siteTab()) return null
+  if (!previewMayOpen(url) || !hookWindow()) return null
   const open = tabs.find((t) => sameAddress(t.view.webContents.getURL(), url))
   if (open) {
     switchTab(open.id)
@@ -191,9 +201,9 @@ export function openTab(url: string): number | null {
   return addTab(url)?.id ?? null
 }
 
-/** A blank new tab, shown, for the person to type an address into. */
+/** A blank new tab, shown, for the person to type an address into (with or without the site). */
 export function newTab(): number | null {
-  if (!siteTab()) return null
+  if (!hookWindow()) return null
   return addTab(null)?.id ?? null
 }
 
@@ -201,7 +211,7 @@ export function newTab(): number | null {
 export function tabGo(id: number, typed: string): boolean {
   const i = tabs.findIndex((t) => t.id === id)
   const url = addressToUrl(typed)
-  if (i <= 0 || !previewMayOpen(url)) return false
+  if (i < 0 || tabs[i].id === siteId || !previewMayOpen(url)) return false
   void tabs[i].view.webContents.loadURL(url)
   return true
 }
@@ -215,13 +225,13 @@ export function switchTab(id: number): boolean {
   return true
 }
 
-/** Closes a tab (never the site's own); the one before it shows. */
+/** Closes a tab (never the site's own: it closes when the site stops); the next one shows. */
 export function closeTab(id: number): boolean {
   const i = tabs.findIndex((t) => t.id === id)
-  if (i <= 0) return false
+  if (i < 0 || id === siteId) return false
   closeView(tabs[i])
   tabs.splice(i, 1)
-  if (active === id) active = tabs[Math.min(i, tabs.length - 1)]?.id ?? tabs[0].id
+  if (active === id) active = tabs[Math.min(i, tabs.length - 1)]?.id ?? 0
   layout()
   report()
   return true
@@ -253,44 +263,74 @@ export function previewTabs(): { tabs: PreviewTab[]; active: number } {
   return previewTabState()
 }
 
-/** Places, shows, hides or points the preview as the renderer says. */
-export function setPreviewView(s: PreviewViewState): void {
-  if (!s.url) {
+/** Hooks Forge's window once: its own page reloading or crashing hides the preview. */
+function hookWindow(): boolean {
+  const win = getMainWindow()
+  if (!win) return false
+  if (hooked) return true
+  hooked = true
+  win.once('closed', forgetPreviewTabs)
+  // Forge's own page reloading (or crashing) can't say "hide": main hides the preview
+  // itself until the page shows it again.
+  const hide = (): void => {
     shown = false
     layout()
-    return
   }
+  win.webContents.on('did-start-navigation', (e) => {
+    if (e.isMainFrame && !e.isSameDocument) hide()
+  })
+  win.webContents.on('render-process-gone', hide)
+  return true
+}
+
+/** Closes every tab (another project's preview is showing now). */
+function closeAll(): void {
+  for (const t of tabs) closeView(t)
+  tabs = []
+  siteId = null
+  active = 0
+  home = ''
+  clearPageError()
+}
+
+/**
+ * Places, shows, hides or points the preview as the renderer says. `url` is the site while
+ * it runs (its tab opens, or goes home on Reload); without it the site's tab closes and the
+ * other tabs stay.
+ */
+export function setPreviewView(s: PreviewViewState): void {
   const win = getMainWindow()
-  if (!win) return
-  if (!tabs.length) {
-    const t = openView(null)
-    if (!t) return
-    tabs = [t]
-    active = t.id
-    win.once('closed', forgetPreviewTabs)
-    // Forge's own page reloading (or crashing) can't say "hide": main hides the preview
-    // itself until the page shows it again.
-    const hide = (): void => {
-      shown = false
-      layout()
-    }
-    win.webContents.on('did-start-navigation', (e) => {
-      if (e.isMainFrame && !e.isSameDocument) hide()
-    })
-    win.webContents.on('render-process-gone', hide)
+  if (!win || !hookWindow()) return
+  if (s.scope !== scope) {
+    closeAll()
+    scope = s.scope
   }
   if (s.bounds) box = viewBounds(s.bounds, win.webContents.getZoomFactor())
-  // Another site (another project): its tabs close. Reload: the site's tab goes home.
-  if (s.url !== home || s.reload !== reloads) {
-    if (s.url !== home) for (const t of tabs.splice(1)) closeView(t)
+  if (s.url && (s.url !== home || s.reload !== reloads || !siteTab())) {
+    let site = siteTab()
+    if (!site) {
+      site = openView(null) ?? undefined
+      if (!site) return
+      tabs.unshift(site)
+      siteId = site.id
+    }
     if (s.url !== home) clearPageError()
     home = s.url
     reloads = s.reload
-    active = tabs[0].id
-    if (previewMayOpen(home)) void tabs[0].view.webContents.loadURL(home)
+    active = site.id
+    if (previewMayOpen(home)) void site.view.webContents.loadURL(home)
+    report()
+  } else if (!s.url && siteTab()) {
+    // The site stopped: its tab goes; pages opened in other tabs stay.
+    const site = siteTab()!
+    closeView(site)
+    tabs = tabs.filter((t) => t !== site)
+    siteId = null
+    home = ''
+    if (active === site.id) active = tabs[0]?.id ?? 0
     report()
   }
-  shown = s.visible && box.width > 0 && box.height > 0
+  shown = s.visible && !!activeTab() && box.width > 0 && box.height > 0
   layout()
 }
 
@@ -300,7 +340,7 @@ export function previewContents(): WebContents | null {
   return wc && !wc.isDestroyed() ? wc : null
 }
 
-/** The person's site's tab (tab 1), or null. */
+/** The person's site's tab, or null while it isn't running. */
 export function siteContents(): WebContents | null {
   const wc = siteTab()?.view.webContents
   return wc && !wc.isDestroyed() ? wc : null
@@ -342,6 +382,8 @@ export async function previewSnapshot(): Promise<string | null> {
 export function forgetPreviewTabs(): void {
   clearPageError()
   tabs = []
+  siteId = null
   active = 0
   home = ''
+  hooked = false
 }

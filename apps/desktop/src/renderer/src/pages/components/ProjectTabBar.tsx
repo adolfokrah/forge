@@ -4,6 +4,7 @@ import { Button } from '@renderer/components/ui/button'
 import { Tabs, TabsList } from '@renderer/components/ui/tabs'
 import { GitHubBar } from '@renderer/features/github/GitHubBar'
 import { PublishButton } from '@renderer/features/hosting/PublishButton'
+import { MotionActions } from '@renderer/features/motion/components/MotionActions'
 import { cn } from '@renderer/lib/cn'
 import { usePanelToggles } from '../hooks/usePanelToggles'
 import { useSiteTabs } from '../hooks/useSiteTabs'
@@ -17,7 +18,7 @@ import { NewTabButton } from './NewTabButton'
 /**
  * The pane's one row of browser-style tabs (frames split-*: .tabs): the site and the pages
  * it opened, and the tool tabs (Code, History…), in the order they're dragged to; "+"; at the right the logs toggle, Save
- * and Publish. The row is also where the window is dragged from.
+ * and Publish (on Motion: New video and Export). The row is also where the window is dragged from.
  */
 export function ProjectTabBar({
   projectId,
@@ -26,6 +27,9 @@ export function ProjectTabBar({
   tools,
   closed,
   closeTool,
+  siteClosed,
+  closeSite,
+  openSite,
   newFrames,
   newCount
 }: {
@@ -37,14 +41,18 @@ export function ProjectTabBar({
   /** The tool tabs "+" can bring back. */
   closed: ToolTab[]
   closeTool: (t: ToolTab) => void
+  /** The site's own tab was closed ("+" brings it back). */
+  siteClosed: boolean
+  closeSite: (otherTab: number | null) => void
+  openSite: () => void
   newFrames: number
   newCount: number
 }): React.JSX.Element {
   const { logsOpen, toggleLogs, chatHidden, showChat } = usePanelToggles()
-  const site = useSiteTabs(show)
+  const site = useSiteTabs(show, siteClosed)
   const value = tab === 'preview' ? `site-${site.active}` : tab
   const badges: Partial<Record<ToolTab, number>> = { artifacts: newFrames, history: newCount }
-  const siteTabs = site.tabs.length ? site.tabs : [null]
+  const siteTabs = site.rowTabs
   const toolKeys = TOOL_TABS.filter((t) => tools.includes(t.id)).map((t) => t.id as string)
   // Every tab can be dragged to a new place; the row keeps that order.
   // The site's own tab keeps one key, so it stays put when the preview starts.
@@ -103,8 +111,8 @@ export function ProjectTabBar({
                     label={site.labelOf(t)}
                     title={t?.url}
                     sort={{ id: key, index, move: order.move }}
-                    // The site's own preview can't be closed; pages it opened can.
-                    onClose={t && !t.site ? () => site.close(t.id) : undefined}
+                    // Every tab closes; the site's comes back from "+".
+                    onClose={() => (!t || t.site ? closeSite(site.otherTab) : site.close(t.id))}
                   />
                 )
               const tool = TOOL_TABS.find((x) => x.id === key)
@@ -138,8 +146,9 @@ export function ProjectTabBar({
       </TabRowDnd>
       <NewTabButton
         closed={closed}
-        canBrowse={site.tabs.length > 0}
         openBrowserTab={site.openNew}
+        siteLabel={site.siteHidden ? site.siteLabel : null}
+        openSite={openSite}
         openTool={show}
       />
       <span className="min-w-0 flex-1" />
@@ -155,8 +164,15 @@ export function ProjectTabBar({
         >
           <Icon name="terminal" />
         </Button>
-        <GitHubBar projectId={projectId} />
-        <PublishButton projectId={projectId} openAnalytics={() => show('analytics')} />
+        {/* Motion's own buttons take the place of Save and Publish while it shows. */}
+        {tab === 'motion' ? (
+          <MotionActions projectId={projectId} />
+        ) : (
+          <>
+            <GitHubBar projectId={projectId} />
+            <PublishButton projectId={projectId} openAnalytics={() => show('analytics')} />
+          </>
+        )}
       </div>
     </div>
   )

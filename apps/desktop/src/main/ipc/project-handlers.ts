@@ -91,10 +91,15 @@ export function registerProjectHandlers(): void {
     return toResult('PROJECT_TRASH_FAILED', async () => (await moveToTrash(p.data), null))
   })
 
-  ipcMain.handle('projects:create', async (_e, raw: unknown) => {
+  ipcMain.handle('projects:create', async (_e, raw: unknown, kindRaw: unknown) => {
     const prompt = Prompt.safeParse(raw)
     if (!prompt.success) return err('Describe what you want to build first.', 'INVALID_PROMPT')
-    return toResult('PROJECT_CREATE_FAILED', () => createProjectFromPrompt(prompt.data))
+    const kind = z
+      .enum(['web', 'motion'])
+      .default('web')
+      .safeParse(kindRaw ?? undefined)
+    if (!kind.success) return err('Choose what to create first.', 'INVALID_KIND')
+    return toResult('PROJECT_CREATE_FAILED', () => createProjectFromPrompt(prompt.data, kind.data))
   })
 
   // The folder is picked now and added when the person sends their prompt.
@@ -159,7 +164,7 @@ export function registerProjectHandlers(): void {
   ipcMain.handle('preview:tab', (_e, action: unknown, id: unknown) => {
     const a = z
       .tuple([
-        z.enum(['new', 'switch', 'close', 'back', 'forward', 'reload']),
+        z.enum(['new', 'switch', 'close', 'back', 'forward', 'reload', 'site']),
         z.number().int().min(0)
       ])
       .safeParse([action, id])
@@ -167,6 +172,7 @@ export function registerProjectHandlers(): void {
     return toResult('PREVIEW_TAB_FAILED', async () => {
       const [what, tab] = a.data
       if (what === 'new') newTab()
+      else if (what === 'site') showSiteTab()
       else if (what === 'switch') switchTab(tab)
       else if (what === 'close') closeTab(tab)
       else tabNav(what)
@@ -304,7 +310,8 @@ const ViewState = z.object({
     })
     .nullable(),
   visible: z.boolean(),
-  reload: z.number().int().min(0)
+  reload: z.number().int().min(0),
+  scope: z.string().max(100)
 })
 
 const PickBarState = z.object({

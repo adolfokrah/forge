@@ -62,6 +62,11 @@ import { snapshotFrames } from '../artifacts/history'
 import { LIMIT_WORDS, limitMessage } from './limit-message'
 import { projectNotes, withSkill } from './project-prompt'
 import { ARTIFACTS_NOTE, ARTIFACTS_TURN, BROWSER_NOTE, MEDIA_NOTE, SETUP_NOTE } from './turn-notes'
+import { ensureMotionRuntime } from '../motion/runtime'
+import { withMotionTools } from '../motion/agent-env'
+import { MOTION_NOTE, motionTurnNote } from '../motion/motion-note'
+import { MOTION_SKILLS_DIR } from '../motion/paths'
+import { watchVideos } from '../motion/watch'
 
 // Which turns are running lives in active-runs.ts; re-exported for existing importers.
 export { cancelAll, cancelMessage, isBusy } from './active-runs'
@@ -75,7 +80,8 @@ export async function sendMessage({
   attachments,
   effort,
   planFirst,
-  target
+  target: sentFrom,
+  motionVideo
 }: SendMessageArgs): Promise<void> {
   const busy = active.get(projectId)
   if (busy)
@@ -86,6 +92,8 @@ export async function sendMessage({
     )
 
   const project = await getProject(projectId)
+  // In a video project, messages are about its videos (except from the Artifacts board).
+  const target = project.kind === 'motion' && sentFrom !== 'artifacts' ? 'motion' : sentFrom
   const agents = await detectAgents()
   // Detection may have noticed a different Claude account and cleared its saved sessions.
   const chat = getChat(projectId, chatId)
@@ -116,7 +124,12 @@ export async function sendMessage({
   if (blocked) throw new Error(limitMessage(model.agent, blocked.blockedUntil))
 
   const agent = model.agent
-  const prog = await agentProgram(agent, await getUserEnv())
+  // From the Motion tab, the video tools must be there before the AI starts (set up on
+  // first use; the person agreed to the download in Motion).
+  if (target === 'motion') await ensureMotionRuntime()
+  // Videos the AI makes or changes show up in Motion (and open it) from any tab.
+  watchVideos(projectId, project.path)
+  const prog = await agentProgram(agent, await withMotionTools(await getUserEnv(), project.path))
   if (!prog)
     throw new Error(
       agent === 'claude'
@@ -265,7 +278,7 @@ export async function sendMessage({
   // showing (when one has it); otherwise to the page the board shows.
   const status = previewStatus(projectId)
   const shown =
-    target !== 'artifacts' && status.state === 'running'
+    target !== 'artifacts' && target !== 'motion' && status.state === 'running'
       ? previewPath(webContents.getAllWebContents(), status.url)
       : null
   const routed = shown ? await pageForRoute(project.path, shown) : null
@@ -275,7 +288,7 @@ export async function sendMessage({
     : ''
   const sent = /^\//.test(prompt)
     ? prompt
-    : `${prompt}\n\n(${MEDIA_NOTE} ${ARTIFACTS_NOTE}${pagesNote}${target === 'artifacts' ? ` ${ARTIFACTS_TURN}${pageName ? ` It shows the "${pageName}" page: new frames go there unless they name another page.` : ''}` : routeNote})\n\n${connectors.reminder}`
+    : `${prompt}\n\n(${MEDIA_NOTE} ${ARTIFACTS_NOTE}${pagesNote} ${MOTION_NOTE}${target === 'artifacts' ? ` ${ARTIFACTS_TURN}${pageName ? ` It shows the "${pageName}" page: new frames go there unless they name another page.` : ''}` : target === 'motion' ? ` ${motionTurnNote({ video: motionVideo ?? null, skillsDir: MOTION_SKILLS_DIR, previewUrl: status.state === 'running' ? status.url : null })}` : routeNote})\n\n${connectors.reminder}`
   // A fresh AI conversation in a chat that already has messages (switched between Claude
   // or another AI, or the saved one is gone) gets a recap of the chat so far. Slash commands
   // must stay first, so they don't.

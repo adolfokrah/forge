@@ -1,5 +1,10 @@
 // Single source of truth for IPC channels. Types only: no runtime code.
 import type {
+  ProjectKind,
+  MotionRuntimeStatus,
+  MotionVideo,
+  MotionExport,
+  ExportQuality,
   AppSettings,
   ArtifactPatch,
   ArtifactSize,
@@ -90,6 +95,8 @@ export interface PreviewViewState {
   visible: boolean
   /** Goes up on Reload: the view goes back to the site's home page. */
   reload: number
+  /** The project it belongs to: switching projects closes the last one's tabs. */
+  scope: string
 }
 
 export interface FrameRect {
@@ -98,6 +105,15 @@ export interface FrameRect {
   width: number
   height: number
 }
+
+/** Which part of the project a message comes from: the site, the Artifacts board or Motion. */
+export type ChatTarget = 'site' | 'artifacts' | 'motion'
+
+/** How a message runs, beyond its text: effort, plan first, and where it was sent from. */
+export type MessageOptions = Pick<
+  SendMessageArgs,
+  'effort' | 'planFirst' | 'target' | 'motionVideo'
+>
 
 export interface SendMessageArgs {
   projectId: string
@@ -109,8 +125,10 @@ export interface SendMessageArgs {
   effort?: Effort
   /** Make a plan and wait for approval before changing anything. */
   planFirst?: boolean
-  /** Artifacts: the AI only sketches frames on the board; the site isn't changed. */
-  target?: 'site' | 'artifacts'
+  /** Artifacts: the AI only sketches frames on the board; the site isn't changed. Motion: videos. */
+  target?: ChatTarget
+  /** Motion: the video open in the editor (its folder name), when there is one. */
+  motionVideo?: string
 }
 
 /** Request/response channels (renderer invokes, main handles). */
@@ -141,7 +159,7 @@ export type IpcChannelMap = {
     return: IpcResult<null>
   }
   'projects:list': { args: []; return: IpcResult<Project[]> }
-  'projects:create': { args: [prompt: string]; return: IpcResult<Project> }
+  'projects:create': { args: [prompt: string, kind?: ProjectKind]; return: IpcResult<Project> }
   'projects:open-folder': { args: []; return: IpcResult<Project | null> }
   'projects:pick-folder': {
     args: []
@@ -186,7 +204,7 @@ export type IpcChannelMap = {
   }
   /** The person switched, closed or moved back/forward/reload in a preview tab. */
   'preview:tab': {
-    args: [action: 'new' | 'switch' | 'close' | 'back' | 'forward' | 'reload', id: number]
+    args: [action: 'new' | 'switch' | 'close' | 'back' | 'forward' | 'reload' | 'site', id: number]
     return: IpcResult<null>
   }
   /** An address typed in a tab's address field. */
@@ -316,6 +334,27 @@ export type IpcChannelMap = {
     return: IpcResult<ChatSummary>
   }
   'chats:delete': { args: [projectId: string, chatId: string]; return: IpcResult<null> }
+  'motion:status': { args: []; return: IpcResult<MotionRuntimeStatus> }
+  'motion:install': { args: []; return: IpcResult<null> }
+  'motion:videos': { args: [projectId: string]; return: IpcResult<MotionVideo[]> }
+  'motion:create': { args: [projectId: string, name: string]; return: IpcResult<string> }
+  'motion:rename': { args: [projectId: string, id: string, name: string]; return: IpcResult<null> }
+  'motion:delete': { args: [projectId: string, id: string]; return: IpcResult<null> }
+  /** Starts the editor for a video; returns its address (127.0.0.1 only). */
+  'motion:open-editor': {
+    args: [projectId: string, id: string, theme: 'light' | 'dark']
+    return: IpcResult<string>
+  }
+  'motion:close-editor': { args: [projectId: string]; return: IpcResult<null> }
+  /** A still of a video for its chat card, as a data URL (null when it can't be made). */
+  'motion:poster': { args: [projectId: string, id: string]; return: IpcResult<string | null> }
+  /** Renders a video to MP4 in its renders folder; returns the file's path in the project. */
+  'motion:export': {
+    args: [projectId: string, id: string, quality: ExportQuality]
+    return: IpcResult<string>
+  }
+  /** Shows a video's folder, or one of its renders, in Finder or Explorer. */
+  'motion:reveal': { args: [projectId: string, id: string, file?: string]; return: IpcResult<null> }
   'artifacts:list': { args: [projectId: string]; return: IpcResult<Artifacts> }
   'artifacts:capture': { args: [rect: FrameRect]; return: IpcResult<Uint8Array> }
   'artifacts:update': {
@@ -498,6 +537,9 @@ export type IpcEventMap = {
   'files:changed': { projectId: string; paths: string[] }
   'history:changed': { projectId: string }
   'artifacts:changed': { projectId: string }
+  'motion:runtime': MotionRuntimeStatus
+  'motion:videos-changed': { projectId: string }
+  'motion:export': { projectId: string; export: MotionExport }
   'artifacts:draft': { projectId: string; id: string; html: string }
   'usage:changed': { agent: AgentId; usage: AgentUsage | null }
   'setup:progress': SetupProgress

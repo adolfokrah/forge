@@ -107,6 +107,23 @@ describe('draft meta', () => {
     ).toBe('Figma · 0 screens')
     expect(fileSize(900)).toBe('900 B')
   })
+
+  it('names a layer picked in Motion and where it came from', () => {
+    const picked = {
+      id: '4',
+      kind: 'element' as const,
+      preview: null,
+      selector: '#title',
+      tag: 'h1',
+      text: 'Hello',
+      html: 'Layer "Title"',
+      image: new Uint8Array(),
+      motion: { video: 'launch', file: 'index.html', time: 2 }
+    }
+    expect(draftLabel(picked)).toBe('Layer "Title"')
+    expect(draftMeta(picked)).toBe('From Motion · at 2.0s')
+    expect(toInputs([picked])[0]).toMatchObject({ motion: { video: 'launch', time: 2 } })
+  })
 })
 
 describe('attachmentCount', () => {

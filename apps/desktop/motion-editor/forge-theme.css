@@ -1,0 +1,120 @@
+/* Forge's look over the editor's own tokens (see renderer assets/theme.css): its colours,
+   font and flat, solid surfaces (no gradients, glass or glossy knobs). */
+
+:root,
+:root[data-theme] {
+  --font-sans: 'Google Sans Flex', 'Google Sans', system-ui, -apple-system, sans-serif;
+}
+
+:root[data-forge-theme='dark'] {
+  --color-bg-0: #070708;
+  --color-surface: #111114;
+  --color-hover: #18181c;
+  --color-input: #111114;
+  --color-border: #1f1f24;
+  --color-border-strong: #2a2a30;
+  --color-text-0: #ffffff;
+  --color-text-2: #bcbdc6;
+  --color-text-muted: #888889;
+  --color-text-off: #5d5d63;
+  --color-accent: #2f71e3;
+  --color-accent-hover: #4a85ea;
+  --color-accent-ink: #5b93f0;
+  --forge-on-paper: #070708;
+}
+
+:root[data-forge-theme='light'] {
+  --color-bg-0: #fafafa;
+  --color-surface: #f2f2f2;
+  --color-hover: #eaeaed;
+  --color-input: #ffffff;
+  --color-border: #e3e3e3;
+  --color-border-strong: #c7c7c7;
+  --color-text-0: #101010;
+  --color-text-2: #474747;
+  --color-text-muted: #6e6e6e;
+  --color-text-off: #9a9a9a;
+  --color-accent: #0b57d0;
+  --color-accent-hover: #0842a0;
+  --color-accent-ink: #0b57d0;
+  --forge-on-paper: #ffffff;
+}
+
+/* The player bar under the video: Forge's panel colours in both themes. */
+:root[data-forge-theme] {
+  --hf-scrubber-deck-bg: var(--color-surface);
+  --hf-scrubber-deck-border: var(--color-border);
+  --hf-scrubber-deck-shadow: none;
+  --hf-scrubber-seg-bg: var(--color-border-strong);
+  --hf-scrubber-seg-hover: var(--color-text-off);
+  --hf-scrubber-seg-inset: none;
+  --hf-scrubber-tick: var(--color-border);
+  --hf-scrubber-fill: var(--color-text-0);
+  --hf-scrubber-knob-spec: none;
+  --hf-scrubber-knob-c1: var(--color-text-0);
+  --hf-scrubber-knob-c2: var(--color-text-0);
+  --hf-scrubber-knob-c3: var(--color-text-0);
+  --hf-scrubber-knob-c4: var(--color-text-0);
+  --hf-scrubber-knob-c5: var(--color-text-0);
+  --hf-scrubber-knob-c6: var(--color-text-0);
+  --hf-scrubber-knob-border: var(--color-surface);
+  --hf-scrubber-knob-cap: var(--color-text-0);
+  --hf-scrubber-knob-cap-inset: none;
+  --hf-scrubber-knob-shadow: 0 0 0 2px var(--color-surface);
+  --hf-scrubber-knob-focus: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-accent);
+  --hf-scrubber-dot-white: var(--color-text-muted);
+  --hf-scrubber-dot-iris: var(--color-accent);
+  --hf-scrubber-dot-ring: 0 0 0 2px var(--color-surface);
+  --hf-scrubber-tip-bg: var(--color-surface);
+  --hf-scrubber-tip-border: var(--color-border-strong);
+  --hf-scrubber-tip-shadow: none;
+  --hf-scrubber-tip-fg: var(--color-text-0);
+  --hf-scrubber-tip-muted: var(--color-text-muted);
+  --hf-scrubber-play-bg: var(--color-text-0);
+  --hf-scrubber-play-hover: var(--color-text-2);
+  --hf-scrubber-play-border: transparent;
+  --hf-scrubber-play-shadow: none;
+  --hf-scrubber-step-fg: var(--color-text-muted);
+  --hf-scrubber-step-hover-fg: var(--color-text-0);
+  --hf-scrubber-step-hover-bg: var(--color-hover);
+}
+
+.hf-scrubber-deck {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Forge's buttons are white with a dark glyph: the play button follows. */
+.hf-scrubber-play,
+.hf-scrubber-play:hover {
+  color: var(--forge-on-paper) !important;
+}
+
+/* The play/pause glyph has a fixed light fill of its own; CSS fill wins over it. */
+.hf-scrubber-play svg,
+.hf-scrubber-play svg * {
+  fill: var(--forge-on-paper) !important;
+}
+
+/* Forge's scrollbars (renderer assets/app.css): thin, rounded, on a clear track, brighter
+   while held. */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-text-0) 14%, transparent);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--color-text-0) 24%, transparent);
+}
+::-webkit-scrollbar-thumb:active {
+  background-color: color-mix(in srgb, var(--color-text-0) 32%, transparent);
+}

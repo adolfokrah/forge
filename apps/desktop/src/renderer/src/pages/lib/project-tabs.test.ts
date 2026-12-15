@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  FRESH_PANE,
+  paneClosingSite,
+  siteAvailable,
+  paneShowing,
   closedToolTabs,
   newFrameCount,
   shouldMarkFramesSeen,
@@ -52,8 +56,8 @@ describe('tool tabs', () => {
     expect(withoutToolTab(['code', 'history'], 'code')).toEqual(['history'])
   })
   it('offers closed tabs, Analytics only while live', () => {
-    expect(closedToolTabs(['code'], false)).toEqual(['history', 'artifacts'])
-    expect(closedToolTabs(['code'], true)).toEqual(['history', 'artifacts', 'analytics'])
+    expect(closedToolTabs(['code'], false)).toEqual(['history', 'artifacts', 'motion'])
+    expect(closedToolTabs(['code'], true)).toEqual(['history', 'artifacts', 'motion', 'analytics'])
   })
   it('hides Analytics once the site is offline', () => {
     expect(shownToolTabs(['code', 'analytics'], false)).toEqual(['code'])
@@ -62,5 +66,37 @@ describe('tool tabs', () => {
   it('names the site tab after the project', () => {
     expect(siteTabLabel('Forge')).toBe('Forge · Preview')
     expect(siteTabLabel(undefined)).toBe('Preview')
+  })
+})
+
+describe('paneShowing', () => {
+  it('adds the tab to the row and keeps lazy tabs mounted', () => {
+    const p = paneShowing(FRESH_PANE, 'motion')
+    expect(p.tab).toBe('motion')
+    expect(p.openTools).toContain('motion')
+    expect(p.motionOpened).toBe(true)
+    const back = paneShowing(p, 'preview')
+    expect(back.tab).toBe('preview')
+    expect(back.openTools).toContain('motion')
+    expect(back.motionOpened).toBe(true)
+  })
+})
+
+describe('the site’s tab', () => {
+  it('closes; the Preview gives way to a tool tab unless another browser tab is open', () => {
+    const onPreview = { ...FRESH_PANE, tab: 'preview' as const }
+    expect(paneClosingSite(onPreview, false)).toMatchObject({ siteClosed: true, tab: 'preview' })
+    expect(paneClosingSite({ ...onPreview, openTools: ['history'] }, false)).toMatchObject({
+      tab: 'history'
+    })
+    expect(paneClosingSite(onPreview, true)).toMatchObject({ siteClosed: true, tab: 'preview' })
+  })
+
+  it('shows for websites, and for video projects only once a site runs', () => {
+    expect(siteAvailable(undefined, undefined)).toBe(true)
+    expect(siteAvailable('web', 'stopped')).toBe(true)
+    expect(siteAvailable('motion', 'stopped')).toBe(false)
+    expect(siteAvailable('motion', undefined)).toBe(false)
+    expect(siteAvailable('motion', 'running')).toBe(true)
   })
 })
