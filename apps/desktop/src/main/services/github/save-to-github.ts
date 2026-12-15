@@ -18,7 +18,8 @@ export async function publish(
 ): Promise<GitHubSync> {
   if (await remote(dir)) throw new Error('This project is already on GitHub.')
   const token = requireToken()
-  await saveVersion(dir, projectId, 'Changes before saving to GitHub', null, false)
+  // Announced, so History's badge counts it straight away.
+  await saveVersion(dir, projectId, 'Changes before saving to GitHub')
   await guardSecrets(dir, null)
 
   const me = await getAccount()

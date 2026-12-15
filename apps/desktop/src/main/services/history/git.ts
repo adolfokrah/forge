@@ -95,16 +95,21 @@ export async function unsavedFiles(dir: string): Promise<string[] | null> {
   }
 }
 
-export function parseLog(out: string): Version[] {
+/**
+ * The versions in `git log` output, newest first. `total` is how many versions the project
+ * has in all: the log may hold only the newest of them, and numbers count from the first.
+ */
+export function parseLog(out: string, total?: number): Version[] {
   const records = out
     .split(RECORD)
     .map((r) => r.trim())
     .filter(Boolean)
+  const count = Math.max(total ?? 0, records.length)
   return records.map((r, i) => {
     const [hash, subject, body, date] = r.split(FIELD)
     return {
       hash,
-      number: records.length - i,
+      number: count - i,
       title: subject,
       summary: body?.trim() || null,
       date,
@@ -116,7 +121,14 @@ export function parseLog(out: string): Version[] {
 export async function listVersions(dir: string): Promise<Version[]> {
   const fmt = ['%H', '%s', '%b', '%aI'].join(FIELD) + RECORD
   try {
-    return parseLog(await git(dir, ['log', `--format=${fmt}`, '-n', '500', '--', '.']))
+    // Only the newest 500 are listed, but they keep their real numbers: a project with
+    // more than 500 versions would otherwise always call its newest one 500, and the
+    // History badge (newest number minus the last one seen) would never move.
+    const [log, total] = await Promise.all([
+      git(dir, ['log', `--format=${fmt}`, '-n', '500', '--', '.']),
+      git(dir, ['rev-list', '--count', 'HEAD', '--', '.'])
+    ])
+    return parseLog(log, Number(total.trim()) || undefined)
   } catch {
     return [] // no commits yet, or not a git project
   }

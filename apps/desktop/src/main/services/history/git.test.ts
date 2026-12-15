@@ -5,7 +5,7 @@ import { join } from 'path'
 import { execFileSync } from 'child_process'
 
 vi.mock('electron', () => ({ BrowserWindow: { getAllWindows: () => [] } }))
-const { listVersions, parseNumstat, restoreVersion, saveVersion, versionFiles } =
+const { listVersions, parseLog, parseNumstat, restoreVersion, saveVersion, versionFiles } =
   await import('./git')
 
 const PROJECT = '44444444-4444-4444-8444-444444444444'
@@ -29,6 +29,17 @@ describe('history', () => {
       [1, 'Started from a blank site', false]
     ])
     expect(versions[0].summary).toBe('Added a big hero at the top.')
+  })
+
+  it('numbers versions from the first even when only the newest are listed', () => {
+    const FIELD = '\x1f'
+    const RECORD = '\x1e'
+    const log = ['c', 'b']
+      .map((h) => [h, `Version ${h}`, '', '2026-12-15T10:00:00Z'].join(FIELD) + RECORD)
+      .join('')
+    // 1,891 versions in all; the log shows the newest two.
+    expect(parseLog(log, 1891).map((v) => v.number)).toEqual([1891, 1890])
+    expect(parseLog(log).map((v) => v.number)).toEqual([2, 1])
   })
 
   it('does not save a version when nothing changed', async () => {
