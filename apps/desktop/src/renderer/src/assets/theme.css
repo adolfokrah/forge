@@ -21,7 +21,11 @@
   --ink-3: #1f1f24; /* selected rows, hovers, chips */
   --line: #1f1f24; /* borders and dividers */
   --card: #15151a; /* cards, menus, dialogs, the composer */
-  --glass: color-mix(in srgb, #111114 28%, transparent); /* the sidebar: mostly the blurred desktop, lightly tinted */
+  --glass: color-mix(
+    in srgb,
+    #111114 28%,
+    transparent
+  ); /* the sidebar: mostly the blurred desktop, lightly tinted */
   --field: #111112; /* text fields */
   --line-soft: color-mix(
     in srgb,

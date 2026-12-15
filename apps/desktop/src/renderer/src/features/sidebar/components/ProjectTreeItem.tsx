@@ -70,7 +70,12 @@ export function ProjectTreeItem({
               {working ? (
                 <RunningDot title="A chat is working" />
               ) : (
-                <span className={cn(ROW_TIME, 'font-normal group-focus-within/menu-item:invisible group-hover/menu-item:invisible group-has-data-[state=open]/menu-item:invisible')}>
+                <span
+                  className={cn(
+                    ROW_TIME,
+                    'font-normal group-focus-within/menu-item:invisible group-hover/menu-item:invisible group-has-data-[state=open]/menu-item:invisible'
+                  )}
+                >
                   {shortAgo(project.updatedAt)}
                 </span>
               )}
