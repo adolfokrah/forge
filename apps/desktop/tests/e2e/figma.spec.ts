@@ -33,7 +33,7 @@ test('attach screens from a .fig file', async () => {
   await win.getByRole('menuitem', { name: 'Choose .fig file…' }).click()
   const picker = win.getByRole('dialog')
   await picker.getByPlaceholder(/Search/).fill('home')
-  const screen = picker.locator('.figma-screen', { hasText: 'Home Page' }).first()
+  const screen = picker.getByTestId('figma-screen').filter({ hasText: 'Home Page' }).first()
   await expect(screen.locator('img')).toBeVisible({ timeout: 60_000 })
   await screen.click()
   if (process.env.FORGE_SHOTS)

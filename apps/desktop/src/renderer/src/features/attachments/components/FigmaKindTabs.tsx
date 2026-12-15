@@ -1,5 +1,6 @@
 import type { FigmaScreen } from '@shared/models'
-import { cn } from '@renderer/lib/cn'
+import { ToggleGroup, ToggleGroupItem } from '@renderer/components/ui/toggle-group'
+import { KIND_TAB } from '../lib/classes'
 import { KINDS } from '../lib/figma-screens'
 
 type Kind = FigmaScreen['kind']
@@ -17,20 +18,26 @@ export function FigmaKindTabs({
   onPick: (k: Kind) => void
 }): React.JSX.Element {
   return (
-    <div className="figma-tabs" role="tablist">
-      {KINDS.filter((k) => counts[k.id] > 0).map((k) => (
-        <button
-          key={k.id}
-          type="button"
-          role="tab"
-          aria-selected={tab === k.id}
-          className={cn('figma-tab', tab === k.id && 'on')}
-          onClick={() => onPick(k.id)}
-        >
-          {k.label} <span className="count">{counts[k.id]}</span>
-        </button>
-      ))}
-      {picked > 0 && <span className="figma-picked">{picked} picked</span>}
+    <div className="flex items-center gap-3">
+      <ToggleGroup
+        type="single"
+        aria-label="Kind of screen"
+        value={tab}
+        onValueChange={(v) => v && onPick(v as Kind)}
+        className="flex-wrap gap-[2px]"
+      >
+        {KINDS.filter((k) => counts[k.id] > 0).map((k) => (
+          <ToggleGroupItem key={k.id} value={k.id} className={KIND_TAB}>
+            {k.label}
+            <span className="text-text-faint">{counts[k.id]}</span>
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      {picked > 0 && (
+        <span className="ml-auto text-[12px] whitespace-nowrap text-text-muted">
+          {picked} picked
+        </span>
+      )}
     </div>
   )
 }
