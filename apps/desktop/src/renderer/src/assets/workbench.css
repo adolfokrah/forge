@@ -1687,15 +1687,7 @@ select {
   font-size: var(--fs-sm);
   color: var(--fg-muted);
 }
-.field-row {
-  display: grid;
-  grid-template-columns: 160px 1fr;
-  gap: 8px;
-  align-items: center;
-}
-.field-row .slash {
-  color: var(--fg-muted);
-}
+
 .radio-card {
   display: grid;
   grid-template-columns: 18px 20px 1fr;

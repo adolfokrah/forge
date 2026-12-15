@@ -1207,18 +1207,6 @@ button.tool-row {
   font-size: 12px;
 }
 
-/* GitHub */
-.device-code {
-  font: 600 28px/1.2 var(--font-mono);
-  letter-spacing: 0.15em;
-  text-align: center;
-  padding: 14px;
-  border: 1px dashed var(--input-border);
-  border-radius: 6px;
-  color: var(--fg-strong);
-  background: var(--sideBar-bg);
-  user-select: all;
-}
 .gh-bar {
   display: flex;
   align-items: center;
@@ -1254,18 +1242,6 @@ button.tool-row {
   overflow: auto;
 }
 
-/* GitHub */
-.device-code {
-  font: 600 28px/1.2 var(--font-mono);
-  letter-spacing: 0.15em;
-  text-align: center;
-  padding: 14px;
-  border: 1px dashed var(--input-border);
-  border-radius: 6px;
-  color: var(--fg-strong);
-  background: var(--sideBar-bg);
-  user-select: all;
-}
 .gh-bar {
   display: flex;
   align-items: center;
@@ -1991,19 +1967,7 @@ body.db-resizing * {
   background: var(--success, #3fb950);
   box-shadow: 0 0 0 3px rgba(63, 185, 80, 0.2);
 }
-.pub-name {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
-.pub-name .input {
-  flex: 1;
-  min-width: 80px;
-  height: 26px;
-  font-family: var(--font-mono);
-}
+
 .pub-url {
   display: flex;
   align-items: center;
@@ -4636,28 +4600,7 @@ button.tool-row {
   color: var(--fg);
   border-color: var(--focus);
 }
-.art-check {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  font-size: 13px;
-  cursor: pointer;
-}
-.art-check input {
-  margin-top: 3px;
-}
-.art-check span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.art-check small {
-  color: var(--fg-muted);
-  font-size: 12px;
-}
+
 .art-count {
   margin-left: 6px;
   padding: 0 6px;
@@ -5327,32 +5270,6 @@ button.art-versions-label:hover {
   flex: none;
 }
 
-/* "Open this link in Forge's browser or yours?" */
-.link-url {
-  margin: 0;
-  padding: 6px 8px;
-  border-radius: 4px;
-  background: var(--input-bg);
-  color: var(--fg-muted);
-  font-size: var(--fs-sm);
-  word-break: break-all;
-  max-height: 64px;
-  overflow: auto;
-}
-.link-note {
-  position: fixed;
-  left: 50%;
-  bottom: 36px;
-  transform: translateX(-50%);
-  z-index: 60;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--widget-bg);
-  color: var(--fg);
-  box-shadow: var(--widget-shadow);
-  font-size: var(--fs-sm);
-}
 .modal-body label.check {
   display: flex;
   align-items: center;
