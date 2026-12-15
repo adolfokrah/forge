@@ -12,7 +12,10 @@ interface PlayerEvents {
  * The chat's own play button, time and progress around a native video or audio element,
  * which still does the playing. `started` turns on the video's native controls.
  */
-export function useMediaPlayer<T extends HTMLMediaElement>(): {
+export function useMediaPlayer<T extends HTMLMediaElement>(
+  /** The length when the element can't tell (a streamed sound reports Infinity). */
+  knownDuration = NaN
+): {
   ref: React.RefObject<T | null>
   events: PlayerEvents
   started: boolean
@@ -35,9 +38,10 @@ export function useMediaPlayer<T extends HTMLMediaElement>(): {
   }
   const seekAt = (e: React.MouseEvent<HTMLElement>): void => {
     const el = ref.current
-    if (!el || !Number.isFinite(el.duration)) return
+    const length = el && Number.isFinite(el.duration) ? el.duration : knownDuration
+    if (!el || !Number.isFinite(length)) return
     const box = e.currentTarget.getBoundingClientRect()
-    el.currentTime = ((e.clientX - box.left) / box.width) * el.duration
+    el.currentTime = ((e.clientX - box.left) / box.width) * length
   }
   return {
     ref,
@@ -53,7 +57,7 @@ export function useMediaPlayer<T extends HTMLMediaElement>(): {
     started,
     playing,
     current,
-    duration,
+    duration: Number.isFinite(duration) ? duration : knownDuration,
     toggle,
     seekAt
   }

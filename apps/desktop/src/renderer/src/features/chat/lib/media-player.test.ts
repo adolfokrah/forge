@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clockTime, progressOf, waveBars } from './media-player'
+import { FLAT_WAVE, clockTime, progressOf, wavePeaks } from './media-player'
 
 describe('clockTime', () => {
   it('reads minutes and seconds', () => {
@@ -21,12 +21,15 @@ describe('progressOf', () => {
   })
 })
 
-describe('waveBars', () => {
-  it('draws the same bars for the same file, within 25–95%', () => {
-    const a = waveBars('song.mp3')
-    expect(a).toEqual(waveBars('song.mp3'))
-    expect(a).toHaveLength(28)
-    expect(a.every((h) => h >= 25 && h <= 95)).toBe(true)
-    expect(waveBars('other.mp3')).not.toEqual(a)
+describe('wavePeaks', () => {
+  it('takes the loudest sample in each slice, scaled to the loudest slice', () => {
+    const samples = new Float32Array([0.1, -0.2, 0.5, -1, 0.25, 0.1])
+    const bars = wavePeaks(samples, 3)
+    expect(bars).toEqual([Math.round(8 + 0.2 * 92), 100, Math.round(8 + 0.25 * 92)])
+  })
+
+  it('stays flat for silence or nothing', () => {
+    expect(wavePeaks(new Float32Array(0))).toBe(FLAT_WAVE)
+    expect(wavePeaks(new Float32Array(10), 5).every((h) => h === 8)).toBe(true)
   })
 })

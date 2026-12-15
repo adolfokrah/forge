@@ -2,9 +2,10 @@ import { Pause, Play } from 'lucide-react'
 import { Button } from '@renderer/components/ui/button'
 import { cn } from '@renderer/lib/cn'
 import { useMediaPlayer } from '../hooks/useMediaPlayer'
-import { clockTime, progressOf, waveBars } from '../lib/media-player'
+import { useWaveform } from '../hooks/useWaveform'
+import { clockTime, progressOf } from '../lib/media-player'
 
-/** A sound in a reply (.gm-aud): play, its name and time, and a waveform that fills as it plays. */
+/** A sound in a reply (.gm-aud): play, its name and time, and its real waveform, filling as it plays. */
 export function MediaAudio({
   src,
   name,
@@ -14,10 +15,11 @@ export function MediaAudio({
   name: string
   onError: () => void
 }): React.JSX.Element {
+  const wave = useWaveform(src)
   const { ref, events, playing, current, duration, toggle, seekAt } =
-    useMediaPlayer<HTMLAudioElement>()
+    useMediaPlayer<HTMLAudioElement>(wave.duration)
   const done = progressOf(current, duration)
-  const bars = waveBars(name)
+  const bars = wave.bars
   return (
     <span
       title={name}
@@ -60,7 +62,7 @@ export function MediaAudio({
             key={i}
             style={{ height: `${h}%` }}
             className={cn(
-              'flex-1 rounded-[2px]',
+              'flex-1 rounded-[2px] transition-colors duration-150',
               (i + 0.5) / bars.length <= done ? 'bg-paper' : 'bg-text-faint'
             )}
           />

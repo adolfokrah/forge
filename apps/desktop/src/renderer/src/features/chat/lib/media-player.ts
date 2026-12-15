@@ -13,15 +13,22 @@ export function progressOf(current: number, duration: number): number {
   return Math.min(1, Math.max(0, current / duration))
 }
 
+/** Bars shown before the sound is decoded: a flat, quiet line. */
+export const FLAT_WAVE = Array.from({ length: 44 }, () => 12)
+
 /**
- * Bar heights (25–95%) for a sound's waveform. The real wave isn't decoded; the bars
- * come from its name, so the same file always draws the same shape.
+ * A sound's waveform as bar heights (8–100%): the loudest sample in each of `count`
+ * equal slices of the decoded audio, scaled to the loudest slice.
  */
-export function waveBars(seed: string, count = 28): number[] {
-  let h = 2166136261
-  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619)
-  return Array.from({ length: count }, () => {
-    h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)
-    return 25 + ((h >>> 0) % 71)
+export function wavePeaks(samples: Float32Array, count = 44): number[] {
+  if (!samples.length) return FLAT_WAVE
+  const size = Math.max(1, Math.floor(samples.length / count))
+  const peaks = Array.from({ length: count }, (_, b) => {
+    let peak = 0
+    const end = Math.min(samples.length, (b + 1) * size)
+    for (let i = b * size; i < end; i++) peak = Math.max(peak, Math.abs(samples[i]))
+    return peak
   })
+  const top = Math.max(...peaks) || 1
+  return peaks.map((p) => Math.round(8 + (p / top) * 92))
 }

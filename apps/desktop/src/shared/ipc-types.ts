@@ -464,6 +464,8 @@ export type IpcChannelMap = {
   'files:read': { args: [projectId: string, path: string]; return: IpcResult<string> }
   /** Opens an image or video in the project in the computer's own viewer. */
   'files:open-media': { args: [projectId: string, path: string]; return: IpcResult<null> }
+  /** A media file's bytes (sounds, for their waveform). */
+  'files:read-media': { args: [projectId: string, path: string]; return: IpcResult<Uint8Array> }
 }
 
 /** Push channels (main sends, renderer listens). */
