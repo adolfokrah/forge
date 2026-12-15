@@ -13,7 +13,8 @@ test('command palette: sidebar search and Cmd+K run real commands', async () => 
     await win.screenshot({ path: `${process.env.FORGE_SHOTS}/palette.png` })
   await palette.getByRole('textbox').press('Enter')
   await expect(palette).toBeHidden()
-  await expect(win.getByRole('tab', { name: /Connectors/ })).toBeVisible()
+  // Connectors opens as its own page, in place of the chat and the pane.
+  await expect(win.getByPlaceholder('Search connectors')).toBeVisible()
 
   await win.keyboard.press(process.platform === 'darwin' ? 'Meta+K' : 'Control+K')
   await expect(palette).toBeVisible()

@@ -1,67 +1,107 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button, IconButton } from '@renderer/components/ui/WorkbenchButton'
-import { cn } from '@renderer/lib/cn'
-import { COLORS, TOOLS } from '../lib/annotate-paint'
+import { Button } from '@renderer/components/ui/button'
+import { Separator } from '@renderer/components/ui/separator'
+import { ToggleGroup, ToggleGroupItem } from '@renderer/components/ui/toggle-group'
+import { TOOLS } from '../lib/annotate-paint'
+import { ANNOTATE_TOOL } from '../lib/address-classes'
 import type { Tool } from '../types'
 
-/** The floating bar while drawing: tools, colors, undo, Cancel and Attach. */
+/**
+ * Annotate's floating toolbar (frames split-annotate: .atools): point at an element, draw,
+ * box, comment; Undo and Clear; add the marked-up page to the chat; Done.
+ */
 export function AnnotateToolbar({
   tool,
-  color,
-  undoDisabled,
-  attachDisabled,
+  count,
+  attachLabel,
   onTool,
-  onColor,
+  onPointAt,
   onUndo,
+  onClear,
   onCancel,
   onAttach
 }: {
   tool: Tool
-  color: string
-  undoDisabled: boolean
-  attachDisabled: boolean
+  /** Marks drawn so far. */
+  count: number
+  attachLabel: string
   onTool: (tool: Tool) => void
-  onColor: (color: string) => void
+  onPointAt: () => void
   onUndo: () => void
+  onClear: () => void
   onCancel: () => void
   onAttach: () => void
 }): React.JSX.Element {
   return (
-    <div className="annotate-toolbar" role="toolbar" aria-label="Draw on the page">
-      <div className="seg">
+    <div
+      role="toolbar"
+      aria-label="Annotate the page"
+      className="absolute bottom-[14px] left-1/2 z-[11] flex -translate-x-1/2 items-center gap-[2px] rounded-[12px] border border-line bg-ink-2 p-1 whitespace-nowrap shadow-[0_16px_40px_-14px_#000]"
+    >
+      <Button
+        variant="ghost"
+        size="icon"
+        title="Point at an element"
+        className={ANNOTATE_TOOL}
+        onClick={onPointAt}
+      >
+        <Icon name="inspect" />
+      </Button>
+      <ToggleGroup
+        type="single"
+        value={tool}
+        onValueChange={(v) => v && onTool(v as Tool)}
+        className="gap-[2px]"
+      >
         {TOOLS.map(([t, icon, label]) => (
-          <button
+          <ToggleGroupItem
             key={t}
-            type="button"
-            className={cn(tool === t && 'on')}
+            value={t}
             title={label}
-            onClick={() => onTool(t)}
+            aria-label={label}
+            className={ANNOTATE_TOOL}
           >
             <Icon name={icon} />
-          </button>
+          </ToggleGroupItem>
         ))}
-      </div>
-      <div className="annotate-colors">
-        {COLORS.map((c) => (
-          <button
-            key={c}
-            type="button"
-            title="Color"
-            className={cn(color === c && 'on')}
-            style={{ background: c }}
-            onClick={() => onColor(c)}
-          />
-        ))}
-      </div>
-      <IconButton title="Undo (⌘Z)" disabled={undoDisabled} onClick={onUndo}>
+      </ToggleGroup>
+      <Separator
+        orientation="vertical"
+        className="mx-1 h-[18px] bg-line data-[orientation=vertical]:h-[18px]"
+      />
+      <Button
+        variant="ghost"
+        size="icon"
+        title="Undo (⌘Z)"
+        className={ANNOTATE_TOOL}
+        disabled={!count}
+        onClick={onUndo}
+      >
         <Icon name="discard" />
-      </IconButton>
-      <span className="annotate-sep" />
-      <Button variant="secondary" onClick={onCancel}>
-        Cancel
       </Button>
-      <Button disabled={attachDisabled} onClick={onAttach}>
-        <Icon name="add" size={14} /> Attach to message
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-[30px] px-2 text-[12px] text-text-muted"
+        disabled={!count}
+        onClick={onClear}
+      >
+        Clear
+      </Button>
+      <Separator
+        orientation="vertical"
+        className="mx-1 h-[18px] bg-line data-[orientation=vertical]:h-[18px]"
+      />
+      <Button
+        size="sm"
+        className="h-[30px] rounded-[8px] bg-brand px-3 text-[12px] font-medium text-ink hover:bg-brand/90"
+        disabled={!count}
+        onClick={onAttach}
+      >
+        {attachLabel}
+      </Button>
+      <Button variant="ghost" size="icon" title="Done" className={ANNOTATE_TOOL} onClick={onCancel}>
+        <Icon name="close" />
       </Button>
     </div>
   )

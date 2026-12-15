@@ -538,20 +538,7 @@ button.tool-row {
 .annotate-bar .btn {
   height: 26px;
 }
-.annotate-colors {
-  display: flex;
-  gap: 6px;
-}
-.annotate-colors button {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  cursor: pointer;
-}
-.annotate-colors button.on {
-  border-color: var(--fg-strong);
-}
+
 .annotate-stage {
   position: relative;
   flex: 1;
@@ -568,15 +555,6 @@ button.tool-row {
   cursor: crosshair;
   border-radius: 4px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
-}
-.annotate-canvas.text-tool {
-  cursor: text;
-}
-.annotate-text {
-  position: fixed;
-  width: 240px;
-  z-index: 70;
-  font-weight: 600;
 }
 
 /* Account menu */
@@ -722,9 +700,6 @@ button.tool-row {
   width: 100%;
   max-width: 760px;
 }
-.sash-hidden {
-  visibility: hidden;
-}
 
 /* Icon buttons: no browser padding, icon as a centered block (Tailwind preflight is off). */
 .icon-btn,
@@ -738,8 +713,7 @@ button.tool-row {
 .seg button,
 .send-btn,
 .tab-close,
-.attach-chip button,
-.annotate-colors button {
+.attach-chip button {
   padding: 0;
 }
 .icon-btn > .codicon,
@@ -1040,9 +1014,7 @@ button.tool-row {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.page-picker {
-  flex: none;
-}
+
 .page-pick {
   display: inline-flex;
   align-items: center;
@@ -1061,48 +1033,12 @@ button.tool-row {
 .page-pick:hover:not(:disabled) {
   background: var(--hover);
 }
-.page-menu {
-  right: 0;
-  width: 240px;
-  max-height: 360px;
-  overflow: auto;
-  font-family: var(--font-ui);
-}
-.page-go {
-  padding: 4px;
-  border-top: 1px solid var(--border);
-  margin-top: 4px;
-}
-.page-go .input {
-  height: 24px;
-  font-size: 12px;
-}
 
 /* Drawing straight on the live preview */
 .preview-stage {
   position: relative;
 }
-.annotate-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 10;
-}
-.annotate-live {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  cursor: crosshair;
-}
-.annotate-live.text-tool {
-  cursor: text;
-}
-.annotate-layer .annotate-text {
-  position: absolute;
-  width: 220px;
-  z-index: 11;
-  font-weight: 600;
-}
+
 .annotate-toolbar {
   position: absolute;
   left: 50%;
@@ -1219,33 +1155,7 @@ button.tool-row {
   background: var(--sideBar-bg);
   user-select: all;
 }
-.gh-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.gh-bar .sync-pill a {
-  cursor: pointer;
-}
-.gh-bar .sync-pill button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-.gh-note {
-  font-size: var(--fs-sm);
-  color: var(--fg-muted);
-  max-width: 320px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.gh-menu {
-  right: 0;
-  width: 300px;
-}
-.gh-menu label.menu-row {
-  cursor: pointer;
-}
+
 .account-row .btn {
   flex: none;
 }
@@ -1266,33 +1176,7 @@ button.tool-row {
   background: var(--sideBar-bg);
   user-select: all;
 }
-.gh-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.gh-bar .sync-pill a {
-  cursor: pointer;
-}
-.gh-bar .sync-pill button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-.gh-note {
-  font-size: var(--fs-sm);
-  color: var(--fg-muted);
-  max-width: 320px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.gh-menu {
-  right: 0;
-  width: 300px;
-}
-.gh-menu label.menu-row {
-  cursor: pointer;
-}
+
 .account-row .btn {
   flex: none;
 }
@@ -1300,29 +1184,7 @@ button.tool-row {
   max-height: 320px;
   overflow: auto;
 }
-.gh-repo {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--fg-muted);
-  font-size: var(--fs-sm);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.gh-repo:hover {
-  color: var(--fg);
-}
-.gh-saved {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--fs-sm);
-  color: var(--fg-muted);
-  white-space: nowrap;
-}
-.gh-bar .menu {
-  top: calc(100% + 4px);
-}
+
 .menu-sep {
   height: 1px;
   background: var(--menu-sep, var(--border));
@@ -1967,30 +1829,7 @@ body.db-resizing * {
   align-items: center;
   gap: 8px;
 }
-.pub-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 24px;
-  padding: 0 8px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--fg);
-  font: inherit;
-  font-size: var(--fs-sm);
-  cursor: pointer;
-}
-.pub-live:hover {
-  background: var(--hover);
-}
-.pub-live .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--success, #3fb950);
-  box-shadow: 0 0 0 3px rgba(63, 185, 80, 0.2);
-}
+
 .pub-name {
   display: flex;
   align-items: center;
@@ -2033,24 +1872,9 @@ small.bad {
 .modal.popover .modal-body {
   gap: 10px;
 }
-.pub-anchor {
-  display: inline-flex;
-}
+
 .modal-foot:empty {
   display: none;
-}
-.split-btn {
-  display: inline-flex;
-}
-.split-btn .btn:first-child {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-}
-.split-btn .btn:last-child {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-  padding: 0 6px;
-  border-left: 1px solid color-mix(in oklab, currentColor 35%, transparent);
 }
 
 /* Step rows: the expand arrow sits at the far right */
@@ -2840,24 +2664,7 @@ button.tool-row {
 .billing-meter .bar span.hot {
   background: var(--chart-err);
 }
-/* "Upgrade to Pro" stands out in the site menu */
-.menu-row.menu-upgrade {
-  color: var(--upgrade, #3794ff);
-}
-.menu-row.menu-upgrade .codicon {
-  color: var(--upgrade, #3794ff);
-}
-.menu-row.menu-upgrade small {
-  color: var(--fg-muted);
-}
-.menu-row.menu-upgrade:hover,
-.menu-row.menu-upgrade:focus-visible {
-  background: color-mix(in oklab, var(--upgrade, #3794ff) 18%, transparent);
-  color: var(--fg-strong);
-}
-[data-theme='light'] .menu-row.menu-upgrade {
-  --upgrade: #0066bf;
-}
+
 .btn-upgrade .codicon {
   color: #cca700;
 }
@@ -2886,54 +2693,6 @@ button.tool-row {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-/* The AI is driving the preview */
-.preview-stage {
-  position: relative;
-}
-.ai-driving {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 28px;
-  padding: 0 6px 0 10px;
-  border-radius: 14px;
-  background: #0078d4;
-  color: #fff;
-  font-size: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-  pointer-events: auto;
-}
-.ai-driving .dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #fff;
-  animation: ai-pulse 1.2s ease-in-out infinite;
-}
-.ai-driving button {
-  height: 20px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.22);
-  color: #fff;
-  font: inherit;
-  font-size: 11px;
-  cursor: pointer;
-}
-.ai-driving button:hover {
-  background: rgba(255, 255, 255, 0.35);
-}
-@keyframes ai-pulse {
-  50% {
-    opacity: 0.35;
-  }
 }
 /* Select several: attaches everything picked so far */
 /* Queued messages above the chat box */
@@ -5186,130 +4945,6 @@ button.art-versions-label:hover {
   font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
-}
-
-/* The preview is a real browser view that main draws over this placeholder. Nothing of
-   Forge's page may sit on top of it: Select's bar is a small view of its own (main),
-   the AI badge gets its own row above it, and while drawing (or under a menu) a still
-   picture of it shows here instead. */
-.preview-slot {
-  position: relative;
-  overflow: hidden;
-}
-.preview-still {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: fill;
-  pointer-events: none;
-  user-select: none;
-}
-.tab-view > .ai-driving {
-  position: static;
-  transform: none;
-  align-self: center;
-  margin: 6px auto;
-  flex: none;
-}
-
-/* The preview's browser tabs, like a browser's (tab 1 is the site; + opens a new one). */
-.preview-tabs {
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  padding: 4px 8px 0;
-  background: var(--sideBar-bg);
-  border-bottom: 1px solid var(--border);
-  /* Many tabs scroll sideways (trackpad or wheel), with no scrollbar showing; the tabs'
-     1px overlap with the bar below never makes it scroll up and down. */
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  flex: none;
-}
-.preview-tabs::-webkit-scrollbar {
-  display: none;
-}
-.preview-tabs .preview-tab {
-  border-radius: 6px 6px 0 0;
-  margin-bottom: -1px;
-}
-.preview-tabs .preview-tab.on {
-  box-shadow:
-    inset 1px 0 0 var(--border),
-    inset -1px 0 0 var(--border),
-    inset 0 1px 0 var(--border);
-}
-.preview-tab-new {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  margin: 0 0 2px 2px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--fg-muted);
-  cursor: pointer;
-  flex: none;
-}
-.preview-tab-new:hover {
-  background: var(--hover);
-  color: var(--fg-strong);
-}
-.tab-address .url-input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  border: 0;
-  outline: none;
-  background: none;
-  color: var(--fg);
-  font: inherit;
-}
-.preview-tab {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  max-width: 220px;
-  flex: none;
-  height: 26px;
-  padding: 0 6px 0 10px;
-  border-radius: 6px;
-  color: var(--fg-muted);
-  font-size: var(--fs-sm);
-  cursor: pointer;
-}
-.preview-tab:hover {
-  background: var(--hover);
-}
-.preview-tab.on {
-  background: var(--editor-bg);
-  color: var(--fg-strong);
-  box-shadow: inset 0 0 0 1px var(--border);
-}
-.preview-tab .name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.preview-tab .close {
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-}
-.preview-tab .close:hover {
-  background: var(--hover);
 }
 
 /* The model picker's button stays on one line; a long model name is cut with "…". */

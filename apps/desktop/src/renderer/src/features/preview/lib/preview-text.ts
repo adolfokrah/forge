@@ -7,13 +7,31 @@ export function pickedNote(count: number): string {
     : `Added ${count} parts to your message. Now say what to change.`
 }
 
-/** What the address bar says: the current mode's hint, a passing note, or the default. */
-export function addressText(picking: boolean, drawing: boolean, note: string | null): string {
+/** A hint the address field shows in place of the address: the mode's, or a passing note. */
+export function addressHint(
+  picking: boolean,
+  drawing: boolean,
+  note: string | null
+): string | null {
   return picking
     ? 'Click the parts you want to change · click one again to unselect it'
     : drawing
       ? 'Draw on the page, then attach it to your message · Esc to cancel'
-      : (note ?? 'Preview · only you can see this')
+      : note
+}
+
+/** The address field's two parts: the site's host name, then the page's path. */
+export function addressParts(url: string | null, path: string): { host: string; path: string } {
+  return { host: hostOf(url), path: path.startsWith('/') ? path : `/${path}` }
+}
+
+/** A URL's host name, or '' when there is none. */
+function hostOf(url: string | null): string {
+  try {
+    return url ? new URL(url).hostname : ''
+  } catch {
+    return ''
+  }
 }
 
 /** The Select toolbar's count, or how to start. */

@@ -7,65 +7,81 @@ import { ChatPane } from '@renderer/features/chat/ChatPane'
 import { LogsPanel } from '@renderer/features/logs/LogsPanel'
 import { cn } from '@renderer/lib/cn'
 import { useProjectTabs } from './hooks/useProjectTabs'
+import { useProjectPage } from './hooks/useProjectPage'
 import { useOptionalTabs } from './hooks/useOptionalTabs'
 import { useHistoryBadge } from './hooks/useHistoryBadge'
 import { useArtifactsBadge } from './hooks/useArtifactsBadge'
 import { useOpenBoardOnSketch } from './hooks/useOpenBoardOnSketch'
 import { useWorkspacePanels } from './hooks/useWorkspacePanels'
+import { closedToolTabs, shownToolTabs } from './lib/project-tabs'
+import { SASH } from './lib/pane-classes'
 import { ProjectTabBar } from './components/ProjectTabBar'
 import { ProjectTabViews } from './components/ProjectTabViews'
+import { ProjectFullPage } from './components/ProjectFullPage'
 
-/** An open project: the chat on the left, the editor tabs (Preview, Code, History…) on the right. */
+/**
+ * An open project: the chat on the left, the pane on the right (its tabs: Preview, Code,
+ * History…). Connectors and Neon, opened from the sidebar, take the whole page instead;
+ * the chat and pane stay mounted underneath so the preview and the chat keep their state.
+ */
 export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Element {
   const { layout, chatPanel, chatHidden } = useWorkspacePanels()
-  const { isLive, hasNeon, connectorCount } = useOptionalTabs(projectId)
+  const { isLive, hasNeon } = useOptionalTabs(projectId)
   const tabs = useProjectTabs(projectId)
   const { tab, show } = tabs
+  const { page } = useProjectPage(projectId)
+  const fullPage = page === 'neon' && !hasNeon ? null : page
   const { newCount } = useHistoryBadge(projectId, tab)
   const { frameCount, newFrames } = useArtifactsBadge(projectId, tab)
   useOpenBoardOnSketch(projectId, frameCount, tab, show)
 
   return (
-    <ResizablePanelGroup orientation="horizontal" className="workspace" {...layout}>
-      <ResizablePanel
-        id="chat"
-        panelRef={chatPanel}
-        defaultSize={380}
-        minSize={280}
-        maxSize="60%"
-        collapsible
-        collapsedSize={0}
-      >
-        <ChatPane projectId={projectId} />
-      </ResizablePanel>
-      <ResizableHandle className={cn(chatHidden && 'sash-hidden')} />
-      <ResizablePanel id="editor" minSize={360}>
-        <main className="editor-group">
-          <ProjectTabBar
-            projectId={projectId}
-            tab={tab}
-            show={show}
-            newFrames={newFrames}
-            newCount={newCount}
-            hasNeon={hasNeon}
-            isLive={isLive}
-            connectorsOpen={tabs.connectorsOpen}
-            connectorCount={connectorCount}
-            closeConnectors={tabs.closeConnectors}
-          />
-          <ProjectTabViews
-            projectId={projectId}
-            tab={tab}
-            codeOpened={tabs.codeOpened}
-            artifactsOpened={tabs.artifactsOpened}
-            hasNeon={hasNeon}
-            isLive={isLive}
-            connectorsOpen={tabs.connectorsOpen}
-            connectorFocus={tabs.connectorFocus}
-          />
-          <LogsPanel projectId={projectId} />
-        </main>
-      </ResizablePanel>
-    </ResizablePanelGroup>
+    <>
+      {fullPage && (
+        <ProjectFullPage
+          projectId={projectId}
+          page={fullPage}
+          connectorFocus={tabs.connectorFocus}
+        />
+      )}
+      <div className="flex min-h-0 min-w-0 flex-1" hidden={!!fullPage}>
+        <ResizablePanelGroup orientation="horizontal" className="workspace" {...layout}>
+          <ResizablePanel
+            id="chat"
+            panelRef={chatPanel}
+            defaultSize={424}
+            minSize={280}
+            maxSize="60%"
+            collapsible
+            collapsedSize={0}
+          >
+            <ChatPane projectId={projectId} />
+          </ResizablePanel>
+          <ResizableHandle className={cn(SASH, chatHidden && 'pointer-events-none invisible')} />
+          <ResizablePanel id="editor" minSize={360}>
+            <main className="flex h-full min-h-0 min-w-0 flex-col bg-ink-2">
+              <ProjectTabBar
+                projectId={projectId}
+                tab={tab}
+                show={show}
+                tools={shownToolTabs(tabs.openTools, isLive)}
+                closed={closedToolTabs(tabs.openTools, isLive)}
+                closeTool={tabs.closeTool}
+                newFrames={newFrames}
+                newCount={newCount}
+              />
+              <ProjectTabViews
+                projectId={projectId}
+                tab={tab}
+                codeOpened={tabs.codeOpened}
+                artifactsOpened={tabs.artifactsOpened}
+                isLive={isLive}
+              />
+              <LogsPanel projectId={projectId} />
+            </main>
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      </div>
+    </>
   )
 }

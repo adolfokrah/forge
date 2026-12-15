@@ -62,11 +62,12 @@ test('GitHub: connect from Home and the project tab bar', async () => {
   await expect(win.getByRole('button', { name: /Clone from GitHub/ })).toBeVisible()
   await win.keyboard.press('Escape')
 
-  // Opening a project shows Connect / Save to GitHub / the sync pill in the tab bar.
+  // Opening a project shows Save in the pane's tab row; its menu connects GitHub.
   await openSample(win)
-  await expect(
-    win.getByRole('button', { name: /Connect GitHub|Save to GitHub/ }).or(win.locator('.sync-pill'))
-  ).toBeVisible({ timeout: 15_000 })
+  await win.getByRole('button', { name: /^Save/ }).click()
+  await expect(win.getByRole('menuitem', { name: /Connect GitHub|Save to GitHub/ })).toBeVisible({
+    timeout: 15_000
+  })
   if (process.env.FORGE_SCREENSHOT) await win.screenshot({ path: process.env.FORGE_SCREENSHOT })
   await app.close()
 })

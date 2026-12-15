@@ -5,21 +5,25 @@ import { useAnnotateOverlay } from './hooks/useAnnotateOverlay'
 import { useAnnotateShapes } from './hooks/useAnnotateShapes'
 import { useAttachDrawing } from './hooks/useAttachDrawing'
 import { useCanvasFit } from './hooks/useCanvasFit'
+import { attachLabel } from './lib/annotate-text'
 
 /**
- * Draw straight on top of the live preview: arrows, boxes, pen and text notes,
- * with a floating toolbar. "Attach" screenshots the preview with the drawing on it.
+ * Annotate, drawing: marks and comments straight on a still picture of the preview, with
+ * a floating toolbar. Adding them screenshots the preview with the marks on it.
  */
 export function AnnotateOverlay({
   onCancel,
-  onAttach
+  onAttach,
+  onPointAt
 }: {
   onCancel: () => void
-  /** Called with the toolbar hidden, so the screenshot shows only the page and the drawing. */
+  /** Called with the toolbar hidden, so the screenshot shows only the page and the marks. */
   onAttach: () => Promise<void>
+  /** Switches to pointing at elements of the live page. */
+  onPointAt: () => void
 }): React.JSX.Element {
   const { canvas } = useCanvasFit()
-  const { tool, setTool, color, setColor } = useAnnotateOverlay()
+  const { tool, setTool, color } = useAnnotateOverlay()
   const {
     shapes,
     setShapes,
@@ -34,10 +38,13 @@ export function AnnotateOverlay({
   const { capturing, attach } = useAttachDrawing(commitText, onAttach)
 
   return (
-    <div className="annotate-layer">
+    <div className="absolute inset-0 z-10">
       <canvas
         ref={canvas}
-        className={cn('annotate-live', tool === 'text' && 'text-tool')}
+        className={cn(
+          'absolute inset-0 size-full cursor-crosshair',
+          tool === 'text' && 'cursor-text'
+        )}
         onMouseDown={(e) => tool === 'text' && e.preventDefault()}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -45,10 +52,10 @@ export function AnnotateOverlay({
       />
       {typing && (
         <input
-          className="input annotate-text"
+          className="absolute z-[11] min-h-[34px] w-[230px] rounded-[7px] border border-text-faint bg-ink px-[9px] py-[7px] text-[12px] text-paper outline-none placeholder:text-text-faint"
           autoFocus
-          placeholder="Type a note, then Enter"
-          style={{ left: typing.at.x, top: typing.at.y - 14, color }}
+          placeholder="Type a comment, then Enter"
+          style={{ left: typing.at.x, top: typing.at.y - 17 }}
           value={typing.text}
           onChange={(e) => setTyping({ ...typing, text: e.target.value })}
           onKeyDown={(e) => {
@@ -64,12 +71,12 @@ export function AnnotateOverlay({
       {!capturing && (
         <AnnotateToolbar
           tool={tool}
-          color={color}
-          undoDisabled={!shapes.length}
-          attachDisabled={!shapes.length && !typing}
+          count={shapes.length + (typing?.text.trim() ? 1 : 0)}
+          attachLabel={attachLabel(shapes.length + (typing?.text.trim() ? 1 : 0))}
           onTool={setTool}
-          onColor={setColor}
+          onPointAt={onPointAt}
           onUndo={() => setShapes((s) => s.slice(0, -1))}
+          onClear={() => setShapes([])}
           onCancel={onCancel}
           onAttach={() => void attach()}
         />
