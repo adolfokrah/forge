@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   groupMedia,
+  imageLayout,
   linkedMedia,
   mediaKindOf,
   mentionedMedia,
@@ -45,16 +46,21 @@ describe('linkedMedia', () => {
 })
 
 describe('groupMedia', () => {
-  it('splits made images, saved images and players', () => {
-    const made = { path: '.forge/generated/a.png', kind: 'image' as const }
-    const saved = { path: 'public/menu/counter.jpg', kind: 'image' as const }
+  it('splits images from players', () => {
+    const img = { path: 'public/a.png', kind: 'image' as const }
     const song = { path: 'public/a.mp3', kind: 'audio' as const }
-    const clip = { path: '.forge/generated/b.mp4', kind: 'video' as const }
-    expect(groupMedia([made, song, saved, clip])).toEqual({
-      made: [made],
-      saved: [saved],
-      players: [song, clip]
-    })
+    expect(groupMedia([song, img])).toEqual({ images: [img], players: [song] })
+  })
+})
+
+describe('imageLayout', () => {
+  const made = { path: '.forge/generated/a.png', kind: 'image' as const }
+  const saved = { path: 'public/menu/counter.jpg', kind: 'image' as const }
+  it('shows several in a grid, one made large, one saved as a row', () => {
+    expect(imageLayout([made, saved])).toBe('grid')
+    expect(imageLayout([made])).toBe('picture')
+    expect(imageLayout([saved])).toBe('row')
+    expect(imageLayout([])).toBeNull()
   })
 })
 

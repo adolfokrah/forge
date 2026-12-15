@@ -17,7 +17,7 @@ export function AttachmentTray({
   return (
     <div className="mb-[10px] flex w-full flex-col gap-[8px]">
       {drafts.length > 0 && (
-        <div className="flex flex-wrap gap-[8px]">
+        <div className="flex flex-wrap gap-[6px]">
           {drafts.map((d) => (
             <AttachmentChip key={d.id} draft={d} onRemove={onRemove} />
           ))}

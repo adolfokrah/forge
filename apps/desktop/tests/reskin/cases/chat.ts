@@ -94,6 +94,46 @@ export const CHAT: Case[] = [
     }
   },
   {
+    name: 'chat-attach-drop',
+    frame: 'split-attach-drop',
+    reach: async (win, app) => {
+      await codexReply(win, app)
+      // Files dragged over the chat: only their types are known until they're dropped.
+      await win.evaluate(() => {
+        const dt = new DataTransfer()
+        dt.items.add(new File(['x'], 'bakery-1.jpg', { type: 'image/jpeg' }))
+        dt.items.add(new File(['x'], 'bakery-2.jpg', { type: 'image/jpeg' }))
+        dt.items.add(new File(['x'], 'Salon redesign.fig'))
+        document
+          .querySelector('[data-testid="chat-input"]')
+          ?.dispatchEvent(new DragEvent('dragenter', { bubbles: true, dataTransfer: dt }))
+      })
+      await expect(win.getByTestId('drop-overlay')).toBeVisible()
+    }
+  },
+  {
+    name: 'chat-attach-ready',
+    frame: 'split-attach-ready',
+    reach: async (win, app) => {
+      await codexReply(win, app, true)
+      await win.getByTestId('attach-files').setInputFiles([
+        {
+          name: 'moodboard.jpg',
+          mimeType: 'image/jpeg',
+          buffer: readFileSync(showcase('salon-1.jpg'))
+        },
+        { name: 'price-list.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(3 * 1024) }
+      ])
+      await win.getByTitle('Attach').click()
+      await win.getByRole('menuitem', { name: /Website link/ }).click()
+      await win.getByLabel('Website link').fill('glossier.com')
+      await win.getByLabel('Website link').press('Enter')
+      await win
+        .getByTestId('chat-input')
+        .fill('Build the Home and Install screens. Match the look of these two sites')
+    }
+  },
+  {
     name: 'chat-queue',
     frame: 'split-queue',
     reach: async (win, app) => {
@@ -288,6 +328,10 @@ export const CHAT: Case[] = [
         },
         ...media.map((path) => ({ type: 'media', media: { path, kind: 'image' } })),
         { type: 'step-start', step: step('Downloaded a photo from Unsplash') },
+        ...addMedia(ids.dir, ['arch-1.jpg']).map((path) => ({
+          type: 'media',
+          media: { path, kind: 'image' }
+        })),
         { type: 'done', ok: true, message: null }
       ])
     }

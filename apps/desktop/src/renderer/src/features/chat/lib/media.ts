@@ -49,21 +49,25 @@ export function linkedMedia(texts: string[], projectDir: string): Set<string> {
 /** Whether the AI made it itself (its own folder), rather than saving it into the site. */
 export const isGeneratedMedia = (path: string): boolean => path.startsWith('.forge/generated/')
 
-/** A reply's media sorted the way the chat shows it (frame split-chat-media). */
+/** A reply's images and its videos and sounds, each in their own order. */
 export function groupMedia(items: GeneratedMedia[]): {
-  /** Images the AI made: one large, or numbered in a grid. */
-  made: GeneratedMedia[]
-  /** Images saved into the site (often downloaded): a row each. */
-  saved: GeneratedMedia[]
-  /** Videos and sounds, each with its player. */
+  images: GeneratedMedia[]
   players: GeneratedMedia[]
 } {
-  const images = items.filter((m) => m.kind === 'image')
   return {
-    made: images.filter((m) => isGeneratedMedia(m.path)),
-    saved: images.filter((m) => !isGeneratedMedia(m.path)),
+    images: items.filter((m) => m.kind === 'image'),
     players: items.filter((m) => m.kind !== 'image')
   }
+}
+
+/**
+ * How a reply's images show (frame split-chat-media): several in a numbered grid, one
+ * the AI made as a large picture, one it saved into the site (often a download) as a row.
+ */
+export function imageLayout(images: GeneratedMedia[]): 'grid' | 'picture' | 'row' | null {
+  if (images.length > 1) return 'grid'
+  if (!images.length) return null
+  return isGeneratedMedia(images[0].path) ? 'picture' : 'row'
 }
 
 const fileName = (path: string): string => path.split('/').pop() ?? path

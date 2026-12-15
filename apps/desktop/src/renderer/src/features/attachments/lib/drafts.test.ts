@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Draft } from '../types'
+import { MAX_ATTACHMENTS } from '@shared/constants'
 import {
+  attachmentCount,
   describeElement,
   draftLabel,
   draftMeta,
@@ -104,5 +106,11 @@ describe('draft meta', () => {
       draftMeta({ id: '3', kind: 'figma', path: '/a.fig', name: 'A', screens: [], preview: null })
     ).toBe('Figma · 0 screens')
     expect(fileSize(900)).toBe('900 B')
+  })
+})
+
+describe('attachmentCount', () => {
+  it('says how many of the limit are used', () => {
+    expect(attachmentCount(7)).toBe(`7 of ${MAX_ATTACHMENTS} attachments`)
   })
 })

@@ -1,4 +1,5 @@
 import type { AttachmentInput } from '@shared/models'
+import { MAX_ATTACHMENTS } from '@shared/constants'
 import type { SentAttachment } from '@renderer/stores/chat'
 import type { Draft } from '../types'
 import type { IconName } from '@renderer/lib/icons'
@@ -121,3 +122,6 @@ export function draftMeta(d: Draft): string {
     return `Figma · ${d.screens.length} ${d.screens.length === 1 ? 'screen' : 'screens'}`
   return d.frame ? 'From Artifacts' : 'From the preview'
 }
+
+/** The line under a message's text while it has drafts: "7 of 10 attachments". */
+export const attachmentCount = (n: number): string => `${n} of ${MAX_ATTACHMENTS} attachments`

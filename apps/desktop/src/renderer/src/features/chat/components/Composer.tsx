@@ -5,7 +5,11 @@ import {
   InputGroupTextarea
 } from '@renderer/components/ui/input-group'
 import { Separator } from '@renderer/components/ui/separator'
-import { AttachButton, AttachmentTray } from '@renderer/features/attachments/Attachments'
+import {
+  AttachButton,
+  AttachmentCount,
+  AttachmentTray
+} from '@renderer/features/attachments/Attachments'
 import { dropHandlers } from '@renderer/features/attachments/useAttachments'
 import { cn } from '@renderer/lib/cn'
 import { useComposer } from '../hooks/useComposer'
@@ -37,7 +41,8 @@ export function Composer({ projectId }: { projectId: string }): React.JSX.Elemen
           'relative h-auto flex-col items-stretch gap-0 rounded-[16px] border-line-strong bg-ink-2 px-[12px] pt-[12px] pb-[8px] shadow-[0_-20px_40px_-20px_var(--shade)] dark:bg-ink-2',
           'has-[[data-slot=input-group-control]:focus-visible]:border-[color-mix(in_srgb,var(--paper)_30%,transparent)] has-[[data-slot=input-group-control]:focus-visible]:ring-0'
         )}
-        {...dropHandlers((f) => void c.att.addFiles(f))}
+        // Drops are caught by the whole chat column (ChatPane); pasting stays here.
+        onPaste={dropHandlers((f) => void c.att.addFiles(f)).onPaste}
       >
         {c.query !== null && (
           <SkillMenu
@@ -61,6 +66,7 @@ export function Composer({ projectId }: { projectId: string }): React.JSX.Elemen
           onKeyDown={c.onKeyDown}
           className="min-h-[36px] px-[2px] pt-0 pb-[16px] text-[14px] leading-[1.5] text-paper placeholder:text-text-faint"
         />
+        <AttachmentCount count={c.att.drafts.length} />
         <InputGroupAddon
           align="block-end"
           className="cursor-default gap-[4px] p-0 text-[13px] font-normal text-text-faint"
