@@ -98,7 +98,7 @@ export function Tooltips(): React.JSX.Element | null {
   if (!tip) return null
   return createPortal(
     <div
-      className="tooltip"
+      className="pointer-events-none fixed z-[1000] max-w-[280px] animate-in rounded-[6px] border border-line bg-card px-2 py-1 text-[12px] leading-[1.4] whitespace-normal text-paper shadow-(--shadow-pop) duration-75 fade-in-0"
       role="tooltip"
       ref={(node) => {
         // Keep it on screen: shift sideways if centring it would run off an edge.

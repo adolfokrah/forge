@@ -23,10 +23,10 @@ export default function App(): React.JSX.Element {
   const showProject = page === 'project' && project
 
   return (
-    <div className="window">
+    <div className="fixed inset-0 flex flex-col">
       <Tooltips />
       {page === 'onboarding' ? (
-        <section className="screen active onboarding-screen">
+        <section className="flex min-h-0 flex-1">
           <div className="app-drag window-drag-strip" />
           <SetupView />
         </section>

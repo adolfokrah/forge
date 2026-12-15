@@ -18,7 +18,7 @@ export function BrandIcon({
 }): React.JSX.Element {
   return (
     <span
-      className="brand-icon"
+      className="inline-flex flex-none items-center justify-center leading-none [&>svg]:block [&>svg]:size-full"
       aria-hidden
       style={{ width: size, height: size }}
       dangerouslySetInnerHTML={{ __html: MARKS[family] }}
