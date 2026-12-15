@@ -1,13 +1,15 @@
-import { Icon } from '@renderer/components/ui/Icon'
+import { LoaderCircle } from 'lucide-react'
 
-/** The Preview tab while the live preview starts. */
+/** The site tab while the live preview starts. */
 export function StartingPreview(): React.JSX.Element {
   return (
-    <div className="preview-empty" data-tour="preview">
-      <div>
-        <Icon name="loading" spin size={24} />
-        <span>Starting the live preview…</span>
-      </div>
+    <div
+      className="mx-2 mb-2 grid min-h-0 flex-1 place-items-center rounded-[10px] border border-line bg-ink text-text-faint"
+      data-tour="preview"
+    >
+      <span className="flex items-center gap-2">
+        <LoaderCircle className="size-4 animate-spin" /> Starting the live preview…
+      </span>
     </div>
   )
 }

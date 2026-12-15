@@ -10,20 +10,17 @@ import { PaneMenuTrigger } from '@renderer/components/menu/PaneMenuTrigger'
 /** Save for a project not on GitHub yet: connect GitHub, or save a first copy there. */
 export function SaveSetupMenu({
   signedIn,
-  triggerRef,
   connect,
   save
 }: {
   signedIn: boolean
-  /** The first save's dialog opens from the button. */
-  triggerRef: (el: HTMLElement | null) => void
   connect: () => void
   save: () => void
 }): React.JSX.Element {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <PaneMenuTrigger ref={triggerRef} icon="github" label="Save" title="Save on GitHub" />
+        <PaneMenuTrigger icon="github" label="Save" title="Save on GitHub" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} className="w-[320px] p-[6px]">
         <MenuHead

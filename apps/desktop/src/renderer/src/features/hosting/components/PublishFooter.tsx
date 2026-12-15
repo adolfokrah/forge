@@ -1,5 +1,6 @@
-import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/WorkbenchButton'
+import { Button } from '@renderer/components/ui/button'
+import { DialogClose, DialogFooter } from '@renderer/components/ui/dialog'
+import { FOOTER, HELP, PRIMARY, SECONDARY } from '@renderer/lib/dialog-classes'
 import { dollars } from '../lib/money'
 import type { Check } from '../types'
 
@@ -14,7 +15,7 @@ export function PublishFooter({
   capped,
   needsPro,
   extraSite,
-  onClose,
+  free,
   openSite,
   openLimit,
   openPlans,
@@ -30,53 +31,58 @@ export function PublishFooter({
   capped: boolean
   needsPro: boolean
   extraSite: { nth: number; price: number } | null
-  onClose: () => void
+  /** Publishing this site costs nothing (said on the left). */
+  free: boolean
   openSite: () => void
   openLimit: () => void
   openPlans: () => void
   go: () => Promise<void>
 }): React.JSX.Element {
-  return (
-    <div className="modal-foot">
-      {url ? (
-        <>
-          <Button variant="secondary" onClick={onClose}>
+  if (url)
+    return (
+      <DialogFooter className={FOOTER}>
+        <DialogClose asChild>
+          <Button variant="outline" size="sm" className={SECONDARY}>
             Done
           </Button>
-          <Button onClick={openSite}>
-            <Icon name="link-external" size={14} /> Open site
-          </Button>
-        </>
-      ) : (
-        githubConnected && (
-          <>
-            <Button variant="secondary" disabled={!!step} onClick={onClose}>
-              Cancel
-            </Button>
-            {capped && (
-              <Button variant="secondary" onClick={openLimit}>
-                <Icon name="credit-card" size={14} /> Spending limit
-              </Button>
-            )}
-            {needsPro && (
-              <Button variant="secondary" className="btn-upgrade" onClick={openPlans}>
-                <Icon name="star-full" size={14} /> See plans
-              </Button>
-            )}
-            <Button
-              disabled={!!step || (!updating && (check.state !== 'ok' || !ready))}
-              onClick={() => void go()}
-            >
-              <Icon name="rocket" size={14} />{' '}
-              {updating
-                ? 'Update site'
-                : extraSite
-                  ? `Publish for ${dollars(extraSite.price)}/month`
-                  : 'Publish'}
-            </Button>
-          </>
-        )
+        </DialogClose>
+        <Button size="sm" className={PRIMARY} onClick={openSite}>
+          Open site
+        </Button>
+      </DialogFooter>
+    )
+  return (
+    <DialogFooter className={FOOTER}>
+      {free && <span className={HELP}>Free</span>}
+      <DialogClose asChild>
+        <Button variant="outline" size="sm" className={SECONDARY} disabled={!!step}>
+          Cancel
+        </Button>
+      </DialogClose>
+      {githubConnected && capped && (
+        <Button variant="outline" size="sm" className={SECONDARY} onClick={openLimit}>
+          Spending limit
+        </Button>
       )}
-    </div>
+      {githubConnected && needsPro && (
+        <Button variant="outline" size="sm" className={SECONDARY} onClick={openPlans}>
+          See plans
+        </Button>
+      )}
+      {githubConnected && (
+        <Button
+          size="sm"
+          className={PRIMARY}
+          disabled={!!step || (!updating && (check.state !== 'ok' || !ready))}
+          onClick={() => void go()}
+        >
+          {updating
+            ? 'Update site'
+            : extraSite
+              ? `Publish for ${dollars(extraSite.price)}/month`
+              : 'Publish'}
+        </Button>
+      )}
+    </DialogFooter>
   )
 }

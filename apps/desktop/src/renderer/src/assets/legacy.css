@@ -124,10 +124,6 @@
   border: 0;
   display: block;
 }
-.home-error {
-  color: var(--error);
-  font-size: var(--fs-sm);
-}
 
 /* Attachments */
 .attach-tray {
@@ -457,26 +453,6 @@ button.tool-row {
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
 }
 
-/* Account menu */
-.account-menu {
-  width: 300px;
-}
-.account-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
-}
-.account-row .menu-text {
-  flex: 1;
-  min-width: 0;
-}
-.account-row small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* Project settings tab */
 .project-settings {
   display: contents;
@@ -703,23 +679,6 @@ button.tool-row {
   flex: none;
 }
 
-/* Plan usage */
-.usage-bars {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
-}
-.usage-row {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.usage-head {
-  display: flex;
-  justify-content: space-between;
-  font-size: var(--fs-xs);
-}
 .usage-track {
   height: 4px;
   border-radius: 2px;
@@ -737,16 +696,7 @@ button.tool-row {
 .usage-fill.high {
   background: var(--error);
 }
-.usage-row small,
-.usage-unknown {
-  font-size: var(--fs-xs);
-}
-.account-row {
-  align-items: flex-start;
-}
-.account-menu {
-  width: 320px;
-}
+
 .limit-notice {
   display: flex;
   gap: 8px;
@@ -993,43 +943,11 @@ button.tool-row {
   font-size: 12px;
 }
 
-/* GitHub */
-.device-code {
-  font: 600 28px/1.2 var(--font-mono);
-  letter-spacing: 0.15em;
-  text-align: center;
-  padding: 14px;
-  border: 1px dashed var(--input-border);
-  border-radius: 6px;
-  color: var(--fg-strong);
-  background: var(--sideBar-bg);
-  user-select: all;
-}
-
-.account-row .btn {
-  flex: none;
-}
 .repo-list {
   max-height: 320px;
   overflow: auto;
 }
 
-/* GitHub */
-.device-code {
-  font: 600 28px/1.2 var(--font-mono);
-  letter-spacing: 0.15em;
-  text-align: center;
-  padding: 14px;
-  border: 1px dashed var(--input-border);
-  border-radius: 6px;
-  color: var(--fg-strong);
-  background: var(--sideBar-bg);
-  user-select: all;
-}
-
-.account-row .btn {
-  flex: none;
-}
 .repo-list {
   max-height: 320px;
   overflow: auto;
@@ -1421,14 +1339,6 @@ button.tool-row {
   border-color: var(--focus-border, #0078d4);
 }
 
-/* Project actions */
-.recent-row .row-menu {
-  visibility: hidden;
-}
-.recent-row:hover .row-menu,
-.recent-row .row-menu:focus-within {
-  visibility: visible;
-}
 .title-menu {
   display: inline-flex;
   margin-left: 4px;
@@ -1445,27 +1355,6 @@ button.tool-row {
   -webkit-app-region: no-drag;
 }
 
-.recent-row {
-  grid-template-columns: 16px 1fr auto 22px;
-}
-
-.palette .row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-}
-.palette-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.palette-empty {
-  padding: 8px 12px;
-  color: var(--fg-muted);
-  font-size: var(--fs-sm);
-}
-
 body.db-resizing,
 body.db-resizing * {
   cursor: col-resize !important;
@@ -1479,19 +1368,6 @@ body.db-resizing * {
   gap: 8px;
 }
 
-.pub-name {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
-.pub-name .input {
-  flex: 1;
-  min-width: 80px;
-  height: 26px;
-  font-family: var(--font-mono);
-}
 .pub-url {
   display: flex;
   align-items: center;
@@ -3683,28 +3559,7 @@ button.tool-row {
   color: var(--fg);
   border-color: var(--focus);
 }
-.art-check {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  font-size: 13px;
-  cursor: pointer;
-}
-.art-check input {
-  margin-top: 3px;
-}
-.art-check span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.art-check small {
-  color: var(--fg-muted);
-  font-size: 12px;
-}
+
 .art-count {
   margin-left: 6px;
   padding: 0 6px;
@@ -4207,32 +4062,6 @@ button.art-versions-label:hover {
   flex: none;
 }
 
-/* "Open this link in Forge's browser or yours?" */
-.link-url {
-  margin: 0;
-  padding: 6px 8px;
-  border-radius: 4px;
-  background: var(--input-bg);
-  color: var(--fg-muted);
-  font-size: var(--fs-sm);
-  word-break: break-all;
-  max-height: 64px;
-  overflow: auto;
-}
-.link-note {
-  position: fixed;
-  left: 50%;
-  bottom: 36px;
-  transform: translateX(-50%);
-  z-index: 60;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--widget-bg);
-  color: var(--fg);
-  box-shadow: var(--widget-shadow);
-  font-size: var(--fs-sm);
-}
 .modal-body label.check {
   display: flex;
   align-items: center;
@@ -4261,8 +4090,3 @@ button.art-versions-label:hover {
   outline: none;
 }
 
-/* The account menu when no AI tool is downloaded yet */
-.account-none {
-  display: block;
-  padding: 6px 8px;
-}

@@ -22,8 +22,7 @@ export function PublishButton({
   openAnalytics: () => void
 }): React.JSX.Element | null {
   const { open, onOpenChange, busy, confirmOff, load, unpublish } = useSiteMenu(projectId)
-  const { status, dialog, setDialog, domains, setDomains, anchor, setAnchor } =
-    useSiteState(projectId)
+  const { status, dialog, setDialog, domains, setDomains } = useSiteState(projectId)
   const { openSite } = useHostingActions()
   const publishing = useProjects((s) => !!s.publishing[projectId])
 
@@ -34,19 +33,11 @@ export function PublishButton({
     <>
       {publishing ? (
         // One publish at a time: the button waits with the dialog, which shows the steps.
-        <PaneMenuTrigger
-          ref={setAnchor}
-          solid
-          busy
-          icon="globe"
-          label="Publishing…"
-          chevron={false}
-          disabled
-        />
+        <PaneMenuTrigger solid busy icon="globe" label="Publishing…" chevron={false} disabled />
       ) : site ? (
         <DropdownMenu open={open} onOpenChange={onOpenChange}>
           <DropdownMenuTrigger asChild>
-            <PaneMenuTrigger ref={setAnchor} solid icon="globe" label="Publish" title={site.url} />
+            <PaneMenuTrigger solid icon="globe" label="Publish" title={site.url} />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" sideOffset={8} className="w-[320px] p-[6px]">
             <PublishMenu
@@ -64,7 +55,6 @@ export function PublishButton({
         </DropdownMenu>
       ) : (
         <PaneMenuTrigger
-          ref={setAnchor}
           solid
           icon="globe"
           label="Publish"
@@ -78,7 +68,6 @@ export function PublishButton({
         <PublishDialog
           projectId={projectId}
           status={status}
-          anchor={anchor}
           onClose={() => setDialog(false)}
           onDone={load}
         />

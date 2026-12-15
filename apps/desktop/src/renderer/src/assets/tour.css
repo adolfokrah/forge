@@ -1,168 +1,7 @@
 /*
- * Welcome tour: a two-column dialog (story on the left, clip on the right). Each clip is a
- * pretend Forge window drawn with the app's own classes at 1280 x 800, scaled to fit, with a
- * camera that zooms and a cursor that clicks (features/tour/hooks/useStageCamera.ts).
+ * Welcome tour: the bits of its pretend Forge window that animate (cursor, fades, caret)
+ * and the demo pieces still drawn with the app's older classes.
  */
-.tour-overlay {
-  align-items: center;
-  padding: 24px;
-  background: rgba(0, 0, 0, 0.55);
-}
-.modal.tour {
-  width: min(1240px, 100%);
-  max-height: calc(100vh - 48px);
-  flex-direction: row;
-  overflow: hidden;
-}
-.tour-side {
-  width: 300px;
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 18px 20px 18px 22px;
-  border-right: 1px solid var(--border);
-}
-.tour-side-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.tour-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--link);
-  font-size: 12px;
-}
-.tour-title {
-  margin: 6px 0 0;
-  color: var(--fg-strong);
-  font-size: 22px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
-}
-.tour-body {
-  margin: 0;
-  color: var(--fg-muted);
-  line-height: 1.55;
-}
-.tour-chapters {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.tour-chapters button {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 22px 1fr;
-  align-items: center;
-  column-gap: 10px;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--fg-muted);
-  text-align: left;
-  cursor: pointer;
-}
-.tour-chapters button:hover {
-  background: var(--hover);
-}
-.tour-chapters button.on {
-  background: var(--active);
-  color: var(--fg-strong);
-}
-.tour-chapter-n {
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  font-size: 11px;
-}
-.tour-chapters .on .tour-chapter-n {
-  border-color: var(--action);
-  background: var(--action);
-  color: var(--action-fg);
-}
-.tour-chapters .past .tour-chapter-n {
-  color: var(--success);
-}
-.tour-chapter-label {
-  align-self: center;
-}
-.tour-foot {
-  margin-top: auto;
-  padding-top: 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.tour-dots {
-  display: flex;
-  gap: 6px;
-  margin-right: auto;
-}
-.tour-dot {
-  width: 8px;
-  height: 8px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: var(--badge-bg);
-  cursor: pointer;
-  transition:
-    width 0.2s,
-    background 0.2s;
-}
-.tour-dot.on {
-  width: 22px;
-  background: var(--action);
-}
-.tour-screen {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 18px;
-  background: var(--sideBar-bg);
-}
-
-/* ---------- the clip ---------- */
-.tour-stage {
-  position: relative;
-  width: min(100%, calc((100vh - 84px) * 1.6));
-  aspect-ratio: 1280 / 800;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--editor-bg);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
-}
-.tour-clip {
-  position: absolute;
-  inset: 0;
-}
-.tour-cam {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 1280px;
-  height: 800px;
-  transform-origin: 0 0;
-  will-change: transform;
-  pointer-events: none;
-}
-.tour-cam .window {
-  position: absolute;
-}
 .tour-cursor {
   position: absolute;
   left: 0;
@@ -218,22 +57,7 @@
 .tour-gone {
   display: none;
 }
-.tour-focused {
-  border-color: var(--focus);
-}
-.tour-textarea {
-  min-height: 56px;
-  padding: 10px 10px 2px;
-  color: var(--fg-strong);
-  font-size: var(--fs);
-  line-height: 1.5;
-  white-space: pre-wrap;
-}
-.tour-textarea.home {
-  min-height: 84px;
-  padding: 14px 14px 4px;
-  font-size: 14px;
-}
+
 .tour-placeholder {
   color: var(--fg-faint);
 }
@@ -246,28 +70,14 @@
   background: var(--fg-strong);
   animation: tour-blink 1s steps(1) infinite;
 }
-.tour-idle {
-  opacity: 0.4;
-}
-.tour-disabled {
-  opacity: 0.5;
-}
+
 .tour-search {
   flex: 1;
   min-width: 0;
   font-size: var(--fs-sm);
   color: var(--fg-strong);
 }
-.tour-chat-scroll {
-  display: block;
-  overflow: hidden;
-}
-.tour-chat-scroll .chat-list {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
+
 .tour-site-frame {
   overflow: hidden;
 }

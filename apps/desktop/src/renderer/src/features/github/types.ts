@@ -19,6 +19,4 @@ export interface GitHubBarState {
   setBusy: (busy: boolean) => void
   note: string | null
   flash: (t: string) => void
-  saveAnchor: HTMLElement | null
-  setSaveAnchor: (el: HTMLElement | null) => void
 }

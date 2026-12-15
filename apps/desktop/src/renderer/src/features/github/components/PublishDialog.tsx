@@ -1,116 +1,145 @@
+import { DialogHead } from '@renderer/components/dialog/DialogHead'
+import { OptionCard } from '@renderer/components/dialog/OptionCard'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button, IconButton } from '@renderer/components/ui/WorkbenchButton'
-import { Popover } from '@renderer/components/ui/WorkbenchPopover'
+import { Button } from '@renderer/components/ui/button'
+import { Dialog, DialogClose, DialogContent, DialogFooter } from '@renderer/components/ui/dialog'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText
+} from '@renderer/components/ui/input-group'
+import { Label } from '@renderer/components/ui/label'
+import { RadioGroup } from '@renderer/components/ui/radio-group'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@renderer/components/ui/select'
+import { Spinner } from '@renderer/components/ui/spinner'
 import { cn } from '@renderer/lib/cn'
+import {
+  CARD,
+  ERROR,
+  FOOTER,
+  INPUT_GROUP,
+  INPUT_IN_GROUP,
+  INPUT_PREFIX,
+  LABEL,
+  PRIMARY,
+  SECONDARY
+} from '@renderer/lib/dialog-classes'
+import { FixWithForgeButton } from '@renderer/components/FixWithForgeButton'
+import { SECRET_UPLOAD_BLOCKED } from '@shared/constants'
 import { repoName } from '../lib/repo-name'
 import { useGitHubPublish } from '../hooks/useGitHubPublish'
-import { SECRET_UPLOAD_BLOCKED } from '@shared/constants'
-import { FixWithForgeButton } from '@renderer/components/FixWithForgeButton'
 
 /** Save to GitHub: a copy of the project in a new repository, with all its versions. */
 export function PublishDialog({
   projectId,
-  anchor,
   onClose
 }: {
   projectId: string
-  anchor: HTMLElement | null
+  /** Not used: the dialog is centred now. Kept so callers don't have to change. */
+  anchor?: HTMLElement | null
   onClose: () => void
 }): React.JSX.Element {
   const { owners, owner, setOwner, name, setName, isPrivate, setPrivate, busy, error, save } =
     useGitHubPublish(projectId, onClose)
 
   return (
-    <Popover anchor={anchor} onClose={onClose} busy={busy} label="Save to GitHub" width={400}>
-      <div className="modal-head">
-        <Icon name="github" size={20} />
-        <h2 className="h2" id="gh-publish-t">
-          Save to GitHub
-        </h2>
-        <IconButton title="Close" onClick={onClose}>
-          <Icon name="close" />
-        </IconButton>
-      </div>
-      <div className="modal-body">
-        <p className="muted" style={{ margin: 0 }}>
-          Saves a copy of this project to GitHub with all its versions. Handy as a backup or to
-          share with a developer.
-        </p>
-        <div className="field">
-          <label htmlFor="gh-name">Name on GitHub</label>
-          <div className="field-row">
-            <select
-              className="input"
-              aria-label="Owner"
-              value={owner}
-              onChange={(e) => setOwner(e.target.value)}
-            >
-              {owners.map((o) => (
-                <option key={o.login} value={o.login}>
-                  {o.login}
-                  {o.kind === 'org' ? ' (organization)' : ''}
-                </option>
-              ))}
-            </select>
-            <input
+    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
+      <DialogContent showCloseButton={false} className={cn(CARD, 'sm:max-w-[520px]')}>
+        <DialogHead
+          title="Save to GitHub"
+          subtitle="A copy of this project on GitHub, kept up to date as you work."
+          closeDisabled={busy}
+        />
+        <div>
+          <Label htmlFor="gh-name" className={LABEL}>
+            Name on GitHub
+          </Label>
+          <InputGroup className={INPUT_GROUP}>
+            <InputGroupAddon className={INPUT_PREFIX}>
+              {owners.length > 1 ? (
+                // The person's account or one of their organisations.
+                <Select value={owner} onValueChange={setOwner} disabled={busy}>
+                  <SelectTrigger
+                    aria-label="Owner"
+                    className="h-auto gap-0.5 border-0 bg-transparent p-0 text-[13.5px] text-text-faint shadow-none hover:text-paper dark:bg-transparent [&>svg]:size-3"
+                  >
+                    <SelectValue>{owner}/</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {owners.map((o) => (
+                      <SelectItem key={o.login} value={o.login}>
+                        {o.login}
+                        {o.kind === 'org' ? ' (organization)' : ''}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <InputGroupText>{owner}/</InputGroupText>
+              )}
+            </InputGroupAddon>
+            <InputGroupInput
               id="gh-name"
-              className="input"
+              className={INPUT_IN_GROUP}
               value={name}
+              disabled={busy}
               onChange={(e) => setName(repoName(e.target.value))}
             />
-          </div>
+          </InputGroup>
         </div>
-        <div className="field">
-          <label>Who can see it</label>
-          <label className={cn('radio-card', isPrivate && 'on')}>
-            <input
-              type="radio"
-              name="gh-vis"
-              checked={isPrivate}
-              onChange={() => setPrivate(true)}
+        <div>
+          <Label className={LABEL}>Who can see it</Label>
+          <RadioGroup
+            className="flex gap-2 *:flex-1"
+            value={isPrivate ? 'private' : 'public'}
+            onValueChange={(v) => setPrivate(v === 'private')}
+            disabled={busy}
+          >
+            <OptionCard value="private" title="Private" note="Only you and people you invite." />
+            <OptionCard
+              value="public"
+              title="Public"
+              note="Anyone on the internet can see the code."
             />
-            <Icon name="lock" />
-            <span>
-              Private<small>Only you and people you invite.</small>
-            </span>
-          </label>
-          <label className={cn('radio-card', !isPrivate && 'on')}>
-            <input
-              type="radio"
-              name="gh-vis"
-              checked={!isPrivate}
-              onChange={() => setPrivate(false)}
-            />
-            <Icon name="globe" />
-            <span>
-              Public<small>Anyone on the internet can see the code.</small>
-            </span>
-          </label>
+          </RadioGroup>
         </div>
-        <div className="callout" style={{ borderLeftColor: 'var(--success)' }}>
-          <Icon name="shield" className="ok" />
-          <div>
-            Secrets &amp; keys and attachments are never uploaded. Forge checks before every upload.
-          </div>
-        </div>
-        {error && <div className="msg-error">{error}</div>}
+        {error && <p className={ERROR}>{error}</p>}
         {error?.startsWith(SECRET_UPLOAD_BLOCKED) && (
-          <FixWithForgeButton
-            projectId={projectId}
-            problem={`${error} Move it into Secrets & keys (.env.local) and use it from there.`}
-            onAsked={onClose}
-          />
+          <div>
+            <FixWithForgeButton
+              projectId={projectId}
+              problem={`${error} Move it into Secrets & keys (.env.local) and use it from there.`}
+              onAsked={onClose}
+            />
+          </div>
         )}
-      </div>
-      <div className="modal-foot">
-        <Button variant="secondary" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button disabled={busy || !owner || !name} onClick={() => void save()}>
-          {busy ? <Icon name="loading" spin size={14} /> : <Icon name="cloud-upload" size={14} />}{' '}
-          Save to GitHub
-        </Button>
-      </div>
-    </Popover>
+        <DialogFooter className={FOOTER}>
+          <span className="mr-auto flex text-text-muted" aria-hidden>
+            <Icon name="github" size={15} />
+          </span>
+          <DialogClose asChild>
+            <Button variant="outline" size="sm" className={SECONDARY} disabled={busy}>
+              Cancel
+            </Button>
+          </DialogClose>
+          <Button
+            size="sm"
+            className={PRIMARY}
+            disabled={busy || !owner || !name}
+            onClick={() => void save()}
+          >
+            {busy && <Spinner className="size-3.5" />}
+            Save to GitHub
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

@@ -1,6 +1,12 @@
 import type { Project } from '@shared/models'
+import { Button } from '@renderer/components/ui/button'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger
+} from '@renderer/components/ui/collapsible'
 import { SidebarMenuButton, SidebarMenuItem } from '@renderer/components/ui/sidebar'
-import { RenameInput } from '@renderer/features/projects/ProjectMenu'
+import { RenameInput } from '@renderer/features/projects/components/RenameInput'
 import { useAiWorking } from '@renderer/hooks/useAiWorking'
 import { cn } from '@renderer/lib/cn'
 import { shortAgo } from '../lib/short-ago'
@@ -33,48 +39,45 @@ export function ProjectTreeItem({
 }): React.JSX.Element {
   const working = useAiWorking(project.id)
   return (
-    <SidebarMenuItem>
-      {renaming ? (
-        <div className="px-1 py-0.5">
-          <RenameInput project={project} onDone={onRenamed} />
-        </div>
-      ) : (
-        <SidebarMenuButton
-          asChild
-          className={cn(ROW, 'gap-2 pl-1', isOpen && 'font-medium text-paper')}
-        >
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={onOpen}
-            onKeyDown={(e) => e.key === 'Enter' && onOpen()}
-          >
-            <button
-              type="button"
-              title={expanded ? 'Hide chats' : 'Show chats'}
-              aria-expanded={expanded}
-              className="w-2.5 shrink-0 text-center text-[10px] text-text-faint"
-              onClick={(e) => {
-                e.stopPropagation()
-                onToggle()
-              }}
-            >
-              {expanded ? '▾' : '▸'}
-            </button>
-            <ProjectTile id={project.id} name={project.name} />
-            <span className="truncate">{project.name}</span>
-            {working ? (
-              <RunningDot title="A chat is working" />
-            ) : (
-              <span className={cn(ROW_TIME, 'font-normal group-hover/menu-item:invisible')}>
-                {shortAgo(project.updatedAt)}
-              </span>
-            )}
+    <Collapsible open={expanded} onOpenChange={onToggle} asChild>
+      <SidebarMenuItem>
+        {renaming ? (
+          <div className="px-1 py-0.5">
+            <RenameInput project={project} onDone={onRenamed} />
           </div>
-        </SidebarMenuButton>
-      )}
-      {!renaming && <ProjectRowMenu project={project} onRename={onRename} />}
-      {expanded && <ProjectChats projectId={project.id} isOpenProject={isOpen} />}
-    </SidebarMenuItem>
+        ) : (
+          <>
+            <CollapsibleTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                title={expanded ? 'Hide chats' : 'Show chats'}
+                className="absolute top-1/2 left-0.5 z-10 h-5 w-3.5 -translate-y-1/2 rounded-[4px] text-[10px] text-text-faint hover:bg-transparent hover:text-paper"
+              >
+                {expanded ? '▾' : '▸'}
+              </Button>
+            </CollapsibleTrigger>
+            <SidebarMenuButton
+              className={cn(ROW, 'gap-2 pl-[18px]', isOpen && 'font-medium text-paper')}
+              onClick={onOpen}
+            >
+              <ProjectTile id={project.id} name={project.name} />
+              <span className="truncate">{project.name}</span>
+              {working ? (
+                <RunningDot title="A chat is working" />
+              ) : (
+                <span className={cn(ROW_TIME, 'font-normal group-hover/menu-item:invisible')}>
+                  {shortAgo(project.updatedAt)}
+                </span>
+              )}
+            </SidebarMenuButton>
+          </>
+        )}
+        {!renaming && <ProjectRowMenu project={project} onRename={onRename} />}
+        <CollapsibleContent>
+          {expanded && <ProjectChats projectId={project.id} isOpenProject={isOpen} />}
+        </CollapsibleContent>
+      </SidebarMenuItem>
+    </Collapsible>
   )
 }

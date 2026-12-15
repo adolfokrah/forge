@@ -12,7 +12,7 @@ export interface Case {
   name: string
   /** The frame's file name in the design board's frames folder, without .html. */
   frame: string
-  /** Gets the app there; `app` reaches main (e.g. to stand in for data the e2e project lacks). */
+  /** Gets there. `app` is the main process, e.g. to stand in for GitHub's answers. */
   reach: (win: Page, app: ElectronApplication) => Promise<void>
 }
 

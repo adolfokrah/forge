@@ -9,7 +9,7 @@ import { SaveSetupMenu } from './components/SaveSetupMenu'
 export function GitHubBar({ projectId }: { projectId: string }): React.JSX.Element {
   const { account, status: s, startSignIn, openUrl } = useGitHubProject(projectId)
   const bar = useGitHubBarState()
-  const { dialog, setDialog, saveAnchor, setSaveAnchor } = bar
+  const { dialog, setDialog } = bar
   const { menu, setMenu, onOpenChange } = useGitHubMenu()
 
   if (account && s?.connected)
@@ -29,12 +29,11 @@ export function GitHubBar({ projectId }: { projectId: string }): React.JSX.Eleme
     <>
       <SaveSetupMenu
         signedIn={!!account}
-        triggerRef={setSaveAnchor}
         connect={() => void startSignIn()}
         save={() => setDialog('publish')}
       />
       {dialog === 'publish' && (
-        <PublishDialog projectId={projectId} anchor={saveAnchor} onClose={() => setDialog(null)} />
+        <PublishDialog projectId={projectId} onClose={() => setDialog(null)} />
       )}
     </>
   )

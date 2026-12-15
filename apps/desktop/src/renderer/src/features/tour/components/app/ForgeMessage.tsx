@@ -1,4 +1,3 @@
-import { Icon } from '@renderer/components/ui/Icon'
 import { cn } from '@renderer/lib/cn'
 
 /** A reply from Forge: its steps, then (once done) what it says. Hidden until `shown`. */
@@ -16,29 +15,28 @@ export function ForgeMessage({
   reply: string | null
   /** A `data-tour` name for this message, for the camera. */
   anchor?: string
-  /** Shown under the reply, like the "Open in the Preview" card. */
+  /** Shown under the reply, like the page card. */
   after?: React.ReactNode
   children?: React.ReactNode
 }): React.JSX.Element {
   return (
-    <div className={cn('msg tour-in', shown && 'on', !shown && 'tour-gone')} data-tour={anchor}>
-      <div className="msg-head">
-        <span className="avatar agent">
-          <Icon name="sparkle" size={12} />
-        </span>
-        Forge
-      </div>
-      <div className="msg-body">
-        {children}
-        {reply && <div className="md">{reply}</div>}
-        {after}
-        {working && (
-          <div className="thinking">
-            <Icon name="loading" spin />
-            <span className="shimmer">Working…</span>
-          </div>
-        )}
-      </div>
+    <div
+      className={cn(
+        'tour-in flex flex-col gap-2 leading-[1.6]',
+        shown && 'on',
+        !shown && 'tour-gone'
+      )}
+      data-tour={anchor}
+    >
+      {children}
+      {reply && <p className="text-text-muted">{reply}</p>}
+      {after}
+      {working && (
+        <div className="flex items-center gap-2 text-text-faint">
+          <i className="size-3 animate-spin rounded-full border-[1.5px] border-line border-t-paper" />
+          Working…
+        </div>
+      )}
     </div>
   )
 }

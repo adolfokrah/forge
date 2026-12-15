@@ -1,14 +1,9 @@
+import { ChevronDown, Globe, Plus, X } from 'lucide-react'
 import { Icon } from '@renderer/components/ui/Icon'
 import { cn } from '@renderer/lib/cn'
+import { shownTabs } from '../../lib/demo-tabs'
 
-const TABS = [
-  { id: 'preview', label: 'Preview', icon: 'browser' },
-  { id: 'artifacts', label: 'Artifacts', icon: 'layout' },
-  { id: 'code', label: 'Code', icon: 'code' },
-  { id: 'history', label: 'History', icon: 'history' }
-]
-
-/** A project: the chat on the left, the editor's tabs and the open tab on the right. */
+/** A project: the chat column, and the pane with its browser-style tabs and the open tab. */
 export function ProjectLayout({
   chat,
   tab,
@@ -21,50 +16,47 @@ export function ProjectLayout({
   connectorsTab?: boolean
   children: React.ReactNode
 }): React.JSX.Element {
+  const tabs = shownTabs(tab, !!connectorsTab)
   return (
-    <div className="workspace">
-      <div style={{ width: 380, display: 'flex', flex: 'none' }}>{chat}</div>
-      <div className="sash" />
-      <main className="editor-group">
-        <div className="tabs has-actions">
-          <div className="tab-strip" role="tablist">
-            {TABS.map((t) => (
-              <div
-                key={t.id}
-                className={cn('tab', tab === t.id && 'active')}
-                data-tour={`tab-${t.id}`}
+    <div className="flex min-w-0 flex-1">
+      <div className="flex w-[424px] shrink-0">{chat}</div>
+      <main className="flex min-w-0 flex-1 flex-col border-l border-line bg-ink-2">
+        <div className="flex h-[42px] items-center gap-2 px-2.5">
+          <div className="flex min-w-0 items-center gap-0.5 overflow-hidden">
+            {tabs.map(({ id, label, Glyph }) => (
+              <span
+                key={id}
+                data-tour={`tab-${id}`}
+                className={cn(
+                  'inline-flex h-[30px] max-w-[150px] shrink items-center gap-[7px] rounded-[8px] pr-2 pl-2.5 text-[12.5px] whitespace-nowrap text-text-muted',
+                  tab === id && 'bg-ink-3 text-paper'
+                )}
               >
-                <Icon name={t.icon} />
-                {t.label}
-              </div>
+                <Glyph className="size-3.5 shrink-0" strokeWidth={1.6} />
+                <span className="truncate">{label}</span>
+                {tab === id && <X className="size-3 shrink-0 text-text-faint" />}
+              </span>
             ))}
-            {connectorsTab && (
-              <div className={cn('tab', tab === 'connectors' && 'active')}>
-                <Icon name="plug" />
-                Connectors
-                <Icon name="close" size={12} />
-              </div>
-            )}
-          </div>
-          <div className="tabs-actions">
-            <span className="btn" style={{ height: 24 }}>
-              <Icon name="rocket" size={14} /> Publish
-            </span>
-            <span className="btn secondary" style={{ height: 24 }}>
-              <Icon name="github" size={14} /> Connect GitHub
+            <span className="ml-0.5 grid size-7 place-items-center text-text-faint">
+              <Plus className="size-3.5" strokeWidth={1.6} />
             </span>
           </div>
+          <span className="flex-1" />
+          <span className="inline-flex h-7 items-center gap-1.5 rounded-[8px] border border-line px-2.5 text-[12.5px]">
+            <Icon name="github" size={14} /> Save
+          </span>
+          <span className="inline-flex h-7 items-center gap-1.5 rounded-[8px] bg-paper px-2.5 text-[12.5px] font-medium text-ink">
+            <Globe className="size-3.5" strokeWidth={1.6} /> Publish
+            <ChevronDown className="size-2.5" />
+          </span>
         </div>
-        <div className="tab-view active">{children}</div>
-        <div className="panel collapsed">
-          <div className="panel-tabs">
-            <span className="ptab active">Logs</span>
-            <span className="spacer" />
-            <span className="icon-btn">
-              <Icon name="chevron-up" />
-            </span>
+        {tab === 'preview' ? (
+          children
+        ) : (
+          <div className="relative mx-2 mb-2 flex min-h-0 flex-1 overflow-hidden rounded-[10px] border border-line bg-ink">
+            {children}
           </div>
-        </div>
+        )}
       </main>
     </div>
   )

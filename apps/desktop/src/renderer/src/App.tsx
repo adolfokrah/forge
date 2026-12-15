@@ -1,6 +1,6 @@
 import { AppShell } from '@renderer/components/layout/AppShell'
 import { SetupView } from '@renderer/features/setup/SetupView'
-import { Home } from '@renderer/pages/Home'
+import { HomeView } from '@renderer/features/home/HomeView'
 import { ProjectPage } from '@renderer/pages/Project'
 import { SettingsPage } from '@renderer/pages/Settings'
 import { useAppPage } from '@renderer/pages/hooks/useAppPage'
@@ -37,7 +37,7 @@ export default function App(): React.JSX.Element {
           ) : showProject ? (
             <ProjectPage projectId={project.id} />
           ) : (
-            <Home />
+            <HomeView />
           )}
         </AppShell>
       )}

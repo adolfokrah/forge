@@ -169,7 +169,7 @@ test('deleting a page with frames asks first; an empty page goes at once', async
   const dialog = win.getByRole('alertdialog')
   await expect(dialog).toBeVisible()
   await expect(dialog).toContainText('Delete “Ideas”?')
-  await expect(dialog).toContainText('Its 3 frames and their notes are deleted')
+  await expect(dialog).toContainText('This page has 3 frames. They’re deleted with it.')
   // Centred, not off to the side, once it has opened.
   const box = (await dialog.boundingBox())!
   const view =
@@ -200,10 +200,7 @@ test('deleting a page with frames asks first; an empty page goes at once', async
   await expect(win.locator('.art-page')).toHaveCount(3)
   await pageRow(win, 'page-1').click({ button: 'right' })
   await win.locator('.menu-row', { hasText: 'Delete page' }).click()
-  await win
-    .getByRole('alertdialog')
-    .getByRole('button', { name: /Delete page and 3 frames/ })
-    .click()
+  await win.getByRole('alertdialog').getByRole('button', { name: 'Delete page' }).click()
   await expect(pageRow(win, 'page-1')).toHaveCount(0)
   await expect(win.getByText(/Deleted “Ideas” and its 3 frames/)).toBeVisible()
   // Now the only page of the person's own: Delete isn't offered.
