@@ -16,15 +16,16 @@ export function createWindow(): void {
     minHeight: 600,
     show: false,
     title: 'Forge',
-    // macOS: the real traffic lights sit in Forge's own title bar. Windows and
-    // Linux: Forge's bar with the system's minimise/maximise/close drawn over it.
+    // No title bar: the window is dragged by the top of its columns. macOS: the traffic
+    // lights sit over the sidebar's top row. Windows and Linux: the system's
+    // minimise/maximise/close are drawn over the top right.
     ...(process.platform === 'darwin'
-      ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 14, y: 12 } }
+      ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 14, y: 14 } }
       : {
           titleBarStyle: 'hidden' as const,
-          titleBarOverlay: { color: '#181818', symbolColor: '#cccccc', height: 35 }
+          titleBarOverlay: { color: '#0f0f0f', symbolColor: '#a0a0a0', height: 35 }
         }),
-    backgroundColor: '#1F1F1F',
+    backgroundColor: '#030202',
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

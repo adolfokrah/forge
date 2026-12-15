@@ -1,5 +1,8 @@
-/* Tailwind without preflight: its reset would change the prototype's look. */
+/* Tailwind with its reset (preflight), which shadcn/ui's components rely on. Forge's own
+   styles below are unlayered, so they still win wherever they set something. */
+@layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
 @import 'tailwindcss/utilities.css' layer(utilities);
 @import 'tw-animate-css';
 @import '@fontsource-variable/geist';
@@ -57,6 +60,8 @@
   --color-ink-3: var(--ink-3);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-line-soft: var(--line-soft);
+  --color-ink-hover: var(--ink-hover);
   --color-paper: var(--paper);
   --color-text-muted: var(--text-muted);
   --color-text-faint: var(--text-faint);
@@ -105,18 +110,36 @@
   mask-image: linear-gradient(to bottom, black calc(100% - 24px), transparent);
 }
 
-/* Electron window chrome. macOS: the real traffic lights sit at the left of the
-   title bar. Windows/Linux: the system's window buttons sit at the right, over it. */
-.titlebar {
-  padding-left: 80px;
+/* Electron window chrome. There is no title bar: the window is dragged by the top
+   of its columns (.app-drag), and anything clickable there opts out. macOS: the
+   traffic lights sit over the sidebar's top row. Windows/Linux: the system's window
+   buttons sit over the top right (--window-controls is the room they take). */
+:root {
+  --window-controls: 0px;
 }
-html:not([data-platform='darwin']) .titlebar {
-  padding-left: 10px;
-  padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+html:not([data-platform='darwin']) {
+  --window-controls: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
 }
-.titlebar button,
-.titlebar .command-center {
+.app-drag {
+  -webkit-app-region: drag;
+}
+.app-drag :is(button, a, input, select, textarea, [role='button'], [role='tab']),
+.app-no-drag {
   -webkit-app-region: no-drag;
+}
+html[data-platform='darwin'] .sidebar-top {
+  padding-top: 10px;
+  padding-left: 76px;
+}
+.window-drag-strip {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 36px;
+  z-index: 1;
+}
+.app-shell {
+  min-height: 0;
+  height: 100%;
 }
 
 /* Menus (model picker and later dropdowns), VS Code context-menu look. */
@@ -5659,26 +5682,4 @@ button.art-versions-label:hover {
 .account-none {
   display: block;
   padding: 6px 8px;
-}
-
-:root {
-  --sidebar: hsl(0 0% 98%);
-  --sidebar-foreground: hsl(240 5.3% 26.1%);
-  --sidebar-primary: hsl(240 5.9% 10%);
-  --sidebar-primary-foreground: hsl(0 0% 98%);
-  --sidebar-accent: hsl(240 4.8% 95.9%);
-  --sidebar-accent-foreground: hsl(240 5.9% 10%);
-  --sidebar-border: hsl(220 13% 91%);
-  --sidebar-ring: hsl(217.2 91.2% 59.8%);
-}
-
-.dark {
-  --sidebar: hsl(240 5.9% 10%);
-  --sidebar-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-primary: hsl(224.3 76.3% 48%);
-  --sidebar-primary-foreground: hsl(0 0% 100%);
-  --sidebar-accent: hsl(240 3.7% 15.9%);
-  --sidebar-accent-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-border: hsl(240 3.7% 15.9%);
-  --sidebar-ring: hsl(217.2 91.2% 59.8%);
 }

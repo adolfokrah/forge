@@ -1,10 +1,12 @@
 import { Icon } from '@renderer/components/ui/Icon'
+import { IconButton } from '@renderer/components/ui/WorkbenchButton'
+import { usePanelToggles } from '../hooks/usePanelToggles'
 import { GitHubBar } from '@renderer/features/github/GitHubBar'
 import { PublishButton } from '@renderer/features/hosting/PublishButton'
 import { TABS, type Tab } from '../lib/project-tabs'
 import { EditorTab } from './EditorTab'
 
-/** The project's editor tabs with their badges, and Publish and GitHub beside the Preview. */
+/** The project's editor tabs with their badges, Publish and GitHub beside the Preview, and the logs toggle. */
 export function ProjectTabBar({
   projectId,
   tab,
@@ -28,8 +30,14 @@ export function ProjectTabBar({
   connectorCount: number
   closeConnectors: () => void
 }): React.JSX.Element {
+  const { logsOpen, toggleLogs, chatHidden, showChat } = usePanelToggles()
   return (
-    <div className="tabs has-actions">
+    <div className="tabs has-actions app-drag">
+      {chatHidden && (
+        <IconButton title="Show chat" onClick={showChat}>
+          <Icon name="layout-sidebar-left-off" />
+        </IconButton>
+      )}
       {/* The tabs scroll sideways when the window is narrow; the actions stay in view. */}
       <div className="tab-strip" role="tablist">
         {TABS.map((t) => (
@@ -96,6 +104,13 @@ export function ProjectTabBar({
         <PublishButton projectId={projectId} />
         <GitHubBar projectId={projectId} />
       </div>
+      <IconButton
+        title={logsOpen ? 'Hide logs' : 'Show logs'}
+        className={logsOpen ? 'on' : ''}
+        onClick={toggleLogs}
+      >
+        <Icon name={logsOpen ? 'layout-panel' : 'layout-panel-off'} />
+      </IconButton>
     </div>
   )
 }

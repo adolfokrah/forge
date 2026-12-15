@@ -1,5 +1,4 @@
-import { TitleBar } from '@renderer/components/layout/TitleBar'
-import { StatusBar } from '@renderer/components/layout/StatusBar'
+import { AppShell } from '@renderer/components/layout/AppShell'
 import { Onboarding } from '@renderer/pages/Onboarding'
 import { Home } from '@renderer/pages/Home'
 import { ProjectPage } from '@renderer/pages/Project'
@@ -14,10 +13,10 @@ import { TourDialog } from '@renderer/features/tour/TourDialog'
 import { LinkChoiceDialog } from '@renderer/features/links/components/LinkChoiceDialog'
 import { Tooltips } from '@renderer/components/ui/Tooltips'
 
-/** The Forge window: title bar, the current page and the status bar. */
+/** The Forge window: Setup on its own, then the sidebar beside Home, a project or Settings. */
 export default function App(): React.JSX.Element {
   useApplyTheme()
-  const { page, go, closeAppSettings, project } = useAppPage()
+  const { page, project } = useAppPage()
   useLaunchRedirect()
   useAppEventSubscriptions()
 
@@ -26,31 +25,22 @@ export default function App(): React.JSX.Element {
   return (
     <div className="window">
       <Tooltips />
-      {page === 'settings' ? (
-        <TitleBar crumb="Settings" title="Settings" onBack={closeAppSettings} />
-      ) : showProject ? (
-        <TitleBar
-          crumb="Projects"
-          title={project.name}
-          project={project}
-          onBack={() => go('home')}
-          inProject
-        />
-      ) : (
-        <TitleBar crumb={page === 'onboarding' ? 'Setup' : 'Home'} title="Forge" />
-      )}
-      <section className="screen active">
-        {page === 'onboarding' ? (
+      {page === 'onboarding' ? (
+        <section className="screen active onboarding-screen">
+          <div className="app-drag window-drag-strip" />
           <Onboarding />
-        ) : page === 'settings' ? (
-          <SettingsPage />
-        ) : showProject ? (
-          <ProjectPage projectId={project.id} />
-        ) : (
-          <Home />
-        )}
-      </section>
-      <StatusBar />
+        </section>
+      ) : (
+        <AppShell>
+          {page === 'settings' ? (
+            <SettingsPage />
+          ) : showProject ? (
+            <ProjectPage projectId={project.id} />
+          ) : (
+            <Home />
+          )}
+        </AppShell>
+      )}
       <ConnectDialog />
       <CommandPalette />
       <TourDialog />

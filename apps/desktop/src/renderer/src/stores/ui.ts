@@ -9,7 +9,8 @@ interface UiState {
   beforeSettings: Page
   /** Per project: the newest version the person has seen in History (for the tab's badge). */
   historySeen: Record<string, number>
-  /** Layout toggles from the title bar, remembered across launches. */
+  /** Layout toggles, remembered across launches. */
+  sidebarOpen: boolean
   chatHidden: boolean
   logsOpen: boolean
   /** A Settings section to jump to when it opens (e.g. "skills" from the chat). */
@@ -29,8 +30,9 @@ interface UiState {
   /** Rename / remove / trash the open project, started from the palette. */
   projectAction: { kind: 'rename' | 'remove' | 'trash'; n: number } | null
   /** Asks the project page to show a tab. */
-  tabRequest: { n: number; tab: 'preview' | 'artifacts' | 'code' | 'history' }
+  tabRequest: { n: number; tab: RequestTab }
   go: (page: Page) => void
+  setSidebarOpen: (open: boolean) => void
   toggleChat: () => void
   toggleLogs: () => void
   /** Settings for the open project (secrets, skills, notes, permissions), optionally at one section. */
@@ -44,7 +46,7 @@ interface UiState {
   openBilling: (tab?: BillingTab, reason?: string | null) => void
   closeBilling: () => void
   startProjectAction: (kind: 'rename' | 'remove' | 'trash' | null) => void
-  showTab: (tab: 'preview' | 'artifacts' | 'code' | 'history') => void
+  showTab: (tab: RequestTab) => void
   /**
    * The Settings screen (gear, ⌘,). Inside a project it also shows that project's
    * settings, first; `section` jumps to one of them.
@@ -56,6 +58,9 @@ interface UiState {
 
 export type BillingTab = 'plan' | 'usage' | 'invoices'
 
+/** The project tabs other parts of the window can ask for. */
+export type RequestTab = 'preview' | 'artifacts' | 'code' | 'history' | 'neon'
+
 /** The Settings section for each Billing page. */
 export const billingSection = (tab: BillingTab): string => `billing-${tab}`
 
@@ -66,6 +71,7 @@ export const useUi = create<UiState>()(
       page: 'onboarding',
       beforeSettings: 'home',
       historySeen: {},
+      sidebarOpen: true,
       chatHidden: false,
       logsOpen: false,
       settingsSection: null,
@@ -78,6 +84,7 @@ export const useUi = create<UiState>()(
       projectAction: null,
       tabRequest: { n: 0, tab: 'preview' },
       go: (page) => set({ page }),
+      setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
       toggleChat: () => set((s) => ({ chatHidden: !s.chatHidden })),
       toggleLogs: () => set((s) => ({ logsOpen: !s.logsOpen })),
       openSettings: (section) => get().openAppSettings(section),
@@ -117,6 +124,7 @@ export const useUi = create<UiState>()(
     {
       name: 'forge.ui',
       partialize: (s) => ({
+        sidebarOpen: s.sidebarOpen,
         chatHidden: s.chatHidden,
         logsOpen: s.logsOpen,
         theme: s.theme,

@@ -20,6 +20,8 @@
   --ink-2: #0f0f0f; /* raised surface: cards, panels */
   --ink-3: #171717; /* higher surface: hovers, chips, tabs */
   --line: #222222; /* borders and dividers */
+  --line-soft: color-mix(in srgb, var(--paper) 10%, var(--line)); /* tree guides, outlined New chat */
+  --ink-hover: color-mix(in srgb, var(--ink-3) 70%, var(--ink-2)); /* sidebar rows on hover */
   --line-strong: #2c2c2c; /* the composer box, cards waiting on you */
   --paper: #ffffff; /* text, primary buttons */
   --text-muted: #a0a0a0; /* body copy */

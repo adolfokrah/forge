@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test'
 import { launch, openSample } from './launch'
 
-test('command palette: title bar search and Cmd+K run real commands', async () => {
+test('command palette: sidebar search and Cmd+K run real commands', async () => {
   const { app, win } = await launch()
   await openSample(win)
 
-  await win.locator('button.command-center').click()
+  await win.getByRole('button', { name: 'Search (⌘K)' }).click()
   const palette = win.getByRole('dialog', { name: 'Command palette' })
   await expect(palette).toBeVisible()
   await palette.getByRole('textbox').fill('conn')
