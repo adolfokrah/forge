@@ -18,5 +18,6 @@ export const FOOTER_LINKS = [
   { href: '/changelog', label: 'Changelog' },
   { href: '/support', label: 'Support' },
   { href: '/privacy', label: 'Privacy' },
+  { href: '/terms', label: 'Terms' },
   { href: '/code-signing', label: 'Code signing' }
 ]
