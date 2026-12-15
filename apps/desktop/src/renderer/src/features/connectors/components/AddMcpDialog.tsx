@@ -93,7 +93,7 @@ export function AddMcpDialog({
               <CollapsibleTrigger className="mt-4 flex w-full items-center gap-2 border-t border-line pt-3 text-left text-[12.5px] font-medium text-paper outline-none focus-visible:text-paper">
                 <ChevronDownIcon
                   className={cn(
-                    'size-3 text-text-faint transition-transform',
+                    'size-2.5 text-text-faint transition-transform',
                     !f.advanced && '-rotate-90'
                   )}
                 />

@@ -31,7 +31,7 @@ export const INPUT_SM = 'h-9 text-[13px] md:text-[13px]'
 export const INPUT_GROUP =
   'h-[38px] rounded-[8px] border-line bg-ink shadow-none dark:bg-ink has-[[data-slot=input-group-control]:focus-visible]:border-text-faint has-[[data-slot=input-group-control]:focus-visible]:ring-brand/20'
 export const INPUT_PREFIX = 'pr-0 pl-3 text-[13.5px] font-normal text-text-faint'
-export const INPUT_IN_GROUP = 'h-full pl-0 text-[13.5px] text-paper disabled:opacity-100'
+export const INPUT_IN_GROUP = 'h-full pl-0! text-[13.5px] text-paper disabled:opacity-100'
 
 /** A few lines of text. */
 export const TEXTAREA =
@@ -60,7 +60,7 @@ export const OPTION =
 export const RADIO =
   'mt-0.5 size-4 border-[1.5px] border-text-faint bg-transparent shadow-none dark:bg-transparent data-[state=checked]:border-[5px] data-[state=checked]:border-paper [&_[data-slot=radio-group-indicator]]:hidden'
 export const OPTION_TITLE = 'block text-[13px] leading-[1.6] font-medium text-paper'
-export const OPTION_NOTE = 'block text-[11.5px] leading-[1.45] text-text-faint'
+export const OPTION_NOTE = 'block text-[11.5px] leading-[1.8] text-text-faint'
 
 /** One character of a sign-in code: 40×48, mono 22px. */
 export const CODE_BOX =
@@ -81,7 +81,7 @@ export const FOOTER = 'mt-1 flex-row items-center justify-end gap-2 border-t bor
 
 /** Footer text on the left (frame: .help). */
 export const HELP =
-  'mr-auto flex items-center gap-1.5 text-[12px] text-text-muted underline decoration-line underline-offset-[3px]'
+  'mr-auto text-[12px] text-text-muted underline decoration-(--line) underline-offset-[3px]'
 
 /** Footer buttons: the quiet one (outline, sm), and the white one (default, sm). */
 export const SECONDARY = 'hover:border-text-faint'

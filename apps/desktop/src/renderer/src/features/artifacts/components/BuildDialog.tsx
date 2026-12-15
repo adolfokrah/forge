@@ -87,11 +87,7 @@ export function BuildDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
-      <DialogContent
-        showCloseButton={false}
-        aria-label="Build this"
-        className={cn(CARD, 'sm:max-w-[560px]')}
-      >
+      <DialogContent showCloseButton={false} className={cn(CARD, 'sm:max-w-[560px]')}>
         <DialogHead title="Build this" subtitle={subtitle} closeDisabled={busy} />
         <div>
           <Label className={LABEL}>What the AI gets</Label>

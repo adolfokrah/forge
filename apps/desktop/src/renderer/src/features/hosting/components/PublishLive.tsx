@@ -1,5 +1,6 @@
 import type { SiteDomain } from '@shared/models'
 import { FixWithForgeButton } from '@renderer/components/FixWithForgeButton'
+import { cn } from '@renderer/lib/cn'
 import { BODY, ERROR, LIST, LIST_ROW } from '@renderer/lib/dialog-classes'
 import { DomainList } from './DomainList'
 import { DomainSetup } from './DomainSetup'
@@ -33,7 +34,7 @@ export function PublishLive({
       <div className={LIST}>
         <button
           type="button"
-          className={`${LIST_ROW} w-full text-left hover:bg-ink-3`}
+          className={cn(LIST_ROW, 'w-full text-left hover:bg-ink-3')}
           onClick={openSite}
         >
           <span className="text-brand">✓</span>

@@ -36,7 +36,7 @@ export function DialogHead({
         aria-label="Close"
         className="h-fit rounded-[4px] p-0.5 text-text-faint outline-none hover:text-paper focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50"
       >
-        <XIcon className="size-4" />
+        <XIcon className="size-3.5" />
       </DialogClose>
     </div>
   )

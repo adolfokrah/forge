@@ -17,7 +17,7 @@ import { signInCodeBoxes } from './lib/sign-in-code'
 function Step({ n, children }: { n: number; children: ReactNode }): React.JSX.Element {
   return (
     <div className="flex gap-2.5 py-1.5 text-[12.5px] leading-[1.6] text-text-muted">
-      <b className="grid size-5 shrink-0 place-items-center rounded-full border border-line bg-ink-3 text-[11px] font-normal text-paper">
+      <b className="grid size-5 shrink-0 place-items-center rounded-full border border-line bg-ink-3 text-[11px] text-paper">
         {n}
       </b>
       {children}
