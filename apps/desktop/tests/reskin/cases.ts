@@ -1,5 +1,11 @@
-import { expect, type Page } from '@playwright/test'
-import { openSample, toHome } from '../e2e/launch'
+import type { Page } from '@playwright/test'
+import { SHELL } from './cases/shell'
+import { HOME } from './cases/home'
+import { CHAT } from './cases/chat'
+import { PANE } from './cases/pane'
+import { SETTINGS } from './cases/settings'
+import { DIALOGS } from './cases/dialogs'
+import { ARTIFACTS } from './cases/artifacts'
 
 /** One screen to compare: the design frame and how to reach the same screen in the app. */
 export interface Case {
@@ -9,16 +15,13 @@ export interface Case {
   reach: (win: Page) => Promise<void>
 }
 
-// Grows phase by phase as screens move to the new design.
+// One file per area, so work on different areas never edits the same list.
 export const CASES: Case[] = [
-  {
-    name: 'setup',
-    frame: 'setup-ai-helpers',
-    reach: (win) =>
-      expect(win.getByRole('heading', { name: 'Welcome to Forge' })).toBeVisible({
-        timeout: 20_000
-      })
-  },
-  { name: 'home', frame: 'split-empty', reach: (win) => toHome(win) },
-  { name: 'project', frame: 'split-browser', reach: (win) => openSample(win) }
+  ...SHELL,
+  ...HOME,
+  ...CHAT,
+  ...PANE,
+  ...SETTINGS,
+  ...DIALOGS,
+  ...ARTIFACTS
 ]
