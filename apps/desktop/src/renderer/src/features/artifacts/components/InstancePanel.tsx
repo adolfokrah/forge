@@ -1,7 +1,18 @@
 import type { ArtifactComponent } from '@shared/models'
-import { Icon } from '@renderer/components/ui/Icon'
+import { Box, FileSearch, MessageSquare, Unlink } from 'lucide-react'
+import { Alert, AlertDescription } from '@renderer/components/ui/alert'
+import { Button } from '@renderer/components/ui/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@renderer/components/ui/select'
+import { PANEL_NOTE, SELECT } from '../lib/classes'
 import type { Instance } from '../types'
 import { InstanceProp } from './InstanceProp'
+import { PanelHeader } from './PanelHeader'
 
 /** A component selected in a frame: its variant and properties, like a design tool. */
 export function InstancePanel({
@@ -23,39 +34,42 @@ export function InstancePanel({
 }): React.JSX.Element {
   const variants = component?.variants ?? []
   return (
-    <div className="art-instance">
-      <h3>
-        <Icon name="symbol-class" />
-        <span className="grow">{component?.title ?? inst.name}</span>
-        <button type="button" className="icon-btn" title="Back to the frame" onClick={onBack}>
-          <Icon name="close" size={13} />
-        </button>
-      </h3>
-      <div className="muted small">
+    <>
+      <PanelHeader
+        icon={<Box />}
+        title={component?.title ?? inst.name}
+        closeTitle="Back to the frame"
+        onClose={onBack}
+      />
+      <p className={PANEL_NOTE}>
         {`<c-${inst.name}>`}
         {component?.source ? ` · ${component.source}` : ''}
-      </div>
+      </p>
       {!component && (
-        <div className="msg-error small">
-          This component is gone. Detach it to keep what it shows.
-        </div>
+        <Alert variant="destructive" className="text-[12px]">
+          <AlertDescription>
+            This component is gone. Detach it to keep what it shows.
+          </AlertDescription>
+        </Alert>
       )}
       {variants.length > 1 && (
-        <label className="art-field">
-          <span>Variant</span>
-          <select
-            className="input"
+        <label className="flex flex-col gap-1 text-[11.5px] text-text-faint">
+          Variant
+          <Select
             value={inst.attrs.variant ?? variants[0]}
-            onChange={(e) =>
-              onSet('variant', e.target.value === variants[0] ? null : e.target.value)
-            }
+            onValueChange={(v) => onSet('variant', v === variants[0] ? null : v)}
           >
-            {variants.map((v) => (
-              <option key={v} value={v}>
-                {v}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger className={SELECT}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {variants.map((v) => (
+                <SelectItem key={v} value={v}>
+                  {v}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </label>
       )}
       {(component?.props ?? []).map((p) => (
@@ -67,25 +81,25 @@ export function InstancePanel({
           onSet={(v) => onSet(p, v)}
         />
       ))}
-      <div className="art-instance-actions">
-        <button type="button" className="btn" onClick={onGoTo} disabled={!component}>
-          <Icon name="go-to-file" size={13} /> Go to main component
-        </button>
-        <button type="button" className="btn" onClick={onChat}>
-          <Icon name="comment" size={13} /> Add to chat
-        </button>
-        <button
-          type="button"
-          className="btn"
+      <div className="flex flex-col gap-1.5">
+        <Button variant="outline" size="sm" onClick={onGoTo} disabled={!component}>
+          <FileSearch className="size-3.5" /> Go to main component
+        </Button>
+        <Button variant="outline" size="sm" onClick={onChat}>
+          <MessageSquare className="size-3.5" /> Add to chat
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
           onClick={onDetach}
           title="Make it plain HTML in this frame only"
         >
-          <Icon name="debug-disconnect" size={13} /> Detach
-        </button>
+          <Unlink className="size-3.5" /> Detach
+        </Button>
       </div>
-      <div className="muted small">
+      <p className={PANEL_NOTE}>
         Changes to the main component show up in every frame that uses it.
-      </div>
-    </div>
+      </p>
+    </>
   )
 }

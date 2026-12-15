@@ -18,7 +18,7 @@ export function SketchLabelInput({
 }): React.JSX.Element {
   return (
     <input
-      className="art-sketch-type"
+      className="absolute z-[7] min-w-40 border border-dashed border-brand bg-white/90 px-1 py-0.5 font-['Comic_Sans_MS','Marker_Felt','Segoe_Print',sans-serif] outline-none"
       autoFocus
       placeholder="Type, then Enter"
       value={typing.value}

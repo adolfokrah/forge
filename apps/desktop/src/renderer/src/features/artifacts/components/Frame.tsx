@@ -1,6 +1,6 @@
 import type { ArtifactFrame } from '@shared/models'
 import { cn } from '@renderer/lib/cn'
-import { isStyleFrame } from '../lib/frames'
+import { frameKind, frameOutline } from '../lib/frame-look'
 import type { useBoardPointer } from '../hooks/useBoardPointer'
 import type { useFrameDrag } from '../hooks/useFrameDrag'
 import type { useFrameDrop } from '../hooks/useFrameDrop'
@@ -18,7 +18,6 @@ export function Frame({
   f,
   base,
   isSelected,
-  isOnly,
   isLive,
   showHandles,
   z,
@@ -27,6 +26,8 @@ export function Frame({
   dropOn,
   sizing,
   noteAt,
+  noteNums,
+  dragging,
   setFrameEl,
   tell,
   sketching,
@@ -38,8 +39,6 @@ export function Frame({
   /** Where frames are served; null until the board has loaded. */
   base: string | null
   isSelected: boolean
-  /** The one selected frame. */
-  isOnly: boolean
   isLive: boolean
   showHandles: boolean
   z: number
@@ -48,6 +47,10 @@ export function Frame({
   dropOn: DropOn | null
   sizing: Sizing | null
   noteAt: NoteAt | null
+  /** Every note's number on the page. */
+  noteNums: Record<string, number>
+  /** Something is being dragged: the page ignores the mouse so the release reaches the board. */
+  dragging: boolean
   setFrameEl: (id: string, el: HTMLIFrameElement | null) => void
   tell: (id: string, el: HTMLIFrameElement | undefined) => void
   sketching: ReturnType<typeof useSketch>
@@ -56,27 +59,26 @@ export function Frame({
   frameDrag: ReturnType<typeof useFrameDrag>
 }): React.JSX.Element {
   const { sketch, mark, typing, ink } = sketching
+  const kind = frameKind(f)
   return (
     <div
       data-frame-id={f.id}
-      className={cn(
-        'art-frame',
-        f.size === 'phone' && 'phone',
-        // The Site style frame stands out, like a design tool's components.
-        isStyleFrame(f) && 'style-frame',
-        // A component sheet: the site's page colour, a dashed purple outline.
-        f.id.startsWith('cmp-') && 'cmp-sheet',
-        isSelected && 'sel',
-        isLive && 'live'
-      )}
+      data-kind={kind}
+      data-selected={isSelected || undefined}
+      className="absolute"
       style={{ left: f.x, top: f.y, width: f.w }}
       onMouseDown={(e) => pointer.onFrameDown(f, e)}
       onDragOver={(e) => frameDrop.onFrameDragOver(f, e)}
       onDragLeave={frameDrop.onFrameDragLeave}
       onDrop={(e) => frameDrop.onFrameDrop(f, e)}
     >
-      <FrameHead f={f} k={k} onMouseDown={(e) => pointer.onHeadDown(f, e)} />
-      <div className="art-frame-body" style={{ height: f.h }}>
+      <FrameHead f={f} kind={kind} k={k} onMouseDown={(e) => pointer.onHeadDown(f, e)} />
+      {/* The page's own canvas is white, like any web page, until it paints its own. */}
+      <div
+        data-testid="frame-body"
+        className="relative overflow-hidden bg-white"
+        style={{ height: f.h, ...frameOutline(kind, isSelected, k) }}
+      >
         {sketch?.frame === f.id && <SketchLayer f={f} sketch={sketch} mark={mark} z={z} />}
         {dropOn?.frame === f.id && <DropHint dropOn={dropOn} k={k} />}
         {typing?.frame === f.id && (
@@ -100,6 +102,10 @@ export function Frame({
             sandbox="allow-scripts"
             scrolling="no"
             tabIndex={-1}
+            className={cn(
+              'block size-full border-0',
+              (!isLive || dragging) && 'pointer-events-none'
+            )}
             onLoad={(e) => tell(f.id, e.currentTarget)}
           />
         )}
@@ -117,9 +123,9 @@ export function Frame({
         <NotePin
           key={n.id}
           n={n}
+          num={noteNums[n.id] ?? 0}
           noteAt={noteAt}
           k={k}
-          showText={isOnly}
           onMouseDown={(e) => pointer.onNoteDown(f, n, e)}
         />
       ))}

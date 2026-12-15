@@ -14,7 +14,7 @@ export function FrameGhost({
 }): React.JSX.Element {
   return (
     <div
-      className="art-ghost"
+      className="pointer-events-none absolute z-[15] rounded-[6px] border-2 border-dashed border-brand bg-brand/5"
       style={{
         left: view.x + ghost.x * view.z,
         top: view.y + ghost.y * view.z,
@@ -22,7 +22,9 @@ export function FrameGhost({
         height: NEW_SIZE[frameSize].h * view.z
       }}
     >
-      <span>{SIZE_LABEL[frameSize]}</span>
+      <span className="absolute -top-5.5 left-0 text-[11px] whitespace-nowrap text-brand">
+        {SIZE_LABEL[frameSize]}
+      </span>
     </div>
   )
 }

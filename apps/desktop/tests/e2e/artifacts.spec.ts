@@ -58,23 +58,54 @@ const boardOf = async (root: string): Promise<Record<string, Entry>> =>
 const pageOf = async (root: string, id: string): Promise<string | undefined> =>
   (await boardOf(root))[id]?.page
 const frame = (win: Page, id: string): Locator => win.locator(`[data-frame-id="${id}"]`)
-const head = (win: Page, id: string): Locator => frame(win, id).locator('.art-frame-head')
-const pageRow = (win: Page, id: string): Locator => win.locator(`.art-page[data-page-id="${id}"]`)
+const head = (win: Page, id: string): Locator => frame(win, id).getByTestId('frame-head')
+/** The page picker's list, opened if it isn't. */
+async function picker(win: Page): Promise<Locator> {
+  const list = win.getByRole('listbox')
+  // Open by the button's state, not the list's: a closing list is still on screen a moment.
+  const button = win.getByTestId('page-picker')
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click()
+  await expect(list).toBeVisible()
+  return list
+}
+/** A page's row in the page picker (opening the picker). */
+async function pageRow(win: Page, id: string): Promise<Locator> {
+  return (await picker(win)).locator(`[data-page-id="${id}"]`)
+}
+/** Shows a page, from the page picker. */
+async function showPage(win: Page, id: string): Promise<void> {
+  await (await pageRow(win, id)).click()
+}
+/** The selected frame's ⋯ in the selection bar, opened. */
+async function moreActions(win: Page): Promise<void> {
+  await win.getByTestId('selection-bar').getByTitle('More actions').click()
+}
+/** The dock's ⋯ (new frame, images, components, tidy up), opened. */
+async function moreTools(win: Page): Promise<void> {
+  await win
+    .getByTestId('dock')
+    .getByTitle(/^More tools/)
+    .click()
+}
 
-test('Forge’s own pages: Components has its own purple icon, is fixed, and holds the sheets', async () => {
+test('Forge’s own pages: Components is listed apart with its grid icon, is fixed, and holds the sheets', async () => {
   const { app, win } = await openBoard()
-  const components = pageRow(win, 'components')
+  const list = await picker(win)
+  // Under Forge's pages, with the design's grid icon (faint, like every row's icon).
+  const forge = list.getByRole('group', { name: 'Forge’s pages' })
+  const components = forge.locator('[data-page-id="components"]')
   await expect(components).toBeVisible()
-  await expect(components).toHaveClass(/components/)
-  await expect(components.locator('.codicon-symbol-class')).toHaveCSS('color', 'rgb(151, 71, 255)')
-  // Not renamable.
-  await components.dblclick()
-  await expect(components.locator('input')).toHaveCount(0)
-  // Its sheets: transparent, with a dashed purple outline.
+  await expect(components.locator('.lucide-layout-grid')).toHaveCSS('color', 'rgb(133, 133, 133)')
+  // Not renamable: its menu only offers Delete.
+  await components.click({ button: 'right' })
+  await expect(win.getByRole('menuitem', { name: 'Rename' })).toHaveCount(0)
+  await expect(win.getByRole('menuitem', { name: 'Delete page' })).toBeVisible()
+  await win.keyboard.press('Escape')
+  // Its sheets: with a dashed purple outline.
   await components.click()
   const sheet = frame(win, 'cmp-button')
-  await expect(sheet).toHaveClass(/cmp-sheet/)
-  const body = sheet.locator('.art-frame-body')
+  await expect(sheet).toHaveAttribute('data-kind', 'component')
+  const body = sheet.getByTestId('frame-body')
   await expect(body).toHaveCSS('outline-style', 'dashed')
   await expect(body).toHaveCSS('outline-color', 'rgb(151, 71, 255)')
   // A page behind it (the site's own colour comes from style.css), never see-through.
@@ -88,11 +119,13 @@ test('a component sheet has no Build; a sketch does', async () => {
   const { app, win } = await openBoard()
   await head(win, 'alpha').click()
   await expect(
-    win.locator('.art-actions').getByRole('button', { name: /Build this/ })
+    win.getByTestId('selection-bar').getByRole('button', { name: /Build this/ })
   ).toBeVisible()
-  await pageRow(win, 'components').click()
+  await showPage(win, 'components')
   await head(win, 'cmp-button').click()
   await expect(win.getByRole('button', { name: /Build this/ })).toHaveCount(0)
+  await moreActions(win)
+  await win.getByRole('menuitem', { name: 'Details' }).click()
   await expect(win.getByText('use the Components button at the top of the board')).toBeVisible()
   await app.close()
 })
@@ -106,7 +139,7 @@ test('the selected frame steps through its versions on the board, without making
     frameHtml('Alpha', '').replace('<h1>Alpha</h1>', '<h1>Old Alpha</h1>')
   )
   await head(win, 'alpha').click()
-  const step = win.locator('.art-versions-step')
+  const step = win.getByTestId('version-step')
   await expect(step).toContainText('V2/2')
   await step.getByTitle('Older version').click()
   await expect(step).toContainText('V1/2')
@@ -121,23 +154,31 @@ test('Move to takes several selected frames to another page, keeping their layou
   await head(win, 'alpha').click()
   await head(win, 'bravo').click({ modifiers: ['Shift'] })
   const before = await boardOf(root)
-  await win.locator('.art-actions select.art-move-page').selectOption('later')
+  await win
+    .getByTestId('selection-bar')
+    .getByRole('button', { name: /Move to/ })
+    .click()
+  await win.getByTestId('move-to').getByRole('menuitem', { name: 'Later' }).click()
   await expect.poll(() => pageOf(root, 'alpha')).toBe('later')
   expect(await pageOf(root, 'bravo')).toBe('later')
   const after = await boardOf(root)
   expect(after.bravo.x - after.alpha.x).toBe(before.bravo.x - before.alpha.x)
   // Forge's pages aren't offered.
-  await pageRow(win, 'page-1').click()
+  await showPage(win, 'page-1')
   await head(win, 'charlie').click()
-  const options = await win.locator('.art-actions select.art-move-page option').allTextContents()
-  expect(options).toEqual(['Move to…', 'Later', 'New page'])
+  await moreActions(win)
+  await win.getByRole('menuitem', { name: 'Move to' }).click()
+  const options = await win.getByTestId('move-to').getByRole('menuitem').allInnerTexts()
+  expect(options.map((o) => o.trim())).toEqual(['Later', 'New page'])
   await app.close()
 })
 
 test('Move to → New page makes a page and moves the frame there', async () => {
   const { app, win, root } = await openBoard()
   await head(win, 'charlie').click()
-  await win.locator('.art-actions select.art-move-page').selectOption('+')
+  await moreActions(win)
+  await win.getByRole('menuitem', { name: 'Move to' }).click()
+  await win.getByTestId('move-to').getByRole('menuitem', { name: 'New page' }).click()
   await expect.poll(async () => (await pageOf(root, 'charlie')) ?? '').toMatch(/^page-3/)
   await app.close()
 })
@@ -147,14 +188,14 @@ test('cut and paste moves frames to the page you paste on', async () => {
   await head(win, 'charlie').click()
   await win.keyboard.press('ControlOrMeta+x')
   await expect(win.getByText(/Cut a frame/)).toBeVisible()
-  await pageRow(win, 'later').click()
+  await showPage(win, 'later')
   await win.keyboard.press('ControlOrMeta+v')
   await expect.poll(() => pageOf(root, 'charlie')).toBe('later')
   await expect(frame(win, 'charlie')).toBeVisible()
   // Pasting on Components is refused.
   await head(win, 'charlie').click()
   await win.keyboard.press('ControlOrMeta+x')
-  await pageRow(win, 'components').click()
+  await showPage(win, 'components')
   await win.keyboard.press('ControlOrMeta+v')
   await expect(win.getByText('Frames can’t go on this page')).toBeVisible()
   expect(await pageOf(root, 'charlie')).toBe('later')
@@ -164,8 +205,8 @@ test('cut and paste moves frames to the page you paste on', async () => {
 test('deleting a page with frames asks first; an empty page goes at once', async () => {
   const { app, win } = await openBoard()
   // With frames: the dialog, on the first click.
-  await pageRow(win, 'page-1').click({ button: 'right' })
-  await win.locator('.menu-row', { hasText: 'Delete page' }).click()
+  await (await pageRow(win, 'page-1')).click({ button: 'right' })
+  await win.getByRole('menuitem', { name: 'Delete page' }).click()
   const dialog = win.getByRole('alertdialog')
   await expect(dialog).toBeVisible()
   await expect(dialog).toContainText('Delete “Ideas”?')
@@ -183,37 +224,41 @@ test('deleting a page with frames asks first; an empty page goes at once', async
   expect(box.width).toBeGreaterThan(200)
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toHaveCount(0)
-  await expect(pageRow(win, 'page-1')).toBeVisible()
+  await expect(await pageRow(win, 'page-1')).toBeVisible()
   // Escape closes it too.
-  await pageRow(win, 'page-1').click({ button: 'right' })
-  await win.locator('.menu-row', { hasText: 'Delete page' }).click()
+  await (await pageRow(win, 'page-1')).click({ button: 'right' })
+  await win.getByRole('menuitem', { name: 'Delete page' }).click()
   await win.keyboard.press('Escape')
   await expect(win.getByRole('alertdialog')).toHaveCount(0)
   // Empty: no dialog.
-  await pageRow(win, 'later').click({ button: 'right' })
-  await win.locator('.menu-row', { hasText: 'Delete page' }).click()
+  await (await pageRow(win, 'later')).click({ button: 'right' })
+  await win.getByRole('menuitem', { name: 'Delete page' }).click()
   await expect(win.getByRole('alertdialog')).toHaveCount(0)
-  await expect(pageRow(win, 'later')).toHaveCount(0)
+  await expect(await pageRow(win, 'later')).toHaveCount(0)
   // With frames, confirmed: the page and its frames go, and Undo is offered. A new page
   // first, since the last page of the person's own can't be deleted.
-  await win.getByTitle('New page').click()
-  await expect(win.locator('.art-page')).toHaveCount(3)
-  await pageRow(win, 'page-1').click({ button: 'right' })
-  await win.locator('.menu-row', { hasText: 'Delete page' }).click()
+  await (await picker(win)).getByRole('option', { name: 'New page' }).click()
+  await expect(win.getByTestId('page-row')).toHaveCount(3)
+  await win.keyboard.press('Enter')
+  await (await pageRow(win, 'page-1')).click({ button: 'right' })
+  await win.getByRole('menuitem', { name: 'Delete page' }).click()
   await win.getByRole('alertdialog').getByRole('button', { name: 'Delete page' }).click()
-  await expect(pageRow(win, 'page-1')).toHaveCount(0)
+  await expect(await pageRow(win, 'page-1')).toHaveCount(0)
   await expect(win.getByText(/Deleted “Ideas” and its 3 frames/)).toBeVisible()
   // Now the only page of the person's own: Delete isn't offered.
-  const last = win.locator('.art-page:not(.style):not(.components)')
+  const last = (await picker(win)).locator(
+    '[data-testid="page-row"]:not([data-page-id="site-style"]):not([data-page-id="components"])'
+  )
   await expect(last).toHaveCount(1)
   await last.click({ button: 'right' })
-  await expect(win.locator('.menu-row', { hasText: 'Delete page' })).toHaveCount(0)
+  await expect(win.getByRole('menuitem', { name: 'Delete page' })).toHaveCount(0)
   await app.close()
 })
 
 test('Tidy up lays the page out in rows, and Undo puts it back', async () => {
   const { app, win, root } = await openBoard()
   const before = await boardOf(root)
+  await moreTools(win)
   await win.getByTitle(/Tidy up this page/).click()
   await expect(win.getByText('Tidied this page')).toBeVisible()
   await expect.poll(async () => (await boardOf(root)).charlie.x).not.toBe(before.charlie.x)
@@ -224,9 +269,11 @@ test('Tidy up lays the page out in rows, and Undo puts it back', async () => {
   expect(tidy.bravo.y).toBeLessThan(tidy.charlie.y)
   await win.getByRole('button', { name: 'Undo' }).click()
   await expect.poll(async () => (await boardOf(root)).charlie.x).toBe(before.charlie.x)
-  expect((await boardOf(root)).charlie.y).toBe(before.charlie.y)
+  await expect.poll(async () => (await boardOf(root)).charlie.y).toBe(before.charlie.y)
   // Not offered on Components, whose sheets keep their grid.
-  await pageRow(win, 'components').click()
+  await showPage(win, 'components')
+  await moreTools(win)
+  await expect(win.getByRole('menuitemcheckbox', { name: /Images/ })).toBeVisible()
   await expect(win.getByTitle(/Tidy up this page/)).toHaveCount(0)
   await app.close()
 })
@@ -242,7 +289,7 @@ test('a layout the AI writes is applied to the board and removed', async () => {
   const b = await boardOf(root)
   expect([b.charlie.x, b.charlie.y]).toEqual([10, 20])
   await expect(frame(win, 'charlie')).toHaveCount(0)
-  await pageRow(win, 'later').click()
+  await showPage(win, 'later')
   await expect(frame(win, 'charlie')).toBeVisible()
   await expect(readFile(join(root, 'arrange', 'layout.json'))).rejects.toThrow()
   await app.close()
@@ -251,30 +298,29 @@ test('a layout the AI writes is applied to the board and removed', async () => {
 test('the style and components sync either way with the site', async () => {
   const { app, win, root } = await openBoard()
   // Style: none yet, so only matching from the site is offered.
-  const style = win.locator('.art-sync').first()
-  await style.locator('.art-style').click()
-  const menu = win.locator('.art-sync-menu')
+  await win.getByTestId('sync-style').click()
+  const menu = win.getByTestId('sync-menu')
   await expect(menu.getByRole('menuitem')).toHaveCount(1)
   await expect(menu).toContainText("Match my site's style")
   await win.keyboard.press('Escape')
-  await win.locator('.art-board').click({ position: { x: 5, y: 300 } })
+  await win.keyboard.press('Escape')
 
   // Components: in step with the site, so Apply is offered but there's nothing to send.
-  const comps = win.locator('.art-sync').nth(1)
-  await expect(comps.locator('.art-style')).toContainText('Components · 1')
-  await expect(comps.locator('.art-count')).toHaveCount(0)
-  await comps.locator('.art-style').click()
+  const comps = win.getByTestId('sync-components')
+  await expect(comps).toContainText('Components · 1')
+  await expect(comps.getByTestId('sync-count')).toHaveCount(0)
+  await comps.click()
   await expect(menu.getByRole('menuitem', { name: /Update from my site/ })).toBeEnabled()
   await expect(menu.getByRole('menuitem', { name: /Apply to my site/ })).toBeDisabled()
-  await win.locator('.art-board').click({ position: { x: 5, y: 300 } })
+  await win.keyboard.press('Escape')
 
   // A component changed on the board: counted, and Apply is ready.
   await writeFile(
     join(root, 'components', 'button.html'),
     '<!-- component name="Button" kind="primitive" defaults="label=Buy" -->\n<template variant="primary"><a class="btn round">{label}</a></template>\n'
   )
-  await expect(comps.locator('.art-count')).toHaveText('1', { timeout: 10_000 })
-  await comps.locator('.art-style').click()
+  await expect(comps.getByTestId('sync-count')).toHaveText('1', { timeout: 10_000 })
+  await comps.click()
   await expect(menu.getByRole('menuitem', { name: /Apply to my site/ })).toBeEnabled()
   await menu.getByRole('menuitem', { name: /Apply to my site/ }).click()
   // The request goes to the chat (sent, or waiting in the box), naming the component.

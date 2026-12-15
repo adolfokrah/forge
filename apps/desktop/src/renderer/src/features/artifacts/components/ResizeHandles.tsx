@@ -1,4 +1,6 @@
 import type { ArtifactFrame } from '@shared/models'
+import { cn } from '@renderer/lib/cn'
+import { CORNER_HANDLE, EDGE_HANDLE } from '../lib/classes'
 import { EDGES } from '../lib/constants'
 import type { Edge, Sizing } from '../types'
 
@@ -21,7 +23,8 @@ export function ResizeHandles({
       {EDGES.map((edge) => (
         <span
           key={edge}
-          className={`art-size art-size-${edge}`}
+          data-edge={edge}
+          className={cn('absolute z-[6]', EDGE_HANDLE[edge], edge.length === 2 && CORNER_HANDLE)}
           style={{ '--k': k } as React.CSSProperties}
           title={
             edge === 'b'
@@ -33,7 +36,10 @@ export function ResizeHandles({
         />
       ))}
       {sizing?.id === f.id && (
-        <span className="art-size-label" style={{ '--k': k } as React.CSSProperties}>
+        <span
+          className="absolute top-full left-1/2 z-[6] translate-x-[-50%] translate-y-[calc(10px*var(--k))] rounded-[calc(6px*var(--k))] bg-paper px-[calc(8px*var(--k))] py-[calc(2px*var(--k))] text-[calc(11px*var(--k))] whitespace-nowrap text-ink"
+          style={{ '--k': k } as React.CSSProperties}
+        >
           {sizing.w} × {sizing.h}
         </span>
       )}

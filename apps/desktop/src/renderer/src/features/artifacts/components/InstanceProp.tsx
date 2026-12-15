@@ -1,3 +1,5 @@
+import { Input } from '@renderer/components/ui/input'
+import { FIELD } from '../lib/classes'
 import { useInstanceProp } from '../hooks/useInstanceProp'
 
 /** One property of a component instance: typed in place, saved when it's left. */
@@ -14,16 +16,17 @@ export function InstanceProp({
 }): React.JSX.Element {
   const { text, setText, commit } = useInstanceProp(value, onSet)
   return (
-    <label className="art-field">
-      <span>{name.replace(/[-_]/g, ' ')}</span>
-      <input
-        className="input"
+    <label className="flex flex-col gap-1 text-[11.5px] text-text-faint capitalize">
+      {name.replace(/[-_]/g, ' ')}
+      <Input
+        className={FIELD}
         value={text}
         placeholder={fallback}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+          e.stopPropagation()
+          if (e.key === 'Enter') e.currentTarget.blur()
           if (e.key === 'Escape') setText(value ?? '')
         }}
       />

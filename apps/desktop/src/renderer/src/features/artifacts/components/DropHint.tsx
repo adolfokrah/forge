@@ -4,10 +4,10 @@ import type { DropOn } from '../types'
 export function DropHint({ dropOn, k }: { dropOn: DropOn; k: number }): React.JSX.Element {
   return (
     <>
-      <span className="art-drop" />
+      <span className="pointer-events-none absolute inset-0 z-[5] bg-brand/5 outline-3 -outline-offset-3 outline-brand outline-dashed" />
       {(dropOn.component || dropOn.hit?.image) && dropOn.hit?.rect && (
         <span
-          className="art-drop-target"
+          className="pointer-events-none absolute z-[6] bg-brand/20 outline-4 outline-brand"
           style={{
             left: dropOn.hit.rect.x,
             top: dropOn.hit.rect.y,
@@ -17,7 +17,7 @@ export function DropHint({ dropOn, k }: { dropOn: DropOn; k: number }): React.JS
         />
       )}
       <span
-        className="art-drop-label"
+        className="pointer-events-none absolute z-[7] mt-3.5 ml-3.5 origin-top-left rounded-[6px] bg-brand px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap text-ink shadow-[0_4px_12px_-4px_#000]"
         style={{ left: dropOn.x, top: dropOn.y, transform: `scale(${k})` }}
       >
         {dropOn.component

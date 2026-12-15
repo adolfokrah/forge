@@ -15,7 +15,12 @@ export function SketchLayer({
   z: number
 }): React.JSX.Element {
   return (
-    <svg className="art-sketch" viewBox={`0 0 ${f.w} ${f.h}`} width={f.w} height={f.h}>
+    <svg
+      className="absolute inset-0 z-[4] overflow-visible"
+      viewBox={`0 0 ${f.w} ${f.h}`}
+      width={f.w}
+      height={f.h}
+    >
       {sketch.strokes.map((st, i) =>
         st.kind === 'text' ? (
           <text
@@ -60,7 +65,7 @@ export function SketchLayer({
               width={x1 - x0}
               height={y1 - y0}
               fill="none"
-              stroke="#0078d4"
+              stroke="var(--brand)"
               strokeWidth={1.5 / z}
               strokeDasharray={`${5 / z} ${4 / z}`}
             />
