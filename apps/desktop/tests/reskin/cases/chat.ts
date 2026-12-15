@@ -332,7 +332,8 @@ export const CHAT: Case[] = [
         projectId: ids.projectId,
         status: { state: 'failed', message: 'The site couldn’t start.' }
       })
-      await expect(win.getByText('Preview stopped')).toBeVisible()
+      // The pane says so too; the chat's card is the one compared here.
+      await expect(win.getByTestId('chat-log').getByText('Preview stopped')).toBeVisible()
     }
   }
 ]
