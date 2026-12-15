@@ -36,7 +36,7 @@ export function AnnotateToolbar({
     <div
       role="toolbar"
       aria-label="Annotate the page"
-      className="absolute bottom-[14px] left-1/2 z-[11] flex -translate-x-1/2 items-center gap-[2px] rounded-[12px] border border-line bg-ink-2 p-1 whitespace-nowrap shadow-[0_16px_40px_-14px_#000]"
+      className="absolute bottom-[14px] left-1/2 z-[11] flex -translate-x-1/2 items-center gap-[2px] rounded-[12px] border border-line bg-ink-2 p-1 whitespace-nowrap shadow-[0_16px_40px_-14px_var(--shade)]"
     >
       <Button
         variant="ghost"

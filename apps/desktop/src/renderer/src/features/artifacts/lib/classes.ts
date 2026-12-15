@@ -3,7 +3,7 @@
 
 /** A bar floating over the board: the selection bar, Undo, hints (frames: .seltool). */
 export const FLOAT_BAR =
-  'absolute z-30 flex items-center gap-1 whitespace-nowrap rounded-[10px] border border-line bg-ink-2 py-1 pr-1 pl-3 text-[12px] text-paper shadow-[0_16px_40px_-16px_#000]'
+  'absolute z-30 flex items-center gap-1 whitespace-nowrap rounded-[10px] border border-line bg-ink-2 py-1 pr-1 pl-3 text-[12px] text-paper shadow-[0_16px_40px_-16px_var(--shade)]'
 
 /** A text action in a floating bar (frames: .seltool .sa). */
 export const BAR_ACTION =
@@ -17,11 +17,11 @@ export const BAR_DIVIDER = 'mx-1 data-[orientation=vertical]:h-4 bg-line'
 
 /** A button floating at the board's top edge (frames: the page picker's .bpb). */
 export const TOP_BUTTON =
-  'h-8 gap-2 rounded-[9px] border border-line bg-ink-2 px-[10px] text-[12.5px] font-normal text-paper shadow-[0_10px_30px_-14px_#000] hover:bg-ink-3 aria-expanded:bg-ink-3 [&_svg]:text-text-muted'
+  'h-8 gap-2 rounded-[9px] border border-line bg-ink-2 px-[10px] text-[12.5px] font-normal text-paper shadow-[0_10px_30px_-14px_var(--shade)] hover:bg-ink-3 aria-expanded:bg-ink-3 [&_svg]:text-text-muted'
 
 /** A card floating over the board: the Images and Components panels, the note popover. */
 export const FLOAT_CARD =
-  'rounded-[12px] border border-line bg-ink-2 text-paper shadow-[0_24px_60px_-16px_#000]'
+  'rounded-[12px] border border-line bg-ink-2 text-paper shadow-[0_24px_60px_-16px_var(--shade)]'
 
 /** A panel down the board's right side: the versions list, the inspector (frames: .vsheet). */
 export const SIDE_PANEL =

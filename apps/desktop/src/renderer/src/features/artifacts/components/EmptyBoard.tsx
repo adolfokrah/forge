@@ -30,7 +30,7 @@ export function EmptyBoard({
       className="pointer-events-none absolute inset-0 z-[3] p-6 md:p-6"
       onMouseDown={(e) => e.stopPropagation()}
     >
-      <div className="pointer-events-auto flex w-[min(440px,100%)] flex-col items-center gap-5 rounded-[16px] border border-line bg-ink-2 p-7 shadow-[0_24px_60px_-16px_#000]">
+      <div className="pointer-events-auto flex w-[min(440px,100%)] flex-col items-center gap-5 rounded-[16px] border border-line bg-ink-2 p-7 shadow-[0_24px_60px_-16px_var(--shade)]">
         <EmptyHeader>
           <EmptyMedia className="size-10 rounded-[10px] border border-line bg-ink-3 text-paper [&_svg]:size-5">
             <LayoutDashboard />

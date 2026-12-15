@@ -31,7 +31,7 @@ export function NotePopover({
         align="start"
         sideOffset={0}
         aria-label="Note for the AI"
-        className="w-[250px] rounded-[11px] p-2.5 text-[12px] shadow-[0_20px_50px_-16px_#000]"
+        className="w-[250px] rounded-[11px] p-2.5 text-[12px] shadow-[0_20px_50px_-16px_var(--shade)]"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="mb-1.5 flex items-center">

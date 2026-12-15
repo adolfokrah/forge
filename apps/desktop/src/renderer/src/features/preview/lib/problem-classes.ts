@@ -5,7 +5,7 @@
  * view nothing in the page can cover.
  */
 export const PROBLEM_BAR =
-  'mx-2 mb-2 flex flex-none items-center gap-[10px] rounded-[10px] border border-line bg-ink-2 px-3 py-[9px] text-[12px] text-text-muted shadow-[0_16px_40px_-16px_#000] [&_b]:font-medium [&_b]:text-paper'
+  'mx-2 mb-2 flex flex-none items-center gap-[10px] rounded-[10px] border border-line bg-ink-2 px-3 py-[9px] text-[12px] text-text-muted shadow-[0_16px_40px_-16px_var(--shade)] [&_b]:font-medium [&_b]:text-paper'
 
 /** A bar's 28px buttons (.b3): outlined; add bg/primary classes for the main one. */
 export const BAR_BUTTON = 'h-7 flex-none rounded-[8px] px-[11px] text-[12px] has-[>svg]:px-[11px]'

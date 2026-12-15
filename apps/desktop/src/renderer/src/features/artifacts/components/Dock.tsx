@@ -59,7 +59,7 @@ export function Dock({
   return (
     <div
       data-testid="dock"
-      className="absolute bottom-3.5 left-1/2 z-30 flex items-center gap-0.5 rounded-[12px] border border-line bg-ink-2 p-1 shadow-[0_16px_40px_-16px_#000]"
+      className="absolute bottom-3.5 left-1/2 z-30 flex items-center gap-0.5 rounded-[12px] border border-line bg-ink-2 p-1 shadow-[0_16px_40px_-16px_var(--shade)]"
       style={{ transform: `translateX(calc(-50% - ${shift / 2}px))` }}
       onMouseDown={(e) => e.stopPropagation()}
     >

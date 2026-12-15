@@ -26,7 +26,7 @@ export function HomePromptBox({
   const permissions = useNewProjectPermissionsMenu()
   return (
     <InputGroup
-      className="h-auto w-full max-w-[640px] flex-col items-stretch rounded-[16px] border-line-strong bg-ink-2 px-[14px] pt-4 pb-[10px] shadow-[0_-20px_40px_-20px_#000] has-[[data-slot=input-group-control]:focus-visible]:border-line-strong has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:bg-ink-2"
+      className="h-auto w-full max-w-[640px] flex-col items-stretch rounded-[16px] border-line-strong bg-ink-2 px-[14px] pt-4 pb-[10px] shadow-[0_-20px_40px_-20px_var(--shade)] has-[[data-slot=input-group-control]:focus-visible]:border-line-strong has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:bg-ink-2"
       {...dropHandlers((f) => void att.addFiles(f))}
     >
       <AttachmentTray drafts={att.drafts} error={att.error} onRemove={att.remove} />

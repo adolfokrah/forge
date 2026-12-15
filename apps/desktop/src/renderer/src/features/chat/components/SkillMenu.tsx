@@ -34,7 +34,7 @@ export function SkillMenu({
       shouldFilter={false}
       value={items[active]?.name ?? ''}
       label="Skills and commands"
-      className="absolute right-0 bottom-[calc(100%+8px)] left-0 z-20 h-auto rounded-[12px] border border-line bg-ink-2 p-[6px] shadow-[0_24px_60px_-16px_#000]"
+      className="absolute right-0 bottom-[calc(100%+8px)] left-0 z-20 h-auto rounded-[12px] border border-line bg-ink-2 p-[6px] shadow-[0_24px_60px_-16px_var(--shade)]"
     >
       <CommandList className="max-h-[280px]">
         <CommandEmpty className="px-[8px] py-[7px] text-[12.5px] text-text-faint">

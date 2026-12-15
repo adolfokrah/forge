@@ -45,7 +45,7 @@ export function SidebarAccounts(): React.JSX.Element {
             align="start"
             sideOffset={4}
             data-testid="account-menu"
-            className="max-h-[calc(100vh-80px)] w-[400px] overflow-y-auto rounded-[14px] p-1.5 text-[12.5px] shadow-[0_30px_80px_-20px_#000]"
+            className="max-h-[calc(100vh-80px)] w-[400px] overflow-y-auto rounded-[14px] p-1.5 text-[12.5px] shadow-[0_30px_80px_-20px_var(--shade)]"
           >
             <AccountMenuPanel menu={menu} />
           </PopoverContent>

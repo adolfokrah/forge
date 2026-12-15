@@ -17,7 +17,7 @@ export function DropHint({ dropOn, k }: { dropOn: DropOn; k: number }): React.JS
         />
       )}
       <span
-        className="pointer-events-none absolute z-[7] mt-3.5 ml-3.5 origin-top-left rounded-[6px] bg-brand px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap text-on-brand shadow-[0_4px_12px_-4px_#000]"
+        className="pointer-events-none absolute z-[7] mt-3.5 ml-3.5 origin-top-left rounded-[6px] bg-brand px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap text-on-brand shadow-[0_4px_12px_-4px_var(--shade)]"
         style={{ left: dropOn.x, top: dropOn.y, transform: `scale(${k})` }}
       >
         {dropOn.component

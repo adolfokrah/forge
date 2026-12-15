@@ -98,7 +98,7 @@ function InputGroupButton({
       type={type}
       data-size={size}
       className={cn(
-        'inline-flex cursor-pointer items-center justify-center border-0 bg-transparent text-muted-foreground hover:bg-hover hover:text-foreground disabled:cursor-default disabled:opacity-50',
+        'inline-flex cursor-pointer items-center justify-center border-0 bg-transparent text-muted-foreground hover:bg-ink-3 hover:text-foreground disabled:cursor-default disabled:opacity-50',
         inputGroupButtonVariants({ size }),
         className
       )}

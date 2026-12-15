@@ -29,7 +29,7 @@ export function ChangePopover({
         side="bottom"
         align="start"
         sideOffset={0}
-        className="w-[340px] rounded-[11px] p-2.5 text-[12px] shadow-[0_20px_50px_-16px_#000]"
+        className="w-[340px] rounded-[11px] p-2.5 text-[12px] shadow-[0_20px_50px_-16px_var(--shade)]"
       >
         <b className="mb-1.5 block truncate font-medium">Change {what}</b>
         <Textarea

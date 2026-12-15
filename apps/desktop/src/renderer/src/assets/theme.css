@@ -9,8 +9,6 @@
  *     colours, renamed --text-* here because shadcn uses --muted for a background.
  *  2. shadcn/ui variables (--background, --primary, --sidebar…), read by the Tailwind
  *     colours in app.css's @theme block, so shadcn components look like the design.
- *  3. The older workbench tokens (workbench.css) point at layer 1 until each
- *     feature moves to shadcn.
  *
  * The design is dark only; the light set mirrors it (same steps, inverted).
  */
@@ -50,6 +48,7 @@
   --shadow-pop: 0 10px 30px -10px #000;
   --shadow-dialog: 0 30px 80px -20px #000;
   --overlay: color-mix(in srgb, var(--ink) 70%, transparent);
+  --shade: #000; /* the colour of floating things' shadows (frames: #000) */
 
   /* 2 · shadcn/ui */
   --background: var(--ink);
@@ -112,6 +111,7 @@
   --shadow-pop: 0 10px 30px -12px rgba(0, 0, 0, 0.18);
   --shadow-dialog: 0 30px 80px -20px rgba(0, 0, 0, 0.25);
   --overlay: color-mix(in srgb, #000 30%, transparent);
+  --shade: rgba(0, 0, 0, 0.2);
   --destructive: #dc2626;
   --chart-1: #0066bf;
   --chart-2: #b0650a;

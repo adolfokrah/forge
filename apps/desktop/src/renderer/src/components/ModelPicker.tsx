@@ -45,7 +45,7 @@ export function ModelPicker(): React.JSX.Element {
         align="start"
         alignOffset={-40}
         sideOffset={8}
-        className="grid w-[560px] grid-cols-[210px_1fr] overflow-hidden rounded-[14px] p-0 shadow-[0_30px_80px_-20px_#000]"
+        className="grid w-[560px] grid-cols-[210px_1fr] overflow-hidden rounded-[14px] p-0 shadow-[0_30px_80px_-20px_var(--shade)]"
       >
         <ModelPlans plans={p.plans} family={p.family} onShow={p.showFamily} onSetUp={p.setUp} />
         <ModelList

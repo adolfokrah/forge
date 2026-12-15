@@ -2,7 +2,7 @@
 
 /** The panel: 600 wide, 90px from the top, rounded 14. */
 export const PANEL =
-  'top-[90px] w-[600px] max-w-[calc(100%-2rem)] translate-y-0 gap-0 overflow-hidden rounded-[14px] p-0 shadow-[0_40px_120px_-20px_#000] sm:max-w-[600px] data-[state=closed]:zoom-out-100 data-[state=open]:zoom-in-100'
+  'top-[90px] w-[600px] max-w-[calc(100%-2rem)] translate-y-0 gap-0 overflow-hidden rounded-[14px] p-0 shadow-[0_40px_120px_-20px_var(--shade)] sm:max-w-[600px] data-[state=closed]:zoom-out-100 data-[state=open]:zoom-in-100'
 
 /** The scrim behind it: the page dimmed, not blurred. */
 export const SCRIM = 'bg-[color-mix(in_srgb,var(--ink)_55%,transparent)] backdrop-blur-none'

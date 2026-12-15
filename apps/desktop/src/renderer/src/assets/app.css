@@ -1,8 +1,8 @@
 /* Tailwind with its reset (preflight), which shadcn/ui's components rely on. Forge's own
    styles below are unlayered, so they still win wherever they set something. */
-/* Layers, lowest first. The older workbench styles sit in `legacy`, below Tailwind's
-   utilities, so shadcn/ui components and utility classes always win over them, while
-   screens not rebuilt yet keep their look. Delete from legacy as screens are rebuilt. */
+/* Layers, lowest first. The few global styles (workbench.css), the codicon font and the
+   welcome tour's pictures sit in `legacy`, below Tailwind's utilities, so utility classes
+   always win over them. */
 @layer theme, base, legacy, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/preflight.css' layer(base);
@@ -15,7 +15,6 @@
 @import './workbench.css' layer(legacy);
 @import './tour.css' layer(legacy);
 @import './tour-site.css' layer(legacy);
-@import './legacy.css' layer(legacy);
 
 /* `dark:` follows Forge's theme switch, not the system setting. */
 @custom-variant dark (&:is([data-theme='dark'] *));
@@ -82,18 +81,6 @@
   --color-text-faint: var(--text-faint);
   --color-text-dim: var(--text-dim);
   --color-brand: var(--brand);
-  /* Forge's workbench tokens, still used by older screens. */
-  --color-editor: var(--editor-bg);
-  --color-fg: var(--fg);
-  --color-fg-strong: var(--fg-strong);
-  --color-fg-muted: var(--fg-muted);
-  --color-fg-faint: var(--fg-faint);
-  --color-action: var(--action);
-  --color-hover: var(--hover);
-  --color-selection: var(--selection);
-  --color-success: var(--success);
-  --color-warning: var(--warning);
-  --color-error: var(--error);
   --font-sans: var(--font);
   /* The design's text sizes (frames: 12px small print, 13px app text, 14px lead). */
   --text-xs: 12px;
@@ -102,7 +89,6 @@
   --text-sm--line-height: 1.5;
   --text-base: 14px;
   --text-base--line-height: 1.55;
-  --font-ui: var(--font-ui);
   --font-mono: var(--font-code);
 }
 
