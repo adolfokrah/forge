@@ -11,7 +11,8 @@ export function MediaGridTile({
   media,
   number,
   used,
-  small
+  small,
+  gallery
 }: {
   projectId: string
   media: GeneratedMedia
@@ -19,8 +20,10 @@ export function MediaGridTile({
   used: boolean
   /** 78px tiles four to a row; otherwise 120px two to a row. */
   small: boolean
+  /** Every image in the grid, so the viewer can step between them. */
+  gallery: string[]
 }): React.JSX.Element {
-  const { src, missing, onError, open } = useMediaFile(projectId, media.path)
+  const { src, missing, onError, open } = useMediaFile(projectId, media.path, gallery)
   const height = small ? 'h-[78px]' : 'h-[120px]'
   return (
     <Button

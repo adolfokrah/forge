@@ -4,6 +4,7 @@ import { ChatHeader } from './components/ChatHeader'
 import { Composer } from './components/Composer'
 import { EmptyChat } from './components/EmptyChat'
 import { MessageList } from './components/MessageList'
+import { ImageViewer } from './components/viewer/ImageViewer'
 import { useChatIsEmpty } from './hooks/useChatIsEmpty'
 import { useChatPane } from './hooks/useChatPane'
 
@@ -33,6 +34,7 @@ export function ChatPane({ projectId }: { projectId: string }): React.JSX.Elemen
         </>
       )}
       {drop.dragging && <DropOverlay kinds={drop.kinds} />}
+      <ImageViewer />
     </aside>
   )
 }

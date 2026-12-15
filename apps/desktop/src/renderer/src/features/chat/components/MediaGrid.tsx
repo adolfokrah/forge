@@ -24,6 +24,7 @@ export function MediaGrid({
           number={i + 1}
           used={m.path === used}
           small={small}
+          gallery={images.map((x) => x.path)}
         />
       ))}
     </div>
