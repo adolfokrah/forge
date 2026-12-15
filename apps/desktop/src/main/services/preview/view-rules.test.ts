@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   addressToUrl,
   browserAddress,
+  freshHeaders,
   outsideUrl,
   previewMayOpen,
   sameAddress,
@@ -71,5 +72,19 @@ describe('the live preview’s browser view', () => {
     expect(browserAddress('http://localhost:5173/menu', home)).toBe('http://localhost:5173/menu')
     expect(browserAddress('about:blank', home)).toBe(home)
     expect(browserAddress('', home)).toBe(home)
+  })
+
+  it('turns caching off for the person’s site only', () => {
+    const h = {
+      'cache-control': ['max-age=31536000,immutable'],
+      ETag: ['"x"'],
+      'Content-Type': ['text/js']
+    }
+    expect(freshHeaders('http://localhost:5173/src/App.tsx', h)).toEqual({
+      'Content-Type': ['text/js'],
+      'Cache-Control': ['no-store']
+    })
+    expect(freshHeaders('https://stripe.com/', h)).toBe(h)
+    expect(freshHeaders('http://127.0.0.1:3000/', undefined)).toBeUndefined()
   })
 })

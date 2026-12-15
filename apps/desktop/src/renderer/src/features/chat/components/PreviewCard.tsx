@@ -6,7 +6,10 @@ import { pageLabel } from '../lib/page-label'
 import { sectionOf } from '../lib/previews'
 import { usePreviewCard } from '../hooks/usePreviewCard'
 
-/** A page the AI built (.pcard): its picture, its name and path; opens it in the Preview. */
+/**
+ * A page the AI built (.pcard): its picture, its name and path; opens it in the Preview.
+ * The picture keeps its shape as the chat widens (a fixed height turned it into a strip).
+ */
 export function PreviewCard({
   projectId,
   path,
@@ -34,12 +37,16 @@ export function PreviewCard({
       <button type="button" title="Open it in the Preview" onClick={open}>
         <span
           className={cn(
-            'relative grid h-[92px] place-items-center overflow-hidden border-b border-line bg-ink text-text-faint',
-            big && 'h-[150px]'
+            'relative grid aspect-[10/3] max-h-[200px] w-full place-items-center overflow-hidden border-b border-line bg-ink text-text-faint',
+            big && 'aspect-[8/3] max-h-[340px]'
           )}
         >
           {shot.data ? (
-            <img src={shot.data} alt="" className="absolute inset-0 block w-full object-top" />
+            <img
+              src={shot.data}
+              alt=""
+              className="absolute inset-0 block size-full object-cover object-top"
+            />
           ) : !ready || shot.isFetching ? (
             <Spinner className="size-4" />
           ) : (

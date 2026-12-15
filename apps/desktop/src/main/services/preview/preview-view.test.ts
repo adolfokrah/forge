@@ -35,7 +35,8 @@ vi.mock('electron', () => ({
   session: {
     fromPartition: () => ({
       setPermissionRequestHandler: vi.fn(),
-      setPermissionCheckHandler: vi.fn()
+      setPermissionCheckHandler: vi.fn(),
+      webRequest: { onHeadersReceived: vi.fn() }
     })
   },
   WebContentsView: class {

@@ -71,3 +71,20 @@ export function sameAddress(a: string, b: string): boolean {
 export function browserAddress(tabUrl: string, home: string): string {
   return isLocalOrigin(tabUrl) || /^https:\/\//.test(tabUrl) ? tabUrl : home
 }
+
+/**
+ * A response's headers with caching turned off, for the person's own (local) site: the AI
+ * changes its files under it, so a reload must always fetch them again. Other sites keep theirs.
+ */
+export function freshHeaders(
+  url: string,
+  headers: Record<string, string[]> | undefined
+): Record<string, string[]> | undefined {
+  if (!headers || !isLocalOrigin(url)) return headers
+  const kept = Object.fromEntries(
+    Object.entries(headers).filter(
+      ([k]) => !/^(cache-control|expires|etag|last-modified)$/i.test(k)
+    )
+  )
+  return { ...kept, 'Cache-Control': ['no-store'] }
+}

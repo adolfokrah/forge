@@ -8,7 +8,14 @@ import type { PreviewTab } from '@shared/ipc-types'
 import { emit } from '../../lib/events'
 import { getMainWindow } from '../../lib/main-window'
 import type { Rect } from './rect'
-import { addressToUrl, outsideUrl, previewMayOpen, sameAddress, viewBounds } from './view-rules'
+import {
+  addressToUrl,
+  freshHeaders,
+  outsideUrl,
+  previewMayOpen,
+  sameAddress,
+  viewBounds
+} from './view-rules'
 import { placePickBar } from './pick-bar'
 import { clearPageError, watchPageErrors } from './page-error'
 
@@ -93,6 +100,10 @@ function openView(url: string | null, made?: WebContentsViewConstructorOptions):
   // No camera, microphone, location, notifications or the like for pages in it.
   ses.setPermissionRequestHandler((_wc, _p, cb) => cb(false))
   ses.setPermissionCheckHandler(() => false)
+  // The person's site is never cached: the AI changes its files, and a reload must show them.
+  ses.webRequest.onHeadersReceived((d, cb) =>
+    cb({ responseHeaders: freshHeaders(d.url, d.responseHeaders) })
+  )
   const view = new WebContentsView({
     ...made,
     webPreferences: {
@@ -222,6 +233,16 @@ export function tabNav(action: 'back' | 'forward' | 'reload'): void {
   if (action === 'back' && nav.canGoBack()) nav.goBack()
   else if (action === 'forward' && nav.canGoForward()) nav.goForward()
   else if (action === 'reload') wc.reload()
+}
+
+/**
+ * Reloads the site's tab, skipping the cache, when it shows `siteUrl` (the AI just changed
+ * the site's files; most changes show by themselves, some only after a reload).
+ */
+export function refreshSite(siteUrl: string): void {
+  const wc = siteContents()
+  if (!wc || !home || new URL(home).origin !== new URL(siteUrl).origin) return
+  if (wc.getURL() && outsideUrl(wc.getURL()) === null) wc.reloadIgnoringCache()
 }
 
 /** The tabs, for the AI. */
