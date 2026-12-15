@@ -1,5 +1,6 @@
 import type { AgentStatus } from '@shared/models'
-import { Button } from '@renderer/components/ui/WorkbenchButton'
+import { Button } from '@renderer/components/ui/button'
+import { Input } from '@renderer/components/ui/input'
 import type { AgentAccess } from '../hooks/useAgentAccess'
 import { useAccessActions } from '../hooks/useAccessActions'
 import { AgentSignInButton } from './AgentSignInButton'
@@ -42,15 +43,15 @@ export function AccessActions({
     />
   )
   // Antigravity signs in through Google in its own CLI; no API key.
-  if (id === 'antigravity') return <div className="agent-actions access-actions">{signIn}</div>
+  if (id === 'antigravity') return signIn
   // DeepSeek signs in through its own Web UI in the browser; no key, no terminal login.
-  if (id === 'deepseek') return <div className="agent-actions access-actions">{signIn}</div>
+  if (id === 'deepseek') return signIn
 
   if (open)
     return (
-      <form className="agent-key" onSubmit={submitKey}>
-        <input
-          className="input"
+      <form className="flex flex-wrap items-center gap-2" onSubmit={submitKey}>
+        <Input
+          className="h-8 w-56 border-line bg-ink text-[12.5px]"
           type="password"
           autoComplete="off"
           autoFocus
@@ -59,30 +60,32 @@ export function AccessActions({
           value={key}
           onChange={(e) => setKey(e.target.value)}
         />
-        <Button type="submit" disabled={busy || key.trim().length < 20}>
+        <Button type="submit" size="sm" disabled={busy || key.trim().length < 20}>
           Save
         </Button>
-        <Button variant="ghost" onClick={() => setOpen(false)}>
+        <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
           Cancel
         </Button>
-        {error && <small className="error-text">{error}</small>}
+        {error && <small className="basis-full text-[12px] text-destructive">{error}</small>}
       </form>
     )
 
   return (
-    <div className="agent-actions access-actions">
-      {signIn}
+    <div className="flex flex-wrap items-center justify-end gap-2">
       <Button
         variant="ghost"
+        size="sm"
         disabled={access.installing || access.waiting}
         onClick={() => setOpen(true)}
       >
         Use an API key
       </Button>
+      {signIn}
       {/* When the browser can't hand the sign-in back: the program's own login in a
           terminal, typed straight into Claude Code or Codex, never through Forge. */}
       <Button
         variant="ghost"
+        size="sm"
         disabled={access.installing}
         title="For when the browser sign-in doesn’t come back to Forge"
         onClick={() => void signInInTerminal(id).then(setCommand)}
@@ -90,10 +93,14 @@ export function AccessActions({
         Sign in in a terminal
       </Button>
       {command && (
-        <div className="agent-command">
-          <small className="muted">Forge couldn’t open a terminal. Run this in one:</small>
-          <code>{command}</code>
-          <Button variant="ghost" onClick={() => copyCommand(command)}>
+        <div className="flex basis-full flex-wrap items-center gap-2 text-[12px]">
+          <small className="text-text-faint">
+            Forge couldn’t open a terminal. Run this in one:
+          </small>
+          <code className="rounded-md border border-line bg-ink px-2 py-1 font-mono">
+            {command}
+          </code>
+          <Button variant="ghost" size="sm" onClick={() => copyCommand(command)}>
             Copy
           </Button>
         </div>

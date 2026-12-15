@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { launch, openSample, toHome } from './launch'
+import { launch, openSample, openSettings, sidebarRow, toHome } from './launch'
 
 const FORGE_SECTIONS = [
   'AI helpers',
@@ -15,7 +15,7 @@ test('one Settings page: Forge from Home, the project first from a project', asy
   await toHome(win)
 
   // From Home: only Forge's sections.
-  await win.getByTitle(/^Settings/).click()
+  await openSettings(win)
   const nav = win.getByRole('navigation', { name: 'Settings sections' })
   for (const s of FORGE_SECTIONS) await expect(nav.getByText(s, { exact: true })).toBeVisible()
   await expect(nav.getByText('Secrets & keys')).toHaveCount(0)
@@ -40,16 +40,12 @@ test('one Settings page: Forge from Home, the project first from a project', asy
   await nav.getByText('Accounts', { exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Accounts' })).toBeInViewport()
   await expect(page.getByRole('heading', { name: 'Billing › Plan' })).toHaveCount(0)
-  await win
-    .getByTitle('All projects')
-    .or(win.getByRole('button', { name: /Back/ }))
-    .first()
-    .click()
+  await sidebarRow(win, 'All projects').click()
 
   // From a project: Website (its own settings) first and opened, then Forge, then Billing.
   await openSample(win)
   await win.mouse.move(0, 0)
-  await win.getByTitle(/^Settings/).click()
+  await openSettings(win)
   await expect(nav.locator('.settings-group')).toHaveText(['Website', 'Forge', 'Billing'])
   const rows = nav.locator('.row')
   await expect(rows.first()).toContainText('Secrets & keys')

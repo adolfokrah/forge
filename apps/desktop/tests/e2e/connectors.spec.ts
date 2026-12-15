@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test'
-import { launch, openSample } from './launch'
+import { launch, openSample, sidebarRow } from './launch'
 
 test('Connectors tab lists the built-in connectors with their icons and detail pages', async () => {
   const { app, win } = await launch()
   await openSample(win)
 
-  await win.getByTitle(/^Connectors/).click()
+  await sidebarRow(win, 'Connectors').click()
   const side = win.locator('.cx-side')
   for (const name of ['Cashiar', 'Neon', 'Paystack', 'Stripe']) {
     const row = side.locator('.cx-row', {

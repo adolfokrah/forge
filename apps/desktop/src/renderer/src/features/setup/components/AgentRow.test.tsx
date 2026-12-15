@@ -45,7 +45,7 @@ const render = (): string => {
   return container.innerHTML
 }
 
-describe('Gemini on the Welcome page', () => {
+describe('An AI helper on the Setup page', () => {
   it('uses the same sign-in label as Settings and the account menu', () => {
     const html = render()
     expect(html).toContain('Sign in with Google')
@@ -73,7 +73,7 @@ describe('Gemini on the Welcome page', () => {
     expect(html).toContain('Sign in with Google to use Gemini.')
   })
 
-  it('sets up a missing AI with the same action as Settings', async () => {
+  it('downloads a missing AI from its sign-in button', async () => {
     const install = vi.fn(async () => ({ success: true, data: null }))
     window.forge = { setup: { install } } as unknown as Window['forge']
     const claude: AgentStatus = { id: 'claude', installed: false }
@@ -82,7 +82,7 @@ describe('Gemini on the Welcome page', () => {
     })
     expect(container.innerHTML).toContain('Builds with Claude.')
     const button = container.querySelector('button')
-    expect(button?.textContent).toContain('Set up')
+    expect(button?.textContent).toContain('Sign in with Claude')
     await act(async () => {
       button!.click()
     })
@@ -98,7 +98,7 @@ describe('Gemini on the Welcome page', () => {
     })
     expect(container.innerHTML).toContain('Forge downloads Google’s Antigravity CLI')
     const button = container.querySelector('button')
-    expect(button?.textContent).toContain('Set up')
+    expect(button?.textContent).toContain('Sign in with Google')
     await act(async () => {
       button!.click()
     })

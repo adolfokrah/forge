@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ToolStatus } from '@shared/models'
-import { isInstalling, missingList, toolDetail } from './onboarding'
+import { isInstalling, missingList, toolDetail } from './setup-copy'
 
 const tool = (over: Partial<ToolStatus> = {}): ToolStatus => ({
   id: 'git',

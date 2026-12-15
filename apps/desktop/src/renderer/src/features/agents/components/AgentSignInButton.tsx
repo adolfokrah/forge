@@ -1,6 +1,9 @@
 import type { AgentId } from '@shared/models'
-import { Button } from '@renderer/components/ui/WorkbenchButton'
+import { Button } from '@renderer/components/ui/button'
 import { signInLabel } from '../agent-access-text'
+
+// Forge's button names, on shadcn's: the filled one, the bordered one, the quiet one.
+const VARIANT = { primary: 'default', secondary: 'outline', ghost: 'ghost' } as const
 
 /** The one account sign-in button: same label and waiting state in every surface. */
 export function AgentSignInButton({
@@ -18,7 +21,8 @@ export function AgentSignInButton({
 }): React.JSX.Element {
   return (
     <Button
-      variant={variant}
+      variant={VARIANT[variant]}
+      size="sm"
       disabled={disabled || waiting}
       onClick={onSignIn}
       title={waiting ? 'Finish signing in in your browser.' : undefined}

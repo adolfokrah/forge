@@ -1,5 +1,5 @@
 import { AppShell } from '@renderer/components/layout/AppShell'
-import { Onboarding } from '@renderer/pages/Onboarding'
+import { SetupView } from '@renderer/features/setup/SetupView'
 import { Home } from '@renderer/pages/Home'
 import { ProjectPage } from '@renderer/pages/Project'
 import { SettingsPage } from '@renderer/pages/Settings'
@@ -28,7 +28,7 @@ export default function App(): React.JSX.Element {
       {page === 'onboarding' ? (
         <section className="screen active onboarding-screen">
           <div className="app-drag window-drag-strip" />
-          <Onboarding />
+          <SetupView />
         </section>
       ) : (
         <AppShell>

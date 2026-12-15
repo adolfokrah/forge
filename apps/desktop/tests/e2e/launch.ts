@@ -47,3 +47,13 @@ export async function openSample(win: Page): Promise<void> {
 
 /** The sample project's folder (the starter is named after the project). */
 export const sampleDir = (home: string): string => join(home, 'projects', 'sample-shop')
+
+/** A row in the window's sidebar (New chat, Connectors, a project, All projects…). */
+export const sidebarRow = (win: Page, text: string | RegExp): ReturnType<Page['locator']> =>
+  win.locator('[data-sidebar="menu-button"]', { hasText: text }).first()
+
+/** Opens Settings the way a person does: AI accounts at the bottom of the sidebar, then Settings. */
+export async function openSettings(win: Page): Promise<void> {
+  await win.getByTitle('AI accounts').click()
+  await win.locator('.account-menu').getByRole('button', { name: /^Settings/ }).click()
+}
