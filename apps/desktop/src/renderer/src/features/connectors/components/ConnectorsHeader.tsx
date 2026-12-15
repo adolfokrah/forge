@@ -19,7 +19,7 @@ export function ConnectorsHeader({
 }): React.JSX.Element {
   return (
     <div className="app-drag flex-none">
-      <h1 className="text-[30px] leading-[1.2] font-light tracking-[-0.03em] text-paper">
+      <h1 className="text-[30px] leading-[1.2] font-normal tracking-[-0.03em] text-paper">
         Connectors
       </h1>
       <p className="mt-1 mb-[14px] max-w-[60ch] text-[14.5px] leading-[1.6] text-text-muted">

@@ -47,7 +47,7 @@ export function Bill({
         )}
         <div className="flex items-baseline justify-between border-t border-line bg-ink p-[14px]">
           <span className="text-[13.5px] text-text-muted">{totalLabel}</span>
-          <b className={cn('text-[26px] leading-[1.6] font-light tracking-[-0.02em] text-paper')}>
+          <b className={cn('text-[26px] leading-[1.6] font-normal tracking-[-0.02em] text-paper')}>
             {money(base + bill.cents + sitesCents)}
           </b>
         </div>

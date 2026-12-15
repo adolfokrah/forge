@@ -27,7 +27,7 @@ export function PlanCard({
       )}
     >
       <h3 className="text-[15px] leading-[1.6] font-medium text-paper">{p.name}</h3>
-      <div className="mt-[6px] mb-[14px] text-[36px] leading-[1.6] font-light tracking-[-0.03em] text-paper">
+      <div className="mt-[6px] mb-[14px] text-[36px] leading-[1.6] font-normal tracking-[-0.03em] text-paper">
         {money(p.amount, p.currency)}
         <span className="text-[14px] tracking-normal text-text-faint"> / month</span>
       </div>

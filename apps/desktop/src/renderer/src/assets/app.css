@@ -95,6 +95,13 @@
   --text-sm--line-height: 1.5;
   --text-base: 15px;
   --text-base--line-height: 1.55;
+  /* Weights, a step heavier than CSS's names: Google Sans Flex reads thin at 400 on a dark
+     screen. It is a variable font, so any weight in between works. */
+  --font-weight-light: 350;
+  --font-weight-normal: 450;
+  --font-weight-medium: 560;
+  --font-weight-semibold: 640;
+  --font-weight-bold: 720;
   --font-mono: var(--font-code);
 }
 

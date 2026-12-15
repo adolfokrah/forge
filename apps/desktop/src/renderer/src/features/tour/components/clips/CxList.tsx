@@ -20,7 +20,7 @@ export function CxList({
   const more = list.filter((c) => !c.added)
   return (
     <div data-tour="cx-list" className="flex min-h-0 flex-col overflow-hidden px-6 pt-[26px] pb-5">
-      <h1 className="text-[30px] leading-[1.2] font-light tracking-[-0.03em] text-paper">
+      <h1 className="text-[30px] leading-[1.2] font-normal tracking-[-0.03em] text-paper">
         Connectors
       </h1>
       <p className="mt-1 mb-[14px] text-[14.5px] leading-[1.6] text-text-muted">

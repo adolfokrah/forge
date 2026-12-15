@@ -20,7 +20,7 @@ export function KpiCard({
   return (
     <Card className={PANEL} title={title}>
       <small className="block text-[12px] text-text-faint">{label}</small>
-      <b className="my-[2px] flex items-center gap-[6px] text-[22px] font-light">
+      <b className="my-[2px] flex items-center gap-[6px] text-[22px] font-normal">
         {live && (
           <i
             className={cn(

@@ -8,7 +8,7 @@ export function PageHeader({
 }): React.JSX.Element {
   return (
     <header>
-      <h1 className="text-[28px] leading-[1.6] font-light tracking-[-0.03em] text-paper">
+      <h1 className="text-[28px] leading-[1.6] font-normal tracking-[-0.03em] text-paper">
         {title}
       </h1>
       {children && (

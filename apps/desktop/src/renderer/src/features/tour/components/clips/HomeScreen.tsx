@@ -19,7 +19,7 @@ export function HomeScreen({
         Opus 5.5 · your Claude plan
       </div>
       <img src={logo} alt="" className="mb-[22px] size-14" />
-      <h1 className="mb-7 max-w-[16ch] text-center text-[44px] leading-[1.05] font-light tracking-[-0.04em]">
+      <h1 className="mb-7 max-w-[16ch] text-center text-[44px] leading-[1.05] font-normal tracking-[-0.04em]">
         Good to see you, <span className="text-text-dim">what do you want to build today?</span>
       </h1>
       <div

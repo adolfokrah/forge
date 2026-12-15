@@ -24,7 +24,7 @@ export function SetupView(): React.JSX.Element {
         <header className="flex items-center gap-4">
           <img src={logo} width={48} height={48} alt="Forge" className="size-12 shrink-0" />
           <div>
-            <h1 className="text-[30px] leading-[1.1] font-light tracking-[-0.03em] text-paper">
+            <h1 className="text-[30px] leading-[1.1] font-normal tracking-[-0.03em] text-paper">
               Welcome to Forge
             </h1>
             <p className="mt-1 max-w-[60ch] text-[15px] leading-[1.55] text-text-muted">

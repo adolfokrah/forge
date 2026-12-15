@@ -25,7 +25,7 @@ export function TourDialog(): React.JSX.Element {
       >
         <div className="flex min-h-0 flex-col gap-1.5 px-5 py-6">
           <img src={logo} alt="" width={34} height={34} className="size-[34px]" />
-          <DialogTitle className="mt-3 mb-3.5 text-[20px] leading-[1.6] font-light tracking-[-0.02em]">
+          <DialogTitle className="mt-3 mb-3.5 text-[20px] leading-[1.6] font-normal tracking-[-0.02em]">
             A quick look at Forge
           </DialogTitle>
           <DialogDescription className="sr-only">
