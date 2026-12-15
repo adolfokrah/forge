@@ -1,0 +1,22 @@
+import { Plus } from 'lucide-react'
+
+/** The dashed "Add custom MCP server" row at the bottom of the list (frames: .own). */
+export function AddCustomMcp({ onAdd }: { onAdd: () => void }): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      className="flex w-full flex-none items-center gap-3 rounded-[12px] border border-dashed border-line px-3 py-[10px] text-left text-text-muted hover:border-text-faint"
+      onClick={onAdd}
+    >
+      <span className="grid size-8 flex-none place-items-center rounded-[8px] bg-ink-2 text-paper">
+        <Plus className="size-4" />
+      </span>
+      <span className="min-w-0">
+        <b className="block text-[13px] font-medium text-paper">Add custom MCP server</b>
+        <small className="block text-[11.5px] text-text-faint">
+          Connect a remote MCP server. The AI can use its tools in this project.
+        </small>
+      </span>
+    </button>
+  )
+}
