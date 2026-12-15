@@ -7,6 +7,7 @@ import { PublishButton } from '@renderer/features/hosting/PublishButton'
 import { cn } from '@renderer/lib/cn'
 import { usePanelToggles } from '../hooks/usePanelToggles'
 import { useSiteTabs } from '../hooks/useSiteTabs'
+import { useTabOrder } from '../hooks/useTabOrder'
 import { TOOL_TABS, type Tab, type ToolTab } from '../lib/project-tabs'
 import { ROW_ICON_BUTTON } from '../lib/pane-classes'
 import { PaneTab } from './PaneTab'
@@ -14,7 +15,7 @@ import { NewTabButton } from './NewTabButton'
 
 /**
  * The pane's one row of browser-style tabs (frames split-*: .tabs): the site and the pages
- * it opened, then the tool tabs (Code, History…), "+"; at the right the logs toggle, Save
+ * it opened, and the tool tabs (Code, History…), in the order they're dragged to; "+"; at the right the logs toggle, Save
  * and Publish. The row is also where the window is dragged from.
  */
 export function ProjectTabBar({
@@ -42,6 +43,13 @@ export function ProjectTabBar({
   const site = useSiteTabs(show)
   const value = tab === 'preview' ? `site-${site.active}` : tab
   const badges: Partial<Record<ToolTab, number>> = { artifacts: newFrames, history: newCount }
+  const siteTabs = site.tabs.length ? site.tabs : [null]
+  const toolKeys = TOOL_TABS.filter((t) => tools.includes(t.id)).map((t) => t.id as string)
+  // Every tab can be dragged to a new place; the row keeps that order.
+  // The site's own tab keeps one key, so it stays put when the preview starts.
+  const keyOf = (t: (typeof siteTabs)[number]): string =>
+    !t || t.site ? 'site-main' : `site-${t.id}`
+  const order = useTabOrder([...siteTabs.map(keyOf), ...toolKeys])
 
   return (
     <div className="app-drag flex h-[42px] min-w-0 flex-none items-center gap-2 pr-[calc(10px+var(--window-controls))] pl-[10px]">
@@ -70,44 +78,53 @@ export function ProjectTabBar({
           className="h-auto min-w-0 justify-start gap-[2px] overflow-hidden rounded-none p-0 group-data-[orientation=horizontal]/tabs:h-[30px]"
         >
           {/* Before the preview starts there are no browser tabs yet: the site's tab stands in. */}
-          {(site.tabs.length ? site.tabs : [null]).map((t) => (
-            <PaneTab
-              key={t?.id ?? 'site'}
-              value={`site-${t?.id ?? site.active}`}
-              selected={tab === 'preview' && (!t || t.id === site.active)}
-              icon={
-                <Icon
-                  name={t?.loading ? 'loading' : !t || t.site ? 'browser' : 'globe'}
-                  spin={t?.loading}
+          {order.ordered.map((key) => {
+            const t = siteTabs.find((x) => keyOf(x) === key)
+            if (t !== undefined)
+              return (
+                <PaneTab
+                  key={key}
+                  value={`site-${t?.id ?? site.active}`}
+                  selected={tab === 'preview' && (!t || t.id === site.active)}
+                  icon={
+                    <Icon
+                      name={t?.loading ? 'loading' : !t || t.site ? 'browser' : 'globe'}
+                      spin={t?.loading}
+                    />
+                  }
+                  label={site.labelOf(t)}
+                  title={t?.url}
+                  drag={order.dragOf(key)}
+                  // The site's own preview can't be closed; pages it opened can.
+                  onClose={t && !t.site ? () => site.close(t.id) : undefined}
                 />
-              }
-              label={site.labelOf(t)}
-              title={t?.url}
-              onClose={t && !t.site ? () => site.close(t.id) : undefined}
-            />
-          ))}
-          {TOOL_TABS.filter((t) => tools.includes(t.id)).map((t) => (
-            <PaneTab
-              key={t.id}
-              value={t.id}
-              tool
-              selected={tab === t.id}
-              icon={<Icon name={t.icon} />}
-              label={t.label}
-              badge={
-                !!badges[t.id] && (
-                  <Badge
-                    data-testid="tab-badge"
-                    title={`${badges[t.id]} new since you last looked`}
-                    className="h-4 min-w-4 px-1 text-[11.5px] font-semibold"
-                  >
-                    {badges[t.id]}
-                  </Badge>
-                )
-              }
-              onClose={() => closeTool(t.id)}
-            />
-          ))}
+              )
+            const tool = TOOL_TABS.find((x) => x.id === key)
+            if (!tool) return null
+            return (
+              <PaneTab
+                key={key}
+                value={tool.id}
+                tool
+                selected={tab === tool.id}
+                icon={<Icon name={tool.icon} />}
+                label={tool.label}
+                badge={
+                  !!badges[tool.id] && (
+                    <Badge
+                      data-testid="tab-badge"
+                      title={`${badges[tool.id]} new since you last looked`}
+                      className="h-4 min-w-4 px-1 text-[11.5px] font-semibold"
+                    >
+                      {badges[tool.id]}
+                    </Badge>
+                  )
+                }
+                drag={order.dragOf(key)}
+                onClose={() => closeTool(tool.id)}
+              />
+            )
+          })}
         </TabsList>
       </Tabs>
       <NewTabButton
