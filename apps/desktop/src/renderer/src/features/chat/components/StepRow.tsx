@@ -1,50 +1,56 @@
 import type { AgentStep } from '@shared/models'
+import { Button } from '@renderer/components/ui/button'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger
+} from '@renderer/components/ui/collapsible'
 import { Icon } from '@renderer/components/ui/Icon'
-import { useStepRow } from '../hooks/useStepRow'
-import { StateIcon } from './StateIcon'
+import { Spinner } from '@renderer/components/ui/spinner'
+import { cn } from '@renderer/lib/cn'
+import { LOG_LINE } from '../lib/classes'
+import { stepIcon } from '../lib/steps'
+import { CodePeek } from './CodePeek'
 
-/** One action. File changes show +/− line counts and open to a short code peek. */
+/** One action as a faint line with an icon for its kind (.step). A command opens to what it printed. */
 export function StepRow({ step }: { step: AgentStep }): React.JSX.Element {
-  const { open, setOpen } = useStepRow()
-  const hasCounts = step.added !== undefined
-  const head = (
-    <>
-      <StateIcon state={step.state} />
-      <span className="step">{step.label}</span>
-      {hasCounts && (
-        <span className="stat">
-          {step.added ? <span className="add">+{step.added}</span> : null}
-          {step.removed ? <span className="del">−{step.removed}</span> : null}
-        </span>
-      )}
-    </>
-  )
-  const peek = step.preview ?? step.output ?? null
-  if (!peek) {
+  const icon =
+    step.state === 'running' ? (
+      <Spinner className="size-[15px] flex-none" />
+    ) : (
+      <Icon
+        name={step.state === 'failed' ? 'error' : stepIcon(step.label)}
+        size={15}
+        className={cn('size-[15px] flex-none', step.state === 'failed' && 'text-destructive')}
+      />
+    )
+  const label = <span className="min-w-0 truncate">{step.label}</span>
+  if (!step.output) {
     return (
-      <div className="tool-row" title={step.detail ?? undefined}>
-        {head}
+      <div className={LOG_LINE} title={step.detail ?? undefined}>
+        {icon}
+        {label}
       </div>
     )
   }
   return (
-    <div className="step-peek">
-      <button
-        type="button"
-        className="tool-row"
-        title={step.detail ?? undefined}
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-      >
-        {head}
-        <Icon name={open ? 'chevron-up' : 'chevron-down'} size={12} className="muted" />
-      </button>
-      {open && (
-        <pre className="code-peek">
-          {step.detail && <div className="code-peek-file">{step.detail}</div>}
-          <code>{peek}</code>
-        </pre>
-      )}
-    </div>
+    <Collapsible className="flex flex-col gap-[6px]">
+      <CollapsibleTrigger asChild>
+        <Button
+          variant="ghost"
+          title={step.detail ?? undefined}
+          className={cn(
+            LOG_LINE,
+            'h-auto w-fit max-w-full justify-start rounded-none p-0 text-[13px] font-normal hover:bg-transparent hover:text-paper'
+          )}
+        >
+          {icon}
+          {label}
+        </Button>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <CodePeek file={step.detail} code={step.output} />
+      </CollapsibleContent>
+    </Collapsible>
   )
 }

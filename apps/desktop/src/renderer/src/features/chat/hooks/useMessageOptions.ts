@@ -5,11 +5,9 @@ import { useChatTarget, useComposerOptions } from '../composerOptions'
 export function useMessageOptions(projectId: string): {
   effort: Effort
   planFirst: boolean
-  setEffort: (e: Effort) => void
-  setPlanFirst: (on: boolean) => void
   target: 'site' | 'artifacts'
 } {
-  const { effort, planFirst, setEffort, setPlanFirst } = useComposerOptions()
+  const { effort, planFirst } = useComposerOptions()
   const target = useChatTarget((s) => s.target[projectId] ?? 'site')
-  return { effort, planFirst, setEffort, setPlanFirst, target }
+  return { effort, planFirst, target }
 }

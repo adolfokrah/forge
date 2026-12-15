@@ -1,36 +1,71 @@
-import { Icon } from '@renderer/components/ui/Icon'
+import { File, Globe } from 'lucide-react'
+import {
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuShortcut
+} from '@renderer/components/ui/dropdown-menu'
+import { cn } from '@renderer/lib/cn'
+import { MENU_LABEL, MENU_OPTION, MENU_TILE } from '@renderer/features/chat/lib/classes'
+import { FigmaSteps } from './FigmaSteps'
+import { LinkForm } from './LinkForm'
 
-/** The "+" menu's three choices: a file, a website link or a Figma design. */
+/** The "+" menu (.attm): Files (⌘U), Website link with its field in place, and Figma design. */
 export function AttachMenuList({
   onFiles,
+  linkOpen,
   onLink,
-  onFigma
+  link,
+  setLink,
+  submitLink,
+  onChooseFigma
 }: {
   onFiles: () => void
+  linkOpen: boolean
   onLink: () => void
-  onFigma: () => void
+  link: string
+  setLink: (text: string) => void
+  submitLink: (e: React.FormEvent) => void
+  onChooseFigma: () => void
 }): React.JSX.Element {
   return (
-    <div className="menu up left">
-      <button type="button" className="menu-row" onClick={onFiles}>
-        <Icon name="file-media" size={14} />
-        <span className="menu-text">
-          File
-          <small>Images, PDFs, documents, data or code. You can also paste or drop them.</small>
+    <DropdownMenuContent side="top" align="start" sideOffset={8} className="w-[330px] p-[6px]">
+      <DropdownMenuLabel className={cn(MENU_LABEL, 'mx-0 mt-[4px] mb-[6px] p-0 px-[8px]')}>
+        Add to your message
+      </DropdownMenuLabel>
+      <DropdownMenuItem className={cn(MENU_OPTION, 'p-[8px]')} onSelect={onFiles}>
+        <span className={MENU_TILE}>
+          <File className="size-[15px]" />
         </span>
-      </button>
-      <button type="button" className="menu-row" onClick={onLink}>
-        <Icon name="globe" size={14} />
-        <span className="menu-text">
-          Website link<small>Forge takes a screenshot to use as a reference.</small>
+        <span className="min-w-0 flex-1">
+          Files
+          <small className="mt-[2px] block text-[11.5px] leading-[1.4] text-text-faint">
+            Images, PDFs, documents, data or code. You can also paste or drop them.
+          </small>
         </span>
-      </button>
-      <button type="button" className="menu-row" onClick={onFigma}>
-        <Icon name="symbol-color" size={14} />
-        <span className="menu-text">
-          Figma design<small>Build screens from a Figma file.</small>
+        <DropdownMenuShortcut className="font-mono text-[11px] tracking-normal text-text-faint">
+          ⌘U
+        </DropdownMenuShortcut>
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        className={cn(MENU_OPTION, 'p-[8px]', linkOpen && 'bg-ink-3')}
+        onSelect={(e) => {
+          e.preventDefault()
+          onLink()
+        }}
+      >
+        <span className={MENU_TILE}>
+          <Globe className="size-[15px]" />
         </span>
-      </button>
-    </div>
+        <span className="min-w-0 flex-1">
+          Website link
+          <small className="mt-[2px] block text-[11.5px] leading-[1.4] text-text-faint">
+            Forge takes a screenshot to use as a reference.
+          </small>
+        </span>
+      </DropdownMenuItem>
+      {linkOpen && <LinkForm link={link} setLink={setLink} onSubmit={submitLink} />}
+      <FigmaSteps onChoose={onChooseFigma} onPickFiles={onFiles} />
+    </DropdownMenuContent>
   )
 }

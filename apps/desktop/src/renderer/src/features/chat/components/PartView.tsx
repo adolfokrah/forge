@@ -4,7 +4,8 @@ import { GeneratedMediaList } from './GeneratedMediaList'
 import { ConnectorCard } from '@renderer/features/connectors/ConnectorCard'
 import { splitConnectorMarkers } from '@renderer/features/connectors/lib/chat-markers'
 import { Markdown } from './Markdown'
-import { PreviewCard } from './PreviewCard'
+import { groupPreviews } from '../lib/previews'
+import { PreviewCards } from './PreviewCards'
 import { PromptCard } from './PromptCard'
 import { Steps } from './Steps'
 import { ThinkingView } from './ThinkingView'
@@ -30,14 +31,14 @@ export const PartView = memo(function PartView({
       // [connect:<id>] lines become connector cards, [preview:/path] lines preview cards.
       return (
         <>
-          {splitConnectorMarkers(part.text).map((seg, i) =>
+          {groupPreviews(splitConnectorMarkers(part.text)).map((seg, i) =>
             'connector' in seg ? (
               <ConnectorCard key={i} projectId={projectId} id={seg.connector} />
-            ) : 'preview' in seg ? (
-              <PreviewCard
+            ) : 'previews' in seg ? (
+              <PreviewCards
                 key={i}
                 projectId={projectId}
-                path={seg.preview}
+                paths={seg.previews}
                 reply={part.text}
                 ready={!working}
               />

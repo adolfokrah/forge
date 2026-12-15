@@ -328,9 +328,9 @@ test('the style and components sync either way with the site', async () => {
     .poll(async () =>
       (
         (await win
-          .locator('.composer textarea')
+          .getByTestId('chat-input')
           .inputValue()
-          .catch(() => '')) + (await win.locator('.msg-body').allTextContents()).join(' ')
+          .catch(() => '')) + (await win.getByTestId('chat-message').allTextContents()).join(' ')
       ).includes('Apply my Artifacts components to the site')
     )
     .toBe(true)

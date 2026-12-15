@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { AgentPrompt, PromptAnswer } from '@shared/models'
 import { respondToPrompt } from '@renderer/queries/agents'
+import { permissionHeading } from '../lib/permission'
 
 /** A waiting card's answers as they're picked or typed, and sending the reply. */
 export function usePromptCard(
@@ -16,8 +17,9 @@ export function usePromptCard(
   feedback: string
   setFeedback: (feedback: string) => void
   reply: (a: PromptAnswer) => Promise<void>
-  icon: string
   title: string
+  /** A permission's own words under the command, when the heading doesn't already say it. */
+  note: string | null
 } {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -35,14 +37,19 @@ export function usePromptCard(
     }
   }
 
-  const icon =
-    prompt.kind === 'question' ? 'question' : prompt.kind === 'plan' ? 'checklist' : 'shield'
   const title =
     prompt.kind === 'question'
-      ? 'Forge has a question'
+      ? prompt.questions.length === 1
+        ? 'A question first'
+        : 'A few questions first'
       : prompt.kind === 'plan'
-        ? 'Here’s the plan'
-        : 'Forge needs your OK'
+        ? 'The plan is ready.'
+        : permissionHeading(prompt.title)
+  const note =
+    prompt.kind === 'permission' &&
+    (!prompt.detail || permissionHeading(prompt.title) === permissionHeading(''))
+      ? prompt.title
+      : null
 
   return {
     sending,
@@ -54,7 +61,7 @@ export function usePromptCard(
     feedback,
     setFeedback,
     reply,
-    icon,
-    title
+    title,
+    note
   }
 }

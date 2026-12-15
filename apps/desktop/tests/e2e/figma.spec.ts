@@ -28,9 +28,9 @@ test('attach screens from a .fig file', async () => {
   await win.getByTestId('recent-project').filter({ hasText: 'Smoke Test' }).first().click()
   await win.getByTitle('New chat').click()
 
-  await win.getByTitle('Attach images, a website or a Figma design').click()
-  await win.locator('.menu-row', { hasText: 'Figma design' }).click()
-  await win.getByRole('button', { name: 'Choose .fig file…' }).click()
+  await win.getByTitle('Attach').click()
+  await win.getByRole('menuitem', { name: /Figma design/ }).click()
+  await win.getByRole('menuitem', { name: 'Choose .fig file…' }).click()
   const picker = win.getByRole('dialog')
   await picker.getByPlaceholder(/Search/).fill('home')
   const screen = picker.locator('.figma-screen', { hasText: 'Home Page' }).first()
@@ -39,15 +39,15 @@ test('attach screens from a .fig file', async () => {
   if (process.env.FORGE_SHOTS)
     await win.screenshot({ path: `${process.env.FORGE_SHOTS}/figma-picker.png` })
   await picker.getByRole('button', { name: /^Attach/ }).click()
-  await expect(win.locator('.attach-chip', { hasText: 'Home Page' })).toBeVisible()
+  await expect(win.getByTestId('attachment-chip').filter({ hasText: 'Home Page' })).toBeVisible()
 
-  const box = win.locator('.composer textarea')
+  const box = win.getByTestId('chat-input')
   await box.fill(
     'Look at the attached Figma screen and list its main sections in one short list. Do not change any files.'
   )
   await box.press('Enter')
   await expect(win.getByTitle('Send (Enter)')).toBeVisible({ timeout: 5 * 60_000 })
-  const reply = win.locator('.msg-body').last()
+  const reply = win.getByTestId('chat-message').last()
   await expect(reply).toContainText(/footer/i)
   await expect(reply).toContainText(/quote|testimonial/i)
   if (process.env.FORGE_SHOTS)

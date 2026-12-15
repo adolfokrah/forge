@@ -90,7 +90,7 @@ export const useChat = create<ChatState>((set, get) => ({
         [chatId]: [
           ...(s.messages[chatId] ?? []),
           { role: 'user', text, attachments: attachments?.shown ?? [] },
-          { role: 'assistant', parts: [], status: 'working', error: null }
+          { role: 'assistant', parts: [], status: 'working', error: null, startedAt: Date.now() }
         ]
       }
     }))
@@ -175,7 +175,11 @@ export function subscribeChatEvents(): () => void {
     useChat.setState((s) => {
       const messages = { ...s.messages }
       for (const { chatId, event } of batch)
-        messages[chatId] = updateLastAssistant(messages[chatId] ?? [], (m) => applyEvent(m, event))
+        messages[chatId] = updateLastAssistant(messages[chatId] ?? [], (m) =>
+          event.type === 'done'
+            ? { ...applyEvent(m, event), finishedAt: Date.now() }
+            : applyEvent(m, event)
+        )
       return { messages }
     })
     for (const { projectId, chatId, event } of batch)

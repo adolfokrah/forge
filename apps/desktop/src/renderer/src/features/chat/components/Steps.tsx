@@ -1,25 +1,34 @@
+import { ChevronRight } from 'lucide-react'
 import type { AgentStep } from '@shared/models'
-import { Icon } from '@renderer/components/ui/Icon'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger
+} from '@renderer/components/ui/collapsible'
+import { isFileEdit } from '../lib/steps'
+import { LOG_LINE } from '../lib/classes'
+import { EditsCard } from './EditsCard'
 import { StepRow } from './StepRow'
 
-/** The actions a reply took, folded into one line once a long list is finished. */
+/** The actions a reply took: faint lines, and the files it changed in one card. Long finished lists fold. */
 export function Steps({ steps, open }: { steps: AgentStep[]; open: boolean }): React.JSX.Element {
-  const rows = (
-    <div className="tool">
-      {steps.map((s) => (
-        <StepRow key={s.id} step={s} />
-      ))}
-    </div>
-  )
-  // Short lists stay open; long finished lists fold into one line.
-  if (open || steps.length <= 3) return rows
+  const others = steps.filter((s) => !isFileEdit(s))
+  const edits = steps.filter(isFileEdit)
+  const lines = others.map((s) => <StepRow key={s.id} step={s} />)
   return (
-    <details className="steps">
-      <summary>
-        <Icon name="chevron-right" />
-        <span style={{ flex: 'none' }}>{steps.length} steps</span>
-      </summary>
-      {rows}
-    </details>
+    <>
+      {open || others.length <= 3 ? (
+        lines
+      ) : (
+        <Collapsible className="flex flex-col gap-[10px]">
+          <CollapsibleTrigger className={`${LOG_LINE} group w-fit hover:text-paper`}>
+            <ChevronRight className="size-[15px] transition-transform group-data-[state=open]:rotate-90" />
+            {others.length} steps
+          </CollapsibleTrigger>
+          <CollapsibleContent className="flex flex-col gap-[10px]">{lines}</CollapsibleContent>
+        </Collapsible>
+      )}
+      {edits.length > 0 && <EditsCard steps={edits} />}
+    </>
   )
 }

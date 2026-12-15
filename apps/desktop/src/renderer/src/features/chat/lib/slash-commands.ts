@@ -16,3 +16,16 @@ export function matchCommands(commands: SlashCommandInfo[], query: string): Slas
     )
     .slice(0, MAX_SHOWN)
 }
+
+/** The "/" list's groups: each run of commands from one place, in list order. */
+export function groupBySource(
+  items: SlashCommandInfo[]
+): { source: SlashCommandInfo['source']; items: SlashCommandInfo[] }[] {
+  const out: { source: SlashCommandInfo['source']; items: SlashCommandInfo[] }[] = []
+  for (const c of items) {
+    const last = out[out.length - 1]
+    if (last?.source === c.source) last.items.push(c)
+    else out.push({ source: c.source, items: [c] })
+  }
+  return out
+}

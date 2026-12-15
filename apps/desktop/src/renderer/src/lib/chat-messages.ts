@@ -31,6 +31,9 @@ export type AssistantMessage = {
   error: string | null
   /** No word from the AI for a while; it may still be working. */
   quiet?: boolean
+  /** When the message was sent and when the reply finished (ms), for the working line and "5m ago". */
+  startedAt?: number
+  finishedAt?: number
 }
 
 export type Message =

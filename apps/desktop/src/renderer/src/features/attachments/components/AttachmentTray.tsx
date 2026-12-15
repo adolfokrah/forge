@@ -1,8 +1,8 @@
-import { Icon } from '@renderer/components/ui/Icon'
+import { Info, TriangleAlert } from 'lucide-react'
 import type { Draft } from '../types'
 import { AttachmentChip } from './AttachmentChip'
 
-/** Chips above the text box. */
+/** The chips above the text box (.chips4), and a note when something can't be attached. */
 export function AttachmentTray({
   drafts,
   error,
@@ -15,23 +15,23 @@ export function AttachmentTray({
   if (!drafts.length && !error) return null
   const figmaLink = drafts.some((d) => d.kind === 'link' && d.figma)
   return (
-    <div className="attach-tray">
+    <div className="mb-[10px] flex w-full flex-col gap-[8px]">
       {drafts.length > 0 && (
-        <div className="ctx-chips">
+        <div className="flex flex-wrap gap-[8px]">
           {drafts.map((d) => (
             <AttachmentChip key={d.id} draft={d} onRemove={onRemove} />
           ))}
         </div>
       )}
       {figmaLink && (
-        <div className="attach-hint">
-          <Icon name="info" size={12} /> Forge can&apos;t open Figma links. In Figma choose File,
-          Save local copy, then drop the .fig file here.
+        <div className="flex items-start gap-[6px] text-[11.5px] font-normal text-text-faint">
+          <Info className="mt-px size-3 flex-none" /> Forge can&apos;t open Figma links. In Figma
+          choose File, Save local copy, then drop the .fig file here.
         </div>
       )}
       {error && (
-        <div className="attach-hint bad">
-          <Icon name="warning" size={12} /> {error}
+        <div className="flex items-start gap-[6px] text-[11.5px] font-normal text-destructive">
+          <TriangleAlert className="mt-px size-3 flex-none" /> {error}
         </div>
       )}
     </div>

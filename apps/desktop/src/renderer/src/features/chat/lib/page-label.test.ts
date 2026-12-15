@@ -2,15 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { pageLabel, shotKey } from './page-label'
 
 describe('pageLabel', () => {
-  it('names the home page and keeps other paths', () => {
-    expect(pageLabel('/')).toBe('Home page')
-    expect(pageLabel('')).toBe('Home page')
-    expect(pageLabel('/menu')).toBe('/menu')
+  it('names the home page and other pages by their last part', () => {
+    expect(pageLabel('/')).toBe('Home')
+    expect(pageLabel('')).toBe('Home')
+    expect(pageLabel('/menu')).toBe('Menu')
+    expect(pageLabel('/docs/getting-started')).toBe('Getting started')
   })
 
   it('adds a readable section name', () => {
-    expect(pageLabel('/#our-prices')).toBe('Home page · our prices')
-    expect(pageLabel('/menu#hot_drinks')).toBe('/menu · hot drinks')
+    expect(pageLabel('/#download')).toBe('Home · Download')
+    expect(pageLabel('/menu#hot_drinks')).toBe('Menu · Hot drinks')
   })
 })
 

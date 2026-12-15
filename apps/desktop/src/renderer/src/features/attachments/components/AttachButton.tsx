@@ -1,13 +1,13 @@
-import { Icon } from '@renderer/components/ui/Icon'
-import { IconButton } from '@renderer/components/ui/WorkbenchButton'
+import { Plus } from 'lucide-react'
+import { Button } from '@renderer/components/ui/button'
+import { DropdownMenu, DropdownMenuTrigger } from '@renderer/components/ui/dropdown-menu'
+import { SELECT_ICON } from '@renderer/features/chat/lib/classes'
 import { useAttachMenu } from '../hooks/useAttachMenu'
 import { useLinkField } from '../hooks/useLinkField'
 import { FigmaPicker } from '../FigmaPicker'
 import { AttachMenuList } from './AttachMenuList'
-import { LinkForm } from './LinkForm'
-import { FigmaSteps } from './FigmaSteps'
 
-/** The "+" button: any files, a website link, or a Figma export. */
+/** The "+" button (frame split-attach): files, a website link, or a Figma design. */
 export function AttachButton({
   scope,
   onFiles,
@@ -17,40 +17,41 @@ export function AttachButton({
   onFiles: (files: FileList) => void
   onLink: (url: string) => boolean
 }): React.JSX.Element {
-  const { open, setOpen, ref, fileInput, pickFiles, chooseFigmaFile } = useAttachMenu(scope)
+  const { open, setOpen, linkOpen, showLink, fileInput, pickFiles, chooseFigmaFile } =
+    useAttachMenu(scope)
   // Kept here, so a half-typed link survives the menu closing.
-  const { link, setLink, submit } = useLinkField(onLink, () => setOpen(null))
+  const { link, setLink, submit } = useLinkField(onLink, () => setOpen(false))
 
   return (
-    <div className="model-picker" ref={ref}>
-      <IconButton
-        title="Attach files, a website or a Figma design"
-        onClick={() => setOpen(open ? null : 'menu')}
-      >
-        <Icon name="add" />
-      </IconButton>
+    <>
+      <DropdownMenu open={open} onOpenChange={setOpen}>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" className={SELECT_ICON} title="Attach">
+            <Plus className="size-[15px]" />
+          </Button>
+        </DropdownMenuTrigger>
+        <AttachMenuList
+          onFiles={pickFiles}
+          linkOpen={linkOpen}
+          onLink={showLink}
+          link={link}
+          setLink={setLink}
+          submitLink={submit}
+          onChooseFigma={() => void chooseFigmaFile()}
+        />
+      </DropdownMenu>
       <input
         ref={fileInput}
         type="file"
         multiple
         hidden
+        data-testid="attach-files"
         onChange={(e) => {
           if (e.target.files?.length) onFiles(e.target.files)
           e.target.value = ''
         }}
       />
-      {open === 'menu' && (
-        <AttachMenuList
-          onFiles={pickFiles}
-          onLink={() => setOpen('link')}
-          onFigma={() => setOpen('figma')}
-        />
-      )}
-      {open === 'link' && <LinkForm link={link} setLink={setLink} onSubmit={submit} />}
-      {open === 'figma' && (
-        <FigmaSteps onChoose={() => void chooseFigmaFile()} onPickFiles={pickFiles} />
-      )}
       <FigmaPicker scope={scope} />
-    </div>
+    </>
   )
 }
