@@ -19,7 +19,8 @@ appx:
   publisher: CN=775CC754-1A74-48F5-A848-20B7728EEDA0
   publisherDisplayName: Forge-app
   applicationId: Forge
-  displayName: Forge
+  # The Store only takes a display name that is reserved for the app in Partner Center.
+  displayName: Forge-app
   backgroundColor: '#070707'
   languages: [en-US]
   showNameOnTiles: true
