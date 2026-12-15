@@ -113,6 +113,10 @@ export function useOwnDomains(
     waiting: info?.domains.find((d) => needsRecords(d) && d.state !== 'failed')?.hostname ?? null,
     checking: check.isPending,
     siteName: siteName ?? null,
-    openDomain: (hostname) => void window.open(`https://${hostname}`)
+    // The dialog closes first: the site may open in Forge's browser, behind it.
+    openDomain: (hostname) => {
+      onClose()
+      window.open(`https://${hostname}`)
+    }
   }
 }

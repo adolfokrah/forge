@@ -17,9 +17,7 @@ export function DomainLiveCard({
       <CheckCircle className="size-[18px] flex-none text-git-added-fg" weight="fill" />
       <div className="min-w-0 flex-1">
         <b className="block text-[13.5px] font-medium">{hostname} is live</b>
-        <small className="block truncate text-[12.5px] text-text-faint">
-          https://{hostname}
-        </small>
+        <small className="block truncate text-[12.5px] text-text-faint">https://{hostname}</small>
       </div>
       <Button size="sm" variant="outline" onClick={onOpen}>
         Open
