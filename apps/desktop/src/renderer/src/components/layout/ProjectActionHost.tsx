@@ -1,4 +1,4 @@
-import { ConfirmDialog } from '@renderer/features/projects/ProjectMenu'
+import { ConfirmDialog } from '@renderer/features/projects/components/ConfirmDialog'
 import { useProjectActionHost } from './hooks/useProjectActionHost'
 
 /** Asks before removing or trashing the open project when the palette starts it. */

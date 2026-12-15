@@ -26,9 +26,9 @@ test('setup checks the computer, shows the tour once, then later launches go str
   await expect(tour.getByRole('heading', { name: 'Plug in other services' })).toBeVisible()
   await tour.getByRole('button', { name: /Start building/ }).click()
   await expect(tour).toBeHidden()
-  await expect(win.getByRole('heading', { name: 'What do you want to build?' })).toBeVisible()
+  await expect(win.getByRole('heading', { name: /what do you want to build/i })).toBeVisible()
   await win.reload()
-  await expect(win.getByRole('heading', { name: 'What do you want to build?' })).toBeVisible({
+  await expect(win.getByRole('heading', { name: /what do you want to build/i })).toBeVisible({
     timeout: 15_000
   })
   await app.close()
@@ -44,7 +44,7 @@ test('someone set up before the tour sees it once at their next launch', async (
   await tour.getByRole('button', { name: 'Skip' }).click()
   await expect(tour).toBeHidden()
   await win.reload()
-  await expect(win.getByRole('heading', { name: 'What do you want to build?' })).toBeVisible({
+  await expect(win.getByRole('heading', { name: /what do you want to build/i })).toBeVisible({
     timeout: 15_000
   })
   await expect(win.getByRole('dialog')).toBeHidden()
@@ -54,12 +54,12 @@ test('someone set up before the tour sees it once at their next launch', async (
 test('GitHub: connect from Home and the project tab bar', async () => {
   const { app, win } = await launch()
   await toHome(win)
-  // The GitHub choice lives in the composer's working-directory dropdown now.
-  const source = win.locator('.source-select')
+  // The GitHub choice lives in the prompt box's "where your project files are kept" menu.
+  const source = win.getByTitle('Where your project files are kept')
   await expect(source).toBeVisible()
   await source.click()
-  await expect(win.getByRole('button', { name: /Use a folder/ })).toBeVisible()
-  await expect(win.getByRole('button', { name: /Clone from GitHub/ })).toBeVisible()
+  await expect(win.getByRole('option', { name: /Local folder/ })).toBeVisible()
+  await expect(win.getByRole('option', { name: /GitHub repository/ })).toBeVisible()
   await win.keyboard.press('Escape')
 
   // Opening a project shows Connect / Save to GitHub / the sync pill in the tab bar.
