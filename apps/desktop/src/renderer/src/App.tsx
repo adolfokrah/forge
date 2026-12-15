@@ -2,7 +2,7 @@ import { AppShell } from '@renderer/components/layout/AppShell'
 import { SetupView } from '@renderer/features/setup/SetupView'
 import { Home } from '@renderer/pages/Home'
 import { ProjectPage } from '@renderer/pages/Project'
-import { SettingsPage } from '@renderer/pages/Settings'
+import { SettingsView } from '@renderer/features/settings/SettingsView'
 import { useAppPage } from '@renderer/pages/hooks/useAppPage'
 import { useLaunchRedirect } from '@renderer/pages/hooks/useLaunchRedirect'
 import { useAppEventSubscriptions } from '@renderer/pages/hooks/useAppEventSubscriptions'
@@ -33,7 +33,7 @@ export default function App(): React.JSX.Element {
       ) : (
         <AppShell>
           {page === 'settings' ? (
-            <SettingsPage />
+            <SettingsView />
           ) : showProject ? (
             <ProjectPage projectId={project.id} />
           ) : (

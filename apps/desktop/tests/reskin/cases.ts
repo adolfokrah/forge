@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { ElectronApplication, Page } from '@playwright/test'
 import { SHELL } from './cases/shell'
 import { HOME } from './cases/home'
 import { CHAT } from './cases/chat'
@@ -12,7 +12,8 @@ export interface Case {
   name: string
   /** The frame's file name in the design board's frames folder, without .html. */
   frame: string
-  reach: (win: Page) => Promise<void>
+  /** `app` lets a case stand in for data the app can't fetch in tests (e.g. Forge Cloud). */
+  reach: (win: Page, app: ElectronApplication) => Promise<void>
 }
 
 // One file per area, so work on different areas never edits the same list.

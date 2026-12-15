@@ -1,103 +1,44 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { Project } from '@shared/models'
 import { useUi } from '@renderer/stores/ui'
 import { useIsAdmin } from '@renderer/queries/admin'
 import { useCurrentProject } from '@renderer/queries/projects'
-import { matchSections } from '@renderer/lib/settings-search'
-import { PROJECT_SECTIONS } from '../sections'
-import {
-  ADMIN_SECTION,
-  BILLING_SECTIONS,
-  PAGE_IDS,
-  SECTIONS,
-  type Section
-} from '../lib/settings-sections'
+import { currentSection, navGroups, searchGroups, type NavGroup } from '../lib/settings-nav'
 
-/** The Settings screen's navigation: the search, the current page and what it shows. */
-export function useSettingsPage(): {
-  query: string
-  setQuery: (query: string) => void
-  main: React.RefObject<HTMLDivElement | null>
-  admin: boolean
-  inProject: Project | null
+/**
+ * The Settings screen's navigation: its groups, the page shown (one per section), and the
+ * search's matches while something is typed.
+ */
+export function useSettingsPage(
+  query: string,
+  clearSearch: () => void
+): {
+  groups: NavGroup[]
   current: string
-  searching: boolean
-  projectShown: Section[]
-  forgeShown: Section[]
-  adminShown: Section[]
-  billingShown: Section[]
-  go: (id: string, smooth?: boolean) => void
+  results: NavGroup[] | null
+  project: Project | null
+  go: (id: string) => void
 } {
   const { settingsSection, beforeSettings } = useUi()
-  const project = useCurrentProject()
-  const [query, setQuery] = useState('')
-  const [picked, setPicked] = useState<string | null>(null)
-  const main = useRef<HTMLDivElement>(null)
-
+  const open = useCurrentProject()
   const admin = useIsAdmin()
-  const inProject = beforeSettings === 'project' && project ? project : null
-  // Three pages: Website (the open project's own settings), Forge, and Billing, where
-  // Plan, Usage and Invoices are a page each. Opening from a project lands on Website.
-  // Admin, for Forge's admins, is a page of its own like the Billing pages.
-  const pages = [...BILLING_SECTIONS, ...(admin ? [ADMIN_SECTION] : [])]
-  const all = [...(inProject ? PROJECT_SECTIONS : []), ...SECTIONS, ...pages]
-  const current = picked && all.some((s) => s.id === picked) ? picked : all[0].id
-  const isProject = PROJECT_SECTIONS.some((s) => s.id === current)
-  const billingPage = BILLING_SECTIONS.find((s) => s.id === current)
-  const adminPage = admin && current === ADMIN_SECTION.id
-  // Searching shows matches from every page, grouped by page.
-  const searching = query.trim().length > 0
-  const projectShown = inProject
-    ? searching
-      ? matchSections(PROJECT_SECTIONS, query)
-      : isProject
-        ? PROJECT_SECTIONS
-        : []
-    : []
-  const forgeShown = searching
-    ? matchSections(SECTIONS, query)
-    : !isProject && !billingPage && !adminPage
-      ? SECTIONS
-      : []
-  const adminShown = adminPage && !searching ? [ADMIN_SECTION] : []
-  const billingShown = searching
-    ? matchSections(BILLING_SECTIONS, query)
-    : billingPage
-      ? [billingPage]
-      : []
+  // The page picked in the nav, and which "open Settings at…" request was current then: a
+  // newer request (e.g. "Manage skills" in the chat, or Billing from Publish) wins over it.
+  const [picked, setPicked] = useState<{ id: string; request: number | null } | null>(null)
+  const request = settingsSection?.n ?? null
 
-  const go = (id: string, smooth = true): void => {
-    setPicked(id)
-    setQuery('')
-    // Drawn first (it may be another page), then scrolled to.
-    setTimeout(() => {
-      if (PAGE_IDS.has(id)) main.current?.scrollTo({ top: 0 })
-      else
-        main.current
-          ?.querySelector(`[data-section="${id}"]`)
-          ?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' })
-    }, 0)
+  // The open project's own settings show when Settings was opened from it.
+  const project = beforeSettings === 'project' && open ? open : null
+  const groups = navGroups(project, admin)
+  const wanted =
+    picked && picked.request === request ? picked.id : (settingsSection?.id ?? picked?.id ?? null)
+  const current = currentSection(groups, wanted)
+  const results = query.trim() ? searchGroups(groups, query) : null
+
+  const go = (id: string): void => {
+    setPicked({ id, request })
+    clearSearch()
   }
 
-  // Opened at one section (e.g. "Manage skills" in the chat, or Billing from Publish).
-  useEffect(() => {
-    if (!settingsSection) return
-    const t = setTimeout(() => go(settingsSection.id, false), 150)
-    return () => clearTimeout(t)
-  }, [settingsSection])
-
-  return {
-    query,
-    setQuery,
-    main,
-    admin,
-    inProject,
-    current,
-    searching,
-    projectShown,
-    forgeShown,
-    adminShown,
-    billingShown,
-    go
-  }
+  return { groups, current, results, project, go }
 }

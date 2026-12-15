@@ -24,7 +24,7 @@ for (const c of CASES) {
     await app.evaluate(({ BrowserWindow }, size) => {
       BrowserWindow.getAllWindows()[0].setContentSize(size.width, size.height)
     }, SIZE)
-    await c.reach(win)
+    await c.reach(win, app)
     await win.waitForTimeout(500)
     await win.screenshot({ path: join(OUT, `${c.name}.app.png`) })
 

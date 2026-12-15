@@ -1,10 +1,20 @@
+import type { Project } from '@shared/models'
+import { revealProject, useProjectList } from '@renderer/queries/projects'
 import { revealProjectsFolder, useProjectsFolder } from '@renderer/queries/settings'
 
-/** Where projects are saved, and showing that folder in the file manager. */
+/** Where projects are saved, the projects on this computer, and showing them in the file manager. */
 export function useProjectsLocation(): {
   folder: string | null
-  revealProjectsFolder: typeof revealProjectsFolder
+  projects: Project[]
+  revealProjectsFolder: () => void
+  revealProject: (projectId: string) => void
 } {
   const folder = useProjectsFolder()
-  return { folder, revealProjectsFolder }
+  const { projects } = useProjectList()
+  return {
+    folder,
+    projects,
+    revealProjectsFolder: () => void revealProjectsFolder(),
+    revealProject
+  }
 }
