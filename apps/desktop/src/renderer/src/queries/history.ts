@@ -22,9 +22,20 @@ export function useVersions(projectId: string): Version[] | null {
  * until there is something to compare with (the first time, everything counts as seen).
  */
 export function newVersionCount(versions: Version[] | null, seen: number | undefined): number {
-  if (!versions?.length || seen === undefined) return 0
+  if (!versions?.length || seen === undefined || seenIsStale(versions, seen)) return 0
   const newest = Math.max(...versions.map((v) => v.number))
   return Math.max(0, newest - seen)
+}
+
+/**
+ * A "last seen" number from before the listed versions begin. History lists the newest
+ * 500; older Forge numbered a bigger project's newest version 500, so a project with
+ * 1,891 versions remembered 500 and would otherwise show 1,391 new ones.
+ */
+export function seenIsStale(versions: Version[] | null, seen: number | undefined): boolean {
+  if (!versions?.length || seen === undefined) return false
+  const oldest = Math.min(...versions.map((v) => v.number))
+  return seen < oldest - 1
 }
 
 /** The newest version number, or 0 for a project with no versions yet. */

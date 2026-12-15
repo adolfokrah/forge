@@ -34,7 +34,8 @@ export async function sendForReview(
   const token = requireToken()
   const fullName = await remote(dir)
   if (!fullName) throw new Error('Save this project to GitHub first.')
-  await saveVersion(dir, projectId, 'Changes before sending for review', null, false)
+  // Announced, so History's badge counts it straight away.
+  await saveVersion(dir, projectId, 'Changes before sending for review')
   const base = await branch(dir)
   await git(dir, ['fetch', 'origin'], { token })
   const status = await syncStatus(projectId, dir, false)

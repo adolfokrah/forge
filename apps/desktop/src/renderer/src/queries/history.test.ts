@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Version } from '@shared/models'
-import { newestVersion, newVersionCount } from './history'
+import { newestVersion, newVersionCount, seenIsStale } from './history'
 
 const v = (number: number): Version => ({
   hash: `h${number}`,
@@ -21,6 +21,16 @@ describe('History tab badge', () => {
     expect(newVersionCount(null, 2)).toBe(0)
     expect(newVersionCount([], 2)).toBe(0)
   })
+  it('ignores a seen number from before the listed versions (old 500 cap)', () => {
+    const newest500 = Array.from({ length: 500 }, (_, i) => v(1891 - i))
+    expect(seenIsStale(newest500, 500)).toBe(true)
+    expect(newVersionCount(newest500, 500)).toBe(0)
+    expect(newVersionCount(newest500, 1889)).toBe(2)
+    // A new project: nothing seen yet (0), then its first version.
+    expect(seenIsStale([v(1)], 0)).toBe(false)
+    expect(newVersionCount([v(1)], 0)).toBe(1)
+  })
+
   it('never goes negative (a restore can bring back an older number)', () => {
     expect(newVersionCount([v(2)], 5)).toBe(0)
   })
