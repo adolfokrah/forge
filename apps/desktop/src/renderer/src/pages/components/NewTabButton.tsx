@@ -52,7 +52,11 @@ export function NewTabButton({
           <Plus />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-[200px] p-[6px]">
+      <DropdownMenuContent
+        align="start"
+        className="w-[200px] p-[6px]"
+        onCloseAutoFocus={(e) => e.preventDefault()}
+      >
         <DropdownMenuItem disabled={!canBrowse} onSelect={openBrowserTab}>
           <Icon name="globe" /> Browser tab
         </DropdownMenuItem>

@@ -79,7 +79,7 @@ export const DIALOGS: Case[] = [
     reach: async (win, app) => {
       await seedBoard(app)
       await openSample(win)
-      await win.getByRole('tab', { name: /^Artifacts/ }).click()
+      await sidebarRow(win, 'Artifacts').click()
       await win.locator('[data-frame-id="hero"]').locator('.art-frame-head').click()
       await win
         .getByRole('button', { name: /Build this/ })

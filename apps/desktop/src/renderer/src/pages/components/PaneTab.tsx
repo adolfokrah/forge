@@ -39,7 +39,7 @@ export function PaneTab({
       <TabsTrigger
         value={value}
         title={title ?? label}
-        className="h-full min-w-0 flex-1 justify-start gap-[7px] rounded-[8px] border-0 py-0 pr-2 pl-[10px] text-[12.5px] font-normal text-inherit shadow-none group-data-[orientation=horizontal]/tabs:after:hidden hover:text-inherit data-[state=active]:bg-transparent data-[state=active]:text-inherit dark:text-inherit dark:hover:text-inherit dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-transparent dark:data-[state=active]:text-inherit [&_svg:not([class*='size-'])]:size-[14px]"
+        className="h-full min-w-0 flex-auto justify-start gap-[7px] rounded-[8px] border-0 py-0 pr-2 pl-[10px] text-[12.5px] font-normal text-inherit shadow-none group-data-[orientation=horizontal]/tabs:after:hidden hover:text-inherit data-[state=active]:bg-transparent data-[state=active]:text-inherit dark:text-inherit dark:hover:text-inherit dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-transparent dark:data-[state=active]:text-inherit [&_svg:not([class*='size-'])]:size-[14px]"
       >
         {icon}
         <span className="truncate">{label}</span>
