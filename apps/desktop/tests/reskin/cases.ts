@@ -12,7 +12,7 @@ export interface Case {
   name: string
   /** The frame's file name in the design board's frames folder, without .html. */
   frame: string
-  /** Gets there. `app` is the main process, e.g. to stand in for GitHub's answers. */
+  /** Gets there. `app` is the main process, to stand in for data tests can't fetch (GitHub, Forge Cloud). */
   reach: (win: Page, app: ElectronApplication) => Promise<void>
 }
 

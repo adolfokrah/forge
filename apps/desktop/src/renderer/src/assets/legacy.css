@@ -575,107 +575,6 @@ button.tool-row {
   font-weight: 600;
 }
 
-/* Project settings tab */
-.project-settings {
-  display: contents;
-}
-.project-settings .set-section {
-  max-width: 760px;
-}
-.project-settings .desc {
-  color: var(--fg-muted);
-  font-size: var(--fs-sm);
-  max-width: 70ch;
-  margin: 0 0 12px;
-  line-height: 1.5;
-}
-.project-settings code {
-  background: var(--input-bg);
-  padding: 1px 4px;
-  border-radius: 3px;
-  font-size: 12px;
-}
-.env-table {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.env-row {
-  display: grid;
-  grid-template-columns: minmax(140px, 220px) minmax(0, 1fr) auto 22px 22px;
-  gap: 6px;
-  align-items: center;
-}
-.env-row .tag {
-  white-space: nowrap;
-}
-.live-env-note {
-  margin-top: 8px;
-  font-size: var(--fs-sm);
-}
-.live-env-note p {
-  margin: 0 0 4px;
-}
-.live-env-note code {
-  margin-right: 4px;
-}
-.set-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-  font-size: var(--fs-sm);
-  flex-wrap: wrap;
-}
-.saved-note {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--success);
-}
-.skill-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.skill-card {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) 22px 22px;
-  gap: 10px;
-  align-items: center;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--wb-radius);
-  background: var(--sideBar-bg);
-}
-.skill-card .codicon {
-  color: var(--action);
-}
-.skill-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.skill-text b {
-  color: var(--fg-strong);
-  font-weight: 600;
-}
-.skill-text small {
-  color: var(--fg-muted);
-  font-size: var(--fs-sm);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.skill-editor {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid var(--focus);
-  border-radius: var(--wb-radius);
-  background: var(--sideBar-bg);
-}
 .field {
   display: flex;
   flex-direction: column;
@@ -686,18 +585,14 @@ button.tool-row {
   color: var(--fg-strong);
   font-weight: 600;
 }
-.field textarea,
-.notes-box {
+.field textarea {
   height: auto;
   padding: 8px;
   resize: vertical;
   line-height: 1.5;
   font: inherit;
 }
-.notes-box {
-  width: 100%;
-  max-width: 760px;
-}
+
 .sash-hidden {
   visibility: hidden;
 }
@@ -1490,19 +1385,10 @@ button.tool-row {
   text-overflow: ellipsis;
 }
 
-/* Permissions setting */
-.perm-options {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
 .radio-card.danger.on {
   border-color: var(--warning, #cca700);
 }
-.danger-callout {
-  border-left-color: var(--warning, #cca700);
-  margin-top: 8px;
-}
+
 .btn.danger {
   background: #a1260d;
   color: #fff;
@@ -2577,127 +2463,7 @@ button.tool-row {
 .plans-modal {
   width: min(640px, calc(100vw - 32px));
 }
-.plans {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 12px;
-}
-.plan-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--sideBar-bg);
-}
-.plan-card.featured {
-  border-color: var(--focus-border, #0078d4);
-}
-.plan-card header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.plan-card h3 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--fg-strong);
-}
-.plan-tag {
-  font-size: 11px;
-  padding: 1px 6px;
-  border-radius: 10px;
-  background: var(--selection);
-  color: var(--fg-strong);
-}
-.plan-price b {
-  font-size: 22px;
-  font-weight: 600;
-  color: var(--fg-strong);
-  font-variant-numeric: tabular-nums;
-}
-.plan-card ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  flex: 1;
-}
-.plan-card li {
-  display: flex;
-  gap: 6px;
-  align-items: flex-start;
-  font-size: 12px;
-  line-height: 1.4;
-}
-.plan-card li .codicon {
-  color: var(--fg-muted);
-  margin-top: 1px;
-  flex-shrink: 0;
-}
-.plan-card.featured li .codicon {
-  color: var(--focus-border, #0078d4);
-}
-.plan-action {
-  min-height: 26px;
-  display: flex;
-  align-items: center;
-}
-.plans-note {
-  margin: 0;
-  font-size: 11px;
-}
-.billing-reason {
-  border-left-color: #cca700;
-}
-.billing-reason .codicon {
-  color: #cca700;
-}
-.billing-summary {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  font-size: 12px;
-}
-.billing-summary .codicon-pass-filled {
-  color: #3fb950;
-}
-.billing-summary .codicon-warning {
-  color: #cca700;
-}
-.billing-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-.billing-table th {
-  text-align: left;
-  font-weight: 600;
-  color: var(--fg-muted);
-  font-size: 11px;
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--border);
-}
-.billing-table td {
-  padding: 7px 8px;
-  border-bottom: 1px solid var(--border);
-  color: var(--fg);
-}
-.billing-table .num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  font-family: var(--font-mono);
-}
-.billing-table .bad {
-  color: var(--chart-err);
-}
-.billing-site {
-  font-family: var(--font-mono);
-}
+
 .billing-meter {
   display: inline-flex;
   align-items: center;
@@ -2742,32 +2508,7 @@ button.tool-row {
 .btn-upgrade .codicon {
   color: #cca700;
 }
-.billing-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-}
-/* Billing tab */
-.settings-page-title {
-  margin: 18px 0 2px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--fg-muted);
-}
-.billing-page {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-width: 760px;
-}
-.billing-body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
+
 /* The AI is driving the preview */
 .preview-stage {
   position: relative;
@@ -2867,77 +2608,6 @@ button.tool-row {
   color: var(--fg);
 }
 
-/* Usage: receipts like a bill, running-total charts, and the customer-domain dialog */
-.usage-h {
-  margin: 8px 0 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--fg-strong);
-}
-.usage-bills {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 4px;
-}
-.usage-box {
-  display: grid;
-  grid-template-columns: 1fr 200px;
-  gap: 16px;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-}
-.usage-rows > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 7px 0;
-  font-size: 12px;
-  border-bottom: 1px solid var(--border);
-}
-.usage-rows > div:last-child {
-  border-bottom: 0;
-}
-.usage-rows small {
-  display: block;
-  color: var(--fg-muted);
-  font-size: 11px;
-}
-.usage-rows b {
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  font-family: var(--font-mono);
-}
-.usage-total {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  border-radius: 6px;
-  background: var(--map-low);
-  font-size: 12px;
-  text-align: center;
-  padding: 10px;
-}
-.usage-total b {
-  font-size: 26px;
-  font-weight: 600;
-  color: var(--fg-strong);
-  font-variant-numeric: tabular-nums;
-}
-.usage-charts {
-  display: grid;
-  gap: 12px;
-  padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-}
-.usage-chart h4 {
-  margin: 0 0 4px;
-  font-size: 12px;
-  font-weight: 600;
-}
 .dns-record {
   display: grid;
   gap: 4px;
@@ -2996,26 +2666,7 @@ button.tool-row {
 .domain-add .input {
   flex: 1;
 }
-.usage-limit {
-  display: grid;
-  gap: 8px;
-  padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-}
-.usage-limit p {
-  margin: 0;
-  font-size: 12px;
-}
-.usage-limit-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-}
-.usage-limit-row .input {
-  width: 90px;
-}
+
 .pub-domains {
   display: grid;
   gap: 4px;
@@ -3217,50 +2868,10 @@ button.tool-row {
   }
 }
 
-/* Settings > Keyboard shortcuts */
-.shortcut-table {
-  width: 100%;
-  max-width: 760px;
-  border-collapse: collapse;
-  font-size: var(--fs-sm);
-}
-.shortcut-table td {
-  padding: 6px 0;
-  border-bottom: 1px solid var(--border);
-}
-.shortcut-table td:last-child {
-  text-align: right;
-  white-space: nowrap;
-}
-.shortcut-table .kbd + .kbd {
-  margin-left: 3px;
-}
-
-/* Group labels in the Settings nav: the open project's name, then "Forge". */
-.settings-group {
-  padding: 10px 16px 4px;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--fg-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 /* Connector key forms: whether a pasted key is for test mode or real money. */
 .cx-setup-row label .badge {
   margin-left: 8px;
   vertical-align: 1px;
-}
-
-/* AI access: API key field and buttons (Settings › AI, onboarding). */
-.agent-actions {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: flex-end;
 }
 
 /* ---------- Artifacts: a board of sketched frames ---------- */

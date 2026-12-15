@@ -1,0 +1,50 @@
+import { Button } from '@renderer/components/ui/button'
+import { Spinner } from '@renderer/components/ui/spinner'
+import { COMPUTER } from '@renderer/lib/osWords'
+import { useAiHelpers } from '../../hooks/useAiHelpers'
+import { PageHeader } from '../layout/PageHeader'
+import { SettingRow } from '../layout/SettingRow'
+import { SettingsRows } from '../layout/SettingsRows'
+import { AgentCard } from './AgentCard'
+import { ModelSelect } from './ModelSelect'
+
+/** AI helpers: the AI apps on this computer, the model new chats start with, and looking again. */
+export function AiHelpersPage(): React.JSX.Element {
+  const { agents, checking, detect, def, models, current, select } = useAiHelpers()
+  return (
+    <>
+      <PageHeader title="AI helpers">
+        The AI apps Forge builds with. Each one uses the plan you already pay for; Forge never
+        charges for AI.
+      </PageHeader>
+      {agents ? (
+        <div className="mb-[14px] grid grid-cols-2 gap-2">
+          {agents.map((a) => (
+            <AgentCard key={a.id} agent={a} isDefault={def?.id === a.id} onCheck={detect} />
+          ))}
+        </div>
+      ) : (
+        <p className="mb-[14px] flex items-center gap-2 text-[12.5px] text-text-muted">
+          <Spinner className="size-3.5" /> Looking for AI helpers on this {COMPUTER}…
+        </p>
+      )}
+      <SettingsRows>
+        <SettingRow
+          title="AI model"
+          description="What new chats start with. You can change it in any chat."
+        >
+          <ModelSelect models={models} current={current} onSelect={select} />
+        </SettingRow>
+        <SettingRow
+          title="Check for AI helpers again"
+          description="Installed one yourself, or signed in elsewhere? Forge looks again."
+        >
+          <Button variant="outline" size="sm" disabled={checking} onClick={detect}>
+            {checking && <Spinner className="size-3" />}
+            Check again
+          </Button>
+        </SettingRow>
+      </SettingsRows>
+    </>
+  )
+}

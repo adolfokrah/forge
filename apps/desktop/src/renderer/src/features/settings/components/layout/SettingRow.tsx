@@ -1,0 +1,32 @@
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemTitle
+} from '@renderer/components/ui/item'
+import { cn } from '@renderer/lib/cn'
+import { ROW, ROW_DESC, ROW_TITLE } from '../../lib/classes'
+
+/** One setting: its name and what it does at the left, its control at the right. */
+export function SettingRow({
+  title,
+  description,
+  className,
+  children
+}: {
+  title: string
+  description?: React.ReactNode
+  className?: string
+  children?: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <Item role="listitem" className={cn(ROW, className)}>
+      <ItemContent className="min-w-0 gap-0">
+        <ItemTitle className={ROW_TITLE}>{title}</ItemTitle>
+        {description && <ItemDescription className={ROW_DESC}>{description}</ItemDescription>}
+      </ItemContent>
+      {children && <ItemActions className="shrink-0 gap-3">{children}</ItemActions>}
+    </Item>
+  )
+}

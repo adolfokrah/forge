@@ -2,6 +2,7 @@ import {
   keepPreviousData,
   useInfiniteQuery,
   useMutation,
+  useQueries,
   useQuery,
   type UseInfiniteQueryResult,
   type UseMutationResult,
@@ -256,4 +257,26 @@ export function openStripe(kind: 'upgrade' | 'manage'): ReturnType<Hosting['bill
 /** Opens a Stripe invoice (to view or pay it) in the browser. */
 export function openInvoice(url: string): ReturnType<Hosting['invoice']> {
   return window.forge.hosting.invoice(url)
+}
+
+/** Several projects' hosting status at once, for the list of every site in Settings. */
+export function useHostingStatuses(projectIds: string[]): (HostingStatus | null)[] {
+  return useQueries({
+    queries: projectIds.map((id) => ({
+      queryKey: [...hostingKey(id), 'status'],
+      queryFn: () => unwrap(window.forge.hosting.status(id))
+    }))
+  }).map((q) => q.data ?? null)
+}
+
+/** Several sites' own domains at once (Settings' list of every domain), checked like one site's. */
+export function useDomainsOf(projectIds: string[]): SiteDomain[][] {
+  return useQueries({
+    queries: projectIds.map((id) => ({
+      queryKey: domainsKey(id),
+      queryFn: (): Promise<SiteDomains> => unwrap(window.forge.hosting.domains(id)),
+      refetchInterval: (q: { state: { data?: SiteDomains } }) =>
+        q.state.data?.domains.some((d) => d.state !== 'live') ? 30_000 : false
+    }))
+  }).map((q) => q.data?.domains ?? NO_DOMAINS)
 }
