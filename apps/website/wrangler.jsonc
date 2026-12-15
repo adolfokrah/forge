@@ -4,9 +4,12 @@
   "name": "forge-site",
   // The forge-sites account, which also holds the forge-app.site zone.
   "account_id": "e4813c4e11263c512bf57000e4b72634",
-  // Forge's own website on its domain (Cloudflare creates the DNS records).
-  // forge-app.site and www are served by the Forge-published site "web" (Publish in Forge
-  // updates them). This worker is the old direct deploy; it holds no hostname any more.
+  // Forge's own website. forge-app.site and www are custom domains of this worker (set in
+  // Cloudflare, not here, so a deploy never adds or drops them). Deploy from main with:
+  //   pnpm build && npx wrangler deploy
+  // Publish in Forge does NOT update this site: it would make a new <name>.forge-app.site.
+  "workers_dev": false,
+  "preview_urls": false,
   "compatibility_date": "2025-09-02",
   "compatibility_flags": ["nodejs_compat"],
   "main": "@tanstack/react-start/server-entry"
