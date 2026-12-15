@@ -1,10 +1,17 @@
 import type { ArtifactFrame, Artifacts } from '@shared/models'
-import { Button } from '@renderer/components/ui/WorkbenchButton'
-import { Icon } from '@renderer/components/ui/Icon'
+import { LayoutDashboard, Monitor, Smartphone } from 'lucide-react'
+import { Button } from '@renderer/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger
+} from '@renderer/components/ui/dropdown-menu'
+import { PANEL_NOTE } from '../lib/classes'
 import { SIZE_LABEL } from '../lib/constants'
-import { MovePicker } from './MovePicker'
+import { MoveToItems } from './MoveToItems'
+import { PanelHeader } from './PanelHeader'
 
-/** The inspector for several selected frames: the list, Build these, Move to. */
+/** The details of several selected frames: the list, Build these, Move to. */
 export function SelectionPanel({
   many,
   pages,
@@ -12,7 +19,8 @@ export function SelectionPanel({
   toggleSel,
   openBuild,
   moveToPage,
-  newPageFor
+  newPageFor,
+  onClose
 }: {
   many: ArtifactFrame[]
   pages: Artifacts['pages']
@@ -21,51 +29,66 @@ export function SelectionPanel({
   openBuild: (ids: string[]) => Promise<void>
   moveToPage: (ids: string[], to: string) => Promise<void>
   newPageFor: () => Promise<string | null>
+  onClose: () => void
 }): React.JSX.Element {
+  const ids = many.map((f) => f.id)
   return (
     <>
-      <h3>
-        <Icon name="layout" />
-        {many.length} frames selected
-      </h3>
-      <div className="art-notes">
+      <PanelHeader
+        icon={<LayoutDashboard />}
+        title={`${many.length} frames selected`}
+        onClose={onClose}
+      />
+      <div className="flex flex-col gap-1">
         {many.map((f) => (
-          <div key={f.id} className="art-note-item">
-            <Icon name={f.size === 'phone' ? 'device-mobile' : 'browser'} size={12} />
-            <span className="grow">
+          <div
+            key={f.id}
+            className="flex items-center gap-2 rounded-[8px] bg-ink-3 px-2 py-1.5 text-[12px]"
+          >
+            {f.size === 'phone' ? (
+              <Smartphone className="size-3 text-text-faint" />
+            ) : (
+              <Monitor className="size-3 text-text-faint" />
+            )}
+            <span className="min-w-0 flex-1 truncate">
               {f.name}
-              <small>{SIZE_LABEL[f.size]}</small>
+              <small className="ml-1.5 text-[11px] text-text-faint">{SIZE_LABEL[f.size]}</small>
             </span>
-            <button
-              type="button"
-              className="icon-btn"
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              className="size-5 text-text-faint"
               title="Leave out"
               onClick={() => toggleSel(f.id)}
             >
-              <Icon name="close" size={12} />
-            </button>
+              ×
+            </Button>
           </div>
         ))}
       </div>
-      <Button onClick={() => void openBuild(many.map((f) => f.id))}>
-        <Icon name="rocket" size={14} /> Build these into my site
+      <Button size="sm" onClick={() => void openBuild(ids)}>
+        Build these into my site
       </Button>
-      <MovePicker
-        pages={pages}
-        page={page}
-        onMove={(to) =>
-          moveToPage(
-            many.map((f) => f.id),
-            to
-          )
-        }
-        onNew={newPageFor}
-      />
-      <div className="muted small">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="sm">
+            Move to…
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-48">
+          <MoveToItems
+            pages={pages}
+            page={page}
+            onMove={(to) => moveToPage(ids, to)}
+            onNew={newPageFor}
+          />
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <p className={PANEL_NOTE}>
         Shift-click a frame to add it or leave it out. The AI builds them together, with their
-        notes. To move them to another page: Move to, drag them onto a page in the list, or ⌘X here
-        and ⌘V there.
-      </div>
+        notes. To move them to another page: Move to, drag them onto a page in the page menu, or ⌘X
+        here and ⌘V there.
+      </p>
     </>
   )
 }

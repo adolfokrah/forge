@@ -1,18 +1,18 @@
 import type { ArtifactSize } from '@shared/models'
-import { Icon } from '@renderer/components/ui/Icon'
-import { cn } from '@renderer/lib/cn'
-import { SIZE_LABEL } from '../lib/constants'
+import { Hand, MessageSquare, MousePointer2, PenLine } from 'lucide-react'
+import { Button } from '@renderer/components/ui/button'
+import { Separator } from '@renderer/components/ui/separator'
+import { ToggleGroup, ToggleGroupItem } from '@renderer/components/ui/toggle-group'
+import { BAR_DIVIDER, DOCK_BUTTON, DOCK_ZOOM } from '../lib/classes'
 import type { Tool } from '../types'
-import { useDock } from '../hooks/useDock'
-import { FrameSizeMenu } from './FrameSizeMenu'
+import { DockMoreMenu } from './DockMoreMenu'
 
-/* ---------- the dock at the bottom ---------- */
-
-/** The dock at the bottom of the board: tools, panels, tidy up and zoom. */
+/** The dock at the bottom of the board: the tools, more tools, and zoom (frames: .dock). */
 export function Dock({
   tool,
   setTool,
   zoom,
+  shift,
   onZoomIn,
   onZoomOut,
   onFit,
@@ -27,10 +27,11 @@ export function Dock({
   tool: Tool
   setTool: (t: Tool) => void
   zoom: number
+  /** A panel's width on the board's right: the dock centres in what's left. */
+  shift: number
   onZoomIn: () => void
   onZoomOut: () => void
   onFit: () => void
-  /** Tidy up this page (not on Components, whose sheets keep their grid). */
   onTidy?: () => void
   frameSize: ArtifactSize
   onFrameSize: (s: ArtifactSize) => void
@@ -39,112 +40,65 @@ export function Dock({
   componentsOpen: boolean
   onComponents: () => void
 }): React.JSX.Element {
-  const { menu, setMenu } = useDock()
   return (
-    <div className="art-dock" onMouseDown={(e) => e.stopPropagation()}>
-      <button
-        type="button"
-        className={cn('icon-btn', tool === 'select' && 'on')}
-        title="Select and move (V)"
-        onClick={() => setTool('select')}
+    <div
+      data-testid="dock"
+      className="absolute bottom-3.5 left-1/2 z-30 flex items-center gap-0.5 rounded-[12px] border border-line bg-ink-2 p-1 shadow-[0_16px_40px_-16px_#000]"
+      style={{ transform: `translateX(calc(-50% - ${shift / 2}px))` }}
+      onMouseDown={(e) => e.stopPropagation()}
+    >
+      <ToggleGroup
+        type="single"
+        spacing={0.5}
+        value={tool}
+        onValueChange={(v) => v && setTool(v as Tool)}
       >
-        <Icon name="inspect" />
-      </button>
-      <button
-        type="button"
-        className={cn('icon-btn', tool === 'hand' && 'on')}
-        title="Move around (H, or hold Space)"
-        onClick={() => setTool('hand')}
-      >
-        <Icon name="move" />
-      </button>
-      <div className="art-menu-wrap">
-        <button
-          type="button"
-          className={cn('icon-btn', tool === 'frame' && 'on')}
-          title={`New frame: ${SIZE_LABEL[frameSize]} (F). Then click on the board to place it.`}
-          onClick={() => {
-            if (tool === 'frame') setMenu(!menu)
-            else {
-              setTool('frame')
-              setMenu(true)
-            }
-          }}
+        <ToggleGroupItem value="select" title="Select and move (V)" className={DOCK_BUTTON}>
+          <MousePointer2 />
+        </ToggleGroupItem>
+        <ToggleGroupItem
+          value="hand"
+          title="Move around (H, or hold Space)"
+          className={DOCK_BUTTON}
         >
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 18 18"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.4"
-            strokeLinecap="round"
-          >
-            <path d="M6 2v14M12 2v14M2 6h14M2 12h14" />
-          </svg>
-        </button>
-        {menu && (
-          <FrameSizeMenu
-            frameSize={frameSize}
-            onPick={(s) => {
-              setMenu(false)
-              onFrameSize(s)
-            }}
-          />
-        )}
-      </div>
-      <button
-        type="button"
-        className={cn('icon-btn', imagesOpen && 'on')}
-        title="Images: drag your site's images onto frames"
-        onClick={onImages}
-      >
-        <Icon name="file-media" />
-      </button>
-      <button
-        type="button"
-        className={cn('icon-btn', componentsOpen && 'on')}
-        title="Components: drag them onto frames"
-        onClick={onComponents}
-      >
-        <Icon name="symbol-class" />
-      </button>
-      <button
-        type="button"
-        className={cn('icon-btn', tool === 'draw' && 'on')}
-        title="Draw on a frame, then turn it into a design (D)"
-        onClick={() => setTool('draw')}
-      >
-        <Icon name="edit" />
-      </button>
-      <button
-        type="button"
-        className={cn('icon-btn', tool === 'note' && 'on')}
-        title="Pin a note for the AI (N)"
-        onClick={() => setTool('note')}
-      >
-        <Icon name="comment" />
-      </button>
-      <span className="sep" />
-      {onTidy && (
-        <button
-          type="button"
-          className="icon-btn"
-          title="Tidy up this page: a row per group, even gaps"
-          onClick={onTidy}
+          <Hand />
+        </ToggleGroupItem>
+        <ToggleGroupItem value="note" title="Pin a note for the AI (N)" className={DOCK_BUTTON}>
+          <MessageSquare />
+        </ToggleGroupItem>
+        <ToggleGroupItem
+          value="draw"
+          title="Draw on a frame, then turn it into a design (D)"
+          className={DOCK_BUTTON}
         >
-          <Icon name="layout" />
-        </button>
-      )}
-      <button type="button" className="icon-btn" title="Zoom out" onClick={onZoomOut}>
-        <Icon name="zoom-out" />
-      </button>
-      <button type="button" className="art-zoom" title="Fit everything (Shift+1)" onClick={onFit}>
+          <PenLine />
+        </ToggleGroupItem>
+      </ToggleGroup>
+      <DockMoreMenu
+        tool={tool}
+        frameSize={frameSize}
+        onFrameSize={onFrameSize}
+        imagesOpen={imagesOpen}
+        onImages={onImages}
+        componentsOpen={componentsOpen}
+        onComponents={onComponents}
+        onTidy={onTidy}
+      />
+      <Separator orientation="vertical" className={BAR_DIVIDER} />
+      <Button variant="ghost" className={DOCK_ZOOM} title="Zoom out" onClick={onZoomOut}>
+        −
+      </Button>
+      <Button
+        variant="ghost"
+        className={DOCK_ZOOM}
+        title="Fit everything (Shift+1)"
+        onClick={onFit}
+      >
         {Math.round(zoom * 100)}%
-      </button>
-      <button type="button" className="icon-btn" title="Zoom in" onClick={onZoomIn}>
-        <Icon name="zoom-in" />
-      </button>
+      </Button>
+      <Button variant="ghost" className={DOCK_ZOOM} title="Zoom in" onClick={onZoomIn}>
+        ＋
+      </Button>
     </div>
   )
 }

@@ -58,17 +58,11 @@
   --tag-blue-fg: #a6d4ff;
   /* The Artifacts board (canvas, its grid and what sits on it). */
   --board-bg: var(--ink);
-  --board-line: #3a3a3a;
   --board-frame-outline: #333333;
   --board-phone: #2b2b2b;
   --board-sel: #7cc0ff;
   --board-card-bg: #181818;
-  --board-card-fg: #e7e7e7;
-  --board-card-border: #333333;
   /* Note kinds' text (animation, rule, comment). */
-  --kind-animation-fg: #7dd3fc;
-  --kind-rule-fg: #fcd34d;
-  --kind-comment-fg: #d8b4fe;
   --diff-add-gutter: rgba(46, 160, 67, 0.35);
   --diff-del-gutter: rgba(248, 81, 73, 0.35);
   /* syntax */
@@ -132,16 +126,10 @@
   --tag-blue-bg: #dbeafb;
   --tag-blue-fg: #0b4a82;
   --board-bg: var(--ink);
-  --board-line: #c4c4c0;
   --board-frame-outline: #d4d4d4;
   --board-phone: #c8c8c8;
   --board-sel: #0b6bcb;
   --board-card-bg: #ffffff;
-  --board-card-fg: #1f1f1f;
-  --board-card-border: #d6d6d6;
-  --kind-animation-fg: #0369a1;
-  --kind-rule-fg: #8a5a00;
-  --kind-comment-fg: #7e22ce;
   --diff-add-gutter: rgba(46, 160, 67, 0.3);
   --diff-del-gutter: rgba(248, 81, 73, 0.3);
   --syn-kw: #0000ff;

@@ -1,16 +1,15 @@
 import type { ArtifactFrame } from '@shared/models'
-import { Icon } from '@renderer/components/ui/Icon'
-import { IconButton } from '@renderer/components/ui/WorkbenchButton'
+import { Button } from '@renderer/components/ui/button'
 import { cn } from '@renderer/lib/cn'
-import { VersionThumb } from './VersionThumb'
+import { SIDE_PANEL } from '../lib/classes'
+import { VersionRow } from './VersionRow'
 
-/** "Versions": every saved version of the selected frame, newest first; click one to show it. */
+/** "Versions" down the board's right side: every saved version of the selected frame, newest first. */
 export function VersionsSheet({
   frame,
   base,
   versions,
   current,
-  width,
   onShow,
   onClose
 }: {
@@ -20,42 +19,42 @@ export function VersionsSheet({
   versions: { at: number }[]
   /** The version the frame shows (null: the newest). */
   current: number | null
-  /** The sheet's width (the inspector's). */
-  width: number
   onShow: (at: number) => void
   onClose: () => void
 }): React.JSX.Element {
   const shown = current ?? versions[0]?.at
   return (
-    <aside className="art-inspector art-vsheet" aria-label="Versions">
-      <h3>
-        <Icon name="history" /> Versions
-        <IconButton title="Close" onClick={onClose} style={{ marginLeft: 'auto' }}>
-          <Icon name="close" />
-        </IconButton>
-      </h3>
-      {versions.map((v, i) => {
-        const n = versions.length - i
-        const on = v.at === shown
-        return (
-          <button
-            key={v.at}
-            type="button"
-            className={cn('art-vcard', on && 'on')}
-            title={on ? 'What the frame shows now' : 'Show this version'}
-            onClick={() => !on && onShow(v.at)}
-          >
-            <div className="art-vcard-head">
-              <span className="art-versions-label">V{n}</span>
-              <span className="name">{frame.name}</span>
-              <small className="muted">
-                {new Date(v.at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
-              </small>
-            </div>
-            <VersionThumb frame={frame} base={base} at={v.at} width={width - 32} />
-          </button>
-        )
-      })}
+    <aside
+      data-board-panel
+      aria-label="Versions"
+      className={cn(SIDE_PANEL, 'w-[230px] px-2.5 py-3')}
+      onMouseDown={(e) => e.stopPropagation()}
+    >
+      <div className="flex items-center justify-between text-[13px]">
+        <b className="font-medium">Versions</b>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          className="-my-1 size-5 text-[13px] font-normal text-text-faint"
+          title="Close"
+          onClick={onClose}
+        >
+          ×
+        </Button>
+      </div>
+      <small className="mt-0.5 mb-3 block truncate text-[11px] text-text-faint">{frame.name}</small>
+      {versions.map((v, i) => (
+        <VersionRow
+          key={v.at}
+          frame={frame}
+          base={base}
+          at={v.at}
+          n={versions.length - i}
+          on={v.at === shown}
+          latest={i === 0}
+          onShow={() => onShow(v.at)}
+        />
+      ))}
     </aside>
   )
 }

@@ -66,7 +66,7 @@ export function useBoardPointer({
     if (tool === 'frame' && !space) return drop(e)
     // Space or the hand tool moves the board from anywhere, frames and notes included.
     if (space || tool === 'hand') return startPan(e)
-    if (e.target !== e.currentTarget && !(e.target as HTMLElement).classList.contains('art-world'))
+    if (e.target !== e.currentTarget && (e.target as HTMLElement).dataset.world === undefined)
       return
     setNote(null)
     // With the Select tool, dragging on empty board draws a box that selects frames

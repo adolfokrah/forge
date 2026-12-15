@@ -1,64 +1,71 @@
-import type { ArtifactNoteKind } from '@shared/models'
-import { Button } from '@renderer/components/ui/WorkbenchButton'
-import { Icon } from '@renderer/components/ui/Icon'
-import { cn } from '@renderer/lib/cn'
-import { KIND, MOTIONS } from '../lib/constants'
+import type { ArtifactNote, ArtifactNoteKind } from '@shared/models'
+import { Button } from '@renderer/components/ui/button'
+import { Popover, PopoverAnchor, PopoverContent } from '@renderer/components/ui/popover'
+import { Textarea } from '@renderer/components/ui/textarea'
 import { useNotePopover } from '../hooks/useNotePopover'
+import { NoteKindMenu } from './NoteKindMenu'
 
-/* ---------- pinning a note ---------- */
-
-/** Pins a note for the AI to a spot on a frame: an animation, a rule or a comment. */
+/** A note for the AI, pinned to a spot on a frame: written new, or opened to change or delete it. */
 export function NotePopover({
   left,
   top,
+  note,
   onCancel,
+  onDelete,
   onAdd
 }: {
   left: number
   top: number
+  /** The note opened, or none for a new one. */
+  note?: ArtifactNote
   onCancel: () => void
+  onDelete: () => void
   onAdd: (kind: ArtifactNoteKind, text: string) => void
 }): React.JSX.Element {
-  const { kind, setKind, text, setText } = useNotePopover()
+  const { kind, setKind, text, setText } = useNotePopover(note)
   return (
-    <div className="art-pop" style={{ left, top }} onMouseDown={(e) => e.stopPropagation()}>
-      <div className="kinds">
-        {(Object.keys(KIND) as ArtifactNoteKind[]).map((k) => (
-          <button
-            key={k}
-            type="button"
-            className={cn(k === kind && `on kind-${k}`)}
-            onClick={() => setKind(k)}
-          >
-            <Icon name={KIND[k].icon} size={12} />
-            {KIND[k].label}
-          </button>
-        ))}
-      </div>
-      {kind === 'animation' && (
-        <div className="art-motions">
-          {MOTIONS.map((m) => (
-            <button key={m} type="button" onClick={() => setText(m)}>
-              {m.split(':')[0].replace(/ as it.*| with .*| when .*| continuously.*/, '')}
-            </button>
-          ))}
+    <Popover open onOpenChange={(open) => !open && onCancel()}>
+      <PopoverAnchor className="absolute size-0" style={{ left, top }} />
+      <PopoverContent
+        side="bottom"
+        align="start"
+        sideOffset={0}
+        aria-label="Note for the AI"
+        className="w-[250px] rounded-[11px] p-2.5 text-[12px] shadow-[0_20px_50px_-16px_#000]"
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <div className="mb-1.5 flex items-center">
+          <b className="font-medium">Note for the AI</b>
+          <NoteKindMenu kind={kind} setKind={setKind} setText={setText} />
         </div>
-      )}
-      <textarea
-        autoFocus
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder="How should this move, what should it check, or anything else the AI should know"
-      />
-      <small>Pinned to this spot. The AI gets it when you build.</small>
-      <div className="art-row">
-        <Button variant="secondary" onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button disabled={!text.trim()} onClick={() => onAdd(kind, text)}>
-          Add note
-        </Button>
-      </div>
-    </div>
+        <Textarea
+          autoFocus
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => e.stopPropagation()}
+          placeholder="How should this move, what should it check, or anything else the AI should know"
+          className="min-h-[52px] rounded-[7px] border-text-faint bg-ink px-[9px] py-[7px] text-[12px] leading-[1.45] text-paper shadow-none placeholder:text-text-faint focus-visible:border-text-faint focus-visible:ring-0 md:text-[12px] dark:bg-ink"
+        />
+        <small className="mt-1.5 block text-[11px] text-text-faint">
+          Pinned to this spot. The AI gets it when you build.
+        </small>
+        <div className="mt-2 flex justify-end gap-1.5">
+          <Button
+            variant="ghost"
+            className="h-auto rounded-[6px] px-[9px] py-[3px] text-[12px] font-normal"
+            onClick={note ? onDelete : onCancel}
+          >
+            {note ? 'Delete' : 'Cancel'}
+          </Button>
+          <Button
+            className="h-auto rounded-[6px] px-[9px] py-[3px] text-[12px] font-medium"
+            disabled={!text.trim()}
+            onClick={() => onAdd(kind, text)}
+          >
+            Pin note
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
   )
 }

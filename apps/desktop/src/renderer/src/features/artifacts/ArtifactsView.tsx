@@ -1,25 +1,26 @@
-import { Icon } from '@renderer/components/ui/Icon'
-import { cn } from '@renderer/lib/cn'
 import { BuildDialog } from './components/BuildDialog'
+import { BoardError } from './components/BoardError'
+import { BoardHint } from './components/BoardHint'
 import { ComponentsPanel } from './components/ComponentsPanel'
 import { Dock } from './components/Dock'
 import { EmptyBoard } from './components/EmptyBoard'
 import { Frame } from './components/Frame'
-import { FrameActions } from './components/FrameActions'
-import { VersionStepper } from './components/VersionStepper'
-import { VersionsSheet } from './components/VersionsSheet'
+import { FrameBar } from './components/FrameBar'
 import { FrameGhost } from './components/FrameGhost'
+import { GroupLabels } from './components/GroupLabels'
 import { ImagesPanel } from './components/ImagesPanel'
 import { Inspector } from './components/Inspector'
-import { PickedChange } from './components/PickedChange'
 import { NotePopover } from './components/NotePopover'
-import { PagesSidebar } from './components/PagesSidebar'
-import { SelectionActions } from './components/SelectionActions'
+import { PagePicker } from './components/PagePicker'
+import { PickedChange } from './components/PickedChange'
+import { SelectionBar } from './components/SelectionBar'
 import { SelectionBox } from './components/SelectionBox'
 import { SketchBars } from './components/SketchBars'
 import { SyncPills } from './components/SyncPills'
 import { TextEditsBar } from './components/TextEditsBar'
 import { UndoBar } from './components/UndoBar'
+import { VersionStepper } from './components/VersionStepper'
+import { VersionsSheet } from './components/VersionsSheet'
 import { useAskAi } from './hooks/useAskAi'
 import { useAutoFit } from './hooks/useAutoFit'
 import { useBoardPage } from './hooks/useBoardPage'
@@ -42,6 +43,7 @@ import { useFrameMessages } from './hooks/useFrameMessages'
 import { useFramePictures } from './hooks/useFramePictures'
 import { useFrameRequests } from './hooks/useFrameRequests'
 import { useFrameVersions } from './hooks/useFrameVersions'
+import { useFrameWidth } from './hooks/useFrameWidth'
 import { useImages } from './hooks/useImages'
 import { useInspectorWidth } from './hooks/useInspectorWidth'
 import { useInstance } from './hooks/useInstance'
@@ -49,10 +51,10 @@ import { useLookingAt } from './hooks/useLookingAt'
 import { useNotes } from './hooks/useNotes'
 import { useNotices } from './hooks/useNotices'
 import { usePageActions } from './hooks/usePageActions'
-import { usePageListLayout } from './hooks/usePageListLayout'
 import { usePickedChange } from './hooks/usePickedChange'
 import { useSelection } from './hooks/useSelection'
 import { useShownFrames } from './hooks/useShownFrames'
+import { useSidePanel } from './hooks/useSidePanel'
 import { useSiteSync } from './hooks/useSiteSync'
 import { useSketch } from './hooks/useSketch'
 import { useSketchDesign } from './hooks/useSketchDesign'
@@ -61,6 +63,7 @@ import { useTidy } from './hooks/useTidy'
 import { useToolShortcuts } from './hooks/useToolShortcuts'
 import { useTools } from './hooks/useTools'
 import { useUndo } from './hooks/useUndo'
+import { groupLabels, noteNumbers } from './lib/board-marks'
 
 // Artifacts: a board where the AI sketches frames (standalone pages) to try ideas before
 // anything is built. Frames come from the chat in Artifacts mode; the person moves them,
@@ -132,6 +135,14 @@ export function ArtifactsView({
   useAutoFit({ active, allFrames, frames, page, showPage, fit, setSel })
   useToolShortcuts({ active, setSpace, setTool, setGhost, setSelIds, fit })
   useLookingAt({ active, projectId, page, view, board })
+  const { note, setNote, addNote, removeNote, openNote, deleteOpenNote } = useNotes({
+    projectId,
+    frames,
+    view,
+    setTool,
+    setSel,
+    setError
+  })
   const frameDrag = useFrameDrag({
     projectId,
     page,
@@ -144,6 +155,7 @@ export function ArtifactsView({
     setSelIds,
     setError,
     moveToPage,
+    openNote,
     ...drags
   })
   const sketching = useSketch({ view, framePoint, frames, shown, setSel })
@@ -194,13 +206,6 @@ export function ArtifactsView({
   })
   const siteSync = useSiteSync({ projectId, data, chat, ask, setError })
   const { applyStyle } = siteSync
-  const { note, setNote, addNote, removeNote } = useNotes({
-    projectId,
-    frames,
-    setTool,
-    setSel,
-    setError
-  })
   const requests = useFrameRequests({ projectId, setTarget, setHint, pictureOf, askWith })
   const { picked, setPicked, askChange } = usePickedChange({
     projectId,
@@ -289,8 +294,19 @@ export function ArtifactsView({
     setSpace
   })
   const panel = useInspectorWidth({ setDragging })
-  const pageList = usePageListLayout()
-  const { pagesW, pagesOpen } = pageList
+  const side = useSidePanel({
+    selected,
+    many,
+    hasStyle: !!data?.style,
+    versionsOpen: versions.sheetOpen && !!versions.versions,
+    inst: instance.inst,
+    setInst,
+    elSel: instance.elSel,
+    setElSel,
+    setSel,
+    panelW: panel.panelW
+  })
+  const { setWidth } = useFrameWidth({ projectId, setError })
   const pointer = useBoardPointer({
     tool,
     setTool,
@@ -323,46 +339,41 @@ export function ArtifactsView({
       : tool === 'note' || tool === 'frame' || tool === 'draw'
         ? 'crosshair'
         : 'default'
+  const movingFrames = Object.keys(moving).length > 0
+  const oneBar = !!selected && many.length <= 1 && !moving[selected.id] && !box
+  const manyBar = many.length > 1 && !box && !many.some((f) => moving[f.id])
+  const noteNums = noteNumbers(shown)
 
   return (
-    <div
-      className={cn(
-        'art',
-        (selected || many.length > 1) && 'with-panel',
-        allFrames.length > 0 && pagesOpen && 'with-pages'
-      )}
-      style={
-        { '--panel-w': `${panel.panelW}px`, '--pages-w': `${pagesW}px` } as React.CSSProperties
-      }
-    >
-      {allFrames.length > 0 && (
-        <PagesSidebar
-          pages={pages}
-          page={page}
-          showPage={showPage}
-          pageActions={pageActions}
-          layout={pageList}
-        />
-      )}
+    <div className="relative h-full min-h-0 overflow-hidden bg-ink">
       <div
         ref={board}
-        className={cn('art-board', dragging && 'dragging')}
-        style={{ cursor }}
+        data-testid="board"
+        className="absolute inset-0 overflow-hidden select-none"
+        style={{
+          cursor,
+          // The design's dot grid, moving with the board.
+          backgroundImage:
+            'radial-gradient(color-mix(in srgb, var(--paper) 9%, transparent) 1px, transparent 1px)',
+          backgroundSize: '20px 20px',
+          backgroundPosition: `${view.x}px ${view.y}px`
+        }}
         onMouseDown={pointer.onBoardDown}
         onMouseMove={(e) => tool === 'frame' && setGhost(toBoard(e))}
         onMouseLeave={() => setGhost(null)}
       >
         <div
-          className="art-world"
+          data-world
+          className="absolute top-0 left-0 origin-top-left"
           style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}
         >
+          <GroupLabels labels={groupLabels(shown)} k={k} />
           {shown.map((f) => (
             <Frame
               key={f.id}
               f={f}
               base={data ? data.base : null}
               isSelected={selIds.includes(f.id)}
-              isOnly={f.id === sel}
               isLive={f.id === sel && live}
               showHandles={selIds.length === 1 && sel === f.id && tool === 'select'}
               z={view.z}
@@ -371,6 +382,8 @@ export function ArtifactsView({
               dropOn={dropOn}
               sizing={sizing}
               noteAt={noteAt}
+              noteNums={noteNums}
+              dragging={dragging}
               setFrameEl={bridge.setFrameEl}
               tell={tell}
               sketching={sketching}
@@ -398,13 +411,20 @@ export function ArtifactsView({
           />
         )}
 
-        <span className="art-note">
-          <Icon name="lock" size={12} /> Sketches only · your site is unchanged
-        </span>
+        {allFrames.length > 0 && (
+          <PagePicker
+            pages={pages}
+            page={page}
+            showPage={showPage}
+            pageActions={pageActions}
+            movingFrames={movingFrames}
+          />
+        )}
         {data && (
           <SyncPills
             data={data}
             components={components}
+            shift={side.shift}
             matchStyle={siteSync.matchStyle}
             applyStyle={applyStyle}
             rebuildComponents={() => void siteSync.rebuildComponents()}
@@ -412,22 +432,6 @@ export function ArtifactsView({
           />
         )}
         {box && <SelectionBox box={box} view={view} />}
-
-        {many.length > 1 && !box && !many.some((f) => moving[f.id]) && (
-          <SelectionActions
-            many={many}
-            view={view}
-            pages={pages}
-            page={page}
-            mixWhat={requests.mixWhat}
-            setMixWhat={requests.setMixWhat}
-            mix={requests.mix}
-            openBuild={openBuild}
-            moveToPage={moveToPage}
-            newPageFor={newPageFor}
-            removeFrames={removeFrames}
-          />
-        )}
 
         {selected && !moving[selected.id] && versions.step && (
           <VersionStepper
@@ -439,26 +443,48 @@ export function ArtifactsView({
           />
         )}
 
-        {selected && !moving[selected.id] && (
-          <FrameActions
+        {oneBar && selected && (
+          <FrameBar
             selected={selected}
-            view={view}
+            shift={side.shift}
             pages={pages}
             page={page}
             styleChanges={data?.styleChanges.length ?? 0}
+            hasVersions={!!versions.step}
             applyStyle={applyStyle}
             openBuild={openBuild}
             askAbout={requests.askAbout}
             makeSizes={requests.makeSizes}
+            setWidth={setWidth}
             moveToPage={moveToPage}
             newPageFor={newPageFor}
             duplicate={duplicate}
             remove={remove}
+            onVersions={() => versions.setSheetOpen(true)}
+            onDetails={side.openDetails}
+          />
+        )}
+        {manyBar && (
+          <SelectionBar
+            many={many}
+            shift={side.shift}
+            pages={pages}
+            page={page}
+            mixWhat={requests.mixWhat}
+            setMixWhat={requests.setMixWhat}
+            mix={requests.mix}
+            openBuild={openBuild}
+            moveToPage={moveToPage}
+            newPageFor={newPageFor}
+            removeFrames={removeFrames}
+            onDetails={side.openDetails}
           />
         )}
 
-        {hint && <div className="art-hint">{hint}</div>}
-        {undo && <UndoBar label={undo.label} onUndo={() => void restore()} />}
+        {hint && <BoardHint text={hint} raised={oneBar || manyBar} />}
+        {undo && (
+          <UndoBar label={undo.label} raised={oneBar || manyBar} onUndo={() => void restore()} />
+        )}
         {picked && (
           <PickedChange
             picked={picked}
@@ -490,9 +516,12 @@ export function ArtifactsView({
 
         {note && (
           <NotePopover
+            key={`${note.frame}-${note.note?.id ?? `${note.x},${note.y}`}`}
             left={note.left}
             top={note.top}
+            note={note.note}
             onCancel={() => setNote(null)}
+            onDelete={deleteOpenNote}
             onAdd={(kind, text) => void addNote(kind, text)}
           />
         )}
@@ -521,6 +550,7 @@ export function ArtifactsView({
             tool={tool}
             setTool={setTool}
             zoom={view.z}
+            shift={side.shift}
             onZoomIn={() => zoomAt(1.25)}
             onZoomOut={() => zoomAt(0.8)}
             onFit={() => fit()}
@@ -533,26 +563,20 @@ export function ArtifactsView({
             onComponents={() => setComponentsOpen((o) => !o)}
           />
         )}
-        {error && (
-          <div className="art-error msg-error" onClick={() => setError(null)}>
-            {error}
-          </div>
-        )}
-      </div>
+        {error && <BoardError text={error} onDismiss={() => setError(null)} />}
 
-      {/* The inspector: only while something is selected; or the selected frame's versions. */}
-      {selected && versions.sheetOpen && versions.versions ? (
-        <VersionsSheet
-          frame={selected}
-          base={data?.base ?? ''}
-          versions={versions.versions}
-          current={versions.current}
-          width={panel.panelW}
-          onShow={(at) => void versions.stepTo(selected.id, at)}
-          onClose={() => versions.setSheetOpen(false)}
-        />
-      ) : (
-        (selected || many.length > 1) && (
+        {/* Down the right side: the selected frame's versions, or the selection's details. */}
+        {side.showVersions && selected && versions.versions && (
+          <VersionsSheet
+            frame={selected}
+            base={data?.base ?? ''}
+            versions={versions.versions}
+            current={versions.current}
+            onShow={(at) => void versions.stepTo(selected.id, at)}
+            onClose={() => versions.setSheetOpen(false)}
+          />
+        )}
+        {side.showDetails && (
           <Inspector
             projectId={projectId}
             data={data}
@@ -571,9 +595,10 @@ export function ArtifactsView({
             toggleSel={toggleSel}
             openBuild={openBuild}
             removeNote={removeNote}
+            onClose={side.closeDetails}
           />
-        )
-      )}
+        )}
+      </div>
 
       {building && (
         <BuildDialog

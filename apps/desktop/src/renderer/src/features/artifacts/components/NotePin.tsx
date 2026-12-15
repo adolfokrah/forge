@@ -1,43 +1,40 @@
 import type { ArtifactNote } from '@shared/models'
-import { Icon } from '@renderer/components/ui/Icon'
 import { cn } from '@renderer/lib/cn'
 import { KIND } from '../lib/constants'
 import type { NoteAt } from '../types'
 
-/** A note pinned on a frame: drag it to move it; its text shows while the frame is selected. */
+/** A numbered note pinned on a frame: click it to read or change it, drag it to move it. */
 export function NotePin({
   n,
+  num,
   noteAt,
   k,
-  showText,
   onMouseDown
 }: {
   n: ArtifactNote
+  /** Its number on the page. */
+  num: number
   noteAt: NoteAt | null
   k: number
-  showText: boolean
   onMouseDown: (e: React.MouseEvent) => void
 }): React.JSX.Element {
+  const dragged = noteAt?.id === n.id
   return (
-    <div
-      className={cn('art-pin', noteAt?.id === n.id && 'dragging')}
+    <span
+      data-testid="note-pin"
+      className={cn(
+        'absolute z-[4] grid size-5 origin-top-left cursor-grab place-items-center rounded-[50%_50%_50%_4px] bg-paper text-[10.5px] font-semibold text-ink',
+        dragged && 'cursor-grabbing'
+      )}
       style={{
-        left: noteAt?.id === n.id ? noteAt.x : n.x,
-        top: noteAt?.id === n.id ? noteAt.y : n.y,
+        left: dragged ? noteAt.x : n.x,
+        top: dragged ? noteAt.y : n.y,
         transform: `scale(${k})`
       }}
-      title="Drag to move this note"
+      title={`${KIND[n.kind].label}: ${n.text}`}
       onMouseDown={onMouseDown}
     >
-      <span className={cn('dot', `kind-${n.kind}`)}>
-        <Icon name={KIND[n.kind].icon} size={14} />
-      </span>
-      {showText && (
-        <span className="text">
-          <b className={`kind-${n.kind}-fg`}>{KIND[n.kind].label}</b>
-          {n.text}
-        </span>
-      )}
-    </div>
+      {num}
+    </span>
   )
 }

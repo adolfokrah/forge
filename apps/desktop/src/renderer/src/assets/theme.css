@@ -102,4 +102,7 @@
   --r-card: 12px;
   --r-box: 16px; /* prompt box, dialogs */
   --r-pill: 999px;
+
+  /* The Artifacts board's component sheets and Site style frame, like a design tool's components. */
+  --component: #9747ff;
 }

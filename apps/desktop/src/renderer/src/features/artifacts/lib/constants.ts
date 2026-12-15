@@ -40,6 +40,14 @@ export const NEW_SIZE: Record<ArtifactSize, { w: number; h: number }> = {
   section: { w: 1280, h: 560 }
 }
 
+/** The frame tool's sizes: id, name and width, as the dock's menu lists them. */
+export const NEW_FRAME_SIZES: [ArtifactSize, string, string][] = [
+  ['desktop', 'Desktop', '1280'],
+  ['tablet', 'Tablet', '768'],
+  ['phone', 'Phone', '390'],
+  ['section', 'Section only', '1280']
+]
+
 /** Where the frame tool's size is remembered. */
 export const FRAME_SIZE_KEY = 'forge.artifacts.frameSize'
 /** Requests the empty board offers to start from. */
@@ -85,3 +93,15 @@ export const PAGE_ICONS = [
   'mortar-board',
   'beaker'
 ]
+
+/** A ready-made animation note's short name, for the menu (the text before any " as it…"). */
+export const motionName = (m: string): string =>
+  m.split(':')[0].replace(/ as it.*| with .*| when .*| continuously.*/, '')
+
+/** The Site style's font list, by kind. */
+export const FONT_KINDS = [
+  ['Sans', 'sans'],
+  ['Display', 'display'],
+  ['Serif', 'serif'],
+  ['Mono', 'mono']
+] as const

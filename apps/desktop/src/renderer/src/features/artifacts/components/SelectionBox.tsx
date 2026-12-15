@@ -4,7 +4,7 @@ import type { Rect, View } from '../types'
 export function SelectionBox({ box, view }: { box: Rect; view: View }): React.JSX.Element {
   return (
     <div
-      className="art-box"
+      className="pointer-events-none absolute z-[14] border border-brand bg-brand/10"
       style={{
         left: view.x + box.x * view.z,
         top: view.y + box.y * view.z,
