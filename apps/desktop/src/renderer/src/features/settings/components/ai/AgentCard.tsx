@@ -78,7 +78,6 @@ export function AgentCard({
       ) : (
         <AgentReadyActions
           agent={agent}
-          isDefault={isDefault}
           signingOut={signingOut}
           onSignOut={() => void signOutNow()}
         />

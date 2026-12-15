@@ -17,9 +17,12 @@ export function useAiHelpers(): {
   select: (id: string) => void
 } {
   const { agents, checking, detect } = useAgentList()
-  const def = defaultAgent(agents)
   const { options } = useModelOptions()
   const current = useCurrentModel()
+  // The default is the AI of the model new chats start with (its card says so), else Forge's pick.
+  const def =
+    agents?.find((a) => a.id === current?.agent && a.installed && a.loggedIn !== false) ??
+    defaultAgent(agents)
   const select = useModels((s) => s.select)
   const { usage } = useAgentUsage()
   const models = (options ?? []).filter((m) => m.available)

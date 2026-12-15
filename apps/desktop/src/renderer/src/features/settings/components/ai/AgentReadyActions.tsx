@@ -2,22 +2,19 @@ import type { AgentStatus } from '@shared/models'
 import { Button } from '@renderer/components/ui/button'
 import { ItemActions } from '@renderer/components/ui/item'
 import { Spinner } from '@renderer/components/ui/spinner'
-import { cn } from '@renderer/lib/cn'
 import { QUIET_BUTTON } from '../../lib/classes'
 import { RemoveKeyButton } from './RemoveKeyButton'
 
 /**
  * A ready AI: the "Ready" dot, and Sign out (and Remove key, for a key added in Forge),
- * shown on the default AI's card and on the others while the pointer is over them.
+ * always shown.
  */
 export function AgentReadyActions({
   agent,
-  isDefault,
   signingOut,
   onSignOut
 }: {
   agent: Extract<AgentStatus, { installed: true }>
-  isDefault: boolean
   signingOut: boolean
   onSignOut: () => void
 }): React.JSX.Element {
@@ -27,12 +24,7 @@ export function AgentReadyActions({
         <i aria-hidden className="size-[7px] rounded-full bg-brand" />
         Ready
       </span>
-      <span
-        className={cn(
-          'flex items-center',
-          !isDefault && 'hidden group-focus-within/agent:flex group-hover/agent:flex'
-        )}
-      >
+      <span className="flex items-center">
         <RemoveKeyButton agent={agent} className={QUIET_BUTTON} />
         <Button
           variant="ghost"
