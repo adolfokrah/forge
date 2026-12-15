@@ -13,6 +13,8 @@ describe('publish menu', () => {
     )
     const hours = new Date(Date.now() - 3 * 3600_000).toISOString()
     expect(liveLine({ ...site, publishedAt: hours })).toBe('Live · published 3h ago')
+    const day = new Date(Date.now() - 30 * 3600_000).toISOString()
+    expect(liveLine({ ...site, publishedAt: day })).toBe('Live · published yesterday')
     expect(liveLine({ ...site, publishedAt: '2026-01-02T10:00:00Z' })).toMatch(
       /^Live · published on /
     )

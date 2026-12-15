@@ -4,10 +4,16 @@ import { timeAgo } from '@renderer/lib/format'
 /** The live site's address without https://. */
 export const siteHost = (site: PublishedSite): string => site.url.replace(/^https?:\/\//, '')
 
-/** "Live · published 3h ago". */
+/** "Live · published 3h ago" (then "yesterday", then a date). */
 export function liveLine(site: PublishedSite): string {
-  const ago = timeAgo(site.publishedAt)
-  return `Live · published ${ago === 'just now' ? ago : /ago$/.test(ago) ? ago : `on ${ago}`}`
+  const hours = (Date.now() - new Date(site.publishedAt).getTime()) / 3600_000
+  const when =
+    hours < 24
+      ? timeAgo(site.publishedAt)
+      : hours < 48
+        ? 'yesterday'
+        : `on ${timeAgo(site.publishedAt)}`
+  return `Live · published ${when}`
 }
 
 /** The Publish menu's status box: whether the site has the latest changes. */

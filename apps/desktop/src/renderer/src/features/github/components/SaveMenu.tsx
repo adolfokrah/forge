@@ -80,7 +80,7 @@ export function SaveMenu({
       />
       <DropdownMenuSeparator className="mx-1 my-[6px] bg-line" />
       <DropdownMenuSub>
-        <DropdownMenuSubTrigger className="gap-[10px] px-2 py-[7px] [&>svg:last-child]:text-text-faint">
+        <DropdownMenuSubTrigger className="gap-[10px] px-2 py-[7px] [&>svg:last-child]:size-3 [&>svg:last-child]:text-text-faint">
           <MenuTile icon="git-branch" />
           <span className="min-w-0 flex-1">
             <b className="block truncate text-[13px] font-medium">Where changes go</b>

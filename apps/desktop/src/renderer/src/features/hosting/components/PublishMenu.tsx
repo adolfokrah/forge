@@ -78,7 +78,7 @@ export function PublishMenu({
       <DropdownMenuSeparator className="mx-1 my-[6px] bg-line" />
       <MenuTileItem
         quiet
-        icon="close"
+        icon="circle-slash"
         title={confirmOff ? 'Click again to take it offline' : 'Take offline'}
         description="Takes the site offline and frees its address."
         disabled={busy}
