@@ -31,7 +31,7 @@ export function CodeFooter({
   setShowDiff: (update: (v: boolean) => boolean) => void
 }): React.JSX.Element {
   return (
-    <div className="flex h-7 flex-none items-center gap-4 border-t border-line px-3 text-[11.5px] text-text-faint">
+    <div className="flex h-7 flex-none items-center gap-4 border-t border-line px-3 text-[12.5px] text-text-faint">
       <span className="whitespace-nowrap">{language}</span>
       <span className="truncate">Read only · ask in the chat to change it</span>
       <span className="ml-auto flex items-center gap-1">
@@ -39,7 +39,7 @@ export function CodeFooter({
           <SelectTrigger
             size="sm"
             title="What the change marks compare with"
-            className="h-[22px] gap-1 border-0 bg-transparent px-[6px] text-[11.5px] text-text-faint data-[size=sm]:h-[22px] [&_svg:not([class*=size-])]:size-3"
+            className="h-[22px] gap-1 border-0 bg-transparent px-[6px] text-[12.5px] text-text-faint data-[size=sm]:h-[22px] [&_svg:not([class*=size-])]:size-3"
           >
             <SelectValue />
           </SelectTrigger>
@@ -53,7 +53,7 @@ export function CodeFooter({
           onPressedChange={() => setShowDiff((v) => !v)}
           disabled={!status || !compareWith}
           title={status ? 'Compare this file side by side' : 'This file has no changes'}
-          className="h-[22px] min-w-0 gap-1 rounded-[6px] px-[6px] text-[11.5px] font-normal text-text-faint hover:bg-ink-3 hover:text-paper data-[state=on]:bg-ink-3 data-[state=on]:text-paper [&_svg:not([class*=size-])]:size-3"
+          className="h-[22px] min-w-0 gap-1 rounded-[6px] px-[6px] text-[12.5px] font-normal text-text-faint hover:bg-ink-3 hover:text-paper data-[state=on]:bg-ink-3 data-[state=on]:text-paper [&_svg:not([class*=size-])]:size-3"
         >
           <Icon name="diff" /> Side by side
         </Toggle>

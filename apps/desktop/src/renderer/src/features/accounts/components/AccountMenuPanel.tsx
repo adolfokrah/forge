@@ -30,7 +30,7 @@ export function AccountMenuPanel({
           ))}
         </div>
       ) : (
-        <small className="block px-2 pb-2 text-[11.5px] text-text-faint">
+        <small className="block px-2 pb-2 text-[12.5px] text-text-faint">
           No AI tools downloaded yet.
         </small>
       )}
@@ -49,7 +49,7 @@ export function AccountMenuPanel({
       <Button variant="ghost" className={ROW} onClick={menu.openSettings}>
         <Settings className="size-[15px]" />
         <span className="flex-1">Settings</span>
-        <span className="text-[11px] text-text-faint">⌘,</span>
+        <span className="text-[12px] text-text-faint">⌘,</span>
       </Button>
     </>
   )

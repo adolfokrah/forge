@@ -19,7 +19,7 @@ export function LogLine({ line }: { line: SiteLogLine }): React.JSX.Element {
         <span className="mr-3 text-text-faint">
           {time}
           {error && (
-            <Badge className="ml-2 h-auto rounded-[4px] px-[5px] py-0 align-[1px] font-mono text-[10px] font-normal">
+            <Badge className="ml-2 h-auto rounded-[4px] px-[5px] py-0 align-[1px] font-mono text-[11px] font-normal">
               ERR
             </Badge>
           )}

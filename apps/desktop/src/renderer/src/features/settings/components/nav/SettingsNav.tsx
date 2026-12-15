@@ -39,7 +39,7 @@ export function SettingsNav({
           type="search"
           placeholder="Search settings"
           aria-label="Search settings"
-          className="h-auto p-0 text-[12.5px] text-paper placeholder:text-text-faint md:text-[12.5px] [&::-webkit-search-cancel-button]:appearance-none"
+          className="h-auto p-0 text-[13.5px] text-paper placeholder:text-text-faint md:text-[13.5px] [&::-webkit-search-cancel-button]:appearance-none"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onSearchKeyDown}

@@ -37,8 +37,8 @@ export function GitHubCard({
         </Avatar>
       </ItemMedia>
       <ItemContent className="min-w-0 gap-0">
-        <ItemTitle className="text-[13px] leading-[1.6] font-medium text-paper">GitHub</ItemTitle>
-        <ItemDescription className="text-[11.5px] leading-[1.45] text-text-faint">
+        <ItemTitle className="text-[14px] leading-[1.6] font-medium text-paper">GitHub</ItemTitle>
+        <ItemDescription className="text-[12.5px] leading-[1.45] text-text-faint">
           {account ? `Signed in as ${account.login}` : 'Not connected'}
         </ItemDescription>
       </ItemContent>
@@ -48,7 +48,7 @@ export function GitHubCard({
             <Button
               variant="outline"
               size="sm"
-              className="h-auto px-[10px] py-[5px] text-[12px]"
+              className="h-auto px-[10px] py-[5px] text-[13px]"
               onClick={onSwitch}
             >
               Switch account
@@ -56,7 +56,7 @@ export function GitHubCard({
             <Button
               variant="ghost"
               size="sm"
-              className="h-auto px-[10px] py-[5px] text-[12px] text-text-faint"
+              className="h-auto px-[10px] py-[5px] text-[13px] text-text-faint"
               onClick={onSignOut}
             >
               Sign out

@@ -24,7 +24,7 @@ export function PageCard({
       <span className="tour-page-shot">
         <span>{children}</span>
       </span>
-      <span className="absolute bottom-2 left-2 rounded-full border border-line bg-ink px-2 py-0.5 text-[11px] text-paper">
+      <span className="absolute bottom-2 left-2 rounded-full border border-line bg-ink px-2 py-0.5 text-[12px] text-paper">
         {page}
       </span>
     </span>

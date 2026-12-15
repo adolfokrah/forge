@@ -19,7 +19,7 @@ export function SecretAddForm({
         <Input
           aria-label="Name"
           placeholder="NAME"
-          className={`${FIELD_INPUT} flex-1 font-mono text-[11.5px] md:text-[11.5px]`}
+          className={`${FIELD_INPUT} flex-1 font-mono text-[12.5px] md:text-[12.5px]`}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
@@ -28,7 +28,7 @@ export function SecretAddForm({
           placeholder="Value"
           type="password"
           autoComplete="off"
-          className={`${FIELD_INPUT} flex-[1.6] font-mono text-[11.5px] md:text-[11.5px]`}
+          className={`${FIELD_INPUT} flex-[1.6] font-mono text-[12.5px] md:text-[12.5px]`}
           value={value}
           onChange={(e) => setValue(e.target.value)}
         />
@@ -36,7 +36,7 @@ export function SecretAddForm({
           Add
         </Button>
       </div>
-      {error && <p className="mt-2 text-[12px] text-destructive">{error}</p>}
+      {error && <p className="mt-2 text-[13px] text-destructive">{error}</p>}
     </form>
   )
 }

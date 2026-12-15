@@ -25,8 +25,8 @@ export function CustomMcpRow({
         <Icon name="plug" className="size-4" />
       </span>
       <span className="min-w-0 flex-1">
-        <b className="block text-[13.5px] font-medium text-paper">{s.name}</b>
-        <small className="block truncate text-[12px] leading-[1.45] text-text-faint">
+        <b className="block text-[14.5px] font-medium text-paper">{s.name}</b>
+        <small className="block truncate text-[13px] leading-[1.45] text-text-faint">
           Your own tool · {new URL(s.url).host} · {s.tools.length}{' '}
           {s.tools.length === 1 ? 'tool' : 'tools'}
         </small>
@@ -38,7 +38,7 @@ export function CustomMcpRow({
       {!s.connected && (
         <Button
           size="xs"
-          className="h-[26px] rounded-[8px] px-3 text-[12px]"
+          className="h-[26px] rounded-[8px] px-3 text-[13px]"
           disabled={busy}
           onClick={onSignIn}
         >

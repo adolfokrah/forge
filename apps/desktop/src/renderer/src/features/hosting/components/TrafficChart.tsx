@@ -10,7 +10,7 @@ export function TrafficChart({ view }: { view: AnalyticsView }): React.JSX.Eleme
     <AnalyticsPanel
       title="Traffic"
       aside={
-        <span className="flex items-center gap-[6px] text-[11px] font-normal text-text-muted">
+        <span className="flex items-center gap-[6px] text-[12px] font-normal text-text-muted">
           <i className="h-[2px] w-[10px] bg-brand" />
           Visitors
           <i className="ml-2 h-[2px] w-[10px] bg-text-muted" />

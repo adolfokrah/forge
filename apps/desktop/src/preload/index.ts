@@ -175,6 +175,7 @@ const forge = {
     rename: (id: string, name: string) => invoke('projects:rename', id, name),
     reveal: (id: string) => invoke('projects:reveal', id),
     canTrash: (id: string) => invoke('projects:can-trash', id),
+    favicon: (id: string) => invoke('projects:favicon', id),
     remove: (id: string) => invoke('projects:remove', id),
     trash: (id: string) => invoke('projects:trash', id),
     runApproval: (id: string) => invoke('projects:run-approval', id),

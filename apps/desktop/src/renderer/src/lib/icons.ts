@@ -110,15 +110,44 @@ import {
   X,
   ZoomIn,
   ZoomOut,
-  type LucideIcon
+  Bell,
+  Briefcase,
+  Building2,
+  Calendar,
+  CircleHelp,
+  FileArchive,
+  FlaskConical,
+  Gift,
+  MapPin,
+  Megaphone,
+  ShoppingCart,
+  Tag,
+  type LucideProps
 } from 'lucide-react'
+import { BlankIcon } from '@renderer/components/ui/BlankIcon'
+import { GitHubMark } from '@renderer/components/ui/GitHubMark'
 
 /**
- * Codicon names (what <Icon name> has always taken) and the lucide icon each now draws,
- * the outline icons the app design uses. A name missing here still draws its codicon
- * (GitHub's mark, for one: lucide has no brand icons).
+ * Every icon the app draws, by name (the names began as VS Code's codicons), and the
+ * lucide-react icon each one is. <Icon name> only takes names listed here, so a missing
+ * one fails the typecheck. GitHub's mark is our own: lucide has no brand icons.
  */
-export const LUCIDE: Record<string, LucideIcon> = {
+export const LUCIDE = {
+  github: GitHubMark,
+  blank: BlankIcon,
+  tag: Tag,
+  organization: Building2,
+  question: CircleHelp,
+  calendar: Calendar,
+  gift: Gift,
+  bell: Bell,
+  location: MapPin,
+  megaphone: Megaphone,
+  briefcase: Briefcase,
+  beaker: FlaskConical,
+  'file-pdf': FileText,
+  'file-zip': FileArchive,
+  cart: ShoppingCart,
   loading: LoaderCircle,
   close: X,
   x: X,
@@ -237,4 +266,12 @@ export const LUCIDE: Record<string, LucideIcon> = {
   table: Table,
   download: Download,
   upload: Upload
+} satisfies Record<string, React.ComponentType<LucideProps>>
+
+/** A name <Icon> accepts. */
+export type IconName = keyof typeof LUCIDE
+
+/** An icon name that came from data (a board page, a connector's manifest), checked: unknown ones draw a plain dot. */
+export function asIcon(name: string | null | undefined): IconName {
+  return name && name in LUCIDE ? (name as IconName) : 'circle-large-outline'
 }

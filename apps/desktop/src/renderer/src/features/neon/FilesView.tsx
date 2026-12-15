@@ -40,7 +40,7 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
   const current = status.buckets.find((b) => b.name === bucket)
 
   return (
-    <div className="flex min-h-0 flex-1 text-[12.5px]">
+    <div className="flex min-h-0 flex-1 text-[13.5px]">
       <BucketList
         buckets={status.buckets}
         bucket={bucket}
@@ -106,7 +106,7 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
               <Button
                 variant="outline"
                 size="xs"
-                className="h-[26px] rounded-[6px] px-[10px] text-[12px] font-normal text-text-muted"
+                className="h-[26px] rounded-[6px] px-[10px] text-[13px] font-normal text-text-muted"
                 disabled={filesQ.isFetchingNextPage}
                 onClick={() => void filesQ.fetchNextPage()}
               >

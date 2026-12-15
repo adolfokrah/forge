@@ -8,7 +8,7 @@ export function UsageSection({
 }): React.JSX.Element {
   return (
     <section className="mt-[22px]">
-      <h3 className="mb-2 text-[12.5px] leading-normal font-medium text-paper">{title}</h3>
+      <h3 className="mb-2 text-[13.5px] leading-normal font-medium text-paper">{title}</h3>
       {children}
     </section>
   )

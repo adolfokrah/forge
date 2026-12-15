@@ -9,10 +9,10 @@ export function SetupProgressBar({
 }): React.JSX.Element | null {
   if (!p || p.state === 'done') return null
   if (p.state === 'failed')
-    return <small className="mt-1 block text-[12px] text-destructive">{p.message}</small>
+    return <small className="mt-1 block text-[13px] text-destructive">{p.message}</small>
   return (
     <div className="mt-[7px] max-w-[320px]">
-      <div className="mb-[5px] flex justify-between gap-3 text-[11px] text-text-muted">
+      <div className="mb-[5px] flex justify-between gap-3 text-[12px] text-text-muted">
         <span className="truncate" title={p.message}>
           {p.message}
         </span>

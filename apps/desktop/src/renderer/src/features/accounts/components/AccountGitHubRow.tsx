@@ -17,7 +17,7 @@ export function AccountGitHubRow({
 }): React.JSX.Element {
   return (
     <div
-      className="flex items-center gap-2.5 rounded-[7px] px-2 py-[7px] text-[12.5px] leading-[1.6] text-paper"
+      className="flex items-center gap-2.5 rounded-[7px] px-2 py-[7px] text-[13.5px] leading-[1.6] text-paper"
       data-agent="github"
     >
       <Icon name="github" size={16} className="text-text-muted" />

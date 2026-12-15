@@ -43,7 +43,7 @@ export function SelectionPanel({
         {many.map((f) => (
           <div
             key={f.id}
-            className="flex items-center gap-2 rounded-[8px] bg-ink-3 px-2 py-1.5 text-[12px]"
+            className="flex items-center gap-2 rounded-[8px] bg-ink-3 px-2 py-1.5 text-[13px]"
           >
             {f.size === 'phone' ? (
               <Smartphone className="size-3 text-text-faint" />
@@ -52,7 +52,7 @@ export function SelectionPanel({
             )}
             <span className="min-w-0 flex-1 truncate">
               {f.name}
-              <small className="ml-1.5 text-[11px] text-text-faint">{SIZE_LABEL[f.size]}</small>
+              <small className="ml-1.5 text-[12px] text-text-faint">{SIZE_LABEL[f.size]}</small>
             </span>
             <Button
               variant="ghost"

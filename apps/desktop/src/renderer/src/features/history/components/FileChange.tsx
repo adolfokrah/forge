@@ -28,14 +28,14 @@ export function FileChange({
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger
         title={`${fileStatusLabel(file.status)} ${file.label}`}
-        className="mb-[6px] flex w-full items-center justify-between rounded-[8px] border border-line bg-ink-2 px-[10px] py-[7px] text-left text-[12px] hover:bg-ink-3"
+        className="mb-[6px] flex w-full items-center justify-between rounded-[8px] border border-line bg-ink-2 px-[10px] py-[7px] text-left text-[13px] hover:bg-ink-3"
       >
         <span
-          className={cn('mr-2 min-w-0 truncate font-mono text-[11.5px]', gitTextClass(file.status))}
+          className={cn('mr-2 min-w-0 truncate font-mono text-[12.5px]', gitTextClass(file.status))}
         >
           {file.path}
         </span>
-        <LineCounts added={file.added} removed={file.removed} className="flex-none text-[11px]" />
+        <LineCounts added={file.added} removed={file.removed} className="flex-none text-[12px]" />
       </CollapsibleTrigger>
       <CollapsibleContent>{diff !== null && <DiffView text={diff} />}</CollapsibleContent>
     </Collapsible>

@@ -8,11 +8,11 @@ import { EditedFileRow } from './EditedFileRow'
 export function EditsCard({ steps }: { steps: AgentStep[] }): React.JSX.Element {
   const { files, added, removed } = fileEdits(steps)
   return (
-    <div className="flex-none overflow-hidden rounded-[10px] border border-line bg-ink-2 text-[12px]">
+    <div className="flex-none overflow-hidden rounded-[10px] border border-line bg-ink-2 text-[13px]">
       <div className="flex items-center gap-[8px] px-[10px] py-[8px] text-text-muted">
         <Pencil className="size-[13px] flex-none" />
         Edited {files.length} {files.length === 1 ? 'file' : 'files'}
-        <LineCounts added={added} removed={removed} className="ml-auto text-[11px]" />
+        <LineCounts added={added} removed={removed} className="ml-auto text-[12px]" />
       </div>
       {files.map((f) => (
         <EditedFileRow key={f.path} file={f} />

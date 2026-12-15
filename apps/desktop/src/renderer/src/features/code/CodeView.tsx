@@ -31,8 +31,8 @@ export function CodeView({ projectId }: { projectId: string }): React.JSX.Elemen
   return (
     <div className="grid min-h-0 flex-1 grid-cols-[170px_1fr]">
       <ScrollArea className="min-h-0 border-r border-line bg-ink-2 [&_[data-slot=scroll-area-viewport]>div]:block!">
-        <div className="px-[6px] py-2 text-[12.5px]">
-          <div className="px-2 pt-1 pb-2 text-[11px] font-medium text-text-faint">Files</div>
+        <div className="px-[6px] py-2 text-[13.5px]">
+          <div className="px-2 pt-1 pb-2 text-[12px] font-medium text-text-faint">Files</div>
           <Tree
             nodes={tree}
             depth={0}

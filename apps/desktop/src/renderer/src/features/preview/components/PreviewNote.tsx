@@ -13,7 +13,7 @@ export function PreviewNote({
   return (
     <div className="flex max-w-[420px] flex-col items-center text-center">
       <div className={STATE_TILE}>{icon}</div>
-      <p className="mb-[14px] text-[13px] leading-[1.55] text-text-muted">{text}</p>
+      <p className="mb-[14px] text-[14px] leading-[1.55] text-text-muted">{text}</p>
       {children}
     </div>
   )

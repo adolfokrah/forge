@@ -20,7 +20,7 @@ export function InvoicesPage({
       {usage.invoices.length ? (
         <InvoicesTable usage={usage} openInvoice={openInvoice} />
       ) : (
-        <p className="text-[12.5px] text-text-faint">
+        <p className="text-[13.5px] text-text-faint">
           No invoices yet. They appear here after your first payment for Pro.
         </p>
       )}

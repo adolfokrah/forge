@@ -21,7 +21,7 @@ export function DatabaseView({ projectId }: { projectId: string }): React.JSX.El
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
 
   return (
-    <div className="flex min-h-0 flex-1 text-[12.5px]">
+    <div className="flex min-h-0 flex-1 text-[13.5px]">
       <TableList
         tables={tables}
         picked={picked}

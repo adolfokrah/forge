@@ -19,7 +19,7 @@ export function KpiCard({
 }): React.JSX.Element {
   return (
     <Card className={PANEL} title={title}>
-      <small className="block text-[11px] text-text-faint">{label}</small>
+      <small className="block text-[12px] text-text-faint">{label}</small>
       <b className="my-[2px] flex items-center gap-[6px] text-[22px] font-light">
         {live && (
           <i
@@ -32,7 +32,7 @@ export function KpiCard({
         )}
         {value}
       </b>
-      <em className="block truncate text-[11px] text-text-muted not-italic">{note}</em>
+      <em className="block truncate text-[12px] text-text-muted not-italic">{note}</em>
     </Card>
   )
 }

@@ -16,7 +16,7 @@ export function UsageChart({
   const { days, included, hidden, ticks, config } = useUsageChart(usage, item)
   return (
     <div className="rounded-[12px] border border-line bg-ink-2 p-[14px]">
-      <h4 className="mb-3 text-[12.5px] leading-[1.6] font-medium text-paper">
+      <h4 className="mb-3 text-[13.5px] leading-[1.6] font-medium text-paper">
         {item.label}
         <span className="font-normal text-text-faint"> · running total this month</span>
       </h4>
@@ -47,7 +47,7 @@ export function UsageChart({
           />
         </AreaChart>
       </ChartContainer>
-      <div className="mt-[6px] flex justify-between border-t border-line pt-[6px] text-[10.5px] text-text-faint">
+      <div className="mt-[6px] flex justify-between border-t border-line pt-[6px] text-[11.5px] text-text-faint">
         {ticks.map((t) => (
           <span key={t}>{t}</span>
         ))}

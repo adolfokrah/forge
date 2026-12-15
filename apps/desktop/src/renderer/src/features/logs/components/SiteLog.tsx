@@ -33,7 +33,7 @@ export function SiteLog({
         <div>
           <Button
             variant="link"
-            className="h-auto p-0 font-sans text-[11.5px] font-normal text-text-muted underline hover:text-paper"
+            className="h-auto p-0 font-sans text-[12.5px] font-normal text-text-muted underline hover:text-paper"
             onClick={history.loadOlder}
           >
             Load older
@@ -68,7 +68,7 @@ export function SiteLog({
           <Button
             variant="outline"
             size="xs"
-            className="h-auto rounded-[6px] bg-ink-3 px-[10px] py-[3px] font-sans text-[11.5px] font-medium"
+            className="h-auto rounded-[6px] bg-ink-3 px-[10px] py-[3px] font-sans text-[12.5px] font-medium"
             onClick={fix}
           >
             Fix with Forge

@@ -214,7 +214,7 @@
   grid-template-columns: 26px 1fr;
   column-gap: 10px;
 }
-.bk-perks .codicon {
+.bk-perks .icon {
   grid-row: span 2;
   color: var(--bk-clay);
 }

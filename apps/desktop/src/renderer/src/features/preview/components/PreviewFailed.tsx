@@ -21,9 +21,9 @@ export function PreviewFailed({
         <span className="text-[20px]">!</span>
       </div>
       <h3 className="text-[20px] font-normal tracking-[-0.02em] text-paper">The preview stopped</h3>
-      <p className="mt-[6px] mb-[14px] text-[13px] leading-[1.55] text-text-muted">{message}</p>
+      <p className="mt-[6px] mb-[14px] text-[14px] leading-[1.55] text-text-muted">{message}</p>
       {tail.length > 0 && (
-        <pre className="mb-[14px] overflow-hidden rounded-[10px] border border-line bg-ink-2 px-3 py-[10px] text-left font-mono text-[11.5px] leading-[1.6] whitespace-pre-wrap text-text-muted">
+        <pre className="mb-[14px] overflow-hidden rounded-[10px] border border-line bg-ink-2 px-3 py-[10px] text-left font-mono text-[12.5px] leading-[1.6] whitespace-pre-wrap text-text-muted">
           {tail.join('\n')}
         </pre>
       )}

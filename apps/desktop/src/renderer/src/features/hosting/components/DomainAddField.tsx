@@ -18,12 +18,12 @@ export function DomainAddField({
 }): React.JSX.Element {
   return (
     <div>
-      <label htmlFor="own-domain" className="mb-[6px] block text-[12px] text-text-muted">
+      <label htmlFor="own-domain" className="mb-[6px] block text-[13px] text-text-muted">
         {label}
       </label>
       <div className="flex gap-2">
         <InputGroup className="h-[38px] rounded-[8px] border-line bg-ink shadow-none has-[[data-slot=input-group-control]:focus-visible]:border-text-faint has-[[data-slot=input-group-control]:focus-visible]:ring-[3px] has-[[data-slot=input-group-control]:focus-visible]:ring-brand/20 dark:bg-ink">
-          <InputGroupAddon className="pr-0 pl-3 text-[13.5px] font-normal text-text-faint">
+          <InputGroupAddon className="pr-0 pl-3 text-[14.5px] font-normal text-text-faint">
             https://
           </InputGroupAddon>
           <InputGroupInput
@@ -32,7 +32,7 @@ export function DomainAddField({
             placeholder="bakery.com or shop.bakery.com"
             autoFocus
             disabled={busy}
-            className="h-full pl-0! text-[13.5px] text-paper placeholder:text-text-faint"
+            className="h-full pl-0! text-[14.5px] text-paper placeholder:text-text-faint"
             onChange={(e) => setHost(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && host.trim() && add()}
           />
@@ -41,7 +41,7 @@ export function DomainAddField({
           {busy && <Spinner className="size-[14px]" />} Connect
         </Button>
       </div>
-      <small className="mt-[6px] block text-[12px] text-text-faint">
+      <small className="mt-[6px] block text-[13px] text-text-faint">
         Use your main domain (bakery.com) or a subdomain (shop.bakery.com).
       </small>
     </div>

@@ -23,7 +23,7 @@ export function NotePin({
     <span
       data-testid="note-pin"
       className={cn(
-        'absolute z-[4] grid size-5 origin-top-left cursor-grab place-items-center rounded-[50%_50%_50%_4px] bg-paper text-[10.5px] font-semibold text-ink',
+        'absolute z-[4] grid size-5 origin-top-left cursor-grab place-items-center rounded-[50%_50%_50%_4px] bg-paper text-[11.5px] font-semibold text-ink',
         dragged && 'cursor-grabbing'
       )}
       style={{

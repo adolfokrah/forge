@@ -22,7 +22,7 @@ export function LimitNotice({ model }: { model: ModelOption | null }): React.JSX
     return (
       <div
         role="alert"
-        className="flex flex-none gap-[10px] rounded-[12px] border border-[color-mix(in_srgb,var(--paper)_30%,transparent)] bg-ink-3 px-[12px] py-[11px] text-[12.5px] leading-[1.5] text-paper"
+        className="flex flex-none gap-[10px] rounded-[12px] border border-[color-mix(in_srgb,var(--paper)_30%,transparent)] bg-ink-3 px-[12px] py-[11px] text-[13.5px] leading-[1.5] text-paper"
       >
         <img src={AGENT_TILE[model.agent]} alt="" className="size-5 flex-none rounded-[5px]" />
         <div className="min-w-0 flex-1">
@@ -52,7 +52,7 @@ export function LimitNotice({ model }: { model: ModelOption | null }): React.JSX
     return (
       <div
         role="status"
-        className="flex flex-none gap-[10px] rounded-[12px] border border-line bg-ink-2 px-[12px] py-[11px] text-[12.5px] leading-[1.5] text-text-muted"
+        className="flex flex-none gap-[10px] rounded-[12px] border border-line bg-ink-2 px-[12px] py-[11px] text-[13.5px] leading-[1.5] text-text-muted"
       >
         <img src={AGENT_TILE[model.agent]} alt="" className="size-5 flex-none rounded-[5px]" />
         <div className="min-w-0 flex-1">

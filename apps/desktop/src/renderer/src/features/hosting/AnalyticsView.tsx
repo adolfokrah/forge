@@ -12,7 +12,7 @@ export function AnalyticsView({ projectId }: { projectId: string }): React.JSX.E
   const { days, setDays, host, data, error, view, refetch } = useAnalytics(projectId)
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-[10px] overflow-y-auto px-[14px] py-3 text-[12.5px] leading-[1.6]">
+    <div className="flex min-h-0 flex-1 flex-col gap-[10px] overflow-y-auto px-[14px] py-3 text-[13.5px] leading-[1.6]">
       <AnalyticsHeader host={host} days={days} setDays={setDays} refresh={() => void refetch()} />
 
       {error && (

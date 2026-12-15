@@ -13,10 +13,10 @@ export function BillRow({
   over?: boolean
 }): React.JSX.Element {
   return (
-    <div className="flex items-start justify-between gap-3 px-[14px] py-[10px] text-[12.5px] leading-[1.6] text-paper [&+&]:border-t [&+&]:border-line">
+    <div className="flex items-start justify-between gap-3 px-[14px] py-[10px] text-[13.5px] leading-[1.6] text-paper [&+&]:border-t [&+&]:border-line">
       <span>
         {label}
-        {note && <small className="mt-[2px] block text-[11.5px] text-text-faint">{note}</small>}
+        {note && <small className="mt-[2px] block text-[12.5px] text-text-faint">{note}</small>}
       </span>
       <b
         className={cn(

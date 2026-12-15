@@ -48,7 +48,7 @@ export function SendButtons({
           title="Queue (Enter): sends when the AI finishes"
           disabled={!model || blocked}
           onClick={submit}
-          className="h-7 rounded-full px-[10px] text-[12px] font-medium"
+          className="h-7 rounded-full px-[10px] text-[13px] font-medium"
         >
           Queue ↵
         </Button>

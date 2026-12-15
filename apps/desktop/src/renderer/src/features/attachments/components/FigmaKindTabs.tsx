@@ -34,7 +34,7 @@ export function FigmaKindTabs({
         ))}
       </ToggleGroup>
       {picked > 0 && (
-        <span className="ml-auto text-[12px] whitespace-nowrap text-text-muted">
+        <span className="ml-auto text-[13px] whitespace-nowrap text-text-muted">
           {picked} picked
         </span>
       )}

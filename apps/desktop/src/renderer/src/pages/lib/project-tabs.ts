@@ -1,3 +1,4 @@
+import type { IconName } from '@renderer/lib/icons'
 // The project page's pane tabs, and the small decisions about them and their badges.
 
 export type Tab = 'preview' | 'artifacts' | 'code' | 'history' | 'analytics'
@@ -9,7 +10,7 @@ export type ToolTab = Exclude<Tab, 'preview'>
 export type ProjectPage = 'connectors' | 'neon'
 
 /** Every tool tab, in the order they sit in the row. Analytics only exists while the site is live. */
-export const TOOL_TABS: { id: ToolTab; icon: string; label: string }[] = [
+export const TOOL_TABS: { id: ToolTab; icon: IconName; label: string }[] = [
   { id: 'code', icon: 'code', label: 'Code' },
   { id: 'history', icon: 'clock', label: 'History' },
   { id: 'artifacts', icon: 'layout', label: 'Artifacts' },

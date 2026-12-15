@@ -23,12 +23,12 @@ export function CxList({
       <h1 className="text-[30px] leading-[1.2] font-light tracking-[-0.03em] text-paper">
         Connectors
       </h1>
-      <p className="mt-1 mb-[14px] text-[13.5px] leading-[1.6] text-text-muted">
+      <p className="mt-1 mb-[14px] text-[14.5px] leading-[1.6] text-text-muted">
         Give this project new powers. Add one and just ask for it in the chat.
       </p>
       <div
         data-tour="cx-search"
-        className="mb-4 flex h-8 w-[220px] flex-none items-center gap-2 rounded-[8px] border border-line bg-ink-2 px-[10px] text-[12.5px] text-paper"
+        className="mb-4 flex h-8 w-[220px] flex-none items-center gap-2 rounded-[8px] border border-line bg-ink-2 px-[10px] text-[13.5px] text-paper"
       >
         <Icon name="search" className="size-[14px] text-text-faint" />
         <TypedText

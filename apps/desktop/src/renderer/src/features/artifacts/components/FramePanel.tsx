@@ -33,7 +33,7 @@ export function FramePanel({
         title={selected.name}
         onClose={onClose}
       />
-      <div className="text-[12px] leading-[1.5] text-text-muted">
+      <div className="text-[13px] leading-[1.5] text-text-muted">
         {SIZE_LABEL[selected.size]} · {selected.group}
         <br />
         {selected.build?.state === 'built'

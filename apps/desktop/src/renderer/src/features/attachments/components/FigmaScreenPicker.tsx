@@ -81,17 +81,17 @@ export function FigmaScreenPicker({
               ))}
             </div>
             {shown.length > 60 && (
-              <small className="text-[12px] text-text-faint">
+              <small className="text-[13px] text-text-faint">
                 Showing 60 of {shown.length}. Search to find others.
               </small>
             )}
             {!shown.length && (
-              <small className="text-[12px] text-text-faint">No screens match.</small>
+              <small className="text-[13px] text-text-faint">No screens match.</small>
             )}
           </>
         )}
         <DialogFooter className={FOOTER}>
-          <span className="mr-auto flex items-center gap-1.5 text-[12px] text-text-muted">
+          <span className="mr-auto flex items-center gap-1.5 text-[13px] text-text-muted">
             <Icon name="lock" className="size-3.5" />
             Read on this {COMPUTER}. Nothing is sent to Figma.
           </span>

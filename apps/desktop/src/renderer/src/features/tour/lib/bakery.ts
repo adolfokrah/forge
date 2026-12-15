@@ -13,7 +13,7 @@ export const PERKS = [
   { icon: 'clock', title: '36-hour sourdough', text: 'Slow fermented for flavour you can taste.' },
   { icon: 'heart', title: 'Organic local flour', text: 'Milled two valleys over, every week.' },
   { icon: 'flame', title: 'Baked before sunrise', text: 'Out of the oven by seven, every day.' }
-]
+] as const
 
 export const HOURS = [
   { days: 'Tuesday to Friday', time: '7:00 – 15:00' },

@@ -29,7 +29,7 @@ export function ChangePopover({
         side="bottom"
         align="start"
         sideOffset={0}
-        className="w-[340px] rounded-[11px] p-2.5 text-[12px] shadow-[0_20px_50px_-16px_var(--shade)]"
+        className="w-[340px] rounded-[11px] p-2.5 text-[13px] shadow-[0_20px_50px_-16px_var(--shade)]"
       >
         <b className="mb-1.5 block truncate font-medium">Change {what}</b>
         <Textarea
@@ -44,21 +44,21 @@ export function ChangePopover({
             }
           }}
           placeholder="e.g. make it bigger, rounder corners, say “Order now”"
-          className="min-h-[52px] rounded-[7px] border-text-faint bg-ink px-[9px] py-[7px] text-[12px] leading-[1.45] text-paper shadow-none placeholder:text-text-faint focus-visible:border-text-faint focus-visible:ring-0 md:text-[12px] dark:bg-ink"
+          className="min-h-[52px] rounded-[7px] border-text-faint bg-ink px-[9px] py-[7px] text-[13px] leading-[1.45] text-paper shadow-none placeholder:text-text-faint focus-visible:border-text-faint focus-visible:ring-0 md:text-[13px] dark:bg-ink"
         />
         <div className="mt-2 flex items-center justify-end gap-1.5">
-          <small className="mr-auto text-[11px] text-text-faint">
+          <small className="mr-auto text-[12px] text-text-faint">
             Press E to retype highlighted text yourself
           </small>
           <Button
             variant="ghost"
-            className="h-auto rounded-[6px] px-[9px] py-[3px] text-[12px] font-normal"
+            className="h-auto rounded-[6px] px-[9px] py-[3px] text-[13px] font-normal"
             onClick={onCancel}
           >
             Cancel
           </Button>
           <Button
-            className="h-auto rounded-[6px] px-[9px] py-[3px] text-[12px] font-medium"
+            className="h-auto rounded-[6px] px-[9px] py-[3px] text-[13px] font-medium"
             disabled={!text.trim()}
             onClick={() => onSend(text)}
           >

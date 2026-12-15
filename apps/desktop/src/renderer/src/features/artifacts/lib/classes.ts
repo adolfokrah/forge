@@ -3,21 +3,21 @@
 
 /** A bar floating over the board: the selection bar, Undo, hints (frames: .seltool). */
 export const FLOAT_BAR =
-  'absolute z-30 flex items-center gap-1 whitespace-nowrap rounded-[10px] border border-line bg-ink-2 py-1 pr-1 pl-3 text-[12px] text-paper shadow-[0_16px_40px_-16px_var(--shade)]'
+  'absolute z-30 flex items-center gap-1 whitespace-nowrap rounded-[10px] border border-line bg-ink-2 py-1 pr-1 pl-3 text-[13px] text-paper shadow-[0_16px_40px_-16px_var(--shade)]'
 
 /** A text action in a floating bar (frames: .seltool .sa). */
 export const BAR_ACTION =
-  'h-auto gap-1 rounded-[6px] px-2 py-[5px] text-[12px] font-normal text-text-muted hover:bg-ink-3 hover:text-paper aria-expanded:bg-ink-3 aria-expanded:text-paper'
+  'h-auto gap-1 rounded-[6px] px-2 py-[5px] text-[13px] font-normal text-text-muted hover:bg-ink-3 hover:text-paper aria-expanded:bg-ink-3 aria-expanded:text-paper'
 
 /** The small primary button at a bar's end (frames: "Build this"). */
-export const BAR_PRIMARY = 'h-7 gap-1.5 rounded-[8px] px-3 text-[12px] font-medium'
+export const BAR_PRIMARY = 'h-7 gap-1.5 rounded-[8px] px-3 text-[13px] font-medium'
 
 /** The 1×16 divider between a bar's parts (frames: .sd). */
 export const BAR_DIVIDER = 'mx-1 data-[orientation=vertical]:h-4 bg-line'
 
 /** A button floating at the board's top edge (frames: the page picker's .bpb). */
 export const TOP_BUTTON =
-  'h-8 gap-2 rounded-[9px] border border-line bg-ink-2 px-[10px] text-[12.5px] font-normal text-paper shadow-[0_10px_30px_-14px_var(--shade)] hover:bg-ink-3 aria-expanded:bg-ink-3 [&_svg]:text-text-muted'
+  'h-8 gap-2 rounded-[9px] border border-line bg-ink-2 px-[10px] text-[13.5px] font-normal text-paper shadow-[0_10px_30px_-14px_var(--shade)] hover:bg-ink-3 aria-expanded:bg-ink-3 [&_svg]:text-text-muted'
 
 /** A card floating over the board: the Images and Components panels, the note popover. */
 export const FLOAT_CARD =
@@ -28,14 +28,14 @@ export const SIDE_PANEL =
   'absolute top-0 right-0 bottom-0 z-[35] flex flex-col overflow-y-auto border-l border-line bg-ink-2 text-paper'
 
 /** A small heading inside a panel. */
-export const PANEL_LABEL = 'px-0.5 pt-2 pb-1 text-[11px] font-medium text-text-faint'
+export const PANEL_LABEL = 'px-0.5 pt-2 pb-1 text-[12px] font-medium text-text-faint'
 
 /** Small print inside a panel. */
-export const PANEL_NOTE = 'text-[11.5px] leading-[1.5] text-text-faint'
+export const PANEL_NOTE = 'text-[12.5px] leading-[1.5] text-text-faint'
 
 /** A text field in a panel (frames: .nta, .bpf). */
 export const FIELD =
-  'h-[30px] rounded-[7px] border-line bg-ink px-[9px] text-[12px] text-paper shadow-none placeholder:text-text-faint focus-visible:border-text-faint focus-visible:ring-0 dark:bg-ink md:text-[12px]'
+  'h-[30px] rounded-[7px] border-line bg-ink px-[9px] text-[13px] text-paper shadow-none placeholder:text-text-faint focus-visible:border-text-faint focus-visible:ring-0 dark:bg-ink md:text-[13px]'
 
 /** Where each of a selected frame's resize handles sits (--k is 1 / zoom). */
 export const EDGE_HANDLE: Record<string, string> = {
@@ -59,7 +59,7 @@ export const DOCK_BUTTON =
 
 /** The dock's zoom controls (frames: .zm). */
 export const DOCK_ZOOM =
-  'h-[30px] rounded-[8px] px-1.5 text-[12px] font-normal tabular-nums text-text-muted hover:bg-ink-3 hover:text-paper'
+  'h-[30px] rounded-[8px] px-1.5 text-[13px] font-normal tabular-nums text-text-muted hover:bg-ink-3 hover:text-paper'
 
 /** A select in a panel, the size of FIELD. */
-export const SELECT = 'h-[30px]! w-full rounded-[7px] bg-ink px-[9px] text-[12px]'
+export const SELECT = 'h-[30px]! w-full rounded-[7px] bg-ink px-[9px] text-[13px]'

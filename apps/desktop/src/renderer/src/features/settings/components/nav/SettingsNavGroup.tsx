@@ -25,7 +25,7 @@ export function SettingsNavGroup({
   return (
     <SidebarGroup className="p-0">
       <SidebarGroupLabel data-testid="settings-group" className={NAV_GROUP}>
-        {project && <ProjectTile id={project.id} name={project.name} />}
+        {project && <ProjectTile id={project.id} />}
         {group.label}
       </SidebarGroupLabel>
       <SidebarMenu className="gap-0">

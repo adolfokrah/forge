@@ -2,7 +2,7 @@
 
 /** The address field (frames: .url .field): 28px, ink, a line border. */
 export const ADDRESS_FIELD =
-  'flex h-7 min-w-0 flex-1 items-center gap-2 rounded-[7px] border border-line bg-ink px-[10px] text-[13px] text-text-muted'
+  'flex h-7 min-w-0 flex-1 items-center gap-2 rounded-[7px] border border-line bg-ink px-[10px] text-[14px] text-text-muted'
 
 /** The back, forward and reload buttons: quiet glyphs. */
 export const NAV_BUTTON =

@@ -1,5 +1,6 @@
+import type { IconName } from '@renderer/lib/icons'
 /** The icon for a file, from its name. */
-export function fileIcon(name: string): string {
+export function fileIcon(name: string): IconName {
   if (/\.(t|j)sx?$/.test(name)) return 'file-code'
   if (name.endsWith('.json')) return 'json'
   if (/\.(png|jpe?g|gif|svg|webp|ico)$/.test(name)) return 'file-media'

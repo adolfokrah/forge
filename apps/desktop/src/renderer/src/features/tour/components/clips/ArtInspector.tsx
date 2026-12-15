@@ -9,7 +9,7 @@ export function ArtInspector({ built }: { built: boolean }): React.JSX.Element {
   return (
     <aside className="flex w-[230px] flex-none flex-col gap-3 overflow-hidden border-l border-line bg-ink-2 px-3 py-3 text-paper">
       <PanelHeader icon={<Monitor />} title="Hero · Bold" onClose={NOOP} />
-      <div className="text-[12px] leading-[1.5] text-text-muted">
+      <div className="text-[13px] leading-[1.5] text-text-muted">
         Desktop · Hero
         <br />
         {built ? 'Built into your site.' : 'Not on your site yet.'}

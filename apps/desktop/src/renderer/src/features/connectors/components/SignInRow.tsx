@@ -53,7 +53,7 @@ export function SignInRow({
                 {' '}
                 <Button
                   variant="link"
-                  className={cn(INLINE_LINK, 'text-[11.5px]')}
+                  className={cn(INLINE_LINK, 'text-[12.5px]')}
                   onClick={() => setPasteInstead(true)}
                 >
                   Paste an API key instead

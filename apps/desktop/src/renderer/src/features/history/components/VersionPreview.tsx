@@ -20,13 +20,13 @@ export function VersionPreview({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-11 flex-none items-center gap-2 border-b border-line bg-ink-2 px-3 text-[12.5px]">
+      <div className="flex h-11 flex-none items-center gap-2 border-b border-line bg-ink-2 px-3 text-[13.5px]">
         <Icon name="eye" className="size-[14px] text-text-faint" />
         <span className="min-w-0 truncate text-text-muted">
           Previewing <b className="font-medium text-paper">{version.title}</b>
         </span>
         <span className="flex-1" />
-        <span className="text-[11.5px] whitespace-nowrap text-text-faint">
+        <span className="text-[12.5px] whitespace-nowrap text-text-faint">
           Your project is not changed
         </span>
         {!version.current && (
@@ -45,7 +45,7 @@ export function VersionPreview({
           title={version.title}
         />
       ) : (
-        <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center text-[12.5px] text-text-muted">
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center text-[13.5px] text-text-muted">
           {error ? (
             <>
               <Icon name="warning" className="size-5 text-text-faint" />

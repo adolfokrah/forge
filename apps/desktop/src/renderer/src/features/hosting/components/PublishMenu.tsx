@@ -50,13 +50,13 @@ export function PublishMenu({
       <div className="px-1 pt-1 pb-[2px]">
         <DropdownMenuItem asChild className="p-0 focus:bg-transparent">
           <Button
-            className="h-9 w-full justify-center text-[13px] font-medium focus:bg-primary/90"
+            className="h-9 w-full justify-center text-[14px] font-medium focus:bg-primary/90"
             onClick={publish}
           >
             Publish changes
           </Button>
         </DropdownMenuItem>
-        <small className="mt-[6px] block text-center text-[11.5px] leading-[1.45] text-text-faint">
+        <small className="mt-[6px] block text-center text-[12.5px] leading-[1.45] text-text-faint">
           Put your latest changes live.
         </small>
       </div>

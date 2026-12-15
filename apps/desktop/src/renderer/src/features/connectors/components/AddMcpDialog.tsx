@@ -90,7 +90,7 @@ export function AddMcpDialog({
               onChange={(e) => f.setUrl(e.target.value)}
             />
             <Collapsible open={f.advanced} onOpenChange={f.setAdvanced}>
-              <CollapsibleTrigger className="mt-4 flex w-full items-center gap-2 border-t border-line pt-3 text-left text-[12.5px] font-medium text-paper outline-none focus-visible:text-paper">
+              <CollapsibleTrigger className="mt-4 flex w-full items-center gap-2 border-t border-line pt-3 text-left text-[13.5px] font-medium text-paper outline-none focus-visible:text-paper">
                 <ChevronDownIcon
                   className={cn(
                     'size-2.5 text-text-faint transition-transform',
@@ -153,7 +153,7 @@ export function AddMcpDialog({
           {f.error && <p className={ERROR}>{f.error}</p>}
           <DialogFooter className={FOOTER}>
             {f.busy && (
-              <span className="mr-auto flex items-center gap-1.5 text-[12px] text-text-muted">
+              <span className="mr-auto flex items-center gap-1.5 text-[13px] text-text-muted">
                 <Spinner className="size-3.5" /> Checking the server…
               </span>
             )}

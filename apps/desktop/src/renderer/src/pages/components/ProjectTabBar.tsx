@@ -99,7 +99,7 @@ export function ProjectTabBar({
                   <Badge
                     data-testid="tab-badge"
                     title={`${badges[t.id]} new since you last looked`}
-                    className="h-4 min-w-4 px-1 text-[10.5px] font-semibold"
+                    className="h-4 min-w-4 px-1 text-[11.5px] font-semibold"
                   >
                     {badges[t.id]}
                   </Badge>

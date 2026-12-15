@@ -32,12 +32,12 @@ export function SidebarAccounts(): React.JSX.Element {
                 ))}
               </span>
               <span className="min-w-0 flex-1">
-                <b className="block text-[12.5px] font-medium text-paper">AI accounts</b>
+                <b className="block text-[13.5px] font-medium text-paper">AI accounts</b>
                 {summary && (
-                  <small className="block truncate text-[11px] text-text-faint">{summary}</small>
+                  <small className="block truncate text-[12px] text-text-faint">{summary}</small>
                 )}
               </span>
-              <span className="text-[10px] text-text-faint">⌃</span>
+              <span className="text-[11px] text-text-faint">⌃</span>
             </SidebarMenuButton>
           </PopoverTrigger>
           <PopoverContent
@@ -45,7 +45,7 @@ export function SidebarAccounts(): React.JSX.Element {
             align="start"
             sideOffset={4}
             data-testid="account-menu"
-            className="max-h-[calc(100vh-80px)] w-[400px] overflow-y-auto rounded-[14px] p-1.5 text-[12.5px] shadow-[0_30px_80px_-20px_var(--shade)]"
+            className="max-h-[calc(100vh-80px)] w-[400px] overflow-y-auto rounded-[14px] p-1.5 text-[13.5px] shadow-[0_30px_80px_-20px_var(--shade)]"
           >
             <AccountMenuPanel menu={menu} />
           </PopoverContent>

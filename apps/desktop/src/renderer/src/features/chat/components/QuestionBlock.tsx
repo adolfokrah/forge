@@ -5,7 +5,7 @@ import { OTHER } from '../lib/constants'
 import { useQuestionBlock } from '../hooks/useQuestionBlock'
 
 const CHIP =
-  'h-auto min-w-0 flex-none rounded-full border border-line px-[10px] py-[4px] text-[12px] font-normal text-text-muted shadow-none hover:bg-ink-3 hover:text-paper data-[state=on]:border-transparent data-[state=on]:bg-paper data-[state=on]:text-ink'
+  'h-auto min-w-0 flex-none rounded-full border border-line px-[10px] py-[4px] text-[13px] font-normal text-text-muted shadow-none hover:bg-ink-3 hover:text-paper data-[state=on]:border-transparent data-[state=on]:bg-paper data-[state=on]:text-ink'
 
 /** One of the AI's questions (.qq): its choices as chips, and "Something else…" for your own words. */
 export function QuestionBlock({
@@ -51,7 +51,7 @@ export function QuestionBlock({
           placeholder={q.options.length ? 'Say it in your own words' : 'Your answer'}
           value={other}
           onChange={(e) => typeOther(e.target.value)}
-          className="mt-[8px] h-8 rounded-[8px] border-line bg-ink text-[12.5px]"
+          className="mt-[8px] h-8 rounded-[8px] border-line bg-ink text-[13.5px]"
         />
       )}
     </div>

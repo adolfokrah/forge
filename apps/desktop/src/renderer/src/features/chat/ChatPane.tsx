@@ -9,7 +9,7 @@ import { useChatPane } from './hooks/useChatPane'
 export function ChatPane({ projectId }: { projectId: string }): React.JSX.Element {
   useChatPane(projectId)
   return (
-    <aside className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-ink text-[13px] text-paper">
+    <aside className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-ink text-[14px] text-paper">
       <ChatHeader projectId={projectId} />
       <MessageList projectId={projectId} />
       <Composer projectId={projectId} />

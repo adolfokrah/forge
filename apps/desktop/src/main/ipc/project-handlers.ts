@@ -13,6 +13,7 @@ import {
   revealProject
 } from '../services/projects/open'
 import { runApproval } from '../services/projects/setup'
+import { projectFavicon } from '../services/projects/favicon'
 import {
   closeTab,
   newTab,
@@ -73,6 +74,11 @@ export function registerProjectHandlers(): void {
     const p = Id.safeParse(id)
     if (!p.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('PROJECT_INFO_FAILED', () => canTrashProject(p.data))
+  })
+  ipcMain.handle('projects:favicon', (_e, id: unknown) => {
+    const p = Id.safeParse(id)
+    if (!p.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('PROJECT_INFO_FAILED', () => projectFavicon(p.data))
   })
   ipcMain.handle('projects:remove', (_e, id: unknown) => {
     const p = Id.safeParse(id)

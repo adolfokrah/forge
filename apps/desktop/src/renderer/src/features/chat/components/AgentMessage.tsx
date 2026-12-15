@@ -19,7 +19,7 @@ export function AgentMessage({
   const working = msg.status === 'working'
   const linked = useLinkedMedia(projectId, msg.parts)
   return (
-    <MessageRow data-testid="chat-message" className="text-[13px]">
+    <MessageRow data-testid="chat-message" className="text-[14px]">
       <MessageContent className="gap-[14px]">
         {msg.parts.map((p, i) => (
           <PartView
@@ -41,7 +41,7 @@ export function AgentMessage({
         {msg.status === 'failed' && msg.error && (
           <div
             role="alert"
-            className="flex items-start gap-[8px] rounded-[10px] border border-line bg-ink-2 px-[10px] py-[8px] text-[12.5px] text-text-muted"
+            className="flex items-start gap-[8px] rounded-[10px] border border-line bg-ink-2 px-[10px] py-[8px] text-[13.5px] text-text-muted"
           >
             <CircleX className="mt-px size-[14px] flex-none text-destructive" />
             <span>{msg.error}</span>

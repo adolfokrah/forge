@@ -38,7 +38,7 @@ export function SourcePicker({
         <Button
           variant="ghost"
           title={where ?? 'Where your project files are kept'}
-          className="h-7 max-w-[220px] gap-1.5 rounded-[8px] px-2 text-[12.5px] font-normal text-text-muted has-[>svg]:px-2 data-[state=open]:bg-ink-3 data-[state=open]:text-paper"
+          className="h-7 max-w-[220px] gap-1.5 rounded-[8px] px-2 text-[13.5px] font-normal text-text-muted has-[>svg]:px-2 data-[state=open]:bg-ink-3 data-[state=open]:text-paper"
         >
           {source?.kind === 'github' ? (
             <Icon name="github" size={14} />

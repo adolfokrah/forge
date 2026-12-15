@@ -20,10 +20,10 @@ const buttonVariants = cva(
       },
       size: {
         // The design's sizes: 32px rows (12.5px), 36px, and the 42–44px call to action.
-        default: 'h-9 px-4 py-2 text-[13px] has-[>svg]:px-3',
+        default: 'h-9 px-4 py-2 text-[14px] has-[>svg]:px-3',
         xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: 'h-8 gap-1.5 rounded-md px-3 text-[12.5px] font-normal has-[>svg]:px-2.5',
-        lg: 'h-[42px] rounded-md px-[18px] text-[14px] has-[>svg]:px-4',
+        sm: 'h-8 gap-1.5 rounded-md px-3 text-[13.5px] font-normal has-[>svg]:px-2.5',
+        lg: 'h-[42px] rounded-md px-[18px] text-[15px] has-[>svg]:px-4',
         icon: 'size-9',
         'icon-xs': "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
         'icon-sm': 'size-8',

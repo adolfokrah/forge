@@ -21,12 +21,12 @@ export function TableList({
       <div className={SIDE_LABEL}>Tables</div>
       <div className="flex min-h-0 flex-col gap-[2px] overflow-y-auto">
         {!tables && !error && (
-          <div className="flex items-center gap-2 px-2 py-[6px] text-[12px] text-text-faint">
+          <div className="flex items-center gap-2 px-2 py-[6px] text-[13px] text-text-faint">
             <Spinner className="size-[13px]" /> Loading…
           </div>
         )}
         {tables?.length === 0 && (
-          <p className="px-2 py-[6px] text-[12px] text-text-faint">
+          <p className="px-2 py-[6px] text-[13px] text-text-faint">
             The database is set up but has no tables yet.
           </p>
         )}
@@ -40,7 +40,7 @@ export function TableList({
           >
             <Icon name={t.schema === 'neon_auth' ? 'account' : 'database'} />
             <span className="min-w-0 flex-1 truncate text-left">{t.label}</span>
-            <em className="font-sans text-[11px] text-text-faint not-italic">{t.rows}</em>
+            <em className="font-sans text-[12px] text-text-faint not-italic">{t.rows}</em>
           </Button>
         ))}
       </div>

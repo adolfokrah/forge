@@ -29,14 +29,14 @@ export function CxDetail({
       <div className="flex items-center gap-3">
         <Mark c={c} large />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[15px] leading-[1.45] font-medium text-paper">{c.name}</h2>
-          <small className="block text-[12px] text-text-faint">
+          <h2 className="truncate text-[16px] leading-[1.45] font-medium text-paper">{c.name}</h2>
+          <small className="block text-[13px] text-text-faint">
             {c.added ? 'Added to this project' : `${c.publisher} · ${c.category}`}
           </small>
         </div>
         <Icon name="close" className="size-3 text-text-faint" />
       </div>
-      <p className="mt-[14px] mb-4 line-clamp-3 text-[13px] leading-[1.6] text-text-muted">
+      <p className="mt-[14px] mb-4 line-clamp-3 text-[14px] leading-[1.6] text-text-muted">
         {c.description}
       </p>
       <Tabs value={tab} className="min-h-0 flex-1 gap-0">
@@ -57,7 +57,7 @@ export function CxDetail({
         <TabsContent value="features">
           <FeaturesTab c={c} />
         </TabsContent>
-        <TabsContent value="settings" className="text-[12.5px] text-text-muted">
+        <TabsContent value="settings" className="text-[13.5px] text-text-muted">
           <CxSignIn c={c} busy={signingIn} />
         </TabsContent>
       </Tabs>

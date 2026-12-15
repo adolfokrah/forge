@@ -26,7 +26,7 @@ export function Composer({
       >
         {attachment && (
           <div className="mb-2 flex">
-            <span className="inline-flex items-center gap-2 rounded-[8px] border border-line bg-ink-3 py-1 pr-2.5 pl-1 text-[12px]">
+            <span className="inline-flex items-center gap-2 rounded-[8px] border border-line bg-ink-3 py-1 pr-2.5 pl-1 text-[13px]">
               <img src={HERO_THUMB} alt="" className="h-6 w-8 rounded-[5px] object-cover" />
               {attachment}
             </span>
@@ -38,7 +38,7 @@ export function Composer({
           focused={focused}
           placeholder="Ask for a change, @ a frame, / for actions"
         />
-        <div className="flex items-center gap-1 text-[12.5px] text-text-muted">
+        <div className="flex items-center gap-1 text-[13.5px] text-text-muted">
           <span className="grid size-7 place-items-center text-text-faint">
             <Plus className="size-3.5" strokeWidth={1.6} />
           </span>

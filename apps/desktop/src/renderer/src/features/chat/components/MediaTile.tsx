@@ -22,7 +22,7 @@ export function MediaTile({
   const name = media.path.split('/').pop()
   if (missing)
     return (
-      <div className="flex items-center gap-[8px] rounded-[10px] border border-line bg-ink-2 px-[10px] py-[8px] text-[12px] text-text-faint">
+      <div className="flex items-center gap-[8px] rounded-[10px] border border-line bg-ink-2 px-[10px] py-[8px] text-[13px] text-text-faint">
         <ImageOff className="size-[14px] flex-none" />
         {name} is no longer in the project
       </div>
@@ -36,7 +36,7 @@ export function MediaTile({
         <span className="grid size-8 flex-none place-items-center rounded-full bg-paper text-ink">
           <Music className="size-[13px]" />
         </span>
-        <span className="min-w-0 flex-none text-[12px]">{name}</span>
+        <span className="min-w-0 flex-none text-[13px]">{name}</span>
         <audio
           src={src}
           controls
@@ -77,7 +77,7 @@ export function MediaTile({
         )}
       />
       {number !== null && (
-        <span className="absolute bottom-[7px] left-[7px] rounded-full border border-line bg-ink px-[7px] py-[2px] text-[10.5px] text-paper">
+        <span className="absolute bottom-[7px] left-[7px] rounded-full border border-line bg-ink px-[7px] py-[2px] text-[11.5px] text-paper">
           {number}
         </span>
       )}

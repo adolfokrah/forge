@@ -27,7 +27,7 @@ export function PagePickerRow({
       data-testid="page-row"
       data-current={on || undefined}
       className={cn(
-        'group/row gap-[9px] px-2 py-1.5 text-[12.5px] leading-5 text-text-muted data-[selected=true]:bg-ink-3 data-[selected=true]:text-paper [&_svg]:size-3.5',
+        'group/row gap-[9px] px-2 py-1.5 text-[13.5px] leading-5 text-text-muted data-[selected=true]:bg-ink-3 data-[selected=true]:text-paper [&_svg]:size-3.5',
         on && 'bg-ink-3 text-paper',
         picker.dragId === p.id && 'opacity-50'
       )}
@@ -65,10 +65,10 @@ export function PagePickerRow({
       ) : (
         <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
           <span className="truncate">{p.name}</span>
-          {p.route && <small className="truncate text-[11px] text-text-faint">{p.route}</small>}
+          {p.route && <small className="truncate text-[12px] text-text-faint">{p.route}</small>}
         </span>
       )}
-      <em className="text-[11.5px] not-italic text-text-faint">{p.count}</em>
+      <em className="text-[12.5px] not-italic text-text-faint">{p.count}</em>
       {on && <Check className="-ml-0.5 size-[11px]! text-paper" strokeWidth={2} />}
       {(own || picker.canDelete(p.id)) && <PageRowMenu p={p} picker={picker} />}
     </CommandItem>

@@ -29,6 +29,8 @@ export function useConnectorDetail({
   signIn: string
   act: (add: boolean) => void
   openLink: typeof openConnectorLink
+  /** Added, but its sign-in or keys are still missing. */
+  setupNeeded: boolean
 } {
   const [tab, setTab] = useState<DetailTab>(needsSetup(c) ? 'settings' : 'overview')
   const setDraft = useUi((s) => s.setDraft)
@@ -45,8 +47,28 @@ export function useConnectorDetail({
             : 'Nothing to set up'
 
   const toggle = useConnectorToggle(projectId)
+  // Once added, a connector that still needs a sign-in or keys opens its Settings, so
+  // the next step is right there.
   const act = (add: boolean): void =>
-    toggle.mutate({ id: c.id, add }, { onSuccess: (next) => onChange(next) })
+    toggle.mutate(
+      { id: c.id, add },
+      {
+        onSuccess: (next) => {
+          onChange(next)
+          const added = next?.find((x) => x.id === c.id)
+          if (add && added && needsSetup(added)) setTab('settings')
+        }
+      }
+    )
 
-  return { tab, setTab, setDraft, requires, signIn, act, openLink: openConnectorLink }
+  return {
+    tab,
+    setTab,
+    setDraft,
+    requires,
+    signIn,
+    act,
+    openLink: openConnectorLink,
+    setupNeeded: needsSetup(c)
+  }
 }

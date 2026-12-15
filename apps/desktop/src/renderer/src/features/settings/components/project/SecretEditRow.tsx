@@ -21,7 +21,7 @@ export function SecretEditRow({
     <TableRow className={BODY_ROW}>
       <TableCell colSpan={4} className={CELL}>
         <form className="flex items-center gap-2" onSubmit={(e) => void onSave(e)}>
-          <span className="w-[30%] shrink-0 font-mono text-[11.5px] break-all">{name}</span>
+          <span className="w-[30%] shrink-0 font-mono text-[12.5px] break-all">{name}</span>
           <Input
             autoFocus
             aria-label={`New value for ${name}`}

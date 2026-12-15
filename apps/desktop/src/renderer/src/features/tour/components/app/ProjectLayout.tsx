@@ -28,7 +28,7 @@ export function ProjectLayout({
                 key={id}
                 data-tour={`tab-${id}`}
                 className={cn(
-                  'inline-flex h-[30px] max-w-[150px] shrink items-center gap-[7px] rounded-[8px] pr-2 pl-2.5 text-[12.5px] whitespace-nowrap text-text-muted',
+                  'inline-flex h-[30px] max-w-[150px] shrink items-center gap-[7px] rounded-[8px] pr-2 pl-2.5 text-[13.5px] whitespace-nowrap text-text-muted',
                   tab === id && 'bg-ink-3 text-paper'
                 )}
               >
@@ -42,10 +42,10 @@ export function ProjectLayout({
             </span>
           </div>
           <span className="flex-1" />
-          <span className="inline-flex h-7 items-center gap-1.5 rounded-[8px] border border-line px-2.5 text-[12.5px]">
+          <span className="inline-flex h-7 items-center gap-1.5 rounded-[8px] border border-line px-2.5 text-[13.5px]">
             <Icon name="github" size={14} /> Save
           </span>
-          <span className="inline-flex h-7 items-center gap-1.5 rounded-[8px] bg-paper px-2.5 text-[12.5px] font-medium text-ink">
+          <span className="inline-flex h-7 items-center gap-1.5 rounded-[8px] bg-paper px-2.5 text-[13.5px] font-medium text-ink">
             <Globe className="size-3.5" strokeWidth={1.6} /> Publish
             <ChevronDown className="size-2.5" />
           </span>

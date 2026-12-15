@@ -52,7 +52,7 @@ export function UsageTable({ usage }: { usage: BillingUsage }): React.JSX.Elemen
                 {num(l.extra)}
                 {it.unit}
               </TableCell>
-              <TableCell className={cn(CELL, 'text-[12px] text-text-faint')}>
+              <TableCell className={cn(CELL, 'text-[13px] text-text-faint')}>
                 {usage.plan === 'pro'
                   ? perMillionShort(l.pricePerMillion)
                   : 'Never charged on Free'}

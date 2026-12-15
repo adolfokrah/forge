@@ -24,7 +24,7 @@ export function SentAttachments({
             />
           ))}
           {more > 0 && (
-            <span className="grid size-[86px] place-items-center rounded-[10px] border border-line bg-ink-2 text-[13px] text-text-muted">
+            <span className="grid size-[86px] place-items-center rounded-[10px] border border-line bg-ink-2 text-[14px] text-text-muted">
               +{more}
             </span>
           )}
@@ -36,7 +36,7 @@ export function SentAttachments({
             <span
               key={i}
               title={a.kind === 'file' ? a.name : a.url}
-              className="inline-flex h-[26px] max-w-full items-center gap-[6px] rounded-full border border-line bg-ink-2 px-[10px] text-[11.5px] text-text-muted"
+              className="inline-flex h-[26px] max-w-full items-center gap-[6px] rounded-full border border-line bg-ink-2 px-[10px] text-[12.5px] text-text-muted"
             >
               <Icon name={a.kind === 'file' ? fileIcon(a.name) : 'globe'} size={12} />
               <span className="truncate">{chipLabel(a)}</span>

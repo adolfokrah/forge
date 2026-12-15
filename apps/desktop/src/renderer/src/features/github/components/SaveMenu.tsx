@@ -83,8 +83,8 @@ export function SaveMenu({
         <DropdownMenuSubTrigger className="gap-[10px] px-2 py-[7px] [&>svg:last-child]:size-3 [&>svg:last-child]:text-text-faint">
           <MenuTile icon="git-branch" />
           <span className="min-w-0 flex-1">
-            <b className="block truncate text-[13px] font-medium">Where changes go</b>
-            <small className="block text-[11.5px] leading-[1.45] text-text-faint">
+            <b className="block truncate text-[14px] font-medium">Where changes go</b>
+            <small className="block text-[12.5px] leading-[1.45] text-text-faint">
               {destination(s)}
             </small>
           </span>
@@ -96,11 +96,11 @@ export function SaveMenu({
             checked={s.autoBackup}
             onCheckedChange={(on) => void setAuto(on)}
             onSelect={(e) => e.preventDefault()}
-            className="items-start py-[7px] pr-2 pl-8 text-[13px]"
+            className="items-start py-[7px] pr-2 pl-8 text-[14px]"
           >
             <span className="min-w-0 flex-1">
               <b className="block font-medium">Upload automatically</b>
-              <small className="block text-[11.5px] leading-[1.45] text-text-faint">
+              <small className="block text-[12.5px] leading-[1.45] text-text-faint">
                 {s.mode === 'direct'
                   ? `Every change goes to ${s.branch} as soon as it's made.`
                   : 'Every change is added to the open review.'}

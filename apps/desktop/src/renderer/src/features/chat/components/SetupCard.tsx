@@ -10,8 +10,8 @@ export function SetupCard({ projectId }: { projectId: string }): React.JSX.Eleme
   if (!setup || Object.values(setup).every((v) => v === 'done')) return null
   const steps = Object.keys(SETUP_LABELS) as SetupStep[]
   return (
-    <div className="flex-none rounded-[10px] border border-line bg-ink-2 px-[10px] py-[8px] text-[12px]">
-      <div className="mb-[4px] flex justify-between text-[11px] text-text-faint">
+    <div className="flex-none rounded-[10px] border border-line bg-ink-2 px-[10px] py-[8px] text-[13px]">
+      <div className="mb-[4px] flex justify-between text-[12px] text-text-faint">
         <span>Setting up</span>
         <span>
           {steps.filter((s) => setup[s] === 'done').length} of {steps.length}

@@ -1,6 +1,7 @@
 import type { AttachmentInput } from '@shared/models'
 import type { SentAttachment } from '@renderer/stores/chat'
 import type { Draft } from '../types'
+import type { IconName } from '@renderer/lib/icons'
 
 /** Whether a web address is on figma.com. */
 export const isFigma = (url: string): boolean => {
@@ -36,8 +37,8 @@ export function figmaLabel(d: { name: string; screens: { name: string }[] }): st
     : `${d.name}: ${d.screens.length} screens`
 }
 
-/** The codicon for a file that has no picture of its own, by its extension. */
-export function fileIcon(name: string): string {
+/** The icon for a file that has no picture of its own, by its extension. */
+export function fileIcon(name: string): IconName {
   const ext = name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? ''
   if (ext === 'pdf') return 'file-pdf'
   if (/^(zip|gz|tgz|tar|7z|rar)$/.test(ext)) return 'file-zip'

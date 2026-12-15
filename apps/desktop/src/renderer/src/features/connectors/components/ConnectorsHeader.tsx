@@ -22,7 +22,7 @@ export function ConnectorsHeader({
       <h1 className="text-[30px] leading-[1.2] font-light tracking-[-0.03em] text-paper">
         Connectors
       </h1>
-      <p className="mt-1 mb-[14px] max-w-[60ch] text-[13.5px] leading-[1.6] text-text-muted">
+      <p className="mt-1 mb-[14px] max-w-[60ch] text-[14.5px] leading-[1.6] text-text-muted">
         Give this project new powers: a database, payments, email, your issues. Add one and just ask
         for it in the chat.
       </p>
@@ -34,17 +34,18 @@ export function ConnectorsHeader({
           <InputGroupInput
             placeholder="Search connectors"
             aria-label="Search connectors"
-            className="text-[12.5px] placeholder:text-text-faint"
+            className="text-[13.5px] placeholder:text-text-faint"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </InputGroup>
         <ToggleGroup
           type="single"
+          spacing={0.5}
           aria-label="Category"
           value={category ?? 'all'}
           onValueChange={(v) => v && setCategory(v === 'all' ? null : v)}
-          className="flex-wrap gap-[2px]"
+          className="flex-wrap"
         >
           <ToggleGroupItem value="all" className={PILL}>
             All

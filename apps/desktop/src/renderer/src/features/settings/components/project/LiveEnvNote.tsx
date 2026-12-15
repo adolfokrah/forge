@@ -21,7 +21,7 @@ export function LiveEnvNote({
         <>
           {' '}
           Also live, from the site’s own config:{' '}
-          <span className="font-mono text-[11.5px]">{live.vars.join(', ')}</span>.
+          <span className="font-mono text-[12.5px]">{live.vars.join(', ')}</span>.
         </>
       )}
     </Hint>

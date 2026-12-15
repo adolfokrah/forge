@@ -53,7 +53,7 @@ export function PermissionsMenu({ menu: m }: { menu: PermissionsMenuState }): Re
                 </span>
                 <span className="min-w-0 flex-1">
                   {o.label}
-                  <small className="block text-[11.5px] leading-[1.4] whitespace-normal text-text-faint">
+                  <small className="block text-[12.5px] leading-[1.4] whitespace-normal text-text-faint">
                     {o.hint}
                   </small>
                 </span>
@@ -73,7 +73,7 @@ export function PermissionsMenu({ menu: m }: { menu: PermissionsMenuState }): Re
             </span>
             <span className="min-w-0 flex-1">
               Plan first
-              <small className="block text-[11.5px] leading-[1.4] whitespace-normal text-text-faint">
+              <small className="block text-[12.5px] leading-[1.4] whitespace-normal text-text-faint">
                 Shows you a plan to approve before changing anything.
               </small>
             </span>

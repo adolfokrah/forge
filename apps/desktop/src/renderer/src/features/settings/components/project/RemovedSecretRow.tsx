@@ -7,8 +7,8 @@ import { LiveStatus } from './LiveStatus'
 export function RemovedSecretRow({ row }: { row: LiveEnvRow }): React.JSX.Element {
   return (
     <TableRow className={BODY_ROW}>
-      <TableCell className={`${CELL} font-mono text-[11.5px] break-all`}>{row.key}</TableCell>
-      <TableCell className={`${CELL} font-mono text-[11.5px] text-text-faint`}>—</TableCell>
+      <TableCell className={`${CELL} font-mono text-[12.5px] break-all`}>{row.key}</TableCell>
+      <TableCell className={`${CELL} font-mono text-[12.5px] text-text-faint`}>—</TableCell>
       <TableCell className={CELL}>
         <LiveStatus row={row} />
       </TableCell>

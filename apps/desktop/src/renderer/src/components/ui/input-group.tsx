@@ -9,7 +9,7 @@ function InputGroup({ className, ...props }: React.ComponentProps<'div'>): React
       data-slot="input-group"
       role="group"
       className={cn(
-        'group/input-group relative flex w-full items-center rounded-[8px] border border-line bg-field text-[13px] transition-[color,box-shadow] outline-none',
+        'group/input-group relative flex w-full items-center rounded-[8px] border border-line bg-field text-[14px] transition-[color,box-shadow] outline-none',
         'h-9 min-w-0 has-[>textarea]:h-auto',
 
         // Variants based on alignment.
@@ -127,7 +127,7 @@ function InputGroupInput({
     <input
       data-slot="input-group-control"
       className={cn(
-        'h-9 w-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 text-[13px] text-paper shadow-none outline-none placeholder:text-text-dim focus-visible:ring-0 dark:bg-transparent',
+        'h-9 w-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 text-[14px] text-paper shadow-none outline-none placeholder:text-text-dim focus-visible:ring-0 dark:bg-transparent',
         className
       )}
       {...props}
@@ -143,7 +143,7 @@ function InputGroupTextarea({
     <textarea
       data-slot="input-group-control"
       className={cn(
-        'field-sizing-content max-h-60 min-h-12 w-full flex-1 resize-none rounded-none border-0 bg-transparent px-3 py-3 text-[13px] text-paper shadow-none outline-none placeholder:text-text-dim focus-visible:ring-0 dark:bg-transparent',
+        'field-sizing-content max-h-60 min-h-12 w-full flex-1 resize-none rounded-none border-0 bg-transparent px-3 py-3 text-[14px] text-paper shadow-none outline-none placeholder:text-text-dim focus-visible:ring-0 dark:bg-transparent',
         className
       )}
       {...props}

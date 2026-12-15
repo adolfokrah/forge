@@ -1,4 +1,5 @@
 import type { Effort, PermissionLevel, SetupStep, SlashCommandInfo } from '@shared/models'
+import type { IconName } from '@renderer/lib/icons'
 
 /** The AI plan's name, by agent. */
 export const NAME = {
@@ -26,7 +27,7 @@ export const SETUP_LABELS: Record<SetupStep, string> = {
 }
 
 /** The skill menu's groups: where each command comes from. */
-export const GROUPS: Record<SlashCommandInfo['source'], { label: string; icon: string }> = {
+export const GROUPS: Record<SlashCommandInfo['source'], { label: string; icon: IconName }> = {
   project: { label: 'This project', icon: 'mortar-board' },
   forge: { label: 'Built into Forge', icon: 'sparkle' },
   yours: { label: 'Yours', icon: 'account' },

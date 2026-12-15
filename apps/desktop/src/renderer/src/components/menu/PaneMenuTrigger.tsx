@@ -2,6 +2,7 @@ import { Icon } from '@renderer/components/ui/Icon'
 import { Badge } from '@renderer/components/ui/badge'
 import { Button } from '@renderer/components/ui/button'
 import { cn } from '@renderer/lib/cn'
+import type { IconName } from '@renderer/lib/icons'
 
 /**
  * Save or Publish in the pane's tab row (frames: .pbtn): 28px, an icon, the word, an
@@ -17,7 +18,7 @@ export function PaneMenuTrigger({
   className,
   ...props
 }: React.ComponentProps<'button'> & {
-  icon: string
+  icon: IconName
   label: string
   count?: number
   solid?: boolean
@@ -28,7 +29,7 @@ export function PaneMenuTrigger({
     <Button
       variant={solid ? 'default' : 'outline'}
       className={cn(
-        'h-7 gap-[6px] rounded-[8px] px-[10px] text-[12.5px] whitespace-nowrap has-[>svg]:px-[10px] [&_svg:not([class*=size-])]:size-[14px]',
+        'h-7 gap-[6px] rounded-[8px] px-[10px] text-[13.5px] whitespace-nowrap has-[>svg]:px-[10px] [&_svg:not([class*=size-])]:size-[14px]',
         solid
           ? 'font-medium data-[state=open]:shadow-[0_0_0_3px_color-mix(in_srgb,var(--paper)_20%,transparent)]'
           : 'font-normal data-[state=open]:bg-ink-3',

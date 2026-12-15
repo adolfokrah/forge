@@ -43,7 +43,7 @@ export function StyleEditor({
       <Button size="sm" onClick={onApply}>
         Apply to my site
         {changes > 0 && (
-          <span className="rounded-full bg-ink px-1.5 text-[10.5px] text-paper">{changes}</span>
+          <span className="rounded-full bg-ink px-1.5 text-[11.5px] text-paper">{changes}</span>
         )}
       </Button>
       <p className={PANEL_NOTE}>
@@ -51,7 +51,7 @@ export function StyleEditor({
         fonts and sizes so every page follows.
       </p>
       {error && (
-        <Alert variant="destructive" className="text-[12px]">
+        <Alert variant="destructive" className="text-[13px]">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}

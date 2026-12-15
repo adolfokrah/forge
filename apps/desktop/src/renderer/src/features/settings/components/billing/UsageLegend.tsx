@@ -12,7 +12,7 @@ export function UsageLegend({
   hidden: boolean
 }): React.JSX.Element {
   return (
-    <div className="mt-2 flex gap-[14px] text-[11px] text-text-muted">
+    <div className="mt-2 flex gap-[14px] text-[12px] text-text-muted">
       <span className="flex items-center gap-[6px]">
         <i aria-hidden className="w-[14px] border-t-2 border-brand" />
         Used{unit}

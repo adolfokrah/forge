@@ -59,11 +59,11 @@ export function Composer({ projectId }: { projectId: string }): React.JSX.Elemen
           onFocus={c.reloadSkills}
           onChange={(e) => c.type(e.target.value)}
           onKeyDown={c.onKeyDown}
-          className="min-h-[36px] px-[2px] pt-0 pb-[16px] text-[13px] leading-[1.5] text-paper placeholder:text-text-faint"
+          className="min-h-[36px] px-[2px] pt-0 pb-[16px] text-[14px] leading-[1.5] text-paper placeholder:text-text-faint"
         />
         <InputGroupAddon
           align="block-end"
-          className="cursor-default gap-[4px] p-0 text-[12px] font-normal text-text-faint"
+          className="cursor-default gap-[4px] p-0 text-[13px] font-normal text-text-faint"
         >
           <AttachButton
             scope={projectId}
@@ -88,7 +88,7 @@ export function Composer({ projectId }: { projectId: string }): React.JSX.Elemen
         </InputGroupAddon>
       </InputGroup>
       {c.working && c.text.trim() && (
-        <p className="mx-[4px] mt-[6px] text-center text-[11px] text-text-faint">
+        <p className="mx-[4px] mt-[6px] text-center text-[12px] text-text-faint">
           ↵ adds to the queue · it sends when the AI finishes
         </p>
       )}

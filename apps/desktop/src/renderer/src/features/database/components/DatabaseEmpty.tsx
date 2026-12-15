@@ -20,7 +20,7 @@ export function DatabaseEmpty({
           <Button
             key={e}
             variant="outline"
-            className="h-auto justify-start gap-2 rounded-[10px] bg-ink px-3 py-[9px] text-left text-[12.5px] font-normal whitespace-normal text-text-muted hover:text-paper"
+            className="h-auto justify-start gap-2 rounded-[10px] bg-ink px-3 py-[9px] text-left text-[13.5px] font-normal whitespace-normal text-text-muted hover:text-paper"
             onClick={() => setDraft(e)}
           >
             <Icon name="comment" className="text-text-faint" />

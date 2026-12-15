@@ -144,7 +144,7 @@ export function BuildDialog({
           />
         </div>
         {styleChanges > 0 && !withStyle && (
-          <p className="m-0 text-[11.5px] leading-[1.6] text-text-faint">
+          <p className="m-0 text-[12.5px] leading-[1.6] text-text-faint">
             This page is built with your site’s current look, so it matches the rest. Your style
             changes stay on the board until you apply them.
           </p>

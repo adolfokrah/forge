@@ -18,7 +18,7 @@ export function ProjectTree(): React.JSX.Element {
   const tree = useProjectTree()
   return (
     <SidebarGroup className="p-0">
-      <SidebarGroupLabel className="h-auto px-[9px] pt-4 pb-1.5 text-[11.5px] font-medium text-text-faint">
+      <SidebarGroupLabel className="h-auto px-[9px] pt-4 pb-1.5 text-[12.5px] font-medium text-text-faint">
         Projects
       </SidebarGroupLabel>
       <SidebarGroupAction
@@ -45,10 +45,10 @@ export function ProjectTree(): React.JSX.Element {
               onRenamed={tree.doneRenaming}
             />
           ))}
-          {tree.projects.length > 0 && (
+          {(tree.hasMore || tree.showingAll) && (
             <SidebarMenuItem>
-              <SidebarMenuButton className={cn(ROW, MORE_ROW)} onClick={tree.showAll}>
-                All projects
+              <SidebarMenuButton className={cn(ROW, MORE_ROW)} onClick={tree.toggleAll}>
+                {tree.showingAll ? 'Fewer projects' : 'All projects'}
               </SidebarMenuButton>
             </SidebarMenuItem>
           )}

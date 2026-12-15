@@ -14,7 +14,7 @@ export function Mark({ c, large }: { c: ConnectorInfo; large?: boolean }): React
       {c.icon ? (
         <img src={c.icon} alt="" className={large ? 'size-[22px]' : 'size-[18px]'} />
       ) : (
-        <span className="text-[13px] font-semibold text-paper">{c.name[0]}</span>
+        <span className="text-[14px] font-semibold text-paper">{c.name[0]}</span>
       )}
     </span>
   )

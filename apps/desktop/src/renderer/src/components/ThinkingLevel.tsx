@@ -13,7 +13,7 @@ export function ThinkingLevel({
   return (
     <>
       <div className="mt-[6px] flex items-center gap-[10px] border-t border-line px-[8px] pt-[10px]">
-        <span className="text-[12px] text-text-muted">Thinking</span>
+        <span className="text-[13px] text-text-muted">Thinking</span>
         <ToggleGroup
           type="single"
           value={effort}
@@ -27,14 +27,14 @@ export function ThinkingLevel({
               key={l.id}
               value={l.id}
               title={l.hint}
-              className="h-auto rounded-[6px] py-[4px] text-[12px] font-normal text-text-muted hover:bg-ink-3 hover:text-paper data-[state=on]:bg-ink-3 data-[state=on]:text-paper"
+              className="h-auto rounded-[6px] py-[4px] text-[13px] font-normal text-text-muted hover:bg-ink-3 hover:text-paper data-[state=on]:bg-ink-3 data-[state=on]:text-paper"
             >
               {l.label}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
       </div>
-      <p className="px-[8px] pt-[6px] pb-[2px] text-[11.5px] leading-[1.45] text-text-faint">
+      <p className="px-[8px] pt-[6px] pb-[2px] text-[12.5px] leading-[1.45] text-text-faint">
         More thinking gives better results on big changes but uses more of your plan.
       </p>
     </>

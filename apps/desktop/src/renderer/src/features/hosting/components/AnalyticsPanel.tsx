@@ -16,7 +16,7 @@ export function AnalyticsPanel({
 }): React.JSX.Element {
   return (
     <Card className={cn(PANEL, className)}>
-      <div className="mb-2 flex justify-between text-[12px] font-medium">
+      <div className="mb-2 flex justify-between text-[13px] font-medium">
         {title}
         {aside}
       </div>

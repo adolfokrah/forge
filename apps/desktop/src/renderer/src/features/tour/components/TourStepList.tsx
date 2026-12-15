@@ -24,12 +24,12 @@ export function TourStepList({
             value={s.id}
             className="group/step h-auto items-start gap-3 rounded-[12px] border-0 p-3 text-left whitespace-normal text-paper after:hidden hover:bg-ink-hover data-[state=active]:bg-ink-3! dark:data-[state=active]:bg-ink-3!"
           >
-            <span className="grid size-6 shrink-0 place-items-center rounded-full border border-line text-[11px] font-normal text-text-muted group-data-[state=active]/step:border-0 group-data-[state=active]/step:bg-paper group-data-[state=active]/step:font-semibold group-data-[state=active]/step:text-ink">
+            <span className="grid size-6 shrink-0 place-items-center rounded-full border border-line text-[12px] font-normal text-text-muted group-data-[state=active]/step:border-0 group-data-[state=active]/step:bg-paper group-data-[state=active]/step:font-semibold group-data-[state=active]/step:text-ink">
               {i + 1}
             </span>
             <span className="min-w-0">
-              <b className="block text-[13.5px] leading-[1.6] font-medium">{s.label}</b>
-              <small className="block text-[12px] leading-[1.45] font-normal text-text-faint">
+              <b className="block text-[14.5px] leading-[1.6] font-medium">{s.label}</b>
+              <small className="block text-[13px] leading-[1.45] font-normal text-text-faint">
                 {s.summary}
               </small>
             </span>

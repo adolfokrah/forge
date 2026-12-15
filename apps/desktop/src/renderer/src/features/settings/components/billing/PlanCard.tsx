@@ -26,19 +26,19 @@ export function PlanCard({
         mine && 'border-[color-mix(in_srgb,var(--paper)_35%,transparent)]'
       )}
     >
-      <h3 className="text-[14px] leading-[1.6] font-medium text-paper">{p.name}</h3>
+      <h3 className="text-[15px] leading-[1.6] font-medium text-paper">{p.name}</h3>
       <div className="mt-[6px] mb-[14px] text-[36px] leading-[1.6] font-light tracking-[-0.03em] text-paper">
         {money(p.amount, p.currency)}
-        <span className="text-[13px] tracking-normal text-text-faint"> / month</span>
+        <span className="text-[14px] tracking-normal text-text-faint"> / month</span>
       </div>
       {mine && p.id !== 'pro' ? (
-        <div className="grid h-[34px] place-items-center rounded-[8px] border border-line text-[12.5px] text-text-muted">
+        <div className="grid h-[34px] place-items-center rounded-[8px] border border-line text-[13.5px] text-text-muted">
           You’re on this plan.
         </div>
       ) : p.id === 'pro' && mine ? (
         <Button
           variant="outline"
-          className="h-[34px] w-full text-[12.5px]"
+          className="h-[34px] w-full text-[13.5px]"
           disabled={opening}
           onClick={() => void stripe('manage')}
         >
@@ -46,7 +46,7 @@ export function PlanCard({
         </Button>
       ) : p.id === 'pro' ? (
         <Button
-          className="h-[34px] w-full text-[13px] font-medium"
+          className="h-[34px] w-full text-[14px] font-medium"
           disabled={opening}
           onClick={() => void stripe('upgrade')}
         >
@@ -54,7 +54,7 @@ export function PlanCard({
           Upgrade to Pro
         </Button>
       ) : null}
-      <ul className="mt-4 grid gap-2 text-[12.5px] leading-[1.6] text-text-muted">
+      <ul className="mt-4 grid gap-2 text-[13.5px] leading-[1.6] text-text-muted">
         {p.features.map((f) => (
           <li key={f} className="flex gap-[7px]">
             <Check

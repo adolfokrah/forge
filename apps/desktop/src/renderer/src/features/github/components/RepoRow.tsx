@@ -37,7 +37,7 @@ export function RepoRow({
           <span className="block truncate">{r.fullName}</span>
           {r.description && <small className={cn(ROW_NOTE, 'truncate')}>{r.description}</small>}
         </span>
-        <span className="flex flex-none items-center gap-2 text-[11.5px] text-text-faint">
+        <span className="flex flex-none items-center gap-2 text-[12.5px] text-text-faint">
           <Badge variant="outline" className="bg-ink">
             {r.private ? 'Private' : 'Public'}
           </Badge>

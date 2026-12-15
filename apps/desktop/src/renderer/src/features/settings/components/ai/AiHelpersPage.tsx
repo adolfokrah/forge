@@ -24,7 +24,7 @@ export function AiHelpersPage(): React.JSX.Element {
           ))}
         </div>
       ) : (
-        <p className="mb-[14px] flex items-center gap-2 text-[12.5px] text-text-muted">
+        <p className="mb-[14px] flex items-center gap-2 text-[13.5px] text-text-muted">
           <Spinner className="size-3.5" /> Looking for AI helpers on this {COMPUTER}…
         </p>
       )}

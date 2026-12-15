@@ -25,7 +25,7 @@ export function EditorTabs({
   hint: string | null
 }): React.JSX.Element {
   return (
-    <div className="flex h-9 flex-none items-center gap-[2px] border-b border-line px-[6px] text-[12px]">
+    <div className="flex h-9 flex-none items-center gap-[2px] border-b border-line px-[6px] text-[13px]">
       <div
         role="tablist"
         aria-label="Open files"
@@ -67,7 +67,7 @@ export function EditorTabs({
         ))}
       </div>
       <span className="flex-1" />
-      {hint && <span className="truncate pr-[6px] text-[11.5px] text-text-faint">{hint}</span>}
+      {hint && <span className="truncate pr-[6px] text-[12.5px] text-text-faint">{hint}</span>}
     </div>
   )
 }

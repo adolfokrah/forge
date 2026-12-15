@@ -24,7 +24,7 @@ async function openSmokeTest(win: Page, agent: 'claude' | 'codex'): Promise<void
     )
   }, model!.id)
   await win.reload()
-  await win.getByTestId('recent-project').filter({ hasText: 'Smoke Test' }).first().click()
+  await sidebarRow(win, 'Smoke Test').click()
   await win.getByTitle('New chat').click()
 }
 

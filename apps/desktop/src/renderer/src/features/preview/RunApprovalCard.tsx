@@ -77,7 +77,7 @@ export function RunApprovalCard({
         <div className="min-w-0 flex-1">
           <b>{message}</b>
           {lines.map((l) => (
-            <div key={l} className="mt-1 font-mono text-[11.5px] break-words text-text-muted">
+            <div key={l} className="mt-1 font-mono text-[12.5px] break-words text-text-muted">
               {l}
             </div>
           ))}

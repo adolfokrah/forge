@@ -42,7 +42,7 @@ export function StorageBar({
         className="w-[130px]"
       />
       <Button
-        className="h-7 flex-none gap-[6px] rounded-[7px] px-[11px] text-[12px] font-medium has-[>svg]:px-[11px] [&_svg:not([class*='size-'])]:size-[13px]"
+        className="h-7 flex-none gap-[6px] rounded-[7px] px-[11px] text-[13px] font-medium has-[>svg]:px-[11px] [&_svg:not([class*='size-'])]:size-[13px]"
         disabled={!!busy}
         onClick={() => picker.current?.click()}
       >

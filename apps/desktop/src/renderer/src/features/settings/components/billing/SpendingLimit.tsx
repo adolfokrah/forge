@@ -20,15 +20,15 @@ export function SpendingLimit({
   return (
     <UsageSection title="Spending limit">
       <div className="rounded-[12px] border border-line bg-ink-2 p-[14px]">
-        <p className="mb-3 text-[12.5px] leading-[1.6] text-text-muted">
+        <p className="mb-3 text-[13.5px] leading-[1.6] text-text-muted">
           {usage.cap === null
             ? 'No limit: extra usage is always billed. Set one to never pay more than you choose on top of your plan.'
             : `You pay at most ${money(usage.cap)} a month on top of your plan. If extra usage reaches it, sites with server code pause until the 1st.`}
         </p>
-        <div className="flex items-center gap-2 text-[12px] text-text-faint">
+        <div className="flex items-center gap-2 text-[13px] text-text-faint">
           <span>$</span>
           <Input
-            className="h-8 w-[90px] rounded-[8px] border-line bg-ink px-[10px] text-[13px] text-paper shadow-none md:text-[13px] dark:bg-ink"
+            className="h-8 w-[90px] rounded-[8px] border-line bg-ink px-[10px] text-[14px] text-paper shadow-none md:text-[14px] dark:bg-ink"
             inputMode="decimal"
             placeholder="20"
             value={dollars}
@@ -40,7 +40,7 @@ export function SpendingLimit({
           <span>extra per month</span>
           <Button
             size="sm"
-            className="px-[14px] text-[13px] font-medium"
+            className="px-[14px] text-[14px] font-medium"
             disabled={busy || !valid}
             onClick={() => void save(Math.round(value * 100))}
           >
@@ -52,7 +52,7 @@ export function SpendingLimit({
             </Button>
           )}
         </div>
-        {error && <p className="mt-2 text-[12px] text-destructive">{error}</p>}
+        {error && <p className="mt-2 text-[13px] text-destructive">{error}</p>}
       </div>
     </UsageSection>
   )

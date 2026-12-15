@@ -16,7 +16,7 @@ export function InstanceProp({
 }): React.JSX.Element {
   const { text, setText, commit } = useInstanceProp(value, onSet)
   return (
-    <label className="flex flex-col gap-1 text-[11.5px] text-text-faint capitalize">
+    <label className="flex flex-col gap-1 text-[12.5px] text-text-faint capitalize">
       {name.replace(/[-_]/g, ' ')}
       <Input
         className={FIELD}

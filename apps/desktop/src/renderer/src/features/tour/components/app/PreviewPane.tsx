@@ -35,7 +35,7 @@ export function PreviewPane({
         <span
           data-tour="pick-tool"
           className={cn(
-            'inline-flex h-[26px] items-center gap-1.5 rounded-[7px] border border-line px-[9px] text-[12px] text-paper',
+            'inline-flex h-[26px] items-center gap-1.5 rounded-[7px] border border-line px-[9px] text-[13px] text-paper',
             picking && 'border-transparent bg-paper text-ink'
           )}
         >

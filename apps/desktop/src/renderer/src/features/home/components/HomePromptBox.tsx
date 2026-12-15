@@ -43,11 +43,11 @@ export function HomePromptBox({
             ? 'What should the AI do with it? Describe it in your own words…'
             : 'A website for my bakery in Osu, with the menu and opening hours…'
         }
-        className="min-h-[52px] px-0.5 pt-0 pb-[28px] text-[15px] leading-[1.6] text-paper placeholder:text-text-faint"
+        className="min-h-[52px] px-0.5 pt-0 pb-[28px] text-[16px] leading-[1.6] text-paper placeholder:text-text-faint"
       />
       <InputGroupAddon
         align="block-end"
-        className="gap-1 p-0 text-[12px] font-normal text-text-faint"
+        className="gap-1 p-0 text-[13px] font-normal text-text-faint"
       >
         <AttachButton scope="home" onFiles={(f) => void att.addFiles(f)} onLink={att.addLink} />
         <SourcePicker

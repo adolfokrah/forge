@@ -39,10 +39,10 @@ export async function toHome(win: Page, { tour = false } = {}): Promise<void> {
   ).toBeVisible({ timeout: 20_000 })
 }
 
-/** Opens the sample project from Home's recent list. */
+/** Opens the sample project from the sidebar's projects. */
 export async function openSample(win: Page): Promise<void> {
   await toHome(win)
-  await win.getByTestId('recent-project').filter({ hasText: SAMPLE }).click()
+  await sidebarRow(win, SAMPLE).click()
   await expect(win.getByRole('tab', { name: /Preview$/ })).toBeVisible({ timeout: 15_000 })
 }
 

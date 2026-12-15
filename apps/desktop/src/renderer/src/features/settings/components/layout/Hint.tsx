@@ -9,7 +9,7 @@ export function Hint({
   children: React.ReactNode
 }): React.JSX.Element {
   return (
-    <p className={cn('mt-[10px] text-[12px] leading-[1.5] text-text-faint', className)}>
+    <p className={cn('mt-[10px] text-[13px] leading-[1.5] text-text-faint', className)}>
       {children}
     </p>
   )

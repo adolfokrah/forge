@@ -12,7 +12,7 @@ export function SettingsView(): React.JSX.Element {
   const { search, query, setQuery, clear, onKeyDown } = useSettingsSearch()
   const { groups, current, results, project, go } = useSettingsPage(query, clear)
   return (
-    <div className="relative flex h-full min-h-0 w-full min-w-0 bg-ink text-[13px] leading-[1.6] text-paper">
+    <div className="relative flex h-full min-h-0 w-full min-w-0 bg-ink text-[14px] leading-[1.6] text-paper">
       <div className="app-drag absolute inset-x-0 top-0 h-[14px]" />
       <SettingsNav
         searchRef={search}

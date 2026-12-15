@@ -46,18 +46,18 @@ export function PreviewCard({
             <AppWindow className="size-[22px]" />
           )}
           {section && (
-            <span className="absolute top-[10px] left-[10px] rounded-full bg-paper px-[8px] py-[2px] text-[10.5px] font-medium text-ink">
+            <span className="absolute top-[10px] left-[10px] rounded-full bg-paper px-[8px] py-[2px] text-[11.5px] font-medium text-ink">
               #{section}
             </span>
           )}
         </span>
-        <span className="flex items-center gap-[10px] px-[12px] py-[9px] text-[12.5px]">
+        <span className="flex items-center gap-[10px] px-[12px] py-[9px] text-[13.5px]">
           <span className="min-w-0">
             <b className="block truncate font-medium">{pageLabel(path)}</b>
-            <small className="block truncate text-[11.5px] text-text-faint">{path}</small>
+            <small className="block truncate text-[12.5px] text-text-faint">{path}</small>
           </span>
           {big && (
-            <span className="ml-auto flex flex-none items-center gap-[5px] text-[12px] text-text-muted">
+            <span className="ml-auto flex flex-none items-center gap-[5px] text-[13px] text-text-muted">
               Open in the Preview <ChevronRight className="size-3" />
             </span>
           )}

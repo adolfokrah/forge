@@ -10,7 +10,7 @@ export function TourProgress({ t }: { t: number }): React.JSX.Element {
         value={(t / CLIP_SECONDS) * 100}
         className="mt-4 h-[3px] rounded-[2px] bg-ink-3 *:data-[slot=progress-indicator]:rounded-[2px] *:data-[slot=progress-indicator]:transition-none"
       />
-      <small className="mt-1.5 block text-[11px] leading-[1.6] text-text-faint">
+      <small className="mt-1.5 block text-[12px] leading-[1.6] text-text-faint">
         {clipTime(t, CLIP_SECONDS)}
       </small>
     </div>

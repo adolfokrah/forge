@@ -31,9 +31,9 @@ export function DetailOverview({
         {rows.map(([k, v]) => (
           <div
             key={k}
-            className="flex items-center justify-between gap-4 border-b border-line py-[9px] text-[12.5px]"
+            className="flex items-center justify-between gap-4 border-b border-line py-[9px] text-[13.5px]"
           >
-            <dt className="text-text-faint">{k}</dt>
+            <dt className="shrink-0 whitespace-nowrap text-text-faint">{k}</dt>
             <dd className="min-w-0 truncate text-right text-paper">{v}</dd>
           </div>
         ))}
@@ -46,7 +46,7 @@ export function DetailOverview({
               key={t}
               variant="outline"
               title="Put this in the chat box"
-              className="mb-[6px] h-auto w-full justify-start rounded-[10px] bg-ink px-3 py-[9px] text-left text-[12.5px] font-normal whitespace-normal text-text-muted hover:border-text-faint hover:bg-ink hover:text-paper"
+              className="mb-[6px] h-auto w-full justify-start rounded-[10px] bg-ink px-3 py-[9px] text-left text-[13.5px] font-normal whitespace-normal text-text-muted hover:border-text-faint hover:bg-ink hover:text-paper"
               onClick={() => setDraft(t)}
             >
               “{t}”

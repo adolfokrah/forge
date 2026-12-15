@@ -41,7 +41,7 @@ export function AccountsView({ projectId }: { projectId: string }): React.JSX.El
     )
 
   return (
-    <div className={cn(MAIN, 'text-[12.5px]')}>
+    <div className={cn(MAIN, 'text-[13.5px]')}>
       {error && <ErrorNote message={error} className="m-3" />}
       <div className={BAR}>
         <b className="font-medium">Accounts</b>

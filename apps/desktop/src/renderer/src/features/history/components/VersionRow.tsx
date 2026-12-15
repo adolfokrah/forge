@@ -39,10 +39,10 @@ export function VersionRow({
           )}
         />
         <span className="min-w-0 flex-1">
-          <b className="block text-[12.5px] leading-[1.35] font-medium [overflow-wrap:anywhere] text-paper">
+          <b className="block text-[13.5px] leading-[1.35] font-medium [overflow-wrap:anywhere] text-paper">
             {version.title}
           </b>
-          <small className="mt-[2px] block text-[11px] leading-[1.4] text-text-faint">
+          <small className="mt-[2px] block text-[12px] leading-[1.4] text-text-faint">
             {version.current ? `Now · ${timeAgo(version.date)}` : timeAgo(version.date)}
           </small>
         </span>

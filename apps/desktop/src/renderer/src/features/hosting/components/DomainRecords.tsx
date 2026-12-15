@@ -14,7 +14,7 @@ import { CopyTextButton } from './CopyTextButton'
 export function DomainRecords({ d }: { d: SiteDomain }): React.JSX.Element {
   return (
     <div className="ml-[34px] overflow-hidden rounded-[10px] border border-line bg-ink">
-      <Table className="table-fixed text-[12px]">
+      <Table className="table-fixed text-[13px]">
         <colgroup>
           <col className="w-[76px]" />
           <col className="w-[128px]" />
@@ -23,13 +23,13 @@ export function DomainRecords({ d }: { d: SiteDomain }): React.JSX.Element {
         </colgroup>
         <TableHeader className="bg-ink-2 [&_tr]:border-line">
           <TableRow className="hover:bg-transparent">
-            <TableHead className="h-auto px-3 py-2 text-[11px] font-normal text-text-faint">
+            <TableHead className="h-auto px-3 py-2 text-[12px] font-normal text-text-faint">
               Type
             </TableHead>
-            <TableHead className="h-auto px-1 py-2 text-[11px] font-normal text-text-faint">
+            <TableHead className="h-auto px-1 py-2 text-[12px] font-normal text-text-faint">
               Name
             </TableHead>
-            <TableHead className="h-auto px-1 py-2 text-[11px] font-normal text-text-faint">
+            <TableHead className="h-auto px-1 py-2 text-[12px] font-normal text-text-faint">
               Value / Points to
             </TableHead>
             <TableHead className="h-auto" />
@@ -38,7 +38,7 @@ export function DomainRecords({ d }: { d: SiteDomain }): React.JSX.Element {
         <TableBody>
           {recordRows(d).map((r) => (
             <TableRow key={`${r.type}:${r.name}`} className="border-line hover:bg-transparent">
-              <TableCell className="px-3 py-2 font-mono text-[11.5px] text-paper">
+              <TableCell className="px-3 py-2 font-mono text-[12.5px] text-paper">
                 {r.type}
               </TableCell>
               <TableCell
@@ -48,7 +48,7 @@ export function DomainRecords({ d }: { d: SiteDomain }): React.JSX.Element {
                 {r.name}
               </TableCell>
               <TableCell
-                className="truncate px-1 py-2 font-mono text-[11.5px] text-paper"
+                className="truncate px-1 py-2 font-mono text-[12.5px] text-paper"
                 title={r.value}
               >
                 {r.value}

@@ -10,7 +10,7 @@ export function DomainStepRow({ step, n }: { step: DomainStep; n: number }): Rea
       <Badge
         variant={step.state === 'todo' ? 'outline' : 'default'}
         className={cn(
-          'size-[22px] flex-none rounded-full p-0 text-[11px] font-semibold',
+          'size-[22px] flex-none rounded-full p-0 text-[12px] font-semibold',
           step.state === 'done' && 'bg-brand text-on-brand',
           step.state === 'todo' && 'text-text-muted'
         )}
@@ -21,7 +21,7 @@ export function DomainStepRow({ step, n }: { step: DomainStep; n: number }): Rea
         <b className={cn('block font-medium', step.state === 'done' && 'text-text-muted')}>
           {step.title}
         </b>
-        <small className="text-[12px] leading-[1.5] text-text-faint">{step.detail}</small>
+        <small className="text-[13px] leading-[1.5] text-text-faint">{step.detail}</small>
       </div>
     </div>
   )

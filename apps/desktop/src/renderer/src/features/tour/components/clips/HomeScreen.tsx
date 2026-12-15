@@ -15,7 +15,7 @@ export function HomeScreen({
 }): React.JSX.Element {
   return (
     <main className="relative flex flex-1 flex-col items-center bg-ink bg-[radial-gradient(ellipse_50%_35%_at_50%_62%,color-mix(in_srgb,var(--paper)_4%,transparent),transparent_70%)] px-12 pt-[70px]">
-      <div className="absolute inset-x-0 top-0 flex h-[42px] items-center justify-end px-[14px] text-[12px] text-text-faint">
+      <div className="absolute inset-x-0 top-0 flex h-[42px] items-center justify-end px-[14px] text-[13px] text-text-faint">
         Opus 5.5 · your Claude plan
       </div>
       <img src={logo} alt="" className="mb-[22px] size-14" />
@@ -30,12 +30,12 @@ export function HomeScreen({
         data-tour="home-prompt"
       >
         <TypedText
-          className="min-h-[52px] px-0.5 pb-7 text-[15px] leading-[1.6] whitespace-pre-wrap text-paper"
+          className="min-h-[52px] px-0.5 pb-7 text-[16px] leading-[1.6] whitespace-pre-wrap text-paper"
           text={text}
           focused={focused}
           placeholder="A website for my bakery in Osu, with the menu and opening hours…"
         />
-        <div className="flex items-center gap-1 text-[12.5px] text-text-muted">
+        <div className="flex items-center gap-1 text-[13.5px] text-text-muted">
           <span className="grid size-7 place-items-center text-text-faint">
             <Plus className="size-3.5" strokeWidth={1.6} />
           </span>
@@ -65,25 +65,25 @@ export function HomeScreen({
         {STARTERS.map(([label]) => (
           <span
             key={label}
-            className="rounded-full border border-line px-3 py-[5px] text-[12.5px] text-text-muted"
+            className="rounded-full border border-line px-3 py-[5px] text-[13.5px] text-text-muted"
           >
             {label}
           </span>
         ))}
       </div>
       <div className="mt-[34px] w-full max-w-[640px]">
-        <div className="px-1 pb-2 text-[11.5px] font-medium text-text-faint">Recent</div>
+        <div className="px-1 pb-2 text-[12.5px] font-medium text-text-faint">Recent</div>
         <div className="flex items-center gap-3 rounded-[10px] px-3 py-2.5">
-          <i className="grid size-7 place-items-center rounded-[7px] bg-text-muted text-[12px] font-semibold text-ink not-italic">
+          <i className="grid size-7 place-items-center rounded-[7px] bg-text-muted text-[13px] font-semibold text-ink not-italic">
             P
           </i>
           <span className="flex-1 leading-[1.6]">
             <b className="block font-medium">Portfolio</b>
-            <small className="font-mono text-[11.5px] text-text-faint">
+            <small className="font-mono text-[12.5px] text-text-faint">
               ~/Forge Projects/portfolio
             </small>
           </span>
-          <span className="text-[12px] text-text-faint">2d ago</span>
+          <span className="text-[13px] text-text-faint">2d ago</span>
         </div>
       </div>
     </main>

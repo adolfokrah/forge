@@ -9,7 +9,7 @@ export function StatusDot({
   children: React.ReactNode
 }): React.JSX.Element {
   return (
-    <span className="inline-flex items-center gap-[7px] text-[12px] whitespace-nowrap text-text-muted">
+    <span className="inline-flex items-center gap-[7px] text-[13px] whitespace-nowrap text-text-muted">
       <i
         aria-hidden
         className={cn(

@@ -17,7 +17,7 @@ export function MarkdownMedia({
   const { url, kind, missing, onError, open } = useMarkdownMedia(projectId, src)
   if (missing)
     return (
-      <span className="inline-flex items-center gap-[6px] text-[12px] text-text-faint">
+      <span className="inline-flex items-center gap-[6px] text-[13px] text-text-faint">
         <ImageOff className="size-[14px]" />
         {alt || 'This image'} can&apos;t be shown
       </span>

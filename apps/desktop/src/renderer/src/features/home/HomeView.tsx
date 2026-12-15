@@ -6,20 +6,19 @@ import { useHomeView } from './hooks/useHomeView'
 import { useNewProject } from './hooks/useNewProject'
 import { useOpenProject } from './hooks/useOpenProject'
 import { HomePromptBox } from './components/HomePromptBox'
-import { RecentProjects } from './components/RecentProjects'
 import { StarterCards } from './components/StarterCards'
 import { StarterChips } from './components/StarterChips'
 
-/** Home: "Good to see you", the prompt box, starters and the recent projects. */
+/** Home: "Good to see you", the prompt box and starters. Projects are in the sidebar. */
 export function HomeView(): React.JSX.Element {
   const { firstRun, plan } = useHomeView()
   const box = useNewProject()
-  const { openProject, githubOpen, openFromGitHub, closeGitHub } = useOpenProject()
+  const { githubOpen, openFromGitHub, closeGitHub } = useOpenProject()
 
   return (
     <main
       className={cn(
-        'relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto bg-ink bg-[radial-gradient(ellipse_50%_35%_at_50%_62%,color-mix(in_srgb,var(--paper)_4%,transparent),transparent_70%)] px-12 pb-10 text-[13px] text-paper',
+        'relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto bg-ink bg-[radial-gradient(ellipse_50%_35%_at_50%_62%,color-mix(in_srgb,var(--paper)_4%,transparent),transparent_70%)] px-12 pb-10 text-[14px] text-paper',
         firstRun ? 'justify-center' : 'justify-start pt-[70px]'
       )}
     >
@@ -32,7 +31,7 @@ export function HomeView(): React.JSX.Element {
           }}
         />
       )}
-      <div className="app-drag absolute inset-x-0 top-0 flex h-[42px] items-center justify-end px-[14px] text-[12px] text-text-faint">
+      <div className="app-drag absolute inset-x-0 top-0 flex h-[42px] items-center justify-end px-[14px] text-[13px] text-text-faint">
         <span>{plan}</span>
       </div>
       <img src={logo} alt="Forge" width={56} height={56} className="mb-[22px] size-14 shrink-0" />
@@ -43,9 +42,8 @@ export function HomeView(): React.JSX.Element {
       {firstRun ? <StarterCards onPick={box.setPrompt} /> : <StarterChips onPick={box.setPrompt} />}
       <div className="flex w-full max-w-[640px] flex-col gap-2 empty:hidden">
         <LimitNotice model={box.model} />
-        {box.error && <span className="mt-3 text-[12px] text-destructive">{box.error}</span>}
+        {box.error && <span className="mt-3 text-[13px] text-destructive">{box.error}</span>}
       </div>
-      {!firstRun && <RecentProjects openProject={openProject} />}
     </main>
   )
 }

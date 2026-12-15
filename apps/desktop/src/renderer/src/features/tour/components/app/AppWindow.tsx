@@ -13,7 +13,7 @@ export function AppWindow({
   children: React.ReactNode
 }): React.JSX.Element {
   return (
-    <div className="absolute inset-0 flex bg-ink text-[13px] text-paper">
+    <div className="absolute inset-0 flex bg-ink text-[14px] text-paper">
       <TourSidebar project={project} view={view} />
       <div className="relative flex min-w-0 flex-1">{children}</div>
     </div>

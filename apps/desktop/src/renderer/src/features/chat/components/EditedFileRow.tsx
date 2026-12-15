@@ -16,7 +16,7 @@ export function EditedFileRow({ file }: { file: FileEdit }): React.JSX.Element {
         <Button
           variant="ghost"
           disabled={!file.preview}
-          className="h-auto w-full justify-between gap-[10px] rounded-none py-[6px] pr-[10px] pl-[31px] text-left font-mono text-[11px] font-normal text-text-muted hover:bg-transparent hover:text-paper disabled:opacity-100"
+          className="h-auto w-full justify-between gap-[10px] rounded-none py-[6px] pr-[10px] pl-[31px] text-left font-mono text-[12px] font-normal text-text-muted hover:bg-transparent hover:text-paper disabled:opacity-100"
         >
           <span className="min-w-0 truncate">{file.path}</span>
           <LineCounts added={file.added} removed={file.removed} className="flex-none" />

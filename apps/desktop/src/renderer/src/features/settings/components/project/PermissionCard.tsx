@@ -30,8 +30,8 @@ export function PermissionCard({
         <LevelIcon className="size-4" strokeWidth={1.6} />
       </span>
       <span className="flex-1">
-        <b className="block text-[14px] leading-[1.6] font-medium text-paper">{label}</b>
-        <small className="mt-[3px] block max-w-[60ch] text-[12.5px] leading-[1.5] text-text-faint">
+        <b className="block text-[15px] leading-[1.6] font-medium text-paper">{label}</b>
+        <small className="mt-[3px] block max-w-[60ch] text-[13.5px] leading-[1.5] text-text-faint">
           {hint}
         </small>
       </span>

@@ -29,7 +29,7 @@ export function FrameWidthMenu({
       <DropdownMenuContent side="top" align="start" sideOffset={8} className="w-48">
         <DropdownMenuRadioGroup value={String(f.w)} onValueChange={(v) => onWidth(Number(v))}>
           {FRAME_WIDTHS.map((x) => (
-            <DropdownMenuRadioItem key={x.w} value={String(x.w)} className="text-[12.5px]">
+            <DropdownMenuRadioItem key={x.w} value={String(x.w)} className="text-[13.5px]">
               {x.label}
               <DropdownMenuShortcut className="tracking-normal">{x.w}</DropdownMenuShortcut>
             </DropdownMenuRadioItem>

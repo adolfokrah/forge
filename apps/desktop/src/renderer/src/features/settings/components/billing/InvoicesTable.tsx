@@ -22,7 +22,7 @@ export function InvoicesTable({
     >
       {usage.invoices.map((i) => (
         <TableRow key={`${i.number}-${i.date}`} className={BODY_ROW}>
-          <TableCell className={cn(CELL, 'font-mono text-[11.5px]')}>{i.number ?? '—'}</TableCell>
+          <TableCell className={cn(CELL, 'font-mono text-[12.5px]')}>{i.number ?? '—'}</TableCell>
           <TableCell className={CELL}>{day(i.date)}</TableCell>
           <TableCell className={CELL}>{invoiceMoney(i.amount, i.currency)}</TableCell>
           <TableCell className={CELL}>

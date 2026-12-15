@@ -92,7 +92,7 @@ export function SecretRow({
           <Button
             type="button"
             variant="link"
-            className={cn(INLINE_LINK, 'text-[11.5px]')}
+            className={cn(INLINE_LINK, 'text-[12.5px]')}
             onClick={() => s.url && void openLink(c.id, s.url)}
           >
             Open {c.name}

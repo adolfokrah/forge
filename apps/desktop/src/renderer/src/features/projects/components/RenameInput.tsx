@@ -16,7 +16,7 @@ export function RenameInput({
       autoFocus
       value={name}
       aria-label="Project name"
-      className="app-no-drag h-6 w-full min-w-[160px] rounded-[6px] border-line bg-ink px-2 text-[13px] text-paper shadow-none md:text-[13px] dark:bg-ink focus-visible:border-text-faint focus-visible:ring-[3px] focus-visible:ring-brand/20"
+      className="app-no-drag h-6 w-full min-w-[160px] rounded-[6px] border-line bg-ink px-2 text-[14px] text-paper shadow-none md:text-[14px] dark:bg-ink focus-visible:border-text-faint focus-visible:ring-[3px] focus-visible:ring-brand/20"
       onFocus={(e) => e.currentTarget.select()}
       onClick={(e) => e.stopPropagation()}
       onChange={(e) => setName(e.target.value)}

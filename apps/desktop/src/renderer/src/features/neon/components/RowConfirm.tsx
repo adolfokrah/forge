@@ -19,7 +19,7 @@ export function RowConfirm({
       <Button
         variant="outline"
         size="xs"
-        className="h-auto rounded-[6px] bg-ink-3 px-[9px] py-[2px] text-[11.5px] font-medium"
+        className="h-auto rounded-[6px] bg-ink-3 px-[9px] py-[2px] text-[12.5px] font-medium"
         onClick={onConfirm}
       >
         {label}

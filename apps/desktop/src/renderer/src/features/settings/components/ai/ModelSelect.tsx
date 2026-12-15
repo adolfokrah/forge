@@ -23,13 +23,13 @@ export function ModelSelect({
       <SelectTrigger
         size="sm"
         aria-label="AI model"
-        className="gap-2 px-[10px] text-[12.5px] text-paper"
+        className="gap-2 px-[10px] text-[13.5px] text-paper"
       >
         <SelectValue placeholder="Pick a model" />
       </SelectTrigger>
       <SelectContent align="end">
         {models.map((m) => (
-          <SelectItem key={m.id} value={m.id} className="text-[12.5px]">
+          <SelectItem key={m.id} value={m.id} className="text-[13.5px]">
             <img src={AGENT_TILE[m.agent]} alt="" className="size-4 rounded-[4px]" />
             {m.label}
           </SelectItem>

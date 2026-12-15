@@ -17,8 +17,8 @@ export function AnalyticsHeader({
 }): React.JSX.Element {
   return (
     <div className="flex items-center gap-[10px]">
-      <h2 className="text-[14px] font-medium">Analytics</h2>
-      {host && <span className="truncate text-[12px] text-text-faint">{host}</span>}
+      <h2 className="text-[15px] font-medium">Analytics</h2>
+      {host && <span className="truncate text-[13px] text-text-faint">{host}</span>}
       <span className="flex-1" />
       <ToggleGroup
         type="single"
@@ -31,7 +31,7 @@ export function AnalyticsHeader({
           <ToggleGroupItem
             key={r.days}
             value={String(r.days)}
-            className="h-auto min-w-0 flex-1 rounded-[6px] px-0 py-[3px] text-[11.5px] font-normal text-text-muted hover:bg-ink-3 hover:text-paper data-[spacing=0]:first:rounded-[6px] data-[spacing=0]:last:rounded-[6px] data-[state=on]:bg-ink-3 data-[state=on]:text-paper"
+            className="h-auto min-w-0 flex-1 rounded-[6px] px-0 py-[3px] text-[12.5px] font-normal text-text-muted hover:bg-ink-3 hover:text-paper data-[spacing=0]:first:rounded-[6px] data-[spacing=0]:last:rounded-[6px] data-[state=on]:bg-ink-3 data-[state=on]:text-paper"
           >
             {r.label}
           </ToggleGroupItem>

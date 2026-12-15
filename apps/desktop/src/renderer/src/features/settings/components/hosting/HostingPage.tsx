@@ -30,7 +30,7 @@ export function HostingPage(): React.JSX.Element {
           ))}
         </SettingsTable>
       ) : (
-        <p className="text-[12.5px] text-text-faint">No projects yet.</p>
+        <p className="text-[13.5px] text-text-faint">No projects yet.</p>
       )}
       {page.pro && page.published.length > 0 && (
         <>

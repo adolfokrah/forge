@@ -30,7 +30,7 @@ export function PlanPrompt({
         <ol className="mt-[4px] mb-[10px]">
           {steps.map((s, i) => (
             <li key={i} className="flex gap-[8px] py-[3px] text-text-muted">
-              <span className="grid size-[18px] flex-none place-items-center rounded-full border border-line bg-ink-3 text-[10px] text-paper">
+              <span className="grid size-[18px] flex-none place-items-center rounded-full border border-line bg-ink-3 text-[11px] text-paper">
                 {i + 1}
               </span>
               {s}
@@ -51,7 +51,7 @@ export function PlanPrompt({
           placeholder="What should be different?"
           value={feedback}
           onChange={(e) => setFeedback(e.target.value)}
-          className="mb-[10px] min-h-16 rounded-[8px] border-line bg-ink text-[12.5px]"
+          className="mb-[10px] min-h-16 rounded-[8px] border-line bg-ink text-[13.5px]"
         />
       )}
       <div className="flex flex-wrap items-center gap-[6px]">

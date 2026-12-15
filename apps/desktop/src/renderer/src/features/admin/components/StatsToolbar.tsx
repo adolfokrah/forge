@@ -17,7 +17,7 @@ export function StatsToolbar({
 }): React.JSX.Element {
   return (
     <div className="flex items-center gap-[10px]">
-      <span className="flex-1 text-[12px] text-text-faint">
+      <span className="flex-1 text-[13px] text-text-faint">
         Totals only. Anonymous installs; no names or emails.
       </span>
       <ToggleGroup
@@ -31,7 +31,7 @@ export function StatsToolbar({
           <ToggleGroupItem
             key={r.days}
             value={String(r.days)}
-            className="h-auto min-w-0 rounded-[6px] px-[10px] py-[3px] text-[11.5px] font-normal text-text-muted hover:bg-ink-3 hover:text-paper data-[spacing=0]:first:rounded-[6px] data-[spacing=0]:last:rounded-[6px] data-[state=on]:bg-ink-3 data-[state=on]:text-paper"
+            className="h-auto min-w-0 rounded-[6px] px-[10px] py-[3px] text-[12.5px] font-normal text-text-muted hover:bg-ink-3 hover:text-paper data-[spacing=0]:first:rounded-[6px] data-[spacing=0]:last:rounded-[6px] data-[state=on]:bg-ink-3 data-[state=on]:text-paper"
           >
             {r.label}
           </ToggleGroupItem>

@@ -23,7 +23,7 @@ export function AgentReadyActions({
 }): React.JSX.Element {
   return (
     <ItemActions className="gap-1">
-      <span className="mr-1 inline-flex items-center gap-[6px] text-[11.5px] whitespace-nowrap text-text-muted">
+      <span className="mr-1 inline-flex items-center gap-[6px] text-[12.5px] whitespace-nowrap text-text-muted">
         <i aria-hidden className="size-[7px] rounded-full bg-brand" />
         Ready
       </span>

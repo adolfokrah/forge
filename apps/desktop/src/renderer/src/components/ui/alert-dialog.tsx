@@ -49,7 +49,7 @@ function AlertDialogContent({
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
         className={cn(
-          'alert-dialog-content fixed top-1/2 left-1/2 z-[1001] grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-[16px] border border-line bg-ink-2 p-[22px] text-[13px] text-paper shadow-(--shadow-dialog) sm:max-w-[370px]',
+          'alert-dialog-content fixed top-1/2 left-1/2 z-[1001] grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-[16px] border border-line bg-ink-2 p-[22px] text-[14px] text-paper shadow-(--shadow-dialog) sm:max-w-[370px]',
           className
         )}
         {...props}
@@ -91,7 +91,7 @@ function AlertDialogTitle({
   return (
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
-      className={cn('m-0 text-[15px] font-semibold text-paper', className)}
+      className={cn('m-0 text-[16px] font-semibold text-paper', className)}
       {...props}
     />
   )
@@ -104,7 +104,7 @@ function AlertDialogDescription({
   return (
     <AlertDialogPrimitive.Description
       data-slot="alert-dialog-description"
-      className={cn('m-0 text-[13px] leading-relaxed text-muted-foreground', className)}
+      className={cn('m-0 text-[14px] leading-relaxed text-muted-foreground', className)}
       {...props}
     />
   )
@@ -117,7 +117,7 @@ function AlertDialogAction({
 }: React.ComponentProps<typeof AlertDialogPrimitive.Action>): React.JSX.Element {
   return (
     <AlertDialogPrimitive.Action
-      className={cn(buttonVariants({ size: 'sm' }), 'px-3.5 text-[13px] font-medium', className)}
+      className={cn(buttonVariants({ size: 'sm' }), 'px-3.5 text-[14px] font-medium', className)}
       {...props}
     />
   )

@@ -13,7 +13,7 @@ export function SetupSection({
   return (
     <section>
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-[11.5px] font-medium tracking-[0.08em] text-text-faint uppercase">
+        <h2 className="text-[12.5px] font-medium tracking-[0.08em] text-text-faint uppercase">
           {title}
         </h2>
         {action}

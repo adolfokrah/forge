@@ -39,7 +39,7 @@ export function ProjectTabViews({
         <div className={WELL} hidden={tab !== 'code'}>
           <Suspense
             fallback={
-              <div className="flex flex-1 items-center justify-center gap-2 text-[12.5px] text-text-muted">
+              <div className="flex flex-1 items-center justify-center gap-2 text-[13.5px] text-text-muted">
                 <Spinner /> Opening the code…
               </div>
             }

@@ -1,5 +1,6 @@
 import type { ArtifactNoteKind, ArtifactSize } from '@shared/models'
 import type { Edge } from '../types'
+import type { IconName } from '@renderer/lib/icons'
 
 /** Ready-made animation notes. */
 export const MOTIONS = [
@@ -18,7 +19,7 @@ export const EDGES: Edge[] = ['l', 'r', 't', 'b', 'lt', 'rt', 'lb', 'rb']
 export const INKS = ['#111111', '#e5484d', '#0b72e7']
 
 /** How each kind of note is named and shown. */
-export const KIND: Record<ArtifactNoteKind, { label: string; icon: string }> = {
+export const KIND: Record<ArtifactNoteKind, { label: string; icon: IconName }> = {
   animation: { label: 'Animation', icon: 'play-circle' },
   rule: { label: 'Rule', icon: 'shield' },
   comment: { label: 'Comment', icon: 'comment' }
@@ -60,7 +61,7 @@ export const EXAMPLES = [
 /** Pages Forge keeps for itself: frames can't be moved there. */
 export const SYSTEM_PAGES = ['site-style', 'components']
 
-/** Icons a page can have (codicons). */
+/** Icons a page can have (names in lib/icons.ts). */
 export const PAGE_ICONS = [
   'file',
   'home',
@@ -92,7 +93,7 @@ export const PAGE_ICONS = [
   'briefcase',
   'mortar-board',
   'beaker'
-]
+] as const satisfies readonly IconName[]
 
 /** A ready-made animation note's short name, for the menu (the text before any " as it…"). */
 export const motionName = (m: string): string =>

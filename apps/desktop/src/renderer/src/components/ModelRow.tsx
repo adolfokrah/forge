@@ -25,9 +25,9 @@ export function ModelRow({
     >
       <button type="button" role="radio" aria-checked={selected} onClick={onPick}>
         <span className="min-w-0 flex-1">
-          <b className="text-[13.5px] font-medium">{shortModelLabel(model.label)}</b>
+          <b className="text-[14.5px] font-medium">{shortModelLabel(model.label)}</b>
           {isRecommended(model) && (
-            <Badge className="ml-[8px] h-auto rounded-full px-[7px] py-px align-[1px] text-[10.5px] font-medium">
+            <Badge className="ml-[8px] h-auto rounded-full px-[7px] py-px align-[1px] text-[11.5px] font-medium">
               Recommended
             </Badge>
           )}

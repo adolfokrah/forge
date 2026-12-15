@@ -82,7 +82,7 @@ export function AnnotateToolbar({
       <Button
         variant="ghost"
         size="sm"
-        className="h-[30px] px-2 text-[12px] text-text-muted"
+        className="h-[30px] px-2 text-[13px] text-text-muted"
         disabled={!count}
         onClick={onClear}
       >
@@ -94,7 +94,7 @@ export function AnnotateToolbar({
       />
       <Button
         size="sm"
-        className="h-[30px] rounded-[8px] bg-brand px-3 text-[12px] font-medium text-ink hover:bg-brand/90"
+        className="h-[30px] rounded-[8px] bg-brand px-3 text-[13px] font-medium text-ink hover:bg-brand/90"
         disabled={!count}
         onClick={onAttach}
       >

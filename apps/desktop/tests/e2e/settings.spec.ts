@@ -41,7 +41,7 @@ test('Settings: a page per section; Forge from Home, the project’s own from a 
   await navItem(win, 'Accounts').click()
   await expect(heading(win, 'Accounts')).toBeVisible()
   await expect(heading(win, 'Plan')).toHaveCount(0)
-  await sidebarRow(win, 'All projects').click()
+  await sidebarRow(win, 'New chat').click()
 
   // From a project: its own group (named after it) between Forge and Billing, opened first.
   await openSample(win)

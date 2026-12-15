@@ -19,7 +19,7 @@ export function TabAddress({ tab }: { tab: PreviewTab }): React.JSX.Element {
       </InputGroupAddon>
       <InputGroupInput
         key={tab.id}
-        className="h-full px-2 pl-2 text-[13px] text-paper placeholder:text-text-faint"
+        className="h-full px-2 pl-2 text-[14px] text-paper placeholder:text-text-faint"
         aria-label="Address"
         placeholder="Type an address or search"
         spellCheck={false}

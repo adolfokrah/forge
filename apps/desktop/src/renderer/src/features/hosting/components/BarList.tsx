@@ -2,13 +2,13 @@ import type { BarRow } from '../lib/analytics-lists'
 
 /** A top list (frames: .tl): label and number per row, a soft bar behind for its size. */
 export function BarList({ rows, empty }: { rows: BarRow[]; empty: string }): React.JSX.Element {
-  if (!rows.length) return <p className="px-2 py-[5px] text-[12px] text-text-faint">{empty}</p>
+  if (!rows.length) return <p className="px-2 py-[5px] text-[13px] text-text-faint">{empty}</p>
   return (
     <ol>
       {rows.map((r) => (
         <li
           key={r.key}
-          className="relative z-0 flex justify-between gap-2 px-2 py-[5px] text-[12px]"
+          className="relative z-0 flex justify-between gap-2 px-2 py-[5px] text-[13px]"
         >
           <span
             aria-hidden

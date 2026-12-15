@@ -22,7 +22,7 @@ export function PaneTab({
   label: string
   title?: string
   selected: boolean
-  /** Tool tabs (Code, History…) are narrower and give way first. */
+  /** Tool tabs (Code, History…) keep their whole name; site tabs give way instead. */
   tool?: boolean
   badge?: React.ReactNode
   onClose?: () => void
@@ -33,13 +33,13 @@ export function PaneTab({
       className={cn(
         'group/tab relative flex h-[30px] min-w-9 flex-[0_1_auto] items-center rounded-[8px] text-text-muted hover:bg-ink-3/60 hover:text-paper data-[on=true]:bg-ink-3 data-[on=true]:text-paper',
         "before:absolute before:top-2 before:bottom-2 before:-left-[2px] before:w-px before:bg-line before:content-[''] first:before:hidden data-[on=true]:before:hidden [[data-on=true]+&]:before:hidden",
-        tool ? 'max-w-[104px] shrink-[0.4]' : 'max-w-[140px]'
+        tool ? 'shrink-0' : 'max-w-[220px] min-w-[90px]'
       )}
     >
       <TabsTrigger
         value={value}
         title={title ?? label}
-        className="h-full min-w-0 flex-auto justify-start gap-[7px] rounded-[8px] border-0 py-0 pr-2 pl-[10px] text-[12.5px] font-normal text-inherit shadow-none group-data-[orientation=horizontal]/tabs:after:hidden hover:text-inherit data-[state=active]:bg-transparent data-[state=active]:text-inherit dark:text-inherit dark:hover:text-inherit dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-transparent dark:data-[state=active]:text-inherit [&_svg:not([class*='size-'])]:size-[14px]"
+        className="h-full min-w-0 flex-auto justify-start gap-[7px] rounded-[8px] border-0 py-0 pr-2 pl-[10px] text-[13.5px] font-normal text-inherit shadow-none group-data-[orientation=horizontal]/tabs:after:hidden hover:text-inherit data-[state=active]:bg-transparent data-[state=active]:text-inherit dark:text-inherit dark:hover:text-inherit dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-transparent dark:data-[state=active]:text-inherit [&_svg:not([class*='size-'])]:size-[14px]"
       >
         {icon}
         <span className="truncate">{label}</span>

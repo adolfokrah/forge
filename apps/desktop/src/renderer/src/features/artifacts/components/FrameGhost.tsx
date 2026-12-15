@@ -22,7 +22,7 @@ export function FrameGhost({
         height: NEW_SIZE[frameSize].h * view.z
       }}
     >
-      <span className="absolute -top-5.5 left-0 text-[11px] whitespace-nowrap text-brand">
+      <span className="absolute -top-5.5 left-0 text-[12px] whitespace-nowrap text-brand">
         {SIZE_LABEL[frameSize]}
       </span>
     </div>

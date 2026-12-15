@@ -69,7 +69,7 @@ export function SiteAddress({
               {pages.map((p) => (
                 <CommandItem key={p.path} value={p.path} onSelect={() => menu.go(p.path)}>
                   <Icon name={p.path === '/' ? 'home' : 'file'} />
-                  <span className="flex-1 truncate font-mono text-[12px]">{p.label}</span>
+                  <span className="flex-1 truncate font-mono text-[13px]">{p.label}</span>
                   {p.current && <Icon name="check" />}
                 </CommandItem>
               ))}

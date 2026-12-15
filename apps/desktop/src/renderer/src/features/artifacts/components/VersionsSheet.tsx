@@ -30,19 +30,19 @@ export function VersionsSheet({
       className={cn(SIDE_PANEL, 'w-[230px] px-2.5 py-3')}
       onMouseDown={(e) => e.stopPropagation()}
     >
-      <div className="flex items-center justify-between text-[13px]">
+      <div className="flex items-center justify-between text-[14px]">
         <b className="font-medium">Versions</b>
         <Button
           variant="ghost"
           size="icon-xs"
-          className="-my-1 size-5 text-[13px] font-normal text-text-faint"
+          className="-my-1 size-5 text-[14px] font-normal text-text-faint"
           title="Close"
           onClick={onClose}
         >
           ×
         </Button>
       </div>
-      <small className="mt-0.5 mb-3 block truncate text-[11px] text-text-faint">{frame.name}</small>
+      <small className="mt-0.5 mb-3 block truncate text-[12px] text-text-faint">{frame.name}</small>
       {versions.map((v, i) => (
         <VersionRow
           key={v.at}

@@ -31,12 +31,12 @@ export function ConnectorCard({
 
   return (
     <Card className={cn(CARD, 'flex-row items-center gap-[12px]', !ready && CARD_HOT)}>
-      <span className="grid size-9 flex-none place-items-center rounded-[9px] border border-line bg-ink-3 text-[13px] font-medium">
+      <span className="grid size-9 flex-none place-items-center rounded-[9px] border border-line bg-ink-3 text-[14px] font-medium">
         {c.icon ? <img src={c.icon} alt="" className="size-5" /> : c.name[0]}
       </span>
       <div className="min-w-0 flex-1">
-        <b className="block text-[13px] font-medium">{c.name}</b>
-        <div className="text-[11.5px] text-text-faint">
+        <b className="block text-[14px] font-medium">{c.name}</b>
+        <div className="text-[12.5px] text-text-faint">
           {ready
             ? `${c.name} is ready for this project.`
             : needsSetup

@@ -18,7 +18,7 @@ export function PermissionPrompt({
   return (
     <>
       {detail && (
-        <pre className="max-h-[200px] overflow-auto rounded-[8px] border border-line bg-ink px-[10px] py-[8px] font-mono text-[12px] leading-[1.5] break-all whitespace-pre-wrap text-paper">
+        <pre className="max-h-[200px] overflow-auto rounded-[8px] border border-line bg-ink px-[10px] py-[8px] font-mono text-[13px] leading-[1.5] break-all whitespace-pre-wrap text-paper">
           {detail}
         </pre>
       )}

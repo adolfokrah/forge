@@ -14,7 +14,7 @@ export function SetupFooter({
   return (
     <footer className="flex items-center justify-end gap-3.5 border-t border-line pt-3.5">
       {!complete && missing.length > 0 && (
-        <span className="text-[12px] text-text-muted">
+        <span className="text-[13px] text-text-muted">
           Still needed: <b className="font-medium text-paper">{missing.join(', ')}</b>
         </span>
       )}

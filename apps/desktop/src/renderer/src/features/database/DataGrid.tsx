@@ -58,7 +58,7 @@ export function DataGrid({ table, data }: { table: string; data: DbRows }): Reac
               <TableCell
                 key={c.name}
                 title={c.masked ? undefined : (r[c.name] ?? '')}
-                className={cn(CELL, isQuietColumn(c) && 'text-[12px] text-text-faint')}
+                className={cn(CELL, isQuietColumn(c) && 'text-[13px] text-text-faint')}
               >
                 <Cell value={r[c.name]} column={c} />
               </TableCell>

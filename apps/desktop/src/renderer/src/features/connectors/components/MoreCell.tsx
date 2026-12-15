@@ -30,15 +30,15 @@ export function MoreCell({
     >
       <Mark c={c} />
       <span className="min-w-0 flex-1">
-        <b className="block text-[13px] font-medium text-paper">{c.name}</b>
-        <small className="block truncate text-[11.5px] leading-[1.45] text-text-faint">
+        <b className="block text-[14px] font-medium text-paper">{c.name}</b>
+        <small className="block truncate text-[12.5px] leading-[1.45] text-text-faint">
           {c.tagline}
         </small>
       </span>
       <Button
         variant="outline"
         size="xs"
-        className="h-[26px] rounded-[8px] px-3 text-[12px] font-normal group-hover/cell:border-transparent group-hover/cell:bg-paper group-hover/cell:text-ink"
+        className="h-[26px] rounded-[8px] px-3 text-[13px] font-normal group-hover/cell:border-transparent group-hover/cell:bg-paper group-hover/cell:text-ink"
         onClick={(e) => {
           e.stopPropagation()
           onAdd()

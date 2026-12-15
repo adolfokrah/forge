@@ -33,7 +33,7 @@ export function LinkChoiceDialog(): React.JSX.Element | null {
       ? createPortal(
           <div
             role="status"
-            className="fixed bottom-9 left-1/2 z-[60] -translate-x-1/2 rounded-[8px] border border-line bg-ink-2 px-3 py-2 text-[12px] text-paper shadow-(--shadow-pop)"
+            className="fixed bottom-9 left-1/2 z-[60] -translate-x-1/2 rounded-[8px] border border-line bg-ink-2 px-3 py-2 text-[13px] text-paper shadow-(--shadow-pop)"
           >
             {note}
           </div>,
@@ -57,7 +57,7 @@ export function LinkChoiceDialog(): React.JSX.Element | null {
             </Item>
           </ItemGroup>
         </AlertDialogDescription>
-        <Label className="gap-2 text-[12px] leading-[1.6] font-normal text-text-muted">
+        <Label className="gap-2 text-[13px] leading-[1.6] font-normal text-text-muted">
           <Checkbox
             className={CHECK}
             checked={remember}

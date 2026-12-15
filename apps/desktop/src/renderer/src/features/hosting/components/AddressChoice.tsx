@@ -44,7 +44,7 @@ export function AddressChoice({
             !isPro && (
               <Badge
                 variant="outline"
-                className="ml-auto self-center bg-ink-2 px-3 py-1 text-[11px] text-text-muted"
+                className="ml-auto self-center bg-ink-2 px-3 py-1 text-[12px] text-text-muted"
               >
                 Pro
               </Badge>
@@ -83,7 +83,7 @@ export function AddressChoice({
           <Button
             variant="ghost"
             size="xs"
-            className="mt-2 h-auto px-0 py-0 text-[12px] font-normal hover:bg-transparent"
+            className="mt-2 h-auto px-0 py-0 text-[13px] font-normal hover:bg-transparent"
             disabled={disabled}
             onClick={() => setMode('free')}
           >

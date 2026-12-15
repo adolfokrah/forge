@@ -19,14 +19,14 @@ export function FrameNotes({
           {selected.notes.map((n, i) => (
             <div
               key={n.id}
-              className="flex items-start gap-2 rounded-[8px] bg-ink-3 p-2 text-[12px]"
+              className="flex items-start gap-2 rounded-[8px] bg-ink-3 p-2 text-[13px]"
             >
-              <span className="mt-px grid size-4 shrink-0 place-items-center rounded-[50%_50%_50%_3px] bg-paper text-[9px] font-semibold text-ink">
+              <span className="mt-px grid size-4 shrink-0 place-items-center rounded-[50%_50%_50%_3px] bg-paper text-[10px] font-semibold text-ink">
                 {i + 1}
               </span>
               <span className="min-w-0 flex-1 leading-[1.45]">
                 {n.text}
-                <small className="block text-[11px] text-text-faint">{KIND[n.kind].label}</small>
+                <small className="block text-[12px] text-text-faint">{KIND[n.kind].label}</small>
               </span>
               <Button
                 variant="ghost"

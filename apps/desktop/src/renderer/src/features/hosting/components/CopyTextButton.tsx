@@ -8,7 +8,7 @@ export function CopyTextButton({ text }: { text: string }): React.JSX.Element {
     <Button
       variant="outline"
       size="xs"
-      className="h-[21px] rounded-[6px] px-2 text-[11px] font-normal text-text-muted"
+      className="h-[21px] rounded-[6px] px-2 text-[12px] font-normal text-text-muted"
       onClick={() => copy(text)}
     >
       {done ? 'Copied' : 'Copy'}

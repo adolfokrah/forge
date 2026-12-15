@@ -10,7 +10,7 @@ export function CodeSizeSlider({
   onChange: (size: number) => void
 }): React.JSX.Element {
   return (
-    <div className="flex shrink-0 items-center gap-[10px] text-[12px] text-text-muted">
+    <div className="flex shrink-0 items-center gap-[10px] text-[13px] text-text-muted">
       <span aria-hidden>A</span>
       <Slider
         aria-label="Code text size"

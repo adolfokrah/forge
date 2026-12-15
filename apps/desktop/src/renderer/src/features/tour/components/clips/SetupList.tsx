@@ -10,8 +10,8 @@ const LINES = [
 export function SetupList({ done, t }: { done: readonly number[]; t: number }): React.JSX.Element {
   const finished = done.filter((at) => t >= at).length
   return (
-    <div className="rounded-[10px] border border-line bg-ink-2 px-[10px] py-[8px] text-[12px]">
-      <div className="mb-[4px] flex justify-between text-[11px] text-text-faint">
+    <div className="rounded-[10px] border border-line bg-ink-2 px-[10px] py-[8px] text-[13px]">
+      <div className="mb-[4px] flex justify-between text-[12px] text-text-faint">
         <span>Setting up</span>
         <span>
           {finished} of {LINES.length}

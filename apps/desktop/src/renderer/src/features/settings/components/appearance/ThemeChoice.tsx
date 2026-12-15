@@ -22,7 +22,7 @@ export function ThemeChoice({
         <Label
           key={t.id}
           htmlFor={`theme-${t.id}`}
-          className="flex cursor-pointer flex-col items-center gap-[6px] text-[11.5px] leading-[1.6] font-normal text-text-muted has-[[data-state=checked]]:text-paper"
+          className="flex cursor-pointer flex-col items-center gap-[6px] text-[12.5px] leading-[1.6] font-normal text-text-muted has-[[data-state=checked]]:text-paper"
         >
           <RadioGroupItem id={`theme-${t.id}`} value={t.id} className="sr-only" />
           <i

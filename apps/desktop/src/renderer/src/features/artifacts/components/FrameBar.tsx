@@ -86,7 +86,7 @@ export function FrameBar({
         <Button className={BAR_PRIMARY} onClick={applyStyle}>
           Apply to my site
           {styleChanges > 0 && (
-            <span className="rounded-full bg-ink px-1.5 text-[10.5px] text-paper">
+            <span className="rounded-full bg-ink px-1.5 text-[11.5px] text-paper">
               {styleChanges}
             </span>
           )}

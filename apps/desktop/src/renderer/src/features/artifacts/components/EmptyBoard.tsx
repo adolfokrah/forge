@@ -35,12 +35,12 @@ export function EmptyBoard({
           <EmptyMedia className="size-10 rounded-[10px] border border-line bg-ink-3 text-paper [&_svg]:size-5">
             <LayoutDashboard />
           </EmptyMedia>
-          <EmptyTitle className="text-[15px] font-medium text-paper">
+          <EmptyTitle className="text-[16px] font-medium text-paper">
             {hasFrames
               ? `“${pageName ?? 'This page'}” is empty`
               : 'Try ideas here before you build them'}
           </EmptyTitle>
-          <EmptyDescription className="text-[13px] text-text-muted">
+          <EmptyDescription className="text-[14px] text-text-muted">
             {onComponentsPage
               ? 'Components are your site’s buttons, inputs, cards and bigger pieces, built on your site style. Each gets a sheet here with all its variants.'
               : 'Ask in the chat and the AI sketches frames here. Your site doesn’t change until you build one.'}
@@ -56,7 +56,7 @@ export function EmptyBoard({
               <Button
                 key={t}
                 variant="outline"
-                className="h-auto w-full justify-start gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[12.5px] font-normal whitespace-normal text-text-muted hover:text-paper"
+                className="h-auto w-full justify-start gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[13.5px] font-normal whitespace-normal text-text-muted hover:text-paper"
                 onClick={() => onExample(t)}
               >
                 <MessageSquare className="size-3.5 text-text-faint" />

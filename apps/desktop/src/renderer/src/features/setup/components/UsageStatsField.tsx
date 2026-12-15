@@ -14,10 +14,10 @@ export function UsageStatsField(): React.JSX.Element {
         className="mt-px border-line data-[state=checked]:border-paper"
       />
       <FieldContent className="gap-0">
-        <FieldLabel htmlFor="usage-stats" className="text-[13px] font-medium text-paper">
+        <FieldLabel htmlFor="usage-stats" className="text-[14px] font-medium text-paper">
           Send anonymous usage stats
         </FieldLabel>
-        <FieldDescription className="text-[12px] leading-[1.5] text-text-faint">
+        <FieldDescription className="text-[13px] leading-[1.5] text-text-faint">
           Once a day: a random install ID, Forge version, OS and whether an AI is set up. No names,
           projects or code. Change it any time in Settings › Forge › Privacy.
         </FieldDescription>

@@ -41,7 +41,7 @@ export function StepRow({ step }: { step: AgentStep }): React.JSX.Element {
           title={step.detail ?? undefined}
           className={cn(
             LOG_LINE,
-            'h-auto w-fit max-w-full justify-start rounded-none p-0 text-[13px] font-normal hover:bg-transparent hover:text-paper'
+            'h-auto w-fit max-w-full justify-start rounded-none p-0 text-[14px] font-normal hover:bg-transparent hover:text-paper'
           )}
         >
           {icon}

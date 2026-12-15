@@ -14,7 +14,7 @@ export function AgentInstallButton({
     <ItemActions>
       <Button
         size="sm"
-        className="h-[30px] px-[14px] text-[12px] font-medium"
+        className="h-[30px] px-[14px] text-[13px] font-medium"
         disabled={installing}
         onClick={onInstall}
       >

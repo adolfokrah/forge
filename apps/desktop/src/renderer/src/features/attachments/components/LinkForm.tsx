@@ -18,7 +18,7 @@ export function LinkForm({
   return (
     <form onSubmit={onSubmit} className="mr-[8px] mb-[6px] ml-[42px]">
       <InputGroup className="h-8 rounded-[7px] border-text-faint bg-ink dark:bg-ink">
-        <InputGroupAddon className="pr-0 pl-[10px] text-[12.5px] font-normal text-text-faint">
+        <InputGroupAddon className="pr-0 pl-[10px] text-[13.5px] font-normal text-text-faint">
           https://
         </InputGroupAddon>
         <InputGroupInput
@@ -29,13 +29,13 @@ export function LinkForm({
           // Typing here must not jump around the menu (it moves by letters).
           onKeyDown={(e) => e.stopPropagation()}
           onChange={(e) => setLink(e.target.value)}
-          className="h-8 px-[2px] text-[12.5px] placeholder:text-text-dim"
+          className="h-8 px-[2px] text-[13.5px] placeholder:text-text-dim"
         />
         <InputGroupAddon align="inline-end" className="pr-[4px]">
           <InputGroupButton
             type="submit"
             disabled={!link.trim()}
-            className="h-6 rounded-[6px] bg-paper px-[10px] text-[12px] font-medium text-ink hover:bg-paper/90 hover:text-ink"
+            className="h-6 rounded-[6px] bg-paper px-[10px] text-[13px] font-medium text-ink hover:bg-paper/90 hover:text-ink"
           >
             Add
           </InputGroupButton>

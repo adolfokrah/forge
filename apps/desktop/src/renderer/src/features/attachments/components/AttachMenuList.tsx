@@ -39,11 +39,11 @@ export function AttachMenuList({
         </span>
         <span className="min-w-0 flex-1">
           Files
-          <small className="mt-[2px] block text-[11.5px] leading-[1.4] text-text-faint">
+          <small className="mt-[2px] block text-[12.5px] leading-[1.4] text-text-faint">
             Images, PDFs, documents, data or code. You can also paste or drop them.
           </small>
         </span>
-        <DropdownMenuShortcut className="font-mono text-[11px] tracking-normal text-text-faint">
+        <DropdownMenuShortcut className="font-mono text-[12px] tracking-normal text-text-faint">
           ⌘U
         </DropdownMenuShortcut>
       </DropdownMenuItem>
@@ -59,7 +59,7 @@ export function AttachMenuList({
         </span>
         <span className="min-w-0 flex-1">
           Website link
-          <small className="mt-[2px] block text-[11.5px] leading-[1.4] text-text-faint">
+          <small className="mt-[2px] block text-[12.5px] leading-[1.4] text-text-faint">
             Forge takes a screenshot to use as a reference.
           </small>
         </span>

@@ -13,11 +13,11 @@ export const INPUT_ROW =
 
 /** A group and its heading ("Recently used", "Other commands"). */
 export const GROUP =
-  'p-0 [&_[cmdk-group-heading]]:px-4 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:text-text-faint'
+  'p-0 [&_[cmdk-group-heading]]:px-4 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[12px] [&_[cmdk-group-heading]]:text-text-faint'
 
 /** A command row. */
-export const ROW = 'mx-1.5 rounded-[8px] px-2.5 py-2 text-[13px] leading-[1.6] text-paper'
+export const ROW = 'mx-1.5 rounded-[8px] px-2.5 py-2 text-[14px] leading-[1.6] text-paper'
 
 /** The small keys: esc, ↑ ↓ ↵ and shortcuts. */
 export const KEY =
-  'h-auto min-w-0 rounded-[5px] border border-line bg-ink px-1.5 py-0.5 font-mono text-[10.5px] font-normal text-text-muted'
+  'h-auto min-w-0 rounded-[5px] border border-line bg-ink px-1.5 py-0.5 font-mono text-[11.5px] font-normal text-text-muted'

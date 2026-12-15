@@ -27,7 +27,7 @@ export function NeonView({ projectId }: { projectId: string }): React.JSX.Elemen
             <TabsTrigger
               key={s.id}
               value={s.id}
-              className="h-auto flex-none rounded-[7px] border-0 px-3 py-[5px] text-[12.5px] leading-[19px] font-normal group-data-[variant=default]/tabs-list:data-[state=active]:shadow-none text-text-muted group-data-[orientation=horizontal]/tabs:after:hidden hover:text-paper data-[state=active]:bg-ink-3 data-[state=active]:text-paper dark:text-text-muted dark:hover:text-paper dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-ink-3 dark:data-[state=active]:text-paper"
+              className="h-auto flex-none rounded-[7px] border-0 px-3 py-[5px] text-[13.5px] leading-[19px] font-normal group-data-[variant=default]/tabs-list:data-[state=active]:shadow-none text-text-muted group-data-[orientation=horizontal]/tabs:after:hidden hover:text-paper data-[state=active]:bg-ink-3 data-[state=active]:text-paper dark:text-text-muted dark:hover:text-paper dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-ink-3 dark:data-[state=active]:text-paper"
             >
               {s.label}
             </TabsTrigger>
@@ -37,7 +37,7 @@ export function NeonView({ projectId }: { projectId: string }): React.JSX.Elemen
         <Button
           variant="ghost"
           size="sm"
-          className="h-auto px-2 py-1 text-[12px] text-text-muted"
+          className="h-auto px-2 py-1 text-[13px] text-text-muted"
           onClick={openNeon}
         >
           Open in Neon ↗

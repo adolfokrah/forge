@@ -42,7 +42,7 @@ export function Tree({
               title={n.path}
               aria-expanded={n.kind === 'dir' ? isOpen : undefined}
               data-on={active === n.path}
-              className="w-full flex-nowrap gap-[7px] rounded-[6px] border-0 p-0 py-1 pr-2 text-left text-[12.5px] leading-5 whitespace-nowrap text-text-muted hover:bg-ink-3/60 hover:text-paper data-[on=true]:bg-ink-3 data-[on=true]:text-paper"
+              className="w-full flex-nowrap gap-[7px] rounded-[6px] border-0 p-0 py-1 pr-2 text-left text-[13.5px] leading-5 whitespace-nowrap text-text-muted hover:bg-ink-3/60 hover:text-paper data-[on=true]:bg-ink-3 data-[on=true]:text-paper"
               style={{ paddingLeft: treeIndent(depth) }}
               onClick={() => (n.kind === 'dir' ? toggle(n.path) : onOpen(n.path))}
             >

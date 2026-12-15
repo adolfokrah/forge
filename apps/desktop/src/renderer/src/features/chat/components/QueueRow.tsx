@@ -25,15 +25,15 @@ export function QueueRow({
 }): React.JSX.Element {
   const shown = q.attachments.shown
   return (
-    <div className="group/q flex items-center gap-[8px] rounded-[8px] p-[6px] text-[12.5px] text-text-muted hover:bg-ink-2">
-      <span className="grid size-[18px] flex-none place-items-center rounded-full border border-line bg-ink-3 text-[10px] text-paper">
+    <div className="group/q flex items-center gap-[8px] rounded-[8px] p-[6px] text-[13.5px] text-text-muted hover:bg-ink-2">
+      <span className="grid size-[18px] flex-none place-items-center rounded-full border border-line bg-ink-3 text-[11px] text-paper">
         {n}
       </span>
       <span className="min-w-0 flex-1 truncate text-paper" title={q.text}>
         {q.text}
       </span>
       {shown.length > 0 && (
-        <span className="inline-flex max-w-[120px] flex-none items-center gap-[5px] rounded-full border border-line bg-ink-3 px-[7px] py-[2px] text-[11px] whitespace-nowrap">
+        <span className="inline-flex max-w-[120px] flex-none items-center gap-[5px] rounded-full border border-line bg-ink-3 px-[7px] py-[2px] text-[12px] whitespace-nowrap">
           <Paperclip className="size-[11px] flex-none" />
           <span className="truncate">
             {chipLabel(shown[0])}

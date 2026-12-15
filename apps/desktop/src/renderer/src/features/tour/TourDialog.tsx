@@ -35,12 +35,12 @@ export function TourDialog(): React.JSX.Element {
           <div className="mt-auto flex items-center justify-between">
             <Button
               variant="ghost"
-              className="h-auto p-0 text-[12px] font-normal text-text-faint hover:bg-transparent"
+              className="h-auto p-0 text-[13px] font-normal text-text-faint hover:bg-transparent"
               onClick={finish}
             >
               Skip
             </Button>
-            <Button autoFocus size="sm" className="h-[34px] px-3.5 text-[13px]" onClick={finish}>
+            <Button autoFocus size="sm" className="h-[34px] px-3.5 text-[14px]" onClick={finish}>
               Start building
             </Button>
           </div>

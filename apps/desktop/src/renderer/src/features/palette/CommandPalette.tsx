@@ -36,12 +36,12 @@ export function CommandPalette(): React.JSX.Element {
               placeholder="Type a command or a project"
               value={query}
               onValueChange={changeQuery}
-              className="h-auto py-0 text-[15px] text-paper placeholder:text-text-faint"
+              className="h-auto py-0 text-[16px] text-paper placeholder:text-text-faint"
             />
             <Kbd className={cn(KEY, 'absolute top-1/2 right-4 -translate-y-1/2')}>esc</Kbd>
           </div>
           <CommandList className="max-h-[min(440px,calc(100vh-240px))]">
-            <CommandEmpty className="py-6 text-center text-[13px] text-text-faint">
+            <CommandEmpty className="py-6 text-center text-[14px] text-text-faint">
               No matching commands
             </CommandEmpty>
             {groups.recentOnes.length > 0 && (

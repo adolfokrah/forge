@@ -73,7 +73,7 @@ export function OpenFromGitHub({
         <DialogFooter className={FOOTER}>
           <Button
             variant="link"
-            className="mr-auto h-auto gap-1.5 p-0 text-[12px] font-normal text-text-muted hover:text-paper"
+            className="mr-auto h-auto gap-1.5 p-0 text-[13px] font-normal text-text-muted hover:text-paper"
             onClick={actions.chooseRepos}
           >
             <Icon name="settings-gear" className="size-3" />

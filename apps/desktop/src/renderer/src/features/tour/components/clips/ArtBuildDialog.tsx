@@ -23,7 +23,7 @@ export function ArtBuildDialog(): React.JSX.Element {
   return (
     <div className="absolute inset-0 z-50 grid place-items-center bg-(--overlay)">
       <div
-        className="flex w-[560px] flex-col gap-[14px] rounded-[16px] border border-line bg-ink-2 p-[22px] text-[13px] text-paper shadow-(--shadow-dialog)"
+        className="flex w-[560px] flex-col gap-[14px] rounded-[16px] border border-line bg-ink-2 p-[22px] text-[14px] text-paper shadow-(--shadow-dialog)"
         data-tour="build-dialog"
       >
         <div>

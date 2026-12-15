@@ -39,11 +39,11 @@ export function FigmaScreenCard({
             />
           )}
         </span>
-        <span className="truncate px-0.5 text-[12.5px] text-paper">{s.name}</span>
+        <span className="truncate px-0.5 text-[13.5px] text-paper">{s.name}</span>
         {s.hint && (
-          <span className="line-clamp-2 px-0.5 text-[11.5px] text-text-muted">“{s.hint}”</span>
+          <span className="line-clamp-2 px-0.5 text-[12.5px] text-text-muted">“{s.hint}”</span>
         )}
-        <small className="truncate px-0.5 text-[11px] text-text-faint">
+        <small className="truncate px-0.5 text-[12px] text-text-faint">
           {s.page} · {s.width}×{s.height}
         </small>
       </button>

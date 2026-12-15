@@ -26,8 +26,8 @@ export function NeonEmpty({
     <Empty className="p-6">
       <EmptyHeader className="max-w-[440px]">
         <EmptyMedia>{art}</EmptyMedia>
-        <EmptyTitle className="text-[15px] font-medium text-paper">{title}</EmptyTitle>
-        <EmptyDescription className="text-[13px] leading-[1.6] text-text-muted">
+        <EmptyTitle className="text-[16px] font-medium text-paper">{title}</EmptyTitle>
+        <EmptyDescription className="text-[14px] leading-[1.6] text-text-muted">
           {text}
         </EmptyDescription>
       </EmptyHeader>

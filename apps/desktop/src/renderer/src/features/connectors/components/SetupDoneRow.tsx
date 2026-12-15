@@ -15,7 +15,7 @@ export function SetupDoneRow({
   children: React.ReactNode
 }): React.JSX.Element {
   return (
-    <div className="flex items-center gap-2 border-b border-line py-[9px] text-[12.5px] text-paper">
+    <div className="flex items-center gap-2 border-b border-line py-[9px] text-[13.5px] text-paper">
       <Icon name="pass-filled" className="size-[14px] flex-none text-brand" />
       <span className="min-w-0 flex-1">{children}</span>
       <Button variant="link" title={actionTitle} className={INLINE_LINK} onClick={onAction}>

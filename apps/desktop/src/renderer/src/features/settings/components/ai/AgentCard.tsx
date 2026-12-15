@@ -44,16 +44,16 @@ export function AgentCard({
         <img src={AGENT_TILE[agent.id]} alt="" className="size-8" />
       </ItemMedia>
       <ItemContent className="min-w-0 gap-0">
-        <ItemTitle className="text-[13.5px] leading-[1.6] font-medium text-paper">
+        <ItemTitle className="text-[14.5px] leading-[1.6] font-medium text-paper">
           {AGENT_NAMES[agent.id]}
         </ItemTitle>
         <ItemDescription
           title={line}
-          className="line-clamp-1 text-[11.5px] leading-[1.45] break-all text-text-faint"
+          className="line-clamp-1 text-[12.5px] leading-[1.45] break-all text-text-faint"
         >
           {line}
         </ItemDescription>
-        {signOutError && <small className="text-[11.5px] text-destructive">{signOutError}</small>}
+        {signOutError && <small className="text-[12.5px] text-destructive">{signOutError}</small>}
         <SetupProgressBar p={access.progress} />
       </ItemContent>
       {!agent.installed ? (

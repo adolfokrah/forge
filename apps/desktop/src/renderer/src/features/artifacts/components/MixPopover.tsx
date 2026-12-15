@@ -34,7 +34,7 @@ export function MixPopover({
             if (e.key === 'Enter') onMix()
           }}
         />
-        <Button className="h-[30px] rounded-[7px] px-3 text-[12px]" onClick={onMix}>
+        <Button className="h-[30px] rounded-[7px] px-3 text-[13px]" onClick={onMix}>
           Mix
         </Button>
       </PopoverContent>

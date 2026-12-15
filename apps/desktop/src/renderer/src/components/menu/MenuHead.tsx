@@ -1,5 +1,6 @@
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/button'
+import type { IconName } from '@renderer/lib/icons'
 
 /**
  * The top of the pane's Save and Publish menus (frames: .ddh): an 18px mark, a name, a
@@ -12,7 +13,7 @@ export function MenuHead({
   linkTitle,
   onLink
 }: {
-  icon: string
+  icon: IconName
   title: string
   sub: React.ReactNode
   linkTitle?: string
@@ -22,8 +23,8 @@ export function MenuHead({
     <div className="flex items-center gap-[10px] px-2 pt-2 pb-[10px]">
       <Icon name={icon} className="size-[18px] flex-none text-[18px] text-paper" />
       <span className="min-w-0 flex-1">
-        <b className="block truncate text-[13px] font-medium text-paper">{title}</b>
-        <small className="block text-[11.5px] leading-[1.45] text-text-faint">{sub}</small>
+        <b className="block truncate text-[14px] font-medium text-paper">{title}</b>
+        <small className="block text-[12.5px] leading-[1.45] text-text-faint">{sub}</small>
       </span>
       {onLink && (
         <Button

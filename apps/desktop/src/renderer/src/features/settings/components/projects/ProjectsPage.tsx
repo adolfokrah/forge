@@ -29,14 +29,14 @@ export function ProjectsPage(): React.JSX.Element {
         >
           <span
             title={folder ?? undefined}
-            className="max-w-[260px] truncate rounded-[7px] border border-line bg-ink px-[10px] py-[6px] font-mono text-[12px] text-paper"
+            className="max-w-[260px] truncate rounded-[7px] border border-line bg-ink px-[10px] py-[6px] font-mono text-[13px] text-paper"
           >
             {folder ? tildePath(folder) : '…'}
           </span>
           <Button
             variant="outline"
             size="sm"
-            className="h-auto px-[10px] py-[5px] text-[12px]"
+            className="h-auto px-[10px] py-[5px] text-[13px]"
             onClick={revealProjectsFolder}
           >
             Show in {FILE_MANAGER}

@@ -12,7 +12,7 @@ export function PageHeader({
         {title}
       </h1>
       {children && (
-        <p className="mt-[6px] mb-[18px] max-w-[62ch] text-[13.5px] leading-[1.6] text-text-muted">
+        <p className="mt-[6px] mb-[18px] max-w-[62ch] text-[14.5px] leading-[1.6] text-text-muted">
           {children}
         </p>
       )}

@@ -46,14 +46,14 @@ export function InstancePanel({
         {component?.source ? ` · ${component.source}` : ''}
       </p>
       {!component && (
-        <Alert variant="destructive" className="text-[12px]">
+        <Alert variant="destructive" className="text-[13px]">
           <AlertDescription>
             This component is gone. Detach it to keep what it shows.
           </AlertDescription>
         </Alert>
       )}
       {variants.length > 1 && (
-        <label className="flex flex-col gap-1 text-[11.5px] text-text-faint">
+        <label className="flex flex-col gap-1 text-[12.5px] text-text-faint">
           Variant
           <Select
             value={inst.attrs.variant ?? variants[0]}

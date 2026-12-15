@@ -19,7 +19,7 @@ export function ComponentRow({
       role="button"
       tabIndex={0}
       draggable
-      className="group flex cursor-grab items-center gap-2 rounded-[7px] px-2 py-1.5 text-[12.5px] text-text-muted hover:bg-ink-3 hover:text-paper"
+      className="group flex cursor-grab items-center gap-2 rounded-[7px] px-2 py-1.5 text-[13.5px] text-text-muted hover:bg-ink-3 hover:text-paper"
       onDragStart={(e) => {
         e.dataTransfer.setData(
           'application/x-forge-component',
@@ -34,7 +34,7 @@ export function ComponentRow({
       <Box className="size-3.5 shrink-0 text-text-faint" />
       <span className="min-w-0 flex-1">
         <span className="block truncate">{c.title}</span>
-        <small className="block truncate text-[11px] text-text-faint">
+        <small className="block truncate text-[12px] text-text-faint">
           {c.variants.length > 1 ? `${c.variants.length} variants` : 'one variant'}
           {c.usedIn.length ? ` · in ${c.usedIn.length} frame${c.usedIn.length > 1 ? 's' : ''}` : ''}
         </small>

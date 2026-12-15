@@ -23,7 +23,7 @@ export function QueueList({
       aria-label="Queued messages"
       className="mx-[6px] -mb-px rounded-t-[12px] border border-b-0 border-line bg-ink p-[6px]"
     >
-      <div className="flex items-center gap-[8px] px-[6px] pt-[2px] pb-[6px] text-[11.5px]">
+      <div className="flex items-center gap-[8px] px-[6px] pt-[2px] pb-[6px] text-[12.5px]">
         <span className="font-medium text-paper">Queued · {queued.length}</span>
         <span className="text-text-faint">
           {working ? 'Sends when the AI finishes' : 'Paused: send one now, or edit it'}
@@ -31,7 +31,7 @@ export function QueueList({
         <Button
           variant="ghost"
           size="xs"
-          className="ml-auto h-auto px-0 py-0 text-[11.5px] font-normal text-text-faint hover:bg-transparent hover:text-paper"
+          className="ml-auto h-auto px-0 py-0 text-[12.5px] font-normal text-text-faint hover:bg-transparent hover:text-paper"
           onClick={clear}
         >
           Clear

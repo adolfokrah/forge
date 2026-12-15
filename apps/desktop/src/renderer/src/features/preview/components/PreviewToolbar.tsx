@@ -88,7 +88,7 @@ export function PreviewToolbar({
         <Button
           size="xs"
           title="Forge is using the preview. Stop it."
-          className="h-[26px] rounded-full px-3 text-[12px] font-medium"
+          className="h-[26px] rounded-full px-3 text-[13px] font-medium"
           onClick={onStopAi}
         >
           <span className="size-[7px] rounded-[1.5px] bg-current" /> Stop
@@ -101,7 +101,7 @@ export function PreviewToolbar({
           onPressedChange={onAnnotate}
           disabled={!url}
           title="Annotate the page"
-          className="h-[26px] min-w-0 gap-[6px] rounded-[7px] border border-line px-[9px] text-[12px] font-normal text-paper hover:bg-ink-3 hover:text-paper data-[state=on]:border-transparent data-[state=on]:bg-paper data-[state=on]:text-ink [&_svg:not([class*=size-])]:size-[13px]"
+          className="h-[26px] min-w-0 gap-[6px] rounded-[7px] border border-line px-[9px] text-[13px] font-normal text-paper hover:bg-ink-3 hover:text-paper data-[state=on]:border-transparent data-[state=on]:bg-paper data-[state=on]:text-ink [&_svg:not([class*=size-])]:size-[13px]"
         >
           <Icon name="edit" /> Annotate
         </Toggle>

@@ -36,7 +36,7 @@ export function PublishLive({
         <Item asChild className={cn(LIST_ROW, 'w-full text-left hover:bg-ink-3')}>
           <button type="button" onClick={openSite}>
             <span className="text-brand">✓</span>
-            <span className="flex-1 font-mono text-[12px]">{url.replace('https://', '')}</span>
+            <span className="flex-1 font-mono text-[13px]">{url.replace('https://', '')}</span>
           </button>
         </Item>
       </ItemGroup>

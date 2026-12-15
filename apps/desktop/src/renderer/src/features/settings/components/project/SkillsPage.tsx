@@ -45,8 +45,8 @@ export function SkillsPage({
         ) : (
           <Empty className="rounded-[12px] border border-dashed border-line p-8">
             <EmptyHeader>
-              <EmptyTitle className="text-[13px] font-medium">No skills yet</EmptyTitle>
-              <EmptyDescription className="text-[12px] text-text-faint">
+              <EmptyTitle className="text-[14px] font-medium">No skills yet</EmptyTitle>
+              <EmptyDescription className="text-[13px] text-text-faint">
                 Add one for anything the AI should do the same way each time, like your brand voice.
               </EmptyDescription>
             </EmptyHeader>

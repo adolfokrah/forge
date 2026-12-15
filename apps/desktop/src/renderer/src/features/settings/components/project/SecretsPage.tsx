@@ -43,9 +43,9 @@ export function SecretsPage({
         </SettingsTable>
       )}
       <SecretAddForm vars={vars} put={put} />
-      {error && <p className="mt-2 text-[12px] text-destructive">{error}</p>}
+      {error && <p className="mt-2 text-[13px] text-destructive">{error}</p>}
       <Hint>
-        Only names starting with <span className="font-mono text-[11.5px]">VITE_</span> reach the
+        Only names starting with <span className="font-mono text-[12.5px]">VITE_</span> reach the
         page in the browser. Keep private keys without it.
       </Hint>
       {live.published && <LiveEnvNote live={live.live} error={live.error} />}

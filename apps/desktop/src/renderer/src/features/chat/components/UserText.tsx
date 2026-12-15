@@ -13,7 +13,7 @@ export function UserText({ text }: { text: string }): React.JSX.Element {
   return (
     <>
       {m && (
-        <span className="mr-[6px] inline-flex items-center gap-[4px] rounded-full bg-ink-3 px-[7px] py-px font-mono text-[11.5px] text-text-muted">
+        <span className="mr-[6px] inline-flex items-center gap-[4px] rounded-full bg-ink-3 px-[7px] py-px font-mono text-[12.5px] text-text-muted">
           <GraduationCap className="size-3" />/{m[1]}
         </span>
       )}

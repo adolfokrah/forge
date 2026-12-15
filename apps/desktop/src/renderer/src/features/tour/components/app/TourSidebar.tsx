@@ -13,7 +13,7 @@ export function TourSidebar({
   view?: 'connectors'
 }): React.JSX.Element {
   return (
-    <aside className="flex w-[216px] shrink-0 flex-col gap-0.5 border-r border-line bg-ink-2 p-2 text-[13px] leading-[1.6] text-text-muted">
+    <aside className="flex w-[216px] shrink-0 flex-col gap-0.5 border-r border-line bg-ink-2 p-2 text-[14px] leading-[1.6] text-text-muted">
       <div className="flex gap-0.5 px-1 pt-0.5 pb-2.5 text-text-faint">
         <span className="grid size-[26px] place-items-center">
           <PanelLeft className="size-[15px]" strokeWidth={1.6} />
@@ -40,14 +40,14 @@ export function TourSidebar({
           </div>
         </>
       )}
-      <div className="flex justify-between px-[9px] pt-4 pb-1.5 text-[11.5px] font-medium text-text-faint">
+      <div className="flex justify-between px-[9px] pt-4 pb-1.5 text-[12.5px] font-medium text-text-faint">
         Projects <Plus className="size-3.5" strokeWidth={1.6} />
       </div>
       {project && (
         <>
           <div className="flex items-center gap-2 rounded-[7px] py-[7px] pr-[9px] pl-1 text-paper">
-            <span className="w-2.5 text-center text-[10px] text-text-faint">▾</span>
-            <i className="grid size-[18px] place-items-center rounded-[5px] bg-brand text-[10px] font-semibold text-on-brand not-italic">
+            <span className="w-2.5 text-center text-[11px] text-text-faint">▾</span>
+            <i className="grid size-[18px] place-items-center rounded-[5px] bg-brand text-[11px] font-semibold text-on-brand not-italic">
               C
             </i>
             {project}
@@ -61,22 +61,22 @@ export function TourSidebar({
         </>
       )}
       <div className="flex items-center gap-2 rounded-[7px] py-[7px] pr-[9px] pl-1">
-        <span className="w-2.5 text-center text-[10px] text-text-faint">▸</span>
-        <i className="grid size-[18px] place-items-center rounded-[5px] bg-text-muted text-[10px] font-semibold text-ink not-italic">
+        <span className="w-2.5 text-center text-[11px] text-text-faint">▸</span>
+        <i className="grid size-[18px] place-items-center rounded-[5px] bg-text-muted text-[11px] font-semibold text-ink not-italic">
           P
         </i>
         Portfolio
-        <em className="ml-auto text-[12px] text-text-faint not-italic">2d</em>
+        <em className="ml-auto text-[13px] text-text-faint not-italic">2d</em>
       </div>
-      <div className="px-[9px] py-[7px] text-[12px] text-text-faint">All projects</div>
+      <div className="px-[9px] py-[7px] text-[13px] text-text-faint">All projects</div>
       <div className="flex-1" />
       <div className="mt-1.5 flex items-center gap-2.5 border-t border-line px-[9px] py-2">
         <img src={claudeTile} alt="" className="size-[18px] rounded-[5px]" />
         <span className="min-w-0 flex-1">
-          <b className="block text-[12.5px] font-medium text-paper">AI accounts</b>
-          <small className="block text-[11px] text-text-faint">Claude 33%</small>
+          <b className="block text-[13.5px] font-medium text-paper">AI accounts</b>
+          <small className="block text-[12px] text-text-faint">Claude 33%</small>
         </span>
-        <span className="text-[10px] text-text-faint">⌃</span>
+        <span className="text-[11px] text-text-faint">⌃</span>
       </div>
     </aside>
   )

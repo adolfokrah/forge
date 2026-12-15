@@ -76,7 +76,7 @@ describe('toInputs and toSent', () => {
 })
 
 describe('file icons', () => {
-  it('picks a codicon by extension, with a plain file as the fallback', () => {
+  it('picks an icon by extension, with a plain file as the fallback', () => {
     expect(fileIcon('brief.pdf')).toBe('file-pdf')
     expect(fileIcon('site.zip')).toBe('file-zip')
     expect(fileIcon('clip.MP4')).toBe('file-media')

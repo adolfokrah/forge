@@ -26,10 +26,10 @@ export function StarterCards({ onPick }: { onPick: (prompt: string) => void }): 
                 <Glyph className="size-[15px]" strokeWidth={1.6} />
               </ItemMedia>
               <ItemContent className="min-w-0 gap-0">
-                <ItemTitle className="text-[13px] leading-[1.6] font-normal">
+                <ItemTitle className="text-[14px] leading-[1.6] font-normal">
                   {card.title}
                 </ItemTitle>
-                <ItemDescription className="line-clamp-1 text-[11.5px] leading-[1.6] text-text-faint">
+                <ItemDescription className="line-clamp-1 text-[12.5px] leading-[1.6] text-text-faint">
                   {card.detail}
                 </ItemDescription>
               </ItemContent>

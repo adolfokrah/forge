@@ -27,19 +27,19 @@ export function DomainProgress({
       <div className="flex items-center gap-2">
         <Button
           variant="link"
-          className="h-auto p-0 text-[13px] font-medium text-paper"
+          className="h-auto p-0 text-[14px] font-medium text-paper"
           disabled={d.state !== 'live'}
           onClick={() => openSite(d.hostname)}
         >
           {d.hostname}
         </Button>
-        <span className="min-w-0 flex-1 truncate text-[12px] text-text-faint">
+        <span className="min-w-0 flex-1 truncate text-[13px] text-text-faint">
           {d.state !== 'failed' && d.message}
         </span>
         <Button
           variant="ghost"
           size="xs"
-          className="text-[12px] font-normal"
+          className="text-[13px] font-normal"
           disabled={busy}
           onClick={() => void remove(d.hostname)}
         >
@@ -63,7 +63,7 @@ export function DomainProgress({
       {needsRecords(d) && d.apex && (
         <Alert className="ml-[34px] w-auto border-line bg-ink-2 px-3 py-[10px]">
           <Icon name="warning" />
-          <AlertDescription className="text-[12px] leading-[1.5] text-text-muted">
+          <AlertDescription className="text-[13px] leading-[1.5] text-text-muted">
             {d.hostname} has no &quot;www&quot;. Many providers don&apos;t allow this kind of record
             there; if yours doesn&apos;t, connect www.{d.hostname} instead and set {d.hostname} to
             forward to it.

@@ -11,7 +11,7 @@ export function ShortcutKeys({ keys }: { keys: string[][] }): React.JSX.Element 
           {combo.map((k) => (
             <Kbd
               key={k}
-              className="h-6 min-w-6 rounded-[6px] border border-b-2 border-line bg-ink px-[7px] font-sans text-[11.5px] font-medium text-paper"
+              className="h-6 min-w-6 rounded-[6px] border border-b-2 border-line bg-ink px-[7px] font-sans text-[12.5px] font-medium text-paper"
             >
               {k}
             </Kbd>

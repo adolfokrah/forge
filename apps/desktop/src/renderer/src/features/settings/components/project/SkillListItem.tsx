@@ -19,10 +19,10 @@ export function SkillListItem({
     >
       <button type="button" aria-pressed={selected} onClick={onSelect}>
         <ItemContent className="min-w-0 gap-0">
-          <ItemTitle className="text-[13px] leading-[1.6] font-medium text-paper">
+          <ItemTitle className="text-[14px] leading-[1.6] font-medium text-paper">
             {skill.name || skill.slug}
           </ItemTitle>
-          <ItemDescription className="line-clamp-1 text-[11.5px] leading-[1.45] text-text-faint">
+          <ItemDescription className="line-clamp-1 text-[12.5px] leading-[1.45] text-text-faint">
             {skill.description}
           </ItemDescription>
         </ItemContent>

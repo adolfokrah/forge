@@ -41,7 +41,7 @@ export function DomainsDialog({
             <DialogTitle className="text-[17px] leading-normal font-medium tracking-[-0.01em]">
               Your own domain
             </DialogTitle>
-            <DialogDescription className="text-[12.5px] text-text-muted">
+            <DialogDescription className="text-[13.5px] text-text-muted">
               Show {o.siteName ?? 'this site'} at an address you choose, like yoursite.com.
             </DialogDescription>
           </div>
@@ -98,14 +98,14 @@ export function DomainsDialog({
                 />
               ))}
               {o.account && (
-                <small className="text-[12px] text-text-faint">
+                <small className="text-[13px] text-text-faint">
                   {o.account.used} of {o.account.included} custom domains used
                   {o.accountFull &&
                     `. Forge Pro includes ${o.account.included} custom domains. Remove one to add another.`}
                 </small>
               )}
               {!info.domains.length && (
-                <p className="text-[12.5px] text-text-muted">
+                <p className="text-[13.5px] text-text-muted">
                   Don&apos;t have one yet? Buy it from any domain company (Namecheap, GoDaddy,
                   Cloudflare…), then connect it here. Your free address keeps working too.
                 </p>

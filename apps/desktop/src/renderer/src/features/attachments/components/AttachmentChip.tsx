@@ -18,7 +18,7 @@ export function AttachmentChip({
     <span
       data-testid="attachment-chip"
       title={d.kind === 'link' ? d.url : label}
-      className="flex max-w-[240px] min-w-0 items-center gap-[9px] rounded-[10px] border border-line bg-ink-2 py-[5px] pr-[8px] pl-[5px] text-[12px]"
+      className="flex max-w-[240px] min-w-0 items-center gap-[9px] rounded-[10px] border border-line bg-ink-2 py-[5px] pr-[8px] pl-[5px] text-[13px]"
     >
       {preview ? (
         <img src={preview} alt="" className="size-[34px] flex-none rounded-[7px] object-cover" />
@@ -42,7 +42,7 @@ export function AttachmentChip({
       )}
       <span className="min-w-0">
         <b className="block truncate font-medium text-paper">{label}</b>
-        <small className="block truncate text-[11px] text-text-faint">{draftMeta(d)}</small>
+        <small className="block truncate text-[12px] text-text-faint">{draftMeta(d)}</small>
       </span>
       {onRemove && (
         <Button

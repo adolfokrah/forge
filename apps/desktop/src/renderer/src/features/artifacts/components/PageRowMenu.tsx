@@ -72,7 +72,7 @@ export function PageRowMenu({
               <Link />
               <span className="flex flex-col">
                 Site address
-                <small className="text-[11px] text-text-faint">
+                <small className="text-[12px] text-text-faint">
                   The page on your site it stands for, like /pricing
                 </small>
               </span>

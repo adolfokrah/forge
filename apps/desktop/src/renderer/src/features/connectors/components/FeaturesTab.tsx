@@ -4,6 +4,7 @@ import { Badge } from '@renderer/components/ui/badge'
 import { COMPUTER } from '@renderer/lib/osWords'
 import { SectionLabel } from './SectionLabel'
 import { Button } from '@renderer/components/ui/button'
+import { asIcon } from '@renderer/lib/icons'
 
 /** The detail's Features: what you can build, what it adds, what Forge may do, and links. */
 export function FeaturesTab({
@@ -15,7 +16,7 @@ export function FeaturesTab({
   openLink?: (id: string, url: string) => Promise<unknown>
 }): React.JSX.Element {
   return (
-    <div className="flex flex-col gap-4 text-[12.5px]">
+    <div className="flex flex-col gap-4 text-[13.5px]">
       {c.canBuild.length > 0 && (
         <div>
           <SectionLabel title="What you can build" />
@@ -30,7 +31,10 @@ export function FeaturesTab({
         <div className="flex flex-col gap-3">
           {c.features.map((f) => (
             <div key={f.title} className="flex gap-[10px]">
-              <Icon name={f.icon} className="mt-[2px] size-[14px] flex-none text-text-faint" />
+              <Icon
+                name={asIcon(f.icon)}
+                className="mt-[2px] size-[14px] flex-none text-text-faint"
+              />
               <div>
                 <b className="block font-medium text-paper">{f.title}</b>
                 <p className="text-text-muted">{f.text}</p>
@@ -65,7 +69,7 @@ export function FeaturesTab({
               <Button
                 key={l.url}
                 variant="link"
-                className="h-auto p-0 text-[13px] font-normal text-text-muted hover:text-paper"
+                className="h-auto p-0 text-[14px] font-normal text-text-muted hover:text-paper"
                 onClick={() => void openLink(c.id, l.url)}
               >
                 {l.label}
@@ -74,7 +78,7 @@ export function FeaturesTab({
           </div>
         </div>
       )}
-      <p className="text-[12px] text-text-faint">
+      <p className="text-[13px] text-text-faint">
         <Icon name="lock" className="mr-1 inline size-3 align-[-1px]" />
         Your {c.name} keys stay on this {COMPUTER} and are never sent to GitHub.
       </p>

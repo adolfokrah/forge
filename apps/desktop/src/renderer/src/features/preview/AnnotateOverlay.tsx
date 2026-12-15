@@ -55,7 +55,7 @@ export function AnnotateOverlay({
       />
       {typing && (
         <Input
-          className="absolute z-[11] h-[34px] w-[230px] rounded-[7px] border-text-faint bg-ink px-[9px] py-[7px] text-[12px] text-paper shadow-none placeholder:text-text-faint focus-visible:ring-0 md:text-[12px] dark:bg-ink"
+          className="absolute z-[11] h-[34px] w-[230px] rounded-[7px] border-text-faint bg-ink px-[9px] py-[7px] text-[13px] text-paper shadow-none placeholder:text-text-faint focus-visible:ring-0 md:text-[13px] dark:bg-ink"
           autoFocus
           placeholder="Type a comment, then Enter"
           style={{ left: typing.at.x, top: typing.at.y - 17 }}

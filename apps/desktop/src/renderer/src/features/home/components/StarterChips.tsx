@@ -9,7 +9,7 @@ export function StarterChips({ onPick }: { onPick: (prompt: string) => void }): 
         <Button
           key={label}
           variant="outline"
-          className="h-auto rounded-full px-3 py-[5px] text-[12.5px] font-normal text-text-muted hover:text-paper"
+          className="h-auto rounded-full px-3 py-[5px] text-[13.5px] font-normal text-text-muted hover:text-paper"
           onClick={() => onPick(prompt)}
         >
           {label}

@@ -12,7 +12,7 @@ export function ErrorNote({
   return (
     <Alert
       variant="destructive"
-      className={cn('w-auto rounded-[8px] border-line px-3 py-2 text-[12.5px]', className)}
+      className={cn('w-auto rounded-[8px] border-line px-3 py-2 text-[13.5px]', className)}
     >
       <AlertDescription>{message}</AlertDescription>
     </Alert>

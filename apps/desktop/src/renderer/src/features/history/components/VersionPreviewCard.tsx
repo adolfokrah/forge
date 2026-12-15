@@ -21,7 +21,7 @@ export function VersionPreviewCard({ onPreview }: { onPreview: () => void }): Re
       <Button
         variant="secondary"
         size="xs"
-        className="absolute right-[10px] bottom-[10px] h-auto rounded-full border border-line px-[10px] py-1 text-[11.5px] font-normal"
+        className="absolute right-[10px] bottom-[10px] h-auto rounded-full border border-line px-[10px] py-1 text-[12.5px] font-normal"
         onClick={onPreview}
       >
         Preview this version

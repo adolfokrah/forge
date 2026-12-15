@@ -22,7 +22,7 @@ export function ElementPanel({
         closeTitle="Back to the frame"
         onClose={onBack}
       />
-      {elSel.text && <p className="line-clamp-4 text-[12px] text-text-muted">{elSel.text}</p>}
+      {elSel.text && <p className="line-clamp-4 text-[13px] text-text-muted">{elSel.text}</p>}
       <Button size="sm" onClick={onMakeComponent}>
         <Box className="size-3.5" /> Make component
       </Button>

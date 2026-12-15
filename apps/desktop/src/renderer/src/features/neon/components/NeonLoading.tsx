@@ -4,7 +4,7 @@ import { ErrorNote } from '@renderer/features/database/components/ErrorNote'
 /** A Neon view while its status loads, or the problem that stopped it. */
 export function NeonLoading({ error }: { error: string | null }): React.JSX.Element {
   return (
-    <div className="flex flex-1 items-center justify-center p-6 text-[12.5px] text-text-muted">
+    <div className="flex flex-1 items-center justify-center p-6 text-[13.5px] text-text-muted">
       {error ? (
         <ErrorNote message={error} />
       ) : (

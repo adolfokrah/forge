@@ -35,7 +35,7 @@ export function SkillEditor({
           onChange={(e) => setName(e.target.value)}
         />
         {isNew && slug && (
-          <FieldDescription className="mt-1 text-[11.5px] text-text-faint">
+          <FieldDescription className="mt-1 text-[12.5px] text-text-faint">
             Saved as {slug}
           </FieldDescription>
         )}
@@ -58,7 +58,7 @@ export function SkillEditor({
         </FieldLabel>
         <Textarea
           id="skill-body"
-          className="min-h-[120px] rounded-[8px] border-line bg-ink p-3 font-mono text-[12px] leading-[1.7] text-paper shadow-none placeholder:text-text-faint md:text-[12px] dark:bg-ink"
+          className="min-h-[120px] rounded-[8px] border-line bg-ink p-3 font-mono text-[13px] leading-[1.7] text-paper shadow-none placeholder:text-text-faint md:text-[13px] dark:bg-ink"
           value={body}
           placeholder={
             'Write in a warm, friendly tone.\nUse short sentences.\nNever use exclamation marks.'
@@ -66,7 +66,7 @@ export function SkillEditor({
           onChange={(e) => setBody(e.target.value)}
         />
       </Field>
-      {error && <p className="mt-2 text-[12px] text-destructive">{error}</p>}
+      {error && <p className="mt-2 text-[13px] text-destructive">{error}</p>}
       <div className="mt-3 flex items-center justify-end gap-2">
         {!isNew && (
           <Button
@@ -80,7 +80,7 @@ export function SkillEditor({
         )}
         <Button
           size="sm"
-          className="px-[14px] text-[13px] font-medium"
+          className="px-[14px] text-[14px] font-medium"
           disabled={!slug || !description.trim() || !body.trim()}
           onClick={() => void submit()}
         >

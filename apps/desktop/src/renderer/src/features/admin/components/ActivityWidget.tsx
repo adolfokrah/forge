@@ -9,7 +9,7 @@ export function ActivityWidget({ points }: { points: ActivityPoint[] }): React.J
     <AnalyticsPanel
       title="Downloads and active installs, per day"
       aside={
-        <span className="flex items-center gap-[6px] text-[11px] font-normal text-text-muted">
+        <span className="flex items-center gap-[6px] text-[12px] font-normal text-text-muted">
           <i className="h-[2px] w-[10px] bg-chart-1" />
           Active installs
           <i className="ml-2 h-[2px] w-[10px] bg-chart-2" />
@@ -57,7 +57,7 @@ export function ActivityWidget({ points }: { points: ActivityPoint[] }): React.J
           />
         </ComposedChart>
       </ChartContainer>
-      <small className="mt-2 block text-[11px] text-text-faint">
+      <small className="mt-2 block text-[12px] text-text-faint">
         Update checks count networks, not installs; they include versions before 0.1.5.
       </small>
     </AnalyticsPanel>

@@ -8,7 +8,7 @@ import { domainNote } from '../lib/domain-state'
 export function DomainList({ domains }: { domains: SiteDomain[] }): React.JSX.Element | null {
   if (!domains.length) return null
   return (
-    <ul className="grid gap-1 text-[12.5px]">
+    <ul className="grid gap-1 text-[13.5px]">
       {domains.map((d) => (
         <li key={d.hostname} className="flex items-center gap-2">
           <Icon
@@ -17,7 +17,7 @@ export function DomainList({ domains }: { domains: SiteDomain[] }): React.JSX.El
           />
           <Button
             variant="link"
-            className="h-auto p-0 text-[12.5px] font-normal text-paper"
+            className="h-auto p-0 text-[13.5px] font-normal text-paper"
             disabled={d.state !== 'live'}
             onClick={() => window.open(`https://${d.hostname}`)}
           >

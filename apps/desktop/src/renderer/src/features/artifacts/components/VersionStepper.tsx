@@ -22,7 +22,7 @@ export function VersionStepper({
   return (
     <div
       data-testid="version-step"
-      className="absolute z-20 flex -translate-x-full -translate-y-1/2 items-center text-[11.5px] text-text-muted"
+      className="absolute z-20 flex -translate-x-full -translate-y-1/2 items-center text-[12.5px] text-text-muted"
       style={{
         left: view.x + (selected.x + selected.w) * view.z,
         // The middle of the title row (FrameHead: 17px high, 23px above the frame).
@@ -43,7 +43,7 @@ export function VersionStepper({
       <Button
         variant="ghost"
         size="xs"
-        className="h-5 px-1 text-[11.5px] font-normal tabular-nums"
+        className="h-5 px-1 text-[12.5px] font-normal tabular-nums"
         title={`Version ${step.n} of ${step.total}: see every version`}
         onClick={onOpen}
       >

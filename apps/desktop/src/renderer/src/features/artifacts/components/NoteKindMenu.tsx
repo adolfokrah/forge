@@ -31,7 +31,7 @@ export function NoteKindMenu({
           variant="ghost"
           size="xs"
           title="Kind of note"
-          className="ml-auto h-5 gap-1 rounded-[5px] px-1.5 text-[11px] font-normal text-text-faint"
+          className="ml-auto h-5 gap-1 rounded-[5px] px-1.5 text-[12px] font-normal text-text-faint"
         >
           {KIND[kind].label}
           <ChevronDown className="size-2.5" strokeWidth={2} />
@@ -40,20 +40,20 @@ export function NoteKindMenu({
       <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuRadioGroup value={kind} onValueChange={(v) => setKind(v as ArtifactNoteKind)}>
           {(Object.keys(KIND) as ArtifactNoteKind[]).map((k) => (
-            <DropdownMenuRadioItem key={k} value={k} className="text-[12.5px]">
+            <DropdownMenuRadioItem key={k} value={k} className="text-[13.5px]">
               <Icon name={KIND[k].icon} size={13} />
               {KIND[k].label}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-[11px] text-text-faint">
+        <DropdownMenuLabel className="text-[12px] text-text-faint">
           Animation ideas
         </DropdownMenuLabel>
         {MOTIONS.map((m) => (
           <DropdownMenuItem
             key={m}
-            className="text-[12.5px]"
+            className="text-[13.5px]"
             onSelect={() => {
               setKind('animation')
               setText(m)

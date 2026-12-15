@@ -37,18 +37,18 @@ export function VersionDetails({
   return (
     <div className="flex min-h-0 min-w-0 flex-col px-[18px] py-4">
       <ScrollArea className="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:block!">
-        <b className="block text-[14px] font-medium text-paper">{version.title}</b>
-        <small className="mt-[2px] block text-[11.5px] text-text-faint">
+        <b className="block text-[15px] font-medium text-paper">{version.title}</b>
+        <small className="mt-[2px] block text-[12.5px] text-text-faint">
           {versionDate(version.date)}
           {version.current && ' · the version you have now'}
         </small>
         {version.summary && (
-          <p className="mt-2 text-[12.5px] leading-[1.55] text-text-muted">{version.summary}</p>
+          <p className="mt-2 text-[13.5px] leading-[1.55] text-text-muted">{version.summary}</p>
         )}
         {!version.current && <VersionPreviewCard onPreview={onPreview} />}
-        <div className="mt-3 mb-[6px] text-[11.5px] font-medium text-text-faint">What changed</div>
+        <div className="mt-3 mb-[6px] text-[12.5px] font-medium text-text-faint">What changed</div>
         {files === null ? (
-          <div className="flex items-center gap-2 text-[12px] text-text-muted">
+          <div className="flex items-center gap-2 text-[13px] text-text-muted">
             <Spinner className="size-3.5" /> Loading…
           </div>
         ) : files.length ? (
@@ -62,7 +62,7 @@ export function VersionDetails({
             />
           ))
         ) : (
-          <p className="text-[12px] text-text-faint">No files changed in this version.</p>
+          <p className="text-[13px] text-text-faint">No files changed in this version.</p>
         )}
       </ScrollArea>
       {error && (
@@ -88,7 +88,7 @@ export function VersionDetails({
               {confirming ? 'Yes, go back' : 'Go back to this version'}
             </Button>
           </div>
-          <small className="mt-[6px] block text-right text-[11px] text-text-faint">
+          <small className="mt-[6px] block text-right text-[12px] text-text-faint">
             {confirming
               ? 'Go back to this version? Your current version stays in History.'
               : 'Your current version stays in History.'}

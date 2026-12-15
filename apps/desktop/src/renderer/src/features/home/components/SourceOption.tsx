@@ -35,7 +35,7 @@ export function SourceOption({
       </span>
       <span className="min-w-0 flex-1 leading-[1.6] text-paper">
         {title}
-        <small className="block text-[11.5px] leading-[1.4] break-words whitespace-normal text-text-faint">
+        <small className="block text-[12.5px] leading-[1.4] break-words whitespace-normal text-text-faint">
           {detail}
         </small>
       </span>

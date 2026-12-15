@@ -16,8 +16,8 @@ export function ProjectTableRow({
   return (
     <TableRow className={BODY_ROW}>
       <TableCell className={CELL}>
-        <b className={`${CELL_NAME} [&>i]:size-4 [&>i]:rounded-[4px] [&>i]:text-[9.5px]`}>
-          <ProjectTile id={project.id} name={project.name} />
+        <b className={`${CELL_NAME} [&>i]:size-4 [&>i]:rounded-[4px] [&>i]:text-[10.5px]`}>
+          <ProjectTile id={project.id} />
           <span className="truncate">{project.name}</span>
         </b>
         <small className={`${CELL_NOTE} truncate`} title={project.path}>

@@ -14,7 +14,7 @@ export function UsageCellView({
 }): React.JSX.Element {
   return (
     <div className={cn('py-[3px] pl-[34px]', wide && 'col-span-2')}>
-      <div className="flex justify-between gap-2 text-[11.5px] leading-[1.6] text-text-muted">
+      <div className="flex justify-between gap-2 text-[12.5px] leading-[1.6] text-text-muted">
         <span className="truncate">{cell.label}</span>
         <span
           className={cn(
@@ -37,7 +37,7 @@ export function UsageCellView({
         />
       )}
       {cell.resetsAt && (
-        <small className="block text-[10.5px] leading-[1.6] text-text-faint">
+        <small className="block text-[11.5px] leading-[1.6] text-text-faint">
           Resets {whenText(cell.resetsAt)}
         </small>
       )}

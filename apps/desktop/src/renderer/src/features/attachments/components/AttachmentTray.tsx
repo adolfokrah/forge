@@ -24,13 +24,13 @@ export function AttachmentTray({
         </div>
       )}
       {figmaLink && (
-        <div className="flex items-start gap-[6px] text-[11.5px] font-normal text-text-faint">
+        <div className="flex items-start gap-[6px] text-[12.5px] font-normal text-text-faint">
           <Info className="mt-px size-3 flex-none" /> Forge can&apos;t open Figma links. In Figma
           choose File, Save local copy, then drop the .fig file here.
         </div>
       )}
       {error && (
-        <div className="flex items-start gap-[6px] text-[11.5px] font-normal text-destructive">
+        <div className="flex items-start gap-[6px] text-[12.5px] font-normal text-destructive">
           <TriangleAlert className="mt-px size-3 flex-none" /> {error}
         </div>
       )}

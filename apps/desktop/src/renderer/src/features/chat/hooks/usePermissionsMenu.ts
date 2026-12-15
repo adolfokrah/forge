@@ -7,12 +7,13 @@ import {
 } from '@renderer/queries/settings'
 import { useComposerOptions } from '../composerOptions'
 import { PERMISSION_OPTIONS } from '../lib/constants'
+import type { IconName } from '@renderer/lib/icons'
 
 /** What the Permissions menu shows and does, whichever level it edits. */
 export interface PermissionsMenuState {
   level: PermissionLevel | null
   label: string
-  icon: string
+  icon: IconName
   choose: (level: string) => void
   confirming: boolean
   setConfirming: (open: boolean) => void

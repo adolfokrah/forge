@@ -53,7 +53,7 @@ export function ReviewDialog({
               Sent. Your teammate can review it on GitHub.{' '}
               <Button
                 variant="link"
-                className="h-auto p-0 text-[12.5px] font-normal text-paper"
+                className="h-auto p-0 text-[13.5px] font-normal text-paper"
                 onClick={() => void openUrl(done.url)}
               >
                 Open review #{done.number}

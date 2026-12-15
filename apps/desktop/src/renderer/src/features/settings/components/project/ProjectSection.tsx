@@ -22,9 +22,9 @@ export function ProjectSection({
       <>
         <PageHeader title={PROJECT_SECTIONS.find((s) => s.id === id)?.title ?? ''} />
         {error ? (
-          <p className="mt-2 text-[12.5px] text-destructive">{error}</p>
+          <p className="mt-2 text-[13.5px] text-destructive">{error}</p>
         ) : (
-          <p className="mt-2 flex items-center gap-2 text-[12.5px] text-text-muted">
+          <p className="mt-2 flex items-center gap-2 text-[13.5px] text-text-muted">
             <Spinner className="size-3.5" /> Loading…
           </p>
         )}

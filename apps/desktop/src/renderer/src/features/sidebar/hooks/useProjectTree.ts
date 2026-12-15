@@ -14,7 +14,9 @@ export function useProjectTree(): {
   isExpanded: (id: string) => boolean
   toggle: (id: string) => void
   openProject: (id: string) => void
-  showAll: () => void
+  /** Every project is listed (after "All projects"), not just the latest few. */
+  showingAll: boolean
+  toggleAll: () => void
   newProject: () => void
   renamingId: string | null
   startRename: (id: string) => void
@@ -28,13 +30,15 @@ export function useProjectTree(): {
   const [renaming, setRenaming] = useState<string | null>(null)
   // Projects the person opened or closed in the tree; the open project starts expanded.
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  // "All projects" lists every project right here in the sidebar.
+  const [showingAll, setShowingAll] = useState(false)
   const inProject = page === 'project' ? currentId : null
 
   const recent = [...projects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   const isExpanded = (id: string): boolean => expanded[id] ?? id === inProject
 
   return {
-    projects: recent.slice(0, PROJECTS_SHOWN),
+    projects: showingAll ? recent : recent.slice(0, PROJECTS_SHOWN),
     loaded,
     hasMore: recent.length > PROJECTS_SHOWN,
     currentId: inProject,
@@ -45,8 +49,8 @@ export function useProjectTree(): {
       go('project')
       setExpanded((e) => ({ ...e, [id]: true }))
     },
-    // Home lists every project.
-    showAll: () => go('home'),
+    showingAll,
+    toggleAll: () => setShowingAll((s) => !s),
     newProject: () => go('home'),
     renamingId: renaming ?? (projectAction?.kind === 'rename' ? currentId : null),
     startRename: setRenaming,

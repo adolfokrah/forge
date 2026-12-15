@@ -20,7 +20,7 @@ import { PagePickerRow } from './PagePickerRow'
 
 /** Headings in the picker (frames: .bpm h6). */
 const GROUP =
-  'p-0 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-text-faint'
+  'p-0 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[12px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-text-faint'
 
 /** The board's pages, picked from a menu at its top-left: the person's own, and Forge's. */
 export function PagePicker({
@@ -53,7 +53,7 @@ export function PagePicker({
           >
             <PageIcon page={current} />
             {current?.name}
-            <em className="text-[11.5px] not-italic text-text-faint">{current?.count}</em>
+            <em className="text-[12.5px] not-italic text-text-faint">{current?.count}</em>
             <ChevronDown className="size-2.5! text-text-faint!" strokeWidth={2} />
           </Button>
         </PopoverTrigger>
@@ -93,7 +93,7 @@ export function PagePicker({
               <CommandSeparator alwaysRender className="mx-1 my-[5px] bg-line" />
               <CommandItem
                 value="__new"
-                className="gap-[9px] px-2 py-1.5 text-[12.5px] leading-5 text-paper data-[selected=true]:bg-ink-3 [&_svg]:size-3.5 [&_svg]:text-paper!"
+                className="gap-[9px] px-2 py-1.5 text-[13.5px] leading-5 text-paper data-[selected=true]:bg-ink-3 [&_svg]:size-3.5 [&_svg]:text-paper!"
                 onSelect={picker.addPage}
               >
                 <Plus /> New page

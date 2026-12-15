@@ -32,14 +32,14 @@ export function AddedRow({
     >
       <Mark c={c} />
       <span className="min-w-0 flex-1">
-        <b className="block text-[13.5px] font-medium text-paper">{c.name}</b>
-        <small className="block truncate text-[12px] leading-[1.45] text-text-faint">
+        <b className="block text-[14.5px] font-medium text-paper">{c.name}</b>
+        <small className="block truncate text-[13px] leading-[1.45] text-text-faint">
           {c.category} · {c.tagline}
         </small>
       </span>
       <StatusDot tone={status.tone} label={status.label} />
       {status.tone === 'warn' ? (
-        <Button size="xs" className="h-[26px] rounded-[8px] px-3 text-[12px]" onClick={onOpen}>
+        <Button size="xs" className="h-[26px] rounded-[8px] px-3 text-[13px]" onClick={onOpen}>
           Finish
         </Button>
       ) : (

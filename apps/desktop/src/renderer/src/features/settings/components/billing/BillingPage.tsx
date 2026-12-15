@@ -24,12 +24,12 @@ export function BillingPage({ tab }: { tab: BillingTab }): React.JSX.Element {
         </div>
       )}
       {b.loading && (
-        <p className="flex items-center gap-2 text-[12.5px] text-text-muted">
+        <p className="flex items-center gap-2 text-[13.5px] text-text-muted">
           <Spinner className="size-3.5" /> Loading…
         </p>
       )}
       {b.signedOut && (
-        <div className="flex flex-col items-start gap-3 rounded-[12px] border border-line bg-ink-2 p-4 text-[12.5px] text-text-muted">
+        <div className="flex flex-col items-start gap-3 rounded-[12px] border border-line bg-ink-2 p-4 text-[13.5px] text-text-muted">
           Hosting is linked to your GitHub sign-in, so your sites and plan follow you to any
           computer.
           <Button size="sm" onClick={() => void b.startSignIn()}>
@@ -61,7 +61,7 @@ export function BillingPage({ tab }: { tab: BillingTab }): React.JSX.Element {
           onManage={b.current === 'pro' ? () => void b.stripe('manage') : null}
         />
       )}
-      {b.error && !b.signedOut && <p className="mt-3 text-[12px] text-destructive">{b.error}</p>}
+      {b.error && !b.signedOut && <p className="mt-3 text-[13px] text-destructive">{b.error}</p>}
       <Hint className="mt-4">
         Payments and cards are handled by Stripe; Forge never sees your card. Prices exclude any
         taxes.

@@ -5,8 +5,8 @@ import { TodoRow } from './TodoRow'
 export function TodoList({ items }: { items: TodoItem[] }): React.JSX.Element {
   const doneCount = items.filter((t) => t.status === 'completed').length
   return (
-    <div className="flex-none rounded-[10px] border border-line bg-ink-2 px-[10px] py-[8px] text-[12px]">
-      <div className="mb-[4px] flex justify-between text-[11px] text-text-faint">
+    <div className="flex-none rounded-[10px] border border-line bg-ink-2 px-[10px] py-[8px] text-[13px]">
+      <div className="mb-[4px] flex justify-between text-[12px] text-text-faint">
         <span>To-do</span>
         <span>
           {doneCount} of {items.length}

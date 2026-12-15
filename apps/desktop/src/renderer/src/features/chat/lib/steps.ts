@@ -1,4 +1,5 @@
 import type { AgentStep } from '@shared/models'
+import type { IconName } from '@renderer/lib/icons'
 
 // How a reply's steps read in the chat: file changes gather into one "Edited N files"
 // card, every other step is a faint line with an icon for its kind.
@@ -42,7 +43,7 @@ export function fileEdits(steps: AgentStep[]): {
 
 // First match wins: the step labels are written in main (agents/claude/describe.ts,
 // browser/labels.ts and the Codex and ACP equivalents).
-const KINDS: [RegExp, string][] = [
+const KINDS: [RegExp, IconName][] = [
   [
     /preview|phone layout|desktop layout|^opened \/|^(clicked|scrolled|pressed|filled in|went back|reloaded)\b/i,
     'device-desktop'
@@ -59,6 +60,6 @@ const KINDS: [RegExp, string][] = [
 ]
 
 /** The icon (an <Icon> name) for a step, from what its label says it did. */
-export function stepIcon(label: string): string {
+export function stepIcon(label: string): IconName {
   return KINDS.find(([re]) => re.test(label))?.[1] ?? 'sparkle'
 }

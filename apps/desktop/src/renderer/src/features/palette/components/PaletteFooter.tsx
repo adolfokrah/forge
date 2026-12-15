@@ -4,7 +4,7 @@ import { KEY } from '../lib/classes'
 /** The keys that move and run, and what the palette searches. */
 export function PaletteFooter(): React.JSX.Element {
   return (
-    <div className="mt-2 flex items-center gap-[14px] border-t border-line px-4 py-2.5 text-[11.5px] text-text-faint">
+    <div className="mt-2 flex items-center gap-[14px] border-t border-line px-4 py-2.5 text-[12.5px] text-text-faint">
       <span className="flex items-center gap-0.5">
         <Kbd className={KEY}>↑</Kbd>
         <Kbd className={KEY}>↓</Kbd>

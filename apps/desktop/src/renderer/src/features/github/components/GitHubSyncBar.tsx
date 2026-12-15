@@ -40,7 +40,7 @@ export function GitHubSyncBar({
 
   return (
     <>
-      {note && <span className="truncate text-[12px] text-text-faint">{note}</span>}
+      {note && <span className="truncate text-[13px] text-text-faint">{note}</span>}
       <DropdownMenu open={menu !== null} onOpenChange={onOpenChange}>
         <DropdownMenuTrigger asChild>
           <PaneMenuTrigger
@@ -54,7 +54,7 @@ export function GitHubSyncBar({
         <DropdownMenuContent align="end" sideOffset={8} className="w-[320px] p-[6px]">
           {menu === 'choose' ? (
             <>
-              <DropdownMenuLabel className="px-2 pt-2 pb-1 text-[11.5px] font-medium text-text-faint">
+              <DropdownMenuLabel className="px-2 pt-2 pb-1 text-[12.5px] font-medium text-text-faint">
                 Where should changes go?
               </DropdownMenuLabel>
               <UploadModeOptions s={s} thenUpload choose={choose} />

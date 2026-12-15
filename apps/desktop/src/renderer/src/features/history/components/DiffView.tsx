@@ -16,13 +16,13 @@ export function DiffView({ text }: { text: string }): React.JSX.Element {
   const rows = visibleRows(allRows, all)
   if (!rows.length)
     return (
-      <div className="mb-2 rounded-[8px] border border-line px-[10px] py-[6px] text-[11.5px] text-text-faint">
+      <div className="mb-2 rounded-[8px] border border-line px-[10px] py-[6px] text-[12.5px] text-text-faint">
         No line changes (binary or renamed file).
       </div>
     )
   return (
     <div className="mt-[-2px] mb-2 overflow-hidden rounded-[8px] border border-line bg-field">
-      <Table className="font-mono text-[12px] leading-[20px]">
+      <Table className="font-mono text-[13px] leading-[20px]">
         <TableBody>
           {rows.map((r, i) => (
             <DiffLine key={i} row={r} />
@@ -32,7 +32,7 @@ export function DiffView({ text }: { text: string }): React.JSX.Element {
       {!all && allRows.length > DIFF_CAP && (
         <Button
           variant="link"
-          className="h-auto w-full justify-start border-t border-line px-[10px] py-[6px] font-sans text-[12px] font-normal text-brand"
+          className="h-auto w-full justify-start border-t border-line px-[10px] py-[6px] font-sans text-[13px] font-normal text-brand"
           onClick={() => setAll(true)}
         >
           Show all {allRows.length} lines

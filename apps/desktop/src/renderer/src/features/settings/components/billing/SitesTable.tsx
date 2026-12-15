@@ -28,7 +28,7 @@ export function SitesTable({ usage }: { usage: BillingUsage }): React.JSX.Elemen
             const counts = !!s.serverBytes
             return (
               <TableRow key={s.name} className={BODY_ROW}>
-                <TableCell className={cn(CELL, 'font-mono text-[11.5px]')}>
+                <TableCell className={cn(CELL, 'font-mono text-[12.5px]')}>
                   {s.name}
                   {usage.paused.includes(s.name) && (
                     <span className="font-sans text-text-faint"> · paused</span>
@@ -61,7 +61,7 @@ export function SitesTable({ usage }: { usage: BillingUsage }): React.JSX.Elemen
           })}
         </SettingsTable>
       ) : (
-        <p className="text-[12.5px] text-text-faint">No published sites yet.</p>
+        <p className="text-[13.5px] text-text-faint">No published sites yet.</p>
       )}
     </UsageSection>
   )

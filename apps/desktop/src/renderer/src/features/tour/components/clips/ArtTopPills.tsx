@@ -6,7 +6,7 @@ import { cn } from '@renderer/lib/cn'
 const PILLS = [
   { icon: 'symbol-color', label: 'Match my site’s style' },
   { icon: 'symbol-class', label: 'Make components' }
-]
+] as const
 
 /** The board's top right, as the app shows it: the site style and components syncs. */
 export function ArtTopPills(): React.JSX.Element {

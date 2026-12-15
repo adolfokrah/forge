@@ -1,6 +1,6 @@
 /* Tailwind with its reset (preflight), which shadcn/ui's components rely on. Forge's own
    styles below are unlayered, so they still win wherever they set something. */
-/* Layers, lowest first. The few global styles (workbench.css), the codicon font and the
+/* Layers, lowest first. The few global styles (workbench.css) and the
    welcome tour's pictures sit in `legacy`, below Tailwind's utilities, so utility classes
    always win over them. */
 @layer theme, base, legacy, components, utilities;
@@ -10,7 +10,6 @@
 @import 'tw-animate-css';
 @import '@fontsource-variable/google-sans-flex';
 @import '@fontsource-variable/google-sans-code';
-@import '@vscode/codicons/dist/codicon.css' layer(legacy);
 @import './theme.css';
 @import './workbench.css' layer(legacy);
 @import './tour.css' layer(legacy);
@@ -88,12 +87,13 @@
   --color-text-dim: var(--text-dim);
   --color-brand: var(--brand);
   --font-sans: var(--font);
-  /* The design's text sizes (frames: 12px small print, 13px app text, 14px lead). */
-  --text-xs: 12px;
+  /* Text sizes: the design's scale, 1px larger to read comfortably (13px small print,
+     14px app text, 15px lead). */
+  --text-xs: 13px;
   --text-xs--line-height: 1.5;
-  --text-sm: 13px;
+  --text-sm: 14px;
   --text-sm--line-height: 1.5;
-  --text-base: 14px;
+  --text-base: 15px;
   --text-base--line-height: 1.55;
   --font-mono: var(--font-code);
 }
@@ -156,7 +156,13 @@ html[data-platform='darwin'] .sidebar-top {
   height: 100%;
 }
 
-/* Scrollbars as in Antigravity: thin, rounded, on a clear track, brighter while held. */
+/* Scrollbars as in Antigravity: thin, rounded, on a clear track, brighter while held.
+   Chromium ignores these once an element sets scrollbar-width or scrollbar-color (the
+   message scroller's scrollbar-thin does), so those stay at auto here; hidden ones
+   (scrollbar-width: none) are left alone. */
+.scrollbar-thin {
+  scrollbar-width: auto;
+}
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;

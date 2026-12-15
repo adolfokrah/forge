@@ -25,8 +25,8 @@ export function UploadModeOptions({
           className="mt-[2px] size-[14px] text-paper"
         />
         <span className="min-w-0 flex-1">
-          <b className="block text-[13px] font-medium">Straight to {s.branch}</b>
-          <small className="block text-[11.5px] leading-[1.45] text-text-faint">
+          <b className="block text-[14px] font-medium">Straight to {s.branch}</b>
+          <small className="block text-[12.5px] leading-[1.45] text-text-faint">
             {s.requiresReview
               ? `GitHub only accepts reviewed changes on ${s.branch}.`
               : 'Changes are on GitHub right away.'}
@@ -42,8 +42,8 @@ export function UploadModeOptions({
           className="mt-[2px] size-[14px] text-paper"
         />
         <span className="min-w-0 flex-1">
-          <b className="block text-[13px] font-medium">Through a review</b>
-          <small className="block text-[11.5px] leading-[1.45] text-text-faint">
+          <b className="block text-[14px] font-medium">Through a review</b>
+          <small className="block text-[12.5px] leading-[1.45] text-text-faint">
             Opens a pull request. A teammate approves it before it reaches {s.branch}.
           </small>
         </span>

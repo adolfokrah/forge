@@ -30,8 +30,8 @@ export function SecretRow({
     )
   return (
     <TableRow className={BODY_ROW}>
-      <TableCell className={`${CELL} font-mono text-[11.5px] break-all`}>{secret.key}</TableCell>
-      <TableCell className={`${CELL} truncate font-mono text-[11.5px] text-text-faint`}>
+      <TableCell className={`${CELL} font-mono text-[12.5px] break-all`}>{secret.key}</TableCell>
+      <TableCell className={`${CELL} truncate font-mono text-[12.5px] text-text-faint`}>
         {row.shown ? secret.value || '—' : maskValue(secret.value)}
       </TableCell>
       <TableCell className={CELL}>

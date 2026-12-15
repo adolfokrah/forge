@@ -68,7 +68,7 @@ export function PublishDialog({
                 <Select value={owner} onValueChange={setOwner} disabled={busy}>
                   <SelectTrigger
                     aria-label="Owner"
-                    className="h-auto gap-0.5 border-0 bg-transparent p-0 text-[13.5px] text-text-faint shadow-none hover:text-paper dark:bg-transparent [&>svg]:size-3"
+                    className="h-auto gap-0.5 border-0 bg-transparent p-0 text-[14.5px] text-text-faint shadow-none hover:text-paper dark:bg-transparent [&>svg]:size-3"
                   >
                     <SelectValue>{owner}/</SelectValue>
                   </SelectTrigger>

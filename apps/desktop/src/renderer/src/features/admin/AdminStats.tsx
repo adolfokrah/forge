@@ -21,9 +21,9 @@ export function AdminStats(): React.JSX.Element {
         isFetching={stats.isFetching}
         refresh={stats.refresh}
       />
-      {error && <p className="text-[12.5px] text-destructive">{error}</p>}
+      {error && <p className="text-[13.5px] text-destructive">{error}</p>}
       {!data && !error && (
-        <p className="flex items-center gap-2 text-[12.5px] text-text-muted">
+        <p className="flex items-center gap-2 text-[13.5px] text-text-muted">
           <Spinner /> Loading…
         </p>
       )}

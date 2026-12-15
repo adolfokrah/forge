@@ -27,7 +27,7 @@ export function CodeHost({
   return (
     <div className="relative min-h-0 flex-1">
       {current?.error ? (
-        <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-[12.5px] text-text-muted">
+        <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-[13.5px] text-text-muted">
           <Icon name="info" className="size-5 text-text-faint" />
           {current.error}
         </div>
@@ -82,7 +82,7 @@ export function CodeHost({
           }}
         />
       ) : (
-        <div className="flex h-full items-center justify-center text-[12.5px] text-text-faint">
+        <div className="flex h-full items-center justify-center text-[13.5px] text-text-faint">
           Pick a file on the left to see its code.
         </div>
       )}

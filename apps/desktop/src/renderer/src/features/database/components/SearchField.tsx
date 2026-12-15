@@ -31,7 +31,7 @@ export function SearchField({
           placeholder={placeholder}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="h-full px-[10px] text-[12px] text-paper placeholder:text-text-faint"
+          className="h-full px-[10px] text-[13px] text-paper placeholder:text-text-faint"
         />
       </InputGroup>
     </form>

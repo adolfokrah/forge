@@ -16,8 +16,8 @@ import { signInCodeBoxes } from './lib/sign-in-code'
 /** One numbered step (frame: .stp2). */
 function Step({ n, children }: { n: number; children: ReactNode }): React.JSX.Element {
   return (
-    <div className="flex gap-2.5 py-1.5 text-[12.5px] leading-[1.6] text-text-muted">
-      <b className="grid size-5 shrink-0 place-items-center rounded-full border border-line bg-ink-3 text-[11px] text-paper">
+    <div className="flex gap-2.5 py-1.5 text-[13.5px] leading-[1.6] text-text-muted">
+      <b className="grid size-5 shrink-0 place-items-center rounded-full border border-line bg-ink-3 text-[12px] text-paper">
         {n}
       </b>
       {children}
@@ -68,7 +68,7 @@ export function ConnectDialog(): React.JSX.Element | null {
             <Button
               variant="ghost"
               size="xs"
-              className="h-auto px-1.5 py-0 text-[12px] font-normal text-text-muted"
+              className="h-auto px-1.5 py-0 text-[13px] font-normal text-text-muted"
               onClick={() => void copy()}
             >
               {copied ? 'Copied' : 'Copy code'}

@@ -22,17 +22,17 @@ export function DomainSetup({
   const { checking, error, checkNow, openDomain } = useDomainSetup(projectId, onChecked)
   const steps = domainSteps(d)
   return (
-    <section className="grid gap-[10px] text-[13px] leading-[1.6]">
+    <section className="grid gap-[10px] text-[14px] leading-[1.6]">
       <div className="flex items-center gap-2">
         <Button
           variant="link"
-          className="h-auto p-0 text-[13px] font-medium text-paper"
+          className="h-auto p-0 text-[14px] font-medium text-paper"
           disabled={d.state !== 'live'}
           onClick={() => openDomain(d.hostname)}
         >
           {d.hostname}
         </Button>
-        <span className="min-w-0 flex-1 truncate text-[12px] text-text-faint">{d.message}</span>
+        <span className="min-w-0 flex-1 truncate text-[13px] text-text-faint">{d.message}</span>
         {(d.state === 'verify' || d.state === 'dns') && (
           <Button size="sm" disabled={checking} onClick={() => checkNow(d.hostname)}>
             {checking && <Spinner className="size-[14px]" />} Check now
@@ -48,7 +48,7 @@ export function DomainSetup({
       {error && (
         <Alert variant="destructive" className="border-line">
           <Icon name="warning" />
-          <AlertDescription className="text-[12px]">{error}</AlertDescription>
+          <AlertDescription className="text-[13px]">{error}</AlertDescription>
         </Alert>
       )}
     </section>

@@ -7,7 +7,7 @@ export function SectionLabel({
   count?: number
 }): React.JSX.Element {
   return (
-    <h6 className="mt-[6px] mb-2 flex gap-[6px] text-[11.5px] font-medium text-text-faint">
+    <h6 className="mt-[6px] mb-2 flex gap-[6px] text-[12.5px] font-medium text-text-faint">
       {title}
       {count !== undefined && <span>{count}</span>}
     </h6>

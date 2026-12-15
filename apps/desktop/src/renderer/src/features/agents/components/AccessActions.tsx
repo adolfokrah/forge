@@ -51,7 +51,7 @@ export function AccessActions({
     return (
       <form className="flex flex-wrap items-center gap-2" onSubmit={submitKey}>
         <Input
-          className="h-8 w-56 border-line bg-ink text-[12.5px]"
+          className="h-8 w-56 border-line bg-ink text-[13.5px]"
           type="password"
           autoComplete="off"
           autoFocus
@@ -66,7 +66,7 @@ export function AccessActions({
         <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
           Cancel
         </Button>
-        {error && <small className="basis-full text-[12px] text-destructive">{error}</small>}
+        {error && <small className="basis-full text-[13px] text-destructive">{error}</small>}
       </form>
     )
 
@@ -93,7 +93,7 @@ export function AccessActions({
         Sign in in a terminal
       </Button>
       {command && (
-        <div className="flex basis-full flex-wrap items-center gap-2 text-[12px]">
+        <div className="flex basis-full flex-wrap items-center gap-2 text-[13px]">
           <small className="text-text-faint">
             Forge couldn’t open a terminal. Run this in one:
           </small>

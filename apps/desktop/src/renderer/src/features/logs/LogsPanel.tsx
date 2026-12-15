@@ -80,7 +80,7 @@ export function LogsPanel({ projectId }: { projectId: string }): React.JSX.Eleme
       </div>
       <div
         ref={body}
-        className="min-h-0 flex-1 overflow-auto px-3 py-2 font-mono text-[11.5px] leading-[1.75] text-text-muted"
+        className="min-h-0 flex-1 overflow-auto px-3 py-2 font-mono text-[12.5px] leading-[1.75] text-text-muted"
       >
         {tab === 'site' ? (
           <SiteLog

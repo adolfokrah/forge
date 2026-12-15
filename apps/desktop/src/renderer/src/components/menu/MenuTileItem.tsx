@@ -1,6 +1,7 @@
 import { DropdownMenuItem } from '@renderer/components/ui/dropdown-menu'
 import { cn } from '@renderer/lib/cn'
 import { MenuTile } from './MenuTile'
+import type { IconName } from '@renderer/lib/icons'
 
 /**
  * A row in the pane's Save and Publish menus (frames split-github, split-publish: .dd .o):
@@ -17,7 +18,7 @@ export function MenuTileItem({
   trailing,
   onSelect
 }: {
-  icon: string
+  icon: IconName
   title: string
   description?: string
   primary?: boolean
@@ -35,11 +36,11 @@ export function MenuTileItem({
     >
       <MenuTile icon={icon} primary={primary} />
       <span className="min-w-0 flex-1">
-        <b className={cn('block truncate text-[13px] font-medium', quiet && 'text-text-muted')}>
+        <b className={cn('block truncate text-[14px] font-medium', quiet && 'text-text-muted')}>
           {title}
         </b>
         {description && (
-          <small className="block text-[11.5px] leading-[1.45] text-text-faint">
+          <small className="block text-[12.5px] leading-[1.45] text-text-faint">
             {description}
           </small>
         )}
