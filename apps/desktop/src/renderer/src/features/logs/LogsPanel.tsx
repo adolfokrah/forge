@@ -1,77 +1,105 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { IconButton } from '@renderer/components/ui/WorkbenchButton'
+import { Button } from '@renderer/components/ui/button'
+import { Tabs, TabsList, TabsTrigger } from '@renderer/components/ui/tabs'
 import { cn } from '@renderer/lib/cn'
 import { useFollowLogs } from './hooks/useFollowLogs'
-import { useLogsPanel } from './hooks/useLogsPanel'
-import { RANGES, useSiteHistory } from './hooks/useSiteHistory'
+import { useLogsPanel, type LogsTab } from './hooks/useLogsPanel'
+import { useSiteHistory } from './hooks/useSiteHistory'
 import { useSiteTail } from './hooks/useSiteTail'
-import { SiteLog } from './SiteLog'
+import { SiteLog } from './components/SiteLog'
+import { LogsRangeSelect } from './components/LogsRangeSelect'
+import { DOCK_ICON, DOCK_TAB } from './lib/classes'
 
 /**
- * The Logs panel under the project: the preview server's output, and for a published
- * project a second tab with the live site's log: the kept entries of the last hour, day
- * or week, then each request as it happens. Newest at the bottom.
+ * The logs dock under the pane's view (frames split-logs: .logs): the preview server's
+ * output, and for a published project the live site's log: the kept entries of the last
+ * hour, day or week, then each request as it happens. Newest at the bottom. Opened and
+ * closed from the pane's tab row.
  */
-export function LogsPanel({ projectId }: { projectId: string }): React.JSX.Element {
+export function LogsPanel({ projectId }: { projectId: string }): React.JSX.Element | null {
   const { lines, open, toggle, tab, setTab, published } = useLogsPanel(projectId)
   const siteActive = open && tab === 'site'
   const site = useSiteTail(projectId, siteActive)
   const history = useSiteHistory(projectId, siteActive)
   const { body } = useFollowLogs(tab === 'site' ? site.lines : lines, open)
-  const show = (which: typeof tab): void => {
-    setTab(which)
-    if (!open) toggle()
-  }
 
+  if (!open) return null
   return (
-    <div className={open ? 'panel' : 'panel collapsed'}>
-      <div className="panel-tabs">
-        <span className={cn('ptab', tab === 'preview' && 'active')} onClick={() => show('preview')}>
-          Logs
-        </span>
-        {published && (
-          <span className={cn('ptab', tab === 'site' && 'active')} onClick={() => show('site')}>
-            <Icon
-              name="circle-filled"
-              size={8}
-              className={site.status.state === 'on' ? 'log-ok' : 'log-dim'}
-            />
-            Live site
-          </span>
-        )}
-        <span className="spacer" />
+    <section
+      aria-label="Logs"
+      className="mx-2 mb-2 flex h-[290px] flex-none flex-col overflow-hidden rounded-[10px] border border-line bg-ink"
+    >
+      <div className="flex flex-none items-center gap-[2px] border-b border-line px-2 py-[6px]">
+        <Tabs value={tab} onValueChange={(v) => setTab(v as LogsTab)} className="flex-row gap-0">
+          <TabsList
+            variant="line"
+            className="h-auto gap-[2px] p-0 group-data-[orientation=horizontal]/tabs:h-auto"
+          >
+            <TabsTrigger value="preview" className={DOCK_TAB}>
+              Logs
+            </TabsTrigger>
+            {published && (
+              <TabsTrigger value="site" className={DOCK_TAB}>
+                <span
+                  className={cn(
+                    'size-[7px] rounded-full',
+                    site.status.state === 'on' ? 'bg-brand' : 'bg-text-faint'
+                  )}
+                />
+                Live site
+              </TabsTrigger>
+            )}
+          </TabsList>
+        </Tabs>
+        <span className="flex-1" />
         {siteActive && (
           <>
-            <select
-              className="select"
-              aria-label="How far back"
-              value={history.hours}
-              onChange={(e) => history.setHours(Number(e.target.value))}
+            <LogsRangeSelect hours={history.hours} setHours={history.setHours} />
+            <Button
+              variant="ghost"
+              size="icon"
+              title="Clear"
+              aria-label="Clear"
+              className={DOCK_ICON}
+              onClick={site.clear}
             >
-              {RANGES.map((r) => (
-                <option key={r.hours} value={r.hours}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-            <IconButton title="Clear" onClick={site.clear}>
               <Icon name="clear-all" />
-            </IconButton>
+            </Button>
           </>
         )}
-        <IconButton title={open ? 'Hide logs' : 'Show logs'} onClick={toggle}>
-          <Icon name={open ? 'chevron-down' : 'chevron-up'} />
-        </IconButton>
+        <Button
+          variant="ghost"
+          size="icon"
+          title="Hide logs"
+          aria-label="Hide logs"
+          className={DOCK_ICON}
+          onClick={toggle}
+        >
+          <Icon name="chevron-down" />
+        </Button>
       </div>
-      <div className="panel-body" ref={body}>
+      <div
+        ref={body}
+        className="min-h-0 flex-1 overflow-auto px-3 py-2 font-mono text-[11.5px] leading-[1.75] text-text-muted"
+      >
         {tab === 'site' ? (
-          <SiteLog history={history} live={site.lines} status={site.status} />
+          <SiteLog
+            projectId={projectId}
+            history={history}
+            rangeLabel={history.rangeLabel}
+            live={site.lines}
+            status={site.status}
+          />
         ) : lines.length ? (
-          lines.map((l, i) => <div key={i}>{l || ' '}</div>)
+          lines.map((l, i) => (
+            <div key={i} className="break-words whitespace-pre-wrap">
+              {l || ' '}
+            </div>
+          ))
         ) : (
-          <div className="log-dim">Nothing here yet.</div>
+          <div className="text-text-faint">Nothing here yet.</div>
         )}
       </div>
-    </div>
+    </section>
   )
 }

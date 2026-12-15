@@ -1,11 +1,21 @@
 import type { ConnectorInfo } from '@shared/models'
 import { cn } from '@renderer/lib/cn'
 
-/** The connector's icon in the rounded tile used across the tab. */
+/** The connector's logo tile (frames: .lg2): 32px, or 40px at the top of its detail. */
 export function Mark({ c, large }: { c: ConnectorInfo; large?: boolean }): React.JSX.Element {
   return (
-    <span className={cn('pmark cx-mark', large && 'ext-icon')}>
-      {c.icon ? <img src={c.icon} alt="" /> : c.name[0]}
+    <span
+      data-testid="connector-mark"
+      className={cn(
+        'grid flex-none place-items-center overflow-hidden border border-line bg-ink-3',
+        large ? 'size-10 rounded-[10px]' : 'size-8 rounded-[8px]'
+      )}
+    >
+      {c.icon ? (
+        <img src={c.icon} alt="" className={large ? 'size-[22px]' : 'size-[18px]'} />
+      ) : (
+        <span className="text-[13px] font-semibold text-paper">{c.name[0]}</span>
+      )}
     </span>
   )
 }

@@ -28,6 +28,7 @@ import {
   Code,
   Copy,
   CreditCard,
+  Download,
   Database,
   Diff,
   Ellipsis,
@@ -41,6 +42,7 @@ import {
   Flame,
   Folder,
   FolderOpen,
+  GitBranch,
   GitMerge,
   GitPullRequest,
   Globe,
@@ -101,6 +103,7 @@ import {
   TriangleAlert,
   Type,
   Undo2,
+  Upload,
   Unplug,
   Variable,
   Wrench,
@@ -164,6 +167,7 @@ export const LUCIDE: Record<string, LucideIcon> = {
   history: History,
   'git-pull-request': GitPullRequest,
   'git-merge': GitMerge,
+  'git-branch': GitBranch,
   discard: Undo2,
   'device-mobile': Smartphone,
   'device-desktop': Monitor,
@@ -230,5 +234,7 @@ export const LUCIDE: Record<string, LucideIcon> = {
   'size-9': Hash,
   terminal: SquareTerminal,
   watch: Eye,
-  table: Table
+  table: Table,
+  download: Download,
+  upload: Upload
 }

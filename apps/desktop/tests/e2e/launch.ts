@@ -43,7 +43,7 @@ export async function toHome(win: Page, { tour = false } = {}): Promise<void> {
 export async function openSample(win: Page): Promise<void> {
   await toHome(win)
   await win.getByTestId('recent-project').filter({ hasText: SAMPLE }).click()
-  await expect(win.getByRole('tab', { name: /^Preview/ })).toBeVisible({ timeout: 15_000 })
+  await expect(win.getByRole('tab', { name: /Preview$/ })).toBeVisible({ timeout: 15_000 })
 }
 
 /** The sample project's folder (the starter is named after the project). */

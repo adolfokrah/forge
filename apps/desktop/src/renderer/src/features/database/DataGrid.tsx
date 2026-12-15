@@ -1,16 +1,27 @@
 import type { DbRows } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
+} from '@renderer/components/ui/table'
+import { cn } from '@renderer/lib/cn'
 import { useColumnWidths } from './hooks/useColumnWidths'
 import { Cell } from './components/Cell'
+import { isQuietColumn } from './lib/rows'
+import { CELL, HEAD_CELL, ROW } from './lib/classes'
 
-/** The table on the right of the Database tab: full width, columns resizable by dragging. */
+/** A table's rows on the Neon page: full width, columns resizable by dragging their edge. */
 export function DataGrid({ table, data }: { table: string; data: DbRows }): React.JSX.Element {
   const { widthOf, startResize, reset } = useColumnWidths(table)
 
   const total = data.columns.reduce((n, c) => n + widthOf(c), 0)
 
   return (
-    <table className="db-grid" style={{ minWidth: total }}>
+    <Table className="table-fixed border-collapse" style={{ minWidth: total }}>
       <colgroup>
         {data.columns.map((c) => (
           <col key={c.name} style={{ width: widthOf(c) }} />
@@ -18,39 +29,44 @@ export function DataGrid({ table, data }: { table: string; data: DbRows }): Reac
         {/* Takes up the rest, so the table always spans the full width. */}
         <col />
       </colgroup>
-      <thead>
-        <tr>
+      <TableHeader>
+        <TableRow className={ROW}>
           {data.columns.map((c) => (
-            <th key={c.name} title={`${c.name} (${c.type})`}>
-              <span className="db-col-name">{c.name}</span>
-              <span className="db-col-type">
-                {c.type.replace('timestamp with time zone', 'timestamp')}
-              </span>
-              {c.masked && <Icon name="lock" size={11} />}
+            <TableHead
+              key={c.name}
+              title={`${c.name} (${c.type})`}
+              className={cn(HEAD_CELL, 'relative')}
+            >
+              <span className="truncate">{c.name}</span>
+              {c.masked && <Icon name="lock" className="ml-1 size-[11px]" />}
               <span
-                className="db-resize"
                 role="separator"
                 aria-label={`Resize ${c.name}`}
+                className="absolute top-0 right-0 bottom-0 w-[6px] cursor-col-resize hover:bg-line"
                 onPointerDown={(e) => startResize(e, c)}
                 onDoubleClick={() => reset(c)}
               />
-            </th>
+            </TableHead>
           ))}
-          <th className="db-fill" aria-hidden />
-        </tr>
-      </thead>
-      <tbody>
+          <TableHead aria-hidden className={HEAD_CELL} />
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {data.rows.map((r, i) => (
-          <tr key={i}>
+          <TableRow key={i} className={ROW}>
             {data.columns.map((c) => (
-              <td key={c.name} title={c.masked ? undefined : (r[c.name] ?? '')}>
+              <TableCell
+                key={c.name}
+                title={c.masked ? undefined : (r[c.name] ?? '')}
+                className={cn(CELL, isQuietColumn(c) && 'text-[12px] text-text-faint')}
+              >
                 <Cell value={r[c.name]} column={c} />
-              </td>
+              </TableCell>
             ))}
-            <td className="db-fill" />
-          </tr>
+            <TableCell className={CELL} />
+          </TableRow>
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   )
 }

@@ -79,7 +79,7 @@ export const DIALOGS: Case[] = [
     reach: async (win, app) => {
       await seedBoard(app)
       await openSample(win)
-      await win.getByRole('tab', { name: /^Artifacts/ }).click()
+      await sidebarRow(win, 'Artifacts').click()
       await win.locator('[data-frame-id="hero"]').locator('.art-frame-head').click()
       await win
         .getByRole('button', { name: /Build this/ })
@@ -127,10 +127,8 @@ export const DIALOGS: Case[] = [
         }
       })
       await openSample(win)
-      await win
-        .getByRole('button', { name: /Connect GitHub/ })
-        .first()
-        .click()
+      await win.getByRole('button', { name: /^Save/ }).click()
+      await win.getByRole('menuitem', { name: /Connect GitHub/ }).click()
       await expect(win.getByRole('dialog')).toBeVisible()
     }
   },
@@ -144,10 +142,8 @@ export const DIALOGS: Case[] = [
         'github:owners': [{ login: 'adolfokrah', kind: 'user' }]
       })
       await openSample(win)
-      await win
-        .getByRole('button', { name: /Save to GitHub/ })
-        .first()
-        .click()
+      await win.getByRole('button', { name: /^Save/ }).click()
+      await win.getByRole('menuitem', { name: /Save to GitHub/ }).click()
       await expect(win.getByRole('dialog')).toBeVisible()
     }
   },
@@ -165,7 +161,8 @@ export const DIALOGS: Case[] = [
         }
       })
       await openSample(win)
-      await win.getByRole('button', { name: /^Get / }).first().click()
+      await win.getByRole('button', { name: /^Save/ }).click()
+      await win.getByRole('menuitem', { name: /Get latest/ }).click()
       await expect(win.getByRole('alertdialog')).toBeVisible()
     }
   },
@@ -188,11 +185,8 @@ export const DIALOGS: Case[] = [
         ]
       })
       await openSample(win)
-      await win.getByTitle('GitHub options').first().click()
-      await win
-        .getByText(/for review/i)
-        .first()
-        .click()
+      await win.getByRole('button', { name: /^Save/ }).click()
+      await win.getByRole('menuitem', { name: /Send for review/ }).click()
       await win.getByLabel('Title').fill('New pricing section')
       await win.getByLabel(/Note for the reviewer/).fill('Check the prices on phone size')
     }

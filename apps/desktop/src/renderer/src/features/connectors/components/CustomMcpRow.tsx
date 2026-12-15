@@ -1,8 +1,9 @@
 import type { CustomMcp } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { IconButton } from '@renderer/components/ui/WorkbenchButton'
+import { Button } from '@renderer/components/ui/button'
+import { StatusDot } from './StatusDot'
 
-/** One custom MCP server in the side list: its address, tools and what it needs. */
+/** A custom MCP server in the project's list: its address, tools, state, sign in and remove. */
 export function CustomMcpRow({
   s,
   busy,
@@ -15,40 +16,45 @@ export function CustomMcpRow({
   onRemove: () => void
 }): React.JSX.Element {
   return (
-    <div className="cx-row" title={s.url}>
-      <span className="pmark cx-mark">
-        <Icon name="plug" />
+    <div
+      data-testid="mcp-row"
+      className="flex items-center gap-[14px] border-t border-line px-[14px] py-[10px] first:border-t-0 hover:bg-ink-3"
+      title={s.url}
+    >
+      <span className="grid size-8 flex-none place-items-center rounded-[8px] border border-line bg-ink-3 text-paper">
+        <Icon name="plug" className="size-4" />
       </span>
-      <div className="cx-row-text">
-        <div className="cx-row-top">
-          <b>{s.name}</b>
-          {s.connected ? (
-            <span title="Connected">
-              <Icon name="pass-filled" className="ok" />
-            </span>
-          ) : (
-            <span title="Sign in again">
-              <Icon name="warning" className="warn" />
-            </span>
-          )}
-        </div>
-        <div className="cx-row-desc">{new URL(s.url).host}</div>
-        <div className="cx-row-pub">
-          <span>
-            {s.tools.length} {s.tools.length === 1 ? 'tool' : 'tools'}
-          </span>
-          <span>
-            {!s.connected && (
-              <IconButton title="Sign in again" disabled={busy} onClick={onSignIn}>
-                <Icon name="sign-in" />
-              </IconButton>
-            )}
-            <IconButton title="Remove" disabled={busy} onClick={onRemove}>
-              <Icon name="trash" />
-            </IconButton>
-          </span>
-        </div>
-      </div>
+      <span className="min-w-0 flex-1">
+        <b className="block text-[13.5px] font-medium text-paper">{s.name}</b>
+        <small className="block truncate text-[12px] leading-[1.45] text-text-faint">
+          Your own tool · {new URL(s.url).host} · {s.tools.length}{' '}
+          {s.tools.length === 1 ? 'tool' : 'tools'}
+        </small>
+      </span>
+      <StatusDot
+        tone={s.connected ? 'ok' : 'warn'}
+        label={s.connected ? 'Connected' : 'Sign in again'}
+      />
+      {!s.connected && (
+        <Button
+          size="xs"
+          className="h-[26px] rounded-[8px] px-3 text-[12px]"
+          disabled={busy}
+          onClick={onSignIn}
+        >
+          Sign in
+        </Button>
+      )}
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        title="Remove"
+        aria-label={`Remove ${s.name}`}
+        disabled={busy}
+        onClick={onRemove}
+      >
+        <Icon name="trash" />
+      </Button>
     </div>
   )
 }

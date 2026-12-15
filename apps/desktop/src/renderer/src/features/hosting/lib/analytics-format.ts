@@ -6,6 +6,9 @@ export const RANGES = [
   { days: 30, label: '30d' }
 ]
 
+/** Rows a top list shows (frames split-analytics: four each). */
+export const LIST_ROWS = 4
+
 /** A chart label for a UTC date, like "Jan 15". */
 export const dayLabel = (d: string): string =>
   new Date(`${d}T00:00:00Z`).toLocaleDateString(undefined, {
@@ -16,7 +19,7 @@ export const dayLabel = (d: string): string =>
 
 /** Device kinds in plain words. */
 export const DEVICE: Record<string, string> = {
-  desktop: 'Computer',
+  desktop: 'Desktop',
   mobile: 'Phone',
   tablet: 'Tablet'
 }
@@ -24,3 +27,9 @@ export const DEVICE: Record<string, string> = {
 /** Lists rank by unique visitors (older data without visitor ids falls back to page views). */
 export const byVisitors = (rows: VisitRow[] = []): { key: string; visits: number }[] =>
   rows.map((r) => ({ key: r.key, visits: r.visitors ?? r.visits }))
+
+/** The traffic chart's two series and their colours (shadcn Chart config). */
+export const TRAFFIC_CHART = {
+  visitors: { label: 'Visitors', color: 'var(--brand)' },
+  pageViews: { label: 'Page views', color: 'var(--text-muted)' }
+}

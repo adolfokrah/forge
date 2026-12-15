@@ -1,24 +1,27 @@
-import type { Dispatch, RefObject, SetStateAction } from 'react'
-import { createPortal } from 'react-dom'
-import { Icon } from '@renderer/components/ui/Icon'
-import { Button, IconButton } from '@renderer/components/ui/WorkbenchButton'
+import type { Dispatch, SetStateAction } from 'react'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuTrigger
+} from '@renderer/components/ui/dropdown-menu'
+import { PaneMenuTrigger } from '@renderer/components/menu/PaneMenuTrigger'
 import { useGitHubSyncActions } from '../hooks/useGitHubSyncActions'
+import { pendingCount } from '../lib/save-menu'
 import type { ConnectedSync, GitHubBarState, GitHubMenuKind } from '../types'
-import { GitHubNextAction } from './GitHubNextAction'
-import { GitHubMenu } from './GitHubMenu'
+import { SaveMenu } from './SaveMenu'
+import { UploadModeOptions } from './UploadModeOptions'
 import { ReviewDialog } from './ReviewDialog'
 import { ConflictDialog } from './ConflictDialog'
 
-/** A project with a GitHub copy: its repository, the next thing to do, and the options menu. */
+/** Save for a project with a GitHub copy: the count waiting to go, and its menu. */
 export function GitHubSyncBar({
   projectId,
   s,
   bar,
   menu,
   setMenu,
-  barRef,
-  menuRef,
-  anchor,
+  onOpenChange,
   openUrl
 }: {
   projectId: string
@@ -26,9 +29,7 @@ export function GitHubSyncBar({
   bar: GitHubBarState
   menu: GitHubMenuKind | null
   setMenu: Dispatch<SetStateAction<GitHubMenuKind | null>>
-  barRef: RefObject<HTMLDivElement | null>
-  menuRef: RefObject<HTMLDivElement | null>
-  anchor: { top: number; right: number } | null
+  onOpenChange: (open: boolean) => void
   openUrl: (url: string) => Promise<unknown>
 }): React.JSX.Element {
   const { dialog, setDialog, conflict, setConflict, busy, note, flash } = bar
@@ -37,74 +38,42 @@ export function GitHubSyncBar({
     setMenu
   })
 
-  // The one thing to do next, in plain words.
-  const pending = s.mode === 'review' && s.review ? s.review.pending : s.ahead
-  const primary = !busy && (s.behind > 0 || pending > 0)
-  const action = (
-    <GitHubNextAction
-      s={s}
-      busy={busy}
-      pending={pending}
-      getUpdates={getUpdates}
-      upload={upload}
-      setMenu={setMenu}
-      openUrl={openUrl}
-    />
-  )
-
   return (
-    <div className="gh-bar model-picker" ref={barRef}>
-      {note && <span className="gh-note">{note}</span>}
-      <a
-        className="gh-repo"
-        title={`Open ${s.fullName} on GitHub`}
-        onClick={() => void openUrl(s.url)}
-      >
-        <Icon name="github" size={14} />
-        {s.fullName}
-      </a>
-      {primary ? (
-        // A blue action and its options read as one button, split by a thin line.
-        <span className="split-btn">
-          {action}
-          <Button
-            style={{ height: 24 }}
-            title="GitHub options"
-            aria-label="GitHub options"
-            aria-expanded={menu === 'menu'}
-            onClick={() => setMenu((m) => (m ? null : 'menu'))}
-          >
-            <Icon name="chevron-down" size={12} />
-          </Button>
-        </span>
-      ) : (
-        <>
-          {action}
-          <IconButton
-            title="GitHub options"
-            aria-expanded={menu === 'menu'}
-            onClick={() => setMenu((m) => (m ? null : 'menu'))}
-          >
-            <Icon name="chevron-down" />
-          </IconButton>
-        </>
-      )}
-      {menu &&
-        anchor &&
-        createPortal(
-          <GitHubMenu
-            menu={menu}
-            menuRef={menuRef}
-            anchor={anchor}
-            s={s}
-            choose={choose}
-            setAuto={setAuto}
-            getUpdates={getUpdates}
-            setMenu={setMenu}
-            setDialog={setDialog}
-          />,
-          document.body
-        )}
+    <>
+      {note && <span className="truncate text-[12px] text-text-faint">{note}</span>}
+      <DropdownMenu open={menu !== null} onOpenChange={onOpenChange}>
+        <DropdownMenuTrigger asChild>
+          <PaneMenuTrigger
+            icon="github"
+            label="Save"
+            count={pendingCount(s)}
+            busy={busy}
+            title={`GitHub: ${s.fullName}`}
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" sideOffset={8} className="w-[320px] p-[6px]">
+          {menu === 'choose' ? (
+            <>
+              <DropdownMenuLabel className="px-2 pt-2 pb-1 text-[11.5px] font-medium text-text-faint">
+                Where should changes go?
+              </DropdownMenuLabel>
+              <UploadModeOptions s={s} thenUpload choose={choose} />
+            </>
+          ) : (
+            <SaveMenu
+              s={s}
+              busy={busy}
+              openUrl={openUrl}
+              upload={upload}
+              getUpdates={getUpdates}
+              choose={choose}
+              setAuto={setAuto}
+              setMenu={setMenu}
+              setDialog={setDialog}
+            />
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
       {dialog === 'review' && (
         <ReviewDialog
           projectId={projectId}
@@ -125,6 +94,6 @@ export function GitHubSyncBar({
           }}
         />
       )}
-    </div>
+    </>
   )
 }

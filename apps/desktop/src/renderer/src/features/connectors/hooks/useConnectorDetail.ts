@@ -2,8 +2,15 @@ import { useState } from 'react'
 import type { ConnectorInfo } from '@shared/models'
 import { openConnectorLink, useConnectorToggle } from '@renderer/queries/connectors'
 import { useUi } from '@renderer/stores/ui'
+import { needsSetup } from '../lib/connector-status'
 
-/** A connector's page: its open tab, what it brings along, and adding or removing it. */
+/** The detail panel's tabs. */
+export type DetailTab = 'overview' | 'features' | 'settings'
+
+/**
+ * A connector's detail panel: its open tab (Settings first while it needs setting up),
+ * what it brings along, and adding or removing it.
+ */
 export function useConnectorDetail({
   projectId,
   c,
@@ -15,15 +22,15 @@ export function useConnectorDetail({
   all: ConnectorInfo[]
   onChange: (list?: ConnectorInfo[]) => void
 }): {
-  tab: 'details' | 'features'
-  setTab: (tab: 'details' | 'features') => void
+  tab: DetailTab
+  setTab: (tab: DetailTab) => void
   setDraft: (text: string) => void
   requires: string[]
   signIn: string
   act: (add: boolean) => void
   openLink: typeof openConnectorLink
 } {
-  const [tab, setTab] = useState<'details' | 'features'>('details')
+  const [tab, setTab] = useState<DetailTab>(needsSetup(c) ? 'settings' : 'overview')
   const setDraft = useUi((s) => s.setDraft)
   const requires = c.requires.map((id) => all.find((x) => x.id === id)?.name ?? id)
   const signIn =

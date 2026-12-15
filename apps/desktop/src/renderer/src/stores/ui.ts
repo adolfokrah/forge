@@ -31,6 +31,8 @@ interface UiState {
   projectAction: { kind: 'rename' | 'remove' | 'trash'; n: number } | null
   /** Asks the project page to show a tab. */
   tabRequest: { n: number; tab: RequestTab }
+  /** The open project's full page (Connectors, Neon) in place of the chat and pane; null for those. */
+  projectPage: 'connectors' | 'neon' | null
   go: (page: Page) => void
   setSidebarOpen: (open: boolean) => void
   toggleChat: () => void
@@ -47,6 +49,8 @@ interface UiState {
   closeBilling: () => void
   startProjectAction: (kind: 'rename' | 'remove' | 'trash' | null) => void
   showTab: (tab: RequestTab) => void
+  /** Shows a project full page, or (null) goes back to the chat and pane. */
+  setProjectPage: (page: 'connectors' | 'neon' | null) => void
   /**
    * The Settings screen (gear, ⌘,). Inside a project it also shows that project's
    * settings, first; `section` jumps to one of them.
@@ -59,7 +63,7 @@ interface UiState {
 export type BillingTab = 'plan' | 'usage' | 'invoices'
 
 /** The project tabs other parts of the window can ask for. */
-export type RequestTab = 'preview' | 'artifacts' | 'code' | 'history' | 'neon'
+export type RequestTab = 'preview' | 'artifacts' | 'code' | 'history' | 'analytics' | 'neon'
 
 /** The Settings section for each Billing page. */
 export const billingSection = (tab: BillingTab): string => `billing-${tab}`
@@ -83,13 +87,17 @@ export const useUi = create<UiState>()(
       billing: null,
       projectAction: null,
       tabRequest: { n: 0, tab: 'preview' },
+      projectPage: null,
       go: (page) => set({ page }),
       setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
       toggleChat: () => set((s) => ({ chatHidden: !s.chatHidden })),
       toggleLogs: () => set((s) => ({ logsOpen: !s.logsOpen })),
       openSettings: (section) => get().openAppSettings(section),
       openConnectors: (id) =>
-        set((s) => ({ connectorsRequest: { n: s.connectorsRequest.n + 1, id: id ?? null } })),
+        set((s) => ({
+          projectPage: 'connectors',
+          connectorsRequest: { n: s.connectorsRequest.n + 1, id: id ?? null }
+        })),
       setDraft: (text) => set((s) => ({ draft: { n: s.draft.n + 1, text } })),
       setPalette: (palette) => set({ palette }),
       setTourOpen: (tourOpen) => set({ tourOpen }),
@@ -101,7 +109,14 @@ export const useUi = create<UiState>()(
       closeBilling: () => set({ billing: null }),
       startProjectAction: (kind) =>
         set((s) => ({ projectAction: kind ? { kind, n: (s.projectAction?.n ?? 0) + 1 } : null })),
-      showTab: (tab) => set((s) => ({ tabRequest: { n: s.tabRequest.n + 1, tab } })),
+      // Neon is a full page; every other tab sits in the pane, so the pane comes back.
+      showTab: (tab) =>
+        set((s) =>
+          tab === 'neon'
+            ? { projectPage: 'neon' }
+            : { projectPage: null, tabRequest: { n: s.tabRequest.n + 1, tab } }
+        ),
+      setProjectPage: (projectPage) => set({ projectPage }),
       openAppSettings: (section) =>
         set((s): Partial<UiState> => {
           if (s.page === 'onboarding') return {}

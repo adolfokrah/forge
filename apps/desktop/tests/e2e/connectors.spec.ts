@@ -1,33 +1,32 @@
 import { expect, test } from '@playwright/test'
 import { launch, openSample, sidebarRow } from './launch'
 
-test('Connectors tab lists the built-in connectors with their icons and detail pages', async () => {
+test('Connectors page lists the built-in connectors with their icons and detail panels', async () => {
   const { app, win } = await launch()
   await openSample(win)
 
   await sidebarRow(win, 'Connectors').click()
-  const side = win.locator('.cx-side')
+  const rows = win.getByTestId('connector-row')
+  const row = (name: string): ReturnType<typeof rows.filter> =>
+    rows.filter({ has: win.locator('b', { hasText: new RegExp(`^${name}$`) }) })
   for (const name of ['Cashiar', 'Neon', 'Paystack', 'Stripe']) {
-    const row = side.locator('.cx-row', {
-      has: win.locator('b', { hasText: new RegExp(`^${name}$`) })
-    })
-    await expect(row).toBeVisible()
-    await expect(row.locator('.cx-mark img')).toHaveCount(1)
+    await expect(row(name)).toBeVisible()
+    await expect(row(name).getByTestId('connector-mark').locator('img')).toHaveCount(1)
   }
 
-  await side.locator('.cx-row', { hasText: 'Cashiar' }).click()
-  const detail = win.locator('.cx-detail-wrap')
+  await row('Cashiar').click()
+  const detail = win.getByTestId('connector-detail')
   await expect(detail.getByRole('heading', { name: 'Cashiar' })).toBeVisible()
   await expect(detail.getByText('Try asking')).toBeVisible()
   if (process.env.FORGE_SHOTS)
     await win.screenshot({ path: `${process.env.FORGE_SHOTS}/connectors.png` })
 
-  await detail.getByText('Features', { exact: true }).click()
-  await expect(detail.getByText('Asks you first')).toBeVisible()
+  await detail.getByRole('tab', { name: 'Features' }).click()
+  await expect(detail.getByText('Asks you first').first()).toBeVisible()
 
-  // Search replaces the sections with a flat list, like VS Code.
+  // Search narrows the lists.
   await win.getByPlaceholder('Search connectors').fill('stripe')
-  await expect(side.locator('.cx-row b', { hasText: /^Stripe$/ })).toBeVisible()
-  await expect(side.locator('.cx-row b', { hasText: /^Cashiar$/ })).toHaveCount(0)
+  await expect(row('Stripe')).toBeVisible()
+  await expect(row('Cashiar')).toHaveCount(0)
   await app.close()
 })

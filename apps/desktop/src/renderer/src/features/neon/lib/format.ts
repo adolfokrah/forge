@@ -1,15 +1,11 @@
-/** A file size in bytes as B, KB or MB. */
+/** A file size in bytes as B, whole KB, or MB to one place ("412 KB", "1.2 MB"). */
 export const size = (n: number): string =>
   n < 1024
     ? `${n} B`
     : n < 1024 ** 2
-      ? `${(n / 1024).toFixed(1)} KB`
+      ? `${Math.round(n / 1024)} KB`
       : `${(n / 1024 ** 2).toFixed(1)} MB`
 
-/** A date and time in the person's own format, or empty when the text isn't a date. */
-export const when = (iso: string): string => {
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime())
-    ? ''
-    : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-}
+/** "312 people" (a + when the list stops at 500, the most it asks for). */
+export const peopleCount = (n: number): string =>
+  `${n}${n === 500 ? '+' : ''} ${n === 1 ? 'person' : 'people'}`

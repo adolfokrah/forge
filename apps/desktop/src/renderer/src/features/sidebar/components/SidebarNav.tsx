@@ -7,7 +7,7 @@ import { SidebarNeonItem } from './SidebarNeonItem'
 
 /** New chat, then the open project's Artifacts, Connectors and (once added) Neon. */
 export function SidebarNav(): React.JSX.Element {
-  const { project, newChat, openArtifacts, openConnectors } = useSidebarNav()
+  const { project, newChat, openArtifacts, openConnectors, connectorsOpen } = useSidebarNav()
   return (
     <SidebarMenu className="gap-0.5">
       <SidebarMenuItem>
@@ -26,7 +26,7 @@ export function SidebarNav(): React.JSX.Element {
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton className={ROW} onClick={openConnectors}>
+            <SidebarMenuButton className={ROW} isActive={connectorsOpen} onClick={openConnectors}>
               <Icon name="plug" /> Connectors
             </SidebarMenuButton>
           </SidebarMenuItem>

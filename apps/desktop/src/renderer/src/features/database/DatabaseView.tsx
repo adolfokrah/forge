@@ -1,13 +1,15 @@
-import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { DataGrid } from './DataGrid'
 import { useDatabase } from './hooks/useDatabase'
 import { useAskForge } from './hooks/useAskForge'
 import { DatabaseEmpty } from './components/DatabaseEmpty'
 import { TableList } from './components/TableList'
 import { RowsPager } from './components/RowsPager'
+import { SearchField } from './components/SearchField'
+import { ErrorNote } from './components/ErrorNote'
+import { rowCount, rowRange } from './lib/rows'
+import { BAR, MAIN, QUIET, ROWS, ROWS_NOTE } from './lib/classes'
 
-/** Read-only view of the project's own Neon tables. Changes go through the chat. */
+/** Read-only view of the project's own Neon tables (frame split-neon). Changes go through the chat. */
 export function DatabaseView({ projectId }: { projectId: string }): React.JSX.Element {
   const { setDraft } = useAskForge()
   const db = useDatabase(projectId)
@@ -19,12 +21,11 @@ export function DatabaseView({ projectId }: { projectId: string }): React.JSX.El
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
 
   return (
-    <div className="code-split db-view">
+    <div className="flex min-h-0 flex-1 text-[12.5px]">
       <TableList
         tables={tables}
         picked={picked}
         error={error}
-        refresh={db.refresh}
         onPick={(t) => {
           db.setChosen({ schema: t.schema, name: t.name })
           setPage(0)
@@ -32,41 +33,26 @@ export function DatabaseView({ projectId }: { projectId: string }): React.JSX.El
           setQuery('')
         }}
       />
-      <div className="db-main">
-        {error && <div className="msg-error">{error}</div>}
+      <div className={MAIN}>
+        {error && <ErrorNote message={error} className="m-3" />}
         {picked && (
           <>
-            <div className="db-bar">
-              <b>{picked.label}</b>
-              <span className="muted">
-                {data ? `${data.total} row${data.total === 1 ? '' : 's'}` : ''}
-              </span>
-              <form
-                className="cx-search db-search"
-                onSubmit={(e) => {
-                  e.preventDefault()
+            <div className={BAR}>
+              <b className="font-mono font-medium">{picked.label}</b>
+              <span className={QUIET}>{data ? rowCount(data.total) : ''}</span>
+              <span className="flex-1" />
+              <SearchField
+                value={search}
+                onChange={setSearch}
+                onSubmit={() => {
                   setPage(0)
                   setQuery(search)
                 }}
-              >
-                <Icon name="search" />
-                <input
-                  placeholder="Search"
-                  aria-label="Search rows"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </form>
-              <Button
-                variant="secondary"
-                style={{ height: 24 }}
-                title="Changes go through the chat, so nothing breaks by accident"
-                onClick={() => setDraft(`In the ${picked.label} table, `)}
-              >
-                <Icon name="sparkle" size={14} /> Ask Forge to change this…
-              </Button>
+                placeholder="Search rows"
+                label="Search rows"
+              />
             </div>
-            <div className="db-grid-wrap">
+            <div className={ROWS}>
               {data && (
                 <DataGrid
                   key={`${picked.schema}.${picked.name}`}
@@ -75,12 +61,12 @@ export function DatabaseView({ projectId }: { projectId: string }): React.JSX.El
                 />
               )}
               {data && !data.rows.length && (
-                <p className="muted" style={{ padding: 16 }}>
-                  {query ? 'No rows match.' : 'No rows yet.'}
-                </p>
+                <p className={ROWS_NOTE}>{query ? 'No rows match.' : 'No rows yet.'}</p>
               )}
             </div>
-            {data && pages > 1 && <RowsPager page={page} pages={pages} setPage={setPage} />}
+            {data && (
+              <RowsPager text={rowRange(data)} page={page} pages={pages} setPage={setPage} />
+            )}
           </>
         )}
       </div>

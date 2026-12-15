@@ -1,44 +1,83 @@
 import type { ConnectorInfo } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { cn } from '@renderer/lib/cn'
+import { Badge } from '@renderer/components/ui/badge'
 import { COMPUTER } from '@renderer/lib/osWords'
+import { SectionLabel } from './SectionLabel'
+import { Button } from '@renderer/components/ui/button'
 
-/** The detail page's Features tab: what it adds and what Forge can do in the account. */
-export function FeaturesTab({ c }: { c: ConnectorInfo }): React.JSX.Element {
+/** The detail's Features: what you can build, what it adds, what Forge may do, and links. */
+export function FeaturesTab({
+  c,
+  openLink
+}: {
+  c: ConnectorInfo
+  /** Resources show when links can be opened (the welcome tour's picture has none). */
+  openLink?: (id: string, url: string) => Promise<unknown>
+}): React.JSX.Element {
   return (
-    <>
+    <div className="flex flex-col gap-4 text-[12.5px]">
+      {c.canBuild.length > 0 && (
+        <div>
+          <SectionLabel title="What you can build" />
+          <ul className="list-disc space-y-1 pl-4 text-text-muted">
+            {c.canBuild.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {c.features.length > 0 && (
-        <div className="feat-grid">
+        <div className="flex flex-col gap-3">
           {c.features.map((f) => (
-            <div key={f.title} className="feat-card">
-              <Icon name={f.icon} />
+            <div key={f.title} className="flex gap-[10px]">
+              <Icon name={f.icon} className="mt-[2px] size-[14px] flex-none text-text-faint" />
               <div>
-                <b>{f.title}</b>
-                <p>{f.text}</p>
+                <b className="block font-medium text-paper">{f.title}</b>
+                <p className="text-text-muted">{f.text}</p>
               </div>
             </div>
           ))}
         </div>
       )}
       {c.actions.length > 0 && (
-        <>
-          <h3>What Forge can do{c.account || c.oauth ? ` in your ${c.name} account` : ''}</h3>
-          <div className="access">
-            {c.actions.map((a) => (
-              <div key={a.text}>
-                <span>{a.text}</span>
-                <span className={cn('pill', a.mode === 'always' ? 'in' : 'low')}>
-                  {a.mode === 'always' ? 'Always' : 'Asks you first'}
-                </span>
-              </div>
+        <div>
+          <SectionLabel
+            title={`What Forge can do${c.account || c.oauth ? ` in your ${c.name} account` : ''}`}
+          />
+          {c.actions.map((a) => (
+            <div
+              key={a.text}
+              className="flex items-center justify-between gap-3 border-b border-line py-2"
+            >
+              <span className="text-text-muted">{a.text}</span>
+              <Badge variant={a.mode === 'always' ? 'secondary' : 'outline'}>
+                {a.mode === 'always' ? 'Always' : 'Asks you first'}
+              </Badge>
+            </div>
+          ))}
+        </div>
+      )}
+      {openLink && c.links.length > 0 && (
+        <div>
+          <SectionLabel title="Resources" />
+          <div className="flex flex-wrap gap-x-3 gap-y-1">
+            {c.links.map((l) => (
+              <Button
+                key={l.url}
+                variant="link"
+                className="h-auto p-0 text-[13px] font-normal text-text-muted hover:text-paper"
+                onClick={() => void openLink(c.id, l.url)}
+              >
+                {l.label}
+              </Button>
             ))}
           </div>
-        </>
+        </div>
       )}
-      <p className="muted" style={{ marginTop: 16, fontSize: 12 }}>
-        <Icon name="lock" size={12} /> Your {c.name} keys stay on this {COMPUTER} and are never sent
-        to GitHub.
+      <p className="text-[12px] text-text-faint">
+        <Icon name="lock" className="mr-1 inline size-3 align-[-1px]" />
+        Your {c.name} keys stay on this {COMPUTER} and are never sent to GitHub.
       </p>
-    </>
+    </div>
   )
 }

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { newFrameCount, shouldMarkFramesSeen, shouldOpenBoard } from './project-tabs'
+import {
+  closedToolTabs,
+  newFrameCount,
+  shouldMarkFramesSeen,
+  shouldOpenBoard,
+  shownToolTabs,
+  siteTabLabel,
+  withToolTab,
+  withoutToolTab
+} from './project-tabs'
 
 describe('newFrameCount', () => {
   it('is zero until something was seen', () => {
@@ -30,5 +39,28 @@ describe('shouldOpenBoard', () => {
     expect(shouldOpenBoard({ ...base, before: undefined })).toBe(false)
     expect(shouldOpenBoard({ ...base, frameCount: 2 })).toBe(false)
     expect(shouldOpenBoard({ ...base, tab: 'artifacts' })).toBe(false)
+  })
+})
+
+describe('tool tabs', () => {
+  it('opens a tab in the row order, once', () => {
+    expect(withToolTab(['code', 'history'], 'artifacts')).toEqual(['code', 'history', 'artifacts'])
+    expect(withToolTab(['history'], 'code')).toEqual(['code', 'history'])
+    expect(withToolTab(['code'], 'code')).toEqual(['code'])
+  })
+  it('closes a tab', () => {
+    expect(withoutToolTab(['code', 'history'], 'code')).toEqual(['history'])
+  })
+  it('offers closed tabs, Analytics only while live', () => {
+    expect(closedToolTabs(['code'], false)).toEqual(['history', 'artifacts'])
+    expect(closedToolTabs(['code'], true)).toEqual(['history', 'artifacts', 'analytics'])
+  })
+  it('hides Analytics once the site is offline', () => {
+    expect(shownToolTabs(['code', 'analytics'], false)).toEqual(['code'])
+    expect(shownToolTabs(['code', 'analytics'], true)).toEqual(['code', 'analytics'])
+  })
+  it('names the site tab after the project', () => {
+    expect(siteTabLabel('Forge')).toBe('Forge · Preview')
+    expect(siteTabLabel(undefined)).toBe('Preview')
   })
 })
