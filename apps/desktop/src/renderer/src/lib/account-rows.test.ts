@@ -31,17 +31,21 @@ describe('accountRows', () => {
       signedIn({ id: 'codex', path: '/bin/codex' }),
       signedIn({ id: 'deepseek', path: '/forge/dsh', version: '0.3.0-rc.1' })
     ])
-    expect(rows.map((r) => r.name)).toEqual(['ChatGPT', 'DeepSeek'])
+    expect(rows.map((r) => r.name)).toEqual(['ChatGPT (Codex)', 'DeepSeek'])
     expect(rows.every((r) => r.agent.installed)).toBe(true)
   })
-  it('shows the account and plan when known', () => {
+  it('shows the plan, or else the account, when known', () => {
     const agent = signedIn({ account: 'a@b.c', plan: 'Max' })
     expect(accountRows([agent])[0]).toEqual({
       id: 'claude',
       name: 'Claude',
-      detail: 'a@b.c · Max plan',
+      detail: 'Claude Max · signed in',
       agent
     })
+    expect(accountRows([signedIn({ account: 'a@b.c' })])[0].detail).toBe('a@b.c · signed in')
+    expect(accountRows([signedIn({ id: 'codex', plan: 'ChatGPT Plus' })])[0].detail).toBe(
+      'ChatGPT Plus · signed in'
+    )
     expect(accountRows([signedIn({ loggedIn: null })])[0].detail).toBe('Signed in')
   })
 })

@@ -56,7 +56,7 @@ export const sidebarRow = (win: Page, text: string | RegExp): ReturnType<Page['l
 export async function openSettings(win: Page): Promise<void> {
   await win.getByTitle('AI accounts').click()
   await win
-    .locator('.account-menu')
+    .getByTestId('account-menu')
     .getByRole('button', { name: /^Settings/ })
     .click()
 }
