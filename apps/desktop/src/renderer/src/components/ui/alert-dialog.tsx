@@ -1,8 +1,9 @@
 // From shadcn/ui (alert-dialog), styled with Forge's tokens (see the @theme block in app.css).
-// The action and cancel buttons use Forge's own button classes so they match the app.
+// The action and cancel buttons are shadcn Buttons: the white one and the bordered one.
 import * as React from 'react'
 import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog'
 import { cn } from '@renderer/lib/cn'
+import { buttonVariants } from '@renderer/components/ui/button'
 
 function AlertDialog(
   props: React.ComponentProps<typeof AlertDialogPrimitive.Root>
@@ -29,7 +30,10 @@ function AlertDialogOverlay({
   return (
     <AlertDialogPrimitive.Overlay
       data-slot="alert-dialog-overlay"
-      className={cn('alert-dialog-overlay fixed inset-0 z-[1000] bg-black/50', className)}
+      className={cn(
+        'alert-dialog-overlay fixed inset-0 z-[1000] bg-(--overlay) backdrop-blur-[3px]',
+        className
+      )}
       {...props}
     />
   )
@@ -45,7 +49,7 @@ function AlertDialogContent({
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
         className={cn(
-          'alert-dialog-content fixed top-1/2 left-1/2 z-[1001] grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border border-border bg-card p-5 text-foreground shadow-lg sm:max-w-md',
+          'alert-dialog-content fixed top-1/2 left-1/2 z-[1001] grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-[16px] border border-line bg-ink-2 p-[22px] text-[14px] text-paper shadow-(--shadow-dialog) sm:max-w-[370px]',
           className
         )}
         {...props}
@@ -87,7 +91,7 @@ function AlertDialogTitle({
   return (
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
-      className={cn('m-0 text-[15px] font-semibold text-fg-strong', className)}
+      className={cn('m-0 text-[16px] font-semibold text-paper', className)}
       {...props}
     />
   )
@@ -100,25 +104,39 @@ function AlertDialogDescription({
   return (
     <AlertDialogPrimitive.Description
       data-slot="alert-dialog-description"
-      className={cn('m-0 text-[13px] leading-relaxed text-muted-foreground', className)}
+      className={cn('m-0 text-[14px] leading-relaxed text-muted-foreground', className)}
       {...props}
     />
   )
 }
 
-/** The confirming button: Forge's danger button by default (pass `className` to change). */
+/** The confirming button: the white one (the design has no red button). */
 function AlertDialogAction({
   className,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Action>): React.JSX.Element {
-  return <AlertDialogPrimitive.Action className={cn('btn', className)} {...props} />
+  return (
+    <AlertDialogPrimitive.Action
+      className={cn(buttonVariants({ size: 'sm' }), 'px-3.5 text-[14px] font-medium', className)}
+      {...props}
+    />
+  )
 }
 
 function AlertDialogCancel({
   className,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Cancel>): React.JSX.Element {
-  return <AlertDialogPrimitive.Cancel className={cn('btn secondary', className)} {...props} />
+  return (
+    <AlertDialogPrimitive.Cancel
+      className={cn(
+        buttonVariants({ variant: 'outline', size: 'sm' }),
+        'hover:border-text-faint',
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 export {

@@ -1,6 +1,8 @@
 import type { ArtifactFrame } from '@shared/models'
-import { Icon } from '@renderer/components/ui/Icon'
+import { cn } from '@renderer/lib/cn'
+import { FLOAT_CARD, PANEL_NOTE } from '../lib/classes'
 import { AssetGrid } from './AssetGrid'
+import { PanelHeader } from './PanelHeader'
 
 /** The Images panel (from the dock): the site's images, to drag onto frames or click into the selected one. */
 export function ImagesPanel({
@@ -17,13 +19,16 @@ export function ImagesPanel({
   assetInto: (a: { path: string; url: string }, f: ArtifactFrame) => void
 }): React.JSX.Element {
   return (
-    <div className="art-images" onMouseDown={(e) => e.stopPropagation()}>
-      <div className="art-images-head">
-        <b>Images</b>
-        <button type="button" className="icon-btn" title="Close" onClick={onClose}>
-          <Icon name="close" size={14} />
-        </button>
-      </div>
+    <div
+      data-board-panel
+      aria-label="Images"
+      className={cn(
+        FLOAT_CARD,
+        'absolute bottom-[66px] left-1/2 z-[32] flex max-h-[min(420px,calc(100%-140px))] w-[min(420px,calc(100%-32px))] -translate-x-1/2 flex-col gap-2 overflow-y-auto p-3'
+      )}
+      onMouseDown={(e) => e.stopPropagation()}
+    >
+      <PanelHeader title="Images" onClose={onClose} />
       {(assets?.length ?? 0) > 0 ? (
         <AssetGrid
           assets={assets ?? []}
@@ -36,9 +41,9 @@ export function ImagesPanel({
           onPick={selected ? (a) => assetInto(a, selected) : undefined}
         />
       ) : (
-        <div className="muted small">
+        <p className={PANEL_NOTE}>
           No images yet. Add some to your site’s public folder, or ask the AI to make some.
-        </div>
+        </p>
       )}
     </div>
   )

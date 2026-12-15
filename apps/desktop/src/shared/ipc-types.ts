@@ -151,6 +151,8 @@ export type IpcChannelMap = {
   'projects:rename': { args: [id: string, name: string]; return: IpcResult<Project> }
   'projects:reveal': { args: [id: string]; return: IpcResult<null> }
   'projects:can-trash': { args: [id: string]; return: IpcResult<boolean> }
+  /** The project's favicon as a data: URL, or null when it has none. */
+  'projects:favicon': { args: [id: string]; return: IpcResult<string | null> }
   'projects:remove': { args: [id: string]; return: IpcResult<null> }
   'projects:trash': { args: [id: string]; return: IpcResult<null> }
   /** What starting the preview would run, when the person has to allow it first. */
@@ -462,6 +464,8 @@ export type IpcChannelMap = {
   'files:read': { args: [projectId: string, path: string]; return: IpcResult<string> }
   /** Opens an image or video in the project in the computer's own viewer. */
   'files:open-media': { args: [projectId: string, path: string]; return: IpcResult<null> }
+  /** A media file's bytes (sounds, for their waveform). */
+  'files:read-media': { args: [projectId: string, path: string]; return: IpcResult<Uint8Array> }
 }
 
 /** Push channels (main sends, renderer listens). */

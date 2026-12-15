@@ -1,10 +1,18 @@
 import type { Version } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Alert, AlertDescription } from '@renderer/components/ui/alert'
+import { Button } from '@renderer/components/ui/button'
+import { ScrollArea } from '@renderer/components/ui/scroll-area'
+import { Spinner } from '@renderer/components/ui/spinner'
 import { useVersionFiles } from '../hooks/useVersionFiles'
+import { versionDate } from '../lib/versions'
 import { FileChange } from './FileChange'
+import { VersionPreviewCard } from './VersionPreviewCard'
 
-/** The selected version: when it was saved, what changed, and Preview and Restore. */
+/**
+ * The picked version (frames split-history: .vd): its title and when, a way to preview
+ * it, the files it changed, and going back to it.
+ */
 export function VersionDetails({
   projectId,
   version,
@@ -27,70 +35,65 @@ export function VersionDetails({
 }): React.JSX.Element {
   const files = useVersionFiles(projectId, version.hash)
   return (
-    <div className="ver">
-      <div className="ver-head">
-        <div style={{ minWidth: 0 }}>
-          <div className="ver-title">
-            Version {version.number} · {version.title}
-          </div>
-          <div className="muted" style={{ fontSize: 12 }}>
-            {new Date(version.date).toLocaleString(undefined, {
-              dateStyle: 'medium',
-              timeStyle: 'short'
-            })}
-          </div>
-        </div>
-        <span className="spacer" />
-        {!version.current && !confirming && (
-          <Button variant="secondary" onClick={onPreview}>
-            <Icon name="eye" size={14} /> Preview this version
-          </Button>
+    <div className="flex min-h-0 min-w-0 flex-col px-[18px] py-4">
+      <ScrollArea className="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:block!">
+        <b className="block text-[15px] font-medium text-paper">{version.title}</b>
+        <small className="mt-[2px] block text-[12.5px] text-text-faint">
+          {versionDate(version.date)}
+          {version.current && ' · the version you have now'}
+        </small>
+        {version.summary && (
+          <p className="mt-2 text-[13.5px] leading-[1.55] text-text-muted">{version.summary}</p>
         )}
-        {!version.current &&
-          (confirming ? (
-            <div className="restore-confirm">
-              <span>Go back to this version? Your current version stays in History.</span>
-              <Button variant="secondary" onClick={() => onConfirm(false)}>
+        {!version.current && <VersionPreviewCard onPreview={onPreview} />}
+        <div className="mt-3 mb-[6px] text-[12.5px] font-medium text-text-faint">What changed</div>
+        {files === null ? (
+          <div className="flex items-center gap-2 text-[13px] text-text-muted">
+            <Spinner className="size-3.5" /> Loading…
+          </div>
+        ) : files.length ? (
+          files.map((f, i) => (
+            <FileChange
+              key={f.path}
+              projectId={projectId}
+              hash={version.hash}
+              file={f}
+              startOpen={i === 0}
+            />
+          ))
+        ) : (
+          <p className="text-[13px] text-text-faint">No files changed in this version.</p>
+        )}
+      </ScrollArea>
+      {error && (
+        <Alert variant="destructive" className="mt-3">
+          <Icon name="error" />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+      {!version.current && (
+        <div className="mt-3 border-t border-line pt-3">
+          <div className="flex flex-wrap justify-end gap-2">
+            {confirming && (
+              <Button variant="outline" size="sm" onClick={() => onConfirm(false)}>
                 Cancel
               </Button>
-              <Button disabled={busy} onClick={onRestore}>
-                {busy ? <Icon name="loading" spin size={14} /> : <Icon name="discard" size={14} />}{' '}
-                Restore
-              </Button>
-            </div>
-          ) : (
-            <Button variant="secondary" onClick={() => onConfirm(true)}>
-              <Icon name="discard" size={14} /> Restore
+            )}
+            <Button
+              size="sm"
+              disabled={busy}
+              onClick={() => (confirming ? onRestore() : onConfirm(true))}
+            >
+              {busy && <Spinner className="size-3.5" />}
+              {confirming ? 'Yes, go back' : 'Go back to this version'}
             </Button>
-          ))}
-      </div>
-      {error && (
-        <div className="msg-error">
-          <Icon name="error" size={14} />
-          {error}
+          </div>
+          <small className="mt-[6px] block text-right text-[12px] text-text-faint">
+            {confirming
+              ? 'Go back to this version? Your current version stays in History.'
+              : 'Your current version stays in History.'}
+          </small>
         </div>
-      )}
-
-      {version.summary && (
-        <>
-          <h4 className="ver-h">What changed</h4>
-          <p className="ver-summary">{version.summary}</p>
-        </>
-      )}
-
-      <h4 className="ver-h">Files</h4>
-      {files === null ? (
-        <div className="thinking">
-          <Icon name="loading" spin /> Loading…
-        </div>
-      ) : files.length ? (
-        <div className="ver-files">
-          {files.map((f) => (
-            <FileChange key={f.path} projectId={projectId} hash={version.hash} file={f} />
-          ))}
-        </div>
-      ) : (
-        <p className="muted">No files changed in this version.</p>
       )}
     </div>
   )

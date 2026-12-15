@@ -1,4 +1,6 @@
-import { Icon } from '@renderer/components/ui/Icon'
+import { GraduationCap } from '@phosphor-icons/react'
+import { Button } from '@renderer/components/ui/button'
+import { cn } from '@renderer/lib/cn'
 import { FOLD_CHARS } from '../lib/constants'
 import { useUserText } from '../hooks/useUserText'
 
@@ -11,15 +13,29 @@ export function UserText({ text }: { text: string }): React.JSX.Element {
   return (
     <>
       {m && (
-        <span className="skill-chip">
-          <Icon name="mortar-board" size={12} />/{m[1]}
+        <span className="mr-[6px] inline-flex items-center gap-[4px] rounded-full bg-ink-3 px-[7px] py-px font-mono text-[12.5px] text-text-muted">
+          <GraduationCap className="size-3" />/{m[1]}
         </span>
       )}
-      <div className={long && !open ? 'user-text folded' : 'user-text'}>{body}</div>
+      <div
+        className={cn(
+          'whitespace-pre-wrap',
+          long &&
+            !open &&
+            'max-h-[220px] overflow-hidden [mask-image:linear-gradient(#000_70%,transparent)]'
+        )}
+      >
+        {body}
+      </div>
       {long && (
-        <button type="button" className="link-btn" onClick={() => setOpen((o) => !o)}>
+        <Button
+          variant="link"
+          size="xs"
+          className="h-auto px-0 text-text-faint"
+          onClick={() => setOpen((o) => !o)}
+        >
           {open ? 'Show less' : 'Show more'}
-        </button>
+        </Button>
       )}
     </>
   )

@@ -49,6 +49,7 @@ import {
 } from '../artifacts/artifacts'
 import { previewPath } from '../preview/inspect'
 import { previewStatus } from '../preview/dev-server'
+import { refreshSite } from '../preview/preview-view'
 import { webContents } from 'electron'
 import { join } from 'path'
 import { saveAttachments, promptWithAttachments } from '../attachments/save'
@@ -453,7 +454,10 @@ export async function sendMessage({
       hidden = before && after ? snapshotChanges(before, after) : null
     }
     if (await afterReply(latest, permissions, changed, finished, { hidden, approvedBefore })) return
-    if (previewStatus(projectId).state !== 'running') void prepareProject(latest)
+    const status = previewStatus(projectId)
+    if (status.state !== 'running') void prepareProject(latest)
+    // What it changed shows in the preview without a refresh by hand.
+    else if (changed?.length) refreshSite(status.url)
   })
 }
 

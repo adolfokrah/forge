@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import type { DbRows, DbStatus, DbTable } from '@shared/models'
 import { useDbRows, useDbStatus, useDbTables } from '@renderer/queries/database'
 
@@ -17,9 +16,7 @@ export function useDatabase(projectId: string): {
   setQuery: (text: string) => void
   data: DbRows | undefined
   error: string | null
-  refresh: () => void
 } {
-  const client = useQueryClient()
   const [chosen, setChosen] = useState<{ schema: string; name: string } | null>(null)
   const [page, setPage] = useState(0)
   const [search, setSearch] = useState('')
@@ -60,7 +57,6 @@ export function useDatabase(projectId: string): {
     query,
     setQuery,
     data,
-    error,
-    refresh: () => void client.invalidateQueries({ queryKey: ['neon', 'db', projectId] })
+    error
   }
 }

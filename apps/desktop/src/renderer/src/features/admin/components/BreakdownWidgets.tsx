@@ -1,36 +1,35 @@
-import type { AdminStats } from '@shared/models'
-import { TopList } from '@renderer/features/hosting/components/TopList'
-import { Widget } from '@renderer/features/hosting/components/Widget'
-import { ofKind, top } from '../lib/admin-stats'
+import type { BarRow } from '@renderer/features/hosting/lib/analytics-lists'
+import { AnalyticsPanel } from '@renderer/features/hosting/components/AnalyticsPanel'
+import { BarList } from '@renderer/features/hosting/components/BarList'
 
 /** Versions, systems and countries, side by side. */
 export function BreakdownWidgets({
-  data,
+  versions,
+  systems,
+  countries,
   days,
   range
 }: {
-  data: AdminStats
+  versions: BarRow[]
+  systems: BarRow[]
+  countries: BarRow[]
   days: number
   range: string
 }): React.JSX.Element {
+  const aside = (text: string): React.JSX.Element => (
+    <span className="font-normal text-text-faint">{text}</span>
+  )
   return (
-    <div className="dd-row dd-row-3">
-      <Widget title="Versions" sub={`active installs, ${range}`}>
-        <TopList rows={top(data.usage?.versions)} empty="No heartbeats yet." />
-      </Widget>
-      <Widget title="Systems" sub={`active installs, ${range}`}>
-        <TopList
-          rows={top(data.usage?.os)}
-          empty="No heartbeats yet."
-          label={(k) => (k === 'mac' ? 'macOS' : k === 'windows' ? 'Windows' : 'Linux')}
-        />
-      </Widget>
-      <Widget title="Countries" sub={`downloads, ${days} days`}>
-        <TopList
-          rows={top(ofKind(data.downloads.forge?.countries, 'install'))}
-          empty="No downloads yet."
-        />
-      </Widget>
+    <div className="grid grid-cols-3 gap-2">
+      <AnalyticsPanel title="Versions" aside={aside(`active installs, ${range}`)}>
+        <BarList rows={versions} empty="No heartbeats yet." />
+      </AnalyticsPanel>
+      <AnalyticsPanel title="Systems" aside={aside(`active installs, ${range}`)}>
+        <BarList rows={systems} empty="No heartbeats yet." />
+      </AnalyticsPanel>
+      <AnalyticsPanel title="Countries" aside={aside(`downloads, ${days} days`)}>
+        <BarList rows={countries} empty="No downloads yet." />
+      </AnalyticsPanel>
     </div>
   )
 }

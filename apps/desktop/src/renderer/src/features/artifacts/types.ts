@@ -1,3 +1,5 @@
+import type { ArtifactNote } from '@shared/models'
+
 // Shapes shared inside the Artifacts board (frames, drawing, dragging, the inspector).
 
 export type Tool = 'select' | 'hand' | 'note' | 'frame' | 'draw'
@@ -138,6 +140,8 @@ export interface NoteSpot {
   y: number
   left: number
   top: number
+  /** A note already pinned there, opened to read, change or delete it. */
+  note?: ArtifactNote
 }
 
 /** A note being dragged to a new spot on its frame (frame pixels). */

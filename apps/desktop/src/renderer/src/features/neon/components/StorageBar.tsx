@@ -1,6 +1,10 @@
 import type { StorageBucket } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/button'
+import { Spinner } from '@renderer/components/ui/spinner'
+import { SearchField } from '@renderer/features/database/components/SearchField'
+import { BAR, QUIET } from '@renderer/features/database/lib/classes'
+import { cn } from '@renderer/lib/cn'
 import { useStorageBar } from '../hooks/useStorageBar'
 
 /** The bar over a bucket's files: its name, who can see them, search and Upload. */
@@ -21,30 +25,28 @@ export function StorageBar({
 }): React.JSX.Element {
   const { picker } = useStorageBar()
   return (
-    <div className="db-bar">
-      <b>{current.name}</b>
-      <span className="muted">
+    <div className={BAR}>
+      <b className="font-mono font-medium">{current.name}</b>
+      <span className={cn(QUIET, 'min-w-0 truncate')}>
         {current.public
-          ? 'Anyone with a link can see these files'
-          : 'Only your site can read these'}
+          ? 'Public: anyone with a link can see these'
+          : 'Private: only your site can read these'}
       </span>
-      <form
-        className="cx-search db-search"
-        onSubmit={(e) => {
-          e.preventDefault()
-          setQuery(search)
-        }}
+      <span className="flex-1" />
+      <SearchField
+        value={search}
+        onChange={setSearch}
+        onSubmit={() => setQuery(search)}
+        placeholder="Search by name"
+        label="Search storage"
+        className="w-[130px]"
+      />
+      <Button
+        className="h-7 flex-none gap-[6px] rounded-[7px] px-[11px] text-[13px] font-medium has-[>svg]:px-[11px] [&_svg:not([class*='size-'])]:size-[13px]"
+        disabled={!!busy}
+        onClick={() => picker.current?.click()}
       >
-        <Icon name="search" />
-        <input
-          placeholder="Search by name"
-          aria-label="Search storage"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </form>
-      <Button style={{ height: 24 }} disabled={!!busy} onClick={() => picker.current?.click()}>
-        {busy ? <Icon name="loading" spin size={14} /> : <Icon name="cloud-upload" size={14} />}
+        {busy ? <Spinner /> : <Icon name="upload" />}
         {busy ?? 'Upload'}
       </Button>
       <input

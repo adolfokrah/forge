@@ -5,18 +5,22 @@ export function VersionThumb({
   frame,
   base,
   at,
-  width
+  width,
+  height
 }: {
   frame: ArtifactFrame
   base: string
   at: number
-  /** The preview's width on screen. */
+  /** The thumbnail's size on screen; the page's top is shown. */
   width: number
+  height: number
 }): React.JSX.Element {
   const k = width / frame.w
-  const h = Math.min(frame.h, frame.w * 0.75)
   return (
-    <div className="art-vthumb" style={{ height: h * k }}>
+    <div
+      className="relative shrink-0 overflow-hidden rounded-[5px] border border-line bg-white"
+      style={{ width, height }}
+    >
       <iframe
         title={`${frame.name}, version`}
         src={`${base}/${frame.id}.html?at=${at}`}
@@ -24,7 +28,8 @@ export function VersionThumb({
         scrolling="no"
         tabIndex={-1}
         loading="lazy"
-        style={{ width: frame.w, height: h, transform: `scale(${k})` }}
+        className="pointer-events-none block origin-top-left border-0"
+        style={{ width: frame.w, height: height / k, transform: `scale(${k})` }}
       />
     </div>
   )

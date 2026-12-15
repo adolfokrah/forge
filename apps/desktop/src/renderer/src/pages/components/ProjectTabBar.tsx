@@ -1,100 +1,162 @@
 import { Icon } from '@renderer/components/ui/Icon'
+import { Badge } from '@renderer/components/ui/badge'
+import { Button } from '@renderer/components/ui/button'
+import { Tabs, TabsList } from '@renderer/components/ui/tabs'
 import { GitHubBar } from '@renderer/features/github/GitHubBar'
 import { PublishButton } from '@renderer/features/hosting/PublishButton'
-import { TABS, type Tab } from '../lib/project-tabs'
-import { EditorTab } from './EditorTab'
+import { cn } from '@renderer/lib/cn'
+import { usePanelToggles } from '../hooks/usePanelToggles'
+import { useSiteTabs } from '../hooks/useSiteTabs'
+import { useTabOrder } from '../hooks/useTabOrder'
+import { TOOL_TABS, type Tab, type ToolTab } from '../lib/project-tabs'
+import { ROW_ICON_BUTTON } from '../lib/pane-classes'
+import { PaneTab } from './PaneTab'
+import { TabRowDnd } from './TabRowDnd'
+import { NewTabButton } from './NewTabButton'
 
-/** The project's editor tabs with their badges, and Publish and GitHub beside the Preview. */
+/**
+ * The pane's one row of browser-style tabs (frames split-*: .tabs): the site and the pages
+ * it opened, and the tool tabs (Code, History…), in the order they're dragged to; "+"; at the right the logs toggle, Save
+ * and Publish. The row is also where the window is dragged from.
+ */
 export function ProjectTabBar({
   projectId,
   tab,
   show,
+  tools,
+  closed,
+  closeTool,
   newFrames,
-  newCount,
-  hasNeon,
-  isLive,
-  connectorsOpen,
-  connectorCount,
-  closeConnectors
+  newCount
 }: {
   projectId: string
   tab: Tab
   show: (t: Tab) => void
+  /** The tool tabs in the row. */
+  tools: ToolTab[]
+  /** The tool tabs "+" can bring back. */
+  closed: ToolTab[]
+  closeTool: (t: ToolTab) => void
   newFrames: number
   newCount: number
-  hasNeon: boolean
-  isLive: boolean
-  connectorsOpen: boolean
-  connectorCount: number
-  closeConnectors: () => void
 }): React.JSX.Element {
+  const { logsOpen, toggleLogs, chatHidden, showChat } = usePanelToggles()
+  const site = useSiteTabs(show)
+  const value = tab === 'preview' ? `site-${site.active}` : tab
+  const badges: Partial<Record<ToolTab, number>> = { artifacts: newFrames, history: newCount }
+  const siteTabs = site.tabs.length ? site.tabs : [null]
+  const toolKeys = TOOL_TABS.filter((t) => tools.includes(t.id)).map((t) => t.id as string)
+  // Every tab can be dragged to a new place; the row keeps that order.
+  // The site's own tab keeps one key, so it stays put when the preview starts.
+  const keyOf = (t: (typeof siteTabs)[number]): string =>
+    !t || t.site ? 'site-main' : `site-${t.id}`
+  const order = useTabOrder([...siteTabs.map(keyOf), ...toolKeys])
+
   return (
-    <div className="tabs has-actions">
-      {/* The tabs scroll sideways when the window is narrow; the actions stay in view. */}
-      <div className="tab-strip" role="tablist">
-        {TABS.map((t) => (
-          <EditorTab
-            key={t.id}
-            icon={t.icon}
-            label={t.label}
-            selected={tab === t.id}
-            onSelect={() => show(t.id)}
+    <div
+      className={cn(
+        'app-drag flex h-[42px] min-w-0 flex-none items-center gap-2 pr-[calc(10px+var(--window-controls))]',
+        // Leftmost once the chat is hidden: room for the sidebar button too.
+        chatHidden ? 'pl-[calc(10px+var(--shell-inset))]' : 'pl-[10px]'
+      )}
+    >
+      {chatHidden && (
+        <Button
+          variant="ghost"
+          size="icon"
+          title="Show chat"
+          aria-label="Show chat"
+          className={ROW_ICON_BUTTON}
+          onClick={showChat}
+        >
+          <Icon name="layout-sidebar-left" />
+        </Button>
+      )}
+      <TabRowDnd>
+        <Tabs
+          value={value}
+          onValueChange={(v) =>
+            v.startsWith('site-') ? site.pick(Number(v.slice(5))) : show(v as ToolTab)
+          }
+          className="min-w-0 flex-[0_1_auto] flex-row gap-0 overflow-hidden"
+        >
+          <TabsList
+            variant="line"
+            aria-label="Project tabs"
+            className="h-auto min-w-0 justify-start gap-[2px] overflow-hidden rounded-none p-0 group-data-[orientation=horizontal]/tabs:h-[30px]"
           >
-            {t.id === 'artifacts' && newFrames > 0 && (
-              <span className="badge" title={`${newFrames} new frames since you last looked`}>
-                {newFrames}
-              </span>
-            )}
-            {t.id === 'history' && newCount > 0 && (
-              <span className="badge" title={`${newCount} new since you last looked`}>
-                {newCount}
-              </span>
-            )}
-          </EditorTab>
-        ))}
-        {hasNeon && (
-          <EditorTab
-            icon="database"
-            label="Neon"
-            selected={tab === 'neon'}
-            onSelect={() => show('neon')}
-          />
-        )}
-        {isLive && (
-          <EditorTab
-            icon="graph-line"
-            label="Analytics"
-            selected={tab === 'analytics'}
-            onSelect={() => show('analytics')}
-          />
-        )}
-        {connectorsOpen && (
-          <EditorTab
-            icon="plug"
-            label="Connectors"
-            selected={tab === 'connectors'}
-            onSelect={() => show('connectors')}
-          >
-            {connectorCount > 0 && <span className="badge">{connectorCount}</span>}
-            <button
-              type="button"
-              className="tab-close"
-              title="Close"
-              onClick={(e) => {
-                e.stopPropagation()
-                closeConnectors()
-              }}
-            >
-              <Icon name="close" size={12} />
-            </button>
-          </EditorTab>
-        )}
-      </div>
-      {/* Publishing and GitHub are about the live site: only next to its Preview.
-          Kept mounted (hidden) so a publish in progress carries on. */}
-      <div className="tabs-actions" style={tab === 'preview' ? undefined : { display: 'none' }}>
-        <PublishButton projectId={projectId} />
+            {/* Before the preview starts there are no browser tabs yet: the site's tab stands in. */}
+            {order.ordered.map((key, index) => {
+              const t = siteTabs.find((x) => keyOf(x) === key)
+              if (t !== undefined)
+                return (
+                  <PaneTab
+                    key={key}
+                    value={`site-${t?.id ?? site.active}`}
+                    selected={tab === 'preview' && (!t || t.id === site.active)}
+                    icon={
+                      <Icon
+                        name={t?.loading ? 'loading' : !t || t.site ? 'browser' : 'globe'}
+                        spin={t?.loading}
+                      />
+                    }
+                    label={site.labelOf(t)}
+                    title={t?.url}
+                    sort={{ id: key, index, move: order.move }}
+                    // The site's own preview can't be closed; pages it opened can.
+                    onClose={t && !t.site ? () => site.close(t.id) : undefined}
+                  />
+                )
+              const tool = TOOL_TABS.find((x) => x.id === key)
+              if (!tool) return null
+              return (
+                <PaneTab
+                  key={key}
+                  value={tool.id}
+                  tool
+                  selected={tab === tool.id}
+                  icon={<Icon name={tool.icon} />}
+                  label={tool.label}
+                  badge={
+                    !!badges[tool.id] && (
+                      <Badge
+                        data-testid="tab-badge"
+                        title={`${badges[tool.id]} new since you last looked`}
+                        className="h-4 min-w-4 px-1 text-[11.5px] font-semibold"
+                      >
+                        {badges[tool.id]}
+                      </Badge>
+                    )
+                  }
+                  sort={{ id: key, index, move: order.move }}
+                  onClose={() => closeTool(tool.id)}
+                />
+              )
+            })}
+          </TabsList>
+        </Tabs>
+      </TabRowDnd>
+      <NewTabButton
+        closed={closed}
+        canBrowse={site.tabs.length > 0}
+        openBrowserTab={site.openNew}
+        openTool={show}
+      />
+      <span className="min-w-0 flex-1" />
+      <div className="flex flex-none items-center gap-[6px]">
+        <Button
+          variant="ghost"
+          size="icon"
+          title={logsOpen ? 'Hide logs' : 'Show logs'}
+          aria-label={logsOpen ? 'Hide logs' : 'Show logs'}
+          aria-pressed={logsOpen}
+          className={cn(ROW_ICON_BUTTON, logsOpen && 'bg-ink-3 text-paper')}
+          onClick={toggleLogs}
+        >
+          <Icon name="terminal" />
+        </Button>
         <GitHubBar projectId={projectId} />
+        <PublishButton projectId={projectId} openAnalytics={() => show('analytics')} />
       </div>
     </div>
   )

@@ -1,13 +1,15 @@
 import type { SiteDomain } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
-import { cn } from '@renderer/lib/cn'
-import { useDomainCheck } from '@renderer/queries/hosting'
-import { recordsOf } from '../lib/dns-names'
-import { STATE } from '../lib/domain-state'
-import { Record } from './Record'
+import { Alert, AlertDescription } from '@renderer/components/ui/alert'
+import { Button } from '@renderer/components/ui/button'
+import { Spinner } from '@renderer/components/ui/spinner'
+import { useDomainSetup } from '../hooks/useDomainSetup'
+import { domainSteps, needsRecords } from '../lib/domain-steps'
+import { DomainStepRow } from './DomainStepRow'
+import { DomainRecords } from './DomainRecords'
+import { CheckingCard } from './CheckingCard'
 
-/** Right after publishing onto a domain: where it's up to, and the records to add. */
+/** Right after publishing onto a domain: its steps, the records to add, and Check now. */
 export function DomainSetup({
   projectId,
   d,
@@ -17,49 +19,37 @@ export function DomainSetup({
   d: SiteDomain
   onChecked: (d: SiteDomain) => void
 }): React.JSX.Element {
-  const check = useDomainCheck(projectId)
+  const { checking, error, checkNow, openDomain } = useDomainSetup(projectId, onChecked)
+  const steps = domainSteps(d)
   return (
-    <section className="domain-row">
-      <header>
-        <a
-          className="link"
-          onClick={() => d.state === 'live' && window.open(`https://${d.hostname}`)}
+    <section className="grid gap-[10px] text-[14px] leading-[1.6]">
+      <div className="flex items-center gap-2">
+        <Button
+          variant="link"
+          className="h-auto p-0 text-[14px] font-medium text-paper"
+          disabled={d.state !== 'live'}
+          onClick={() => openDomain(d.hostname)}
         >
           {d.hostname}
-        </a>
-        <span className={cn('domain-state', d.state)}>
-          <Icon name={STATE[d.state].icon} size={12} spin={d.state === 'certificate'} />
-          {STATE[d.state].label}
-        </span>
-      </header>
-      <p className="muted">{d.message}</p>
-      {d.state !== 'live' && (
-        <>
-          <p className="muted">
-            Add these records where you bought the domain (its DNS settings). Forge checks them for
-            you; the site menu (the arrow next to Live) shows them again any time.
-          </p>
-          {recordsOf(d).map((r) => (
-            <Record key={`${r.type}:${r.name}`} d={d} r={r} />
-          ))}
-          {(d.state === 'verify' || d.state === 'dns') && (
-            <Button
-              variant="secondary"
-              disabled={check.isPending}
-              onClick={() =>
-                check.mutate(d.hostname, { onSuccess: (next) => onChecked(next as SiteDomain) })
-              }
-            >
-              <Icon
-                name={check.isPending ? 'loading' : 'refresh'}
-                spin={check.isPending}
-                size={14}
-              />{' '}
-              Check now
-            </Button>
-          )}
-          {check.error && <div className="msg-error">{check.error.message}</div>}
-        </>
+        </Button>
+        <span className="min-w-0 flex-1 truncate text-[13px] text-text-faint">{d.message}</span>
+        {(d.state === 'verify' || d.state === 'dns') && (
+          <Button size="sm" disabled={checking} onClick={() => checkNow(d.hostname)}>
+            {checking && <Spinner className="size-[14px]" />} Check now
+          </Button>
+        )}
+      </div>
+      {steps.slice(0, 2).map((s, i) => (
+        <DomainStepRow key={s.title} step={s} n={i + 1} />
+      ))}
+      {needsRecords(d) && <DomainRecords d={d} />}
+      {(d.state === 'verify' || d.state === 'dns') && <CheckingCard />}
+      <DomainStepRow step={steps[2]} n={3} />
+      {error && (
+        <Alert variant="destructive" className="border-line">
+          <Icon name="warning" />
+          <AlertDescription className="text-[13px]">{error}</AlertDescription>
+        </Alert>
       )}
     </section>
   )

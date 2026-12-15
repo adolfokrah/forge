@@ -1,50 +1,52 @@
-import { Icon } from '@renderer/components/ui/Icon'
-import { IconButton } from '@renderer/components/ui/Button'
-import type { Queued } from '../hooks/useMessageQueue'
+import type { Queued } from '@renderer/stores/queue'
+import { Button } from '@renderer/components/ui/button'
+import { QueueRow } from './QueueRow'
 
-/** Messages waiting their turn above the chat box: edit, remove, or send now. */
+/** Messages waiting their turn, docked on top of the chat box (.queue). */
 export function QueueList({
   queued,
   working,
-  sendQueued,
+  sendNow,
+  clear,
   onEdit,
   onRemove
 }: {
   queued: Queued[]
   working: boolean
-  sendQueued: () => void
+  sendNow: (id: string) => void
+  clear: () => void
   onEdit: (q: Queued) => void
   onRemove: (q: Queued) => void
 }): React.JSX.Element {
   return (
-    <div className="queue" aria-label="Queued messages">
-      <div className="queue-head">
-        <Icon name="list-ordered" size={13} />
-        <span>
-          {queued.length} queued · {working ? 'sends when Forge finishes' : 'paused'}
+    <div
+      aria-label="Queued messages"
+      className="mx-[6px] -mb-px rounded-t-[12px] border border-b-0 border-line bg-ink p-[6px]"
+    >
+      <div className="flex items-center gap-[8px] px-[6px] pt-[2px] pb-[6px] text-[12.5px]">
+        <span className="font-medium text-paper">Queued · {queued.length}</span>
+        <span className="text-text-faint">
+          {working ? 'Sends when the AI finishes' : 'Paused: send one now, or edit it'}
         </span>
-        {!working && (
-          <button type="button" className="link" onClick={sendQueued}>
-            Send now
-          </button>
-        )}
+        <Button
+          variant="ghost"
+          size="xs"
+          className="ml-auto h-auto px-0 py-0 text-[12.5px] font-normal text-text-faint hover:bg-transparent hover:text-paper"
+          onClick={clear}
+        >
+          Clear
+        </Button>
       </div>
       {queued.map((q, i) => (
-        <div key={q.id} className="queue-row">
-          <span className="queue-n">{i + 1}</span>
-          <span className="queue-text" title={q.text}>
-            {q.text}
-            {q.attachments.shown.length > 0 && (
-              <span className="muted"> · {q.attachments.shown.length} attached</span>
-            )}
-          </span>
-          <IconButton title="Edit: put it back in the chat box" onClick={() => onEdit(q)}>
-            <Icon name="edit" size={13} />
-          </IconButton>
-          <IconButton title="Remove from the queue" onClick={() => onRemove(q)}>
-            <Icon name="close" size={13} />
-          </IconButton>
-        </div>
+        <QueueRow
+          key={q.id}
+          q={q}
+          n={i + 1}
+          canSend={!working}
+          onSend={() => sendNow(q.id)}
+          onEdit={() => onEdit(q)}
+          onRemove={() => onRemove(q)}
+        />
       ))}
     </div>
   )

@@ -1,65 +1,84 @@
-import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from '@renderer/components/ui/alert-dialog'
+import { Button } from '@renderer/components/ui/button'
+import { Checkbox } from '@renderer/components/ui/checkbox'
+import { Label } from '@renderer/components/ui/label'
+import { Item, ItemGroup } from '@renderer/components/ui/item'
+import { cn } from '@renderer/lib/cn'
+import {
+  CARD,
+  CHECK,
+  FOOTER,
+  LIST,
+  LIST_ROW,
+  MONO,
+  PRIMARY,
+  SECONDARY,
+  TITLE
+} from '@renderer/lib/dialog-classes'
 import { useLinkChoice } from '../hooks/useLinkChoice'
-import { linkHost } from '../lib/link-choice'
 
 /** "Open this link in Forge's browser or yours?", when a web link is clicked in Forge. */
 export function LinkChoiceDialog(): React.JSX.Element | null {
-  const { url, note, open, cancel } = useLinkChoice()
-  const [remember, setRemember] = useState(false)
+  const { url, note, remember, setRemember, open, cancel } = useLinkChoice()
   if (!url)
     return note
       ? createPortal(
-          <div className="link-note" role="status">
+          <div
+            role="status"
+            className="fixed bottom-9 left-1/2 z-[60] -translate-x-1/2 rounded-[8px] border border-line bg-ink-2 px-3 py-2 text-[13px] text-paper shadow-(--shadow-pop)"
+          >
             {note}
           </div>,
           document.body
         )
       : null
-  return createPortal(
-    <div className="modal-overlay open" onClick={cancel}>
-      <div
-        className="modal"
-        role="dialog"
-        aria-labelledby="link-t"
-        style={{ width: 440 }}
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.key === 'Escape' && cancel()}
-      >
-        <div className="modal-head">
-          <Icon name="link-external" size={20} />
-          <h2 className="h2" id="link-t">
-            Open {linkHost(url)}?
-          </h2>
-        </div>
-        <div className="modal-body">
-          <p className="link-url" title={url}>
-            {url}
-          </p>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={remember}
-              onChange={(e) => setRemember(e.target.checked)}
-            />
-            Don’t ask again
-          </label>
-        </div>
-        <div className="modal-foot">
-          <Button variant="secondary" onClick={cancel}>
-            Cancel
+  return (
+    <AlertDialog open onOpenChange={(o) => !o && cancel()}>
+      <AlertDialogContent className={CARD}>
+        <AlertDialogHeader>
+          <AlertDialogTitle className={TITLE}>
+            Open this link in Forge’s browser or yours?
+          </AlertDialogTitle>
+        </AlertDialogHeader>
+        <AlertDialogDescription asChild>
+          <ItemGroup className={LIST}>
+            <Item className={LIST_ROW}>
+              <span className={cn(MONO, 'max-h-16 overflow-auto break-all')} title={url}>
+                {url}
+              </span>
+            </Item>
+          </ItemGroup>
+        </AlertDialogDescription>
+        <Label className="gap-2 text-[13px] leading-[1.6] font-normal text-text-muted">
+          <Checkbox
+            className={CHECK}
+            checked={remember}
+            onCheckedChange={(on) => setRemember(on === true)}
+          />
+          Remember for this site
+        </Label>
+        <AlertDialogFooter className={FOOTER}>
+          <Button
+            variant="outline"
+            size="sm"
+            className={SECONDARY}
+            onClick={() => open('external')}
+          >
+            Your browser
           </Button>
-          <Button variant="secondary" onClick={() => open('external', remember)}>
-            <Icon name="link-external" size={14} /> Your browser
+          <Button size="sm" className={PRIMARY} autoFocus onClick={() => open('forge')}>
+            Forge’s browser
           </Button>
-          <Button autoFocus onClick={() => open('forge', remember)}>
-            <Icon name="globe" size={14} /> Forge’s browser
-          </Button>
-        </div>
-      </div>
-    </div>,
-    document.body
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }

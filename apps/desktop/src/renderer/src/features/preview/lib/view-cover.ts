@@ -6,18 +6,18 @@ import type { FrameRect } from '@shared/ipc-types'
 
 /** Forge's floating UI: anything matching this that overlaps the preview covers it. */
 export const COVER_SELECTOR = [
-  '.menu',
-  '.modal',
-  '.modal-overlay',
-  '.popover',
-  '.tooltip',
-  '.palette',
-  '.overlay',
-  '.tour-overlay',
-  '.dd-tip',
   '[role="dialog"]',
   '[role="menu"]',
-  '[role="listbox"]'
+  '[role="listbox"]',
+  '[role="tooltip"]',
+  '[data-slot="dialog-overlay"]',
+  '[data-slot="alert-dialog-overlay"]',
+  '[data-slot="sheet-overlay"]',
+  '[data-slot="popover-content"]',
+  '[data-slot="tooltip-content"]',
+  '[data-slot="dropdown-menu-content"]',
+  '[data-slot="context-menu-content"]',
+  '[data-slot="select-content"]'
 ].join(', ')
 
 /** Whether two boxes share any area. */

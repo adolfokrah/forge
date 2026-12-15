@@ -1,59 +1,63 @@
+import { Input } from '@renderer/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@renderer/components/ui/select'
+import { cn } from '@renderer/lib/cn'
+import { FIELD, SELECT } from '../lib/classes'
+import { SIZE_UNITS, convertSize } from '../lib/style-value'
 import type { StyleVar } from '../types'
+import { StyleVarName } from './StyleVarName'
 
 /** A size variable: a number with its unit, stepped with the arrows. */
 export function StyleSizeInput({
   v,
-  m,
-  label,
+  size,
   set
 }: {
   v: StyleVar
-  /** The value split into its number (1) and unit (2). */
-  m: RegExpExecArray
-  label: React.JSX.Element
+  /** The value split into its number and unit. */
+  size: { n: string; unit: string }
   set: (x: string, wait?: number) => void
 }): React.JSX.Element {
-  const unit = m[2] ?? ''
+  const { n, unit } = size
+  const units: string[] = [
+    ...SIZE_UNITS,
+    ...(unit && !(SIZE_UNITS as readonly string[]).includes(unit) ? [unit] : [])
+  ]
   return (
-    <label className="art-var" title={v.name}>
-      {label}
-      <span className="art-num">
-        <input
-          className="input"
+    <label className="flex items-center gap-2" title={v.name}>
+      <StyleVarName v={v} />
+      <span className="flex w-[118px] shrink-0 gap-1">
+        <Input
+          className={cn(FIELD, 'min-w-0 flex-1 px-1.5')}
           type="number"
-          value={m[1]}
+          value={n}
           step={unit === 'rem' || unit === 'em' ? 0.125 : 1}
           onChange={(e) => e.target.value !== '' && set(`${e.target.value}${unit}`)}
           onKeyDown={(e) => e.stopPropagation()}
         />
-        <select
-          className="input art-unit"
-          value={unit}
-          aria-label={`${v.name} unit`}
-          onChange={(e) => {
-            const to = e.target.value
-            const n = Number(m[1])
-            // px, rem and em convert (16px = 1rem), so the size stays the same.
-            const px = unit === 'rem' || unit === 'em' ? n * 16 : n
-            const next =
-              (unit === 'px' || unit === 'rem' || unit === 'em') &&
-              (to === 'px' || to === 'rem' || to === 'em')
-                ? to === 'px'
-                  ? Math.round(px)
-                  : Math.round((px / 16) * 1000) / 1000
-                : n
-            set(`${next}${to}`, 0)
-          }}
+        <Select
+          value={unit || 'px'}
+          onValueChange={(to) => set(convertSize(Number(n), unit, to), 0)}
         >
-          {(['px', 'rem', 'em', '%', 'vw', 'ch'] as const).map((u) => (
-            <option key={u} value={u}>
-              {u}
-            </option>
-          ))}
-          {unit && !['px', 'rem', 'em', '%', 'vw', 'ch'].includes(unit) && (
-            <option value={unit}>{unit}</option>
-          )}
-        </select>
+          <SelectTrigger
+            aria-label={`${v.name} unit`}
+            className={cn(SELECT, 'w-[52px]! gap-0.5 px-1.5')}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {units.map((u) => (
+              <SelectItem key={u} value={u}>
+                {u}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </span>
     </label>
   )

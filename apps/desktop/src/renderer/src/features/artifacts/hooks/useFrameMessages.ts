@@ -26,7 +26,8 @@ export function useFrameMessages({
   viewNow,
   zoomAt,
   setView,
-  setSpace
+  setSpace,
+  setZoomHeld
 }: {
   projectId: string
   sel: string | null
@@ -48,6 +49,8 @@ export function useFrameMessages({
   setView: React.Dispatch<React.SetStateAction<View>>
   /** Space held inside the selected frame: the board pans, as with Space anywhere else. */
   setSpace: (held: boolean) => void
+  /** Z held inside the selected frame: the zoom tool, as with Z anywhere else. */
+  setZoomHeld: (held: boolean) => void
 }): void {
   useEffect(() => {
     const onMessage = (e: MessageEvent): void => {
@@ -125,6 +128,7 @@ export function useFrameMessages({
         setElSel(null)
       }
       if (d.type === 'space') setSpace((d as { down?: unknown }).down === true)
+      if (d.type === 'zoomkey') setZoomHeld((d as { down?: unknown }).down === true)
       // Scrolling or pinching over the selected frame moves the board, as anywhere else.
       if (d.type === 'wheel') {
         const w = d as unknown as { dx: number; dy: number; zoom: boolean; x: number; y: number }

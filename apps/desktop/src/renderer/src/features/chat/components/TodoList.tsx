@@ -1,32 +1,23 @@
 import type { TodoItem } from '@shared/models'
-import { Icon } from '@renderer/components/ui/Icon'
-import { cn } from '@renderer/lib/cn'
+import { TodoRow } from './TodoRow'
 
-/** The AI's own to-do list, updated live. */
+/** The AI's own to-do list, updated live (.todo): "To-do", "x of y", a circle per item. */
 export function TodoList({ items }: { items: TodoItem[] }): React.JSX.Element {
   const doneCount = items.filter((t) => t.status === 'completed').length
   return (
-    <div className="todo-list">
-      <div className="todo-head">
-        <Icon name="checklist" size={14} />
-        Plan · {doneCount} of {items.length} done
+    <div className="flex-none rounded-[10px] border border-line bg-ink-2 px-[10px] py-[8px] text-[13px]">
+      <div className="mb-[4px] flex justify-between text-[12px] text-text-faint">
+        <span>To-do</span>
+        <span>
+          {doneCount} of {items.length}
+        </span>
       </div>
       {items.map((t, i) => (
-        <div key={i} className={cn('todo', t.status)}>
-          <Icon
-            name={
-              t.status === 'completed'
-                ? 'pass-filled'
-                : t.status === 'in_progress'
-                  ? 'loading'
-                  : 'circle-large-outline'
-            }
-            spin={t.status === 'in_progress'}
-            size={14}
-            className={t.status === 'completed' ? 'ok' : 'muted'}
-          />
-          <span>{t.text}</span>
-        </div>
+        <TodoRow
+          key={i}
+          text={t.text}
+          state={t.status === 'completed' ? 'done' : t.status === 'in_progress' ? 'now' : 'pending'}
+        />
       ))}
     </div>
   )

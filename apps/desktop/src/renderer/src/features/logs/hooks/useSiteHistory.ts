@@ -21,6 +21,8 @@ export function useSiteHistory(
   loadOlder: () => void
   hours: number
   setHours: (h: number) => void
+  /** The chosen range in words ("Last hour"). */
+  rangeLabel: string
 } {
   const [hours, setHours] = useState<number>(RANGES[0].hours)
   const q = useSiteLogHistory(projectId, hours, active)
@@ -36,6 +38,7 @@ export function useSiteHistory(
     more: !!q.hasNextPage,
     loadOlder: () => void q.fetchNextPage(),
     hours,
-    setHours
+    setHours,
+    rangeLabel: RANGES.find((r) => r.hours === hours)?.label ?? RANGES[0].label
   }
 }

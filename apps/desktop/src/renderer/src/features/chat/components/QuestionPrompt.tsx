@@ -1,5 +1,6 @@
 import type { AgentQuestion, PromptAnswer } from '@shared/models'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/button'
+import { CARD_BUTTON_PRIMARY } from '../lib/classes'
 import { QuestionBlock } from './QuestionBlock'
 
 /** The AI's questions, answered together with one button. */
@@ -26,12 +27,13 @@ export function QuestionPrompt({
           onChange={(v) => setPicks((p) => ({ ...p, [q.id]: v }))}
         />
       ))}
-      <div className="ask-actions">
+      <div className="flex flex-wrap items-center gap-[6px]">
         <Button
+          className={CARD_BUTTON_PRIMARY}
           disabled={sending || questions.some((q) => !(picks[q.id] ?? []).length)}
           onClick={() => void reply({ kind: 'question', answers: picks })}
         >
-          Answer
+          Send answers
         </Button>
       </div>
     </>

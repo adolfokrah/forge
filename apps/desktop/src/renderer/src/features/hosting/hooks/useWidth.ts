@@ -1,15 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 
-/** Width of an element, kept up to date. */
-export function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
-  const ref = useRef<T>(null)
+/** Width of an element, kept up to date: put the callback ref on it. */
+export function useWidth<T extends HTMLElement>(): [(el: T | null) => void, number] {
+  const [el, setEl] = useState<T | null>(null)
   const [w, setW] = useState(0)
   useEffect(() => {
-    const el = ref.current
     if (!el) return
     const ro = new ResizeObserver(([e]) => setW(Math.floor(e.contentRect.width)))
     ro.observe(el)
     return () => ro.disconnect()
-  }, [])
-  return [ref, w]
+  }, [el])
+  return [setEl, w]
 }

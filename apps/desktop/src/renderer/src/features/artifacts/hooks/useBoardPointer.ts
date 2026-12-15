@@ -6,6 +6,8 @@ export function useBoardPointer({
   tool,
   setTool,
   space,
+  zoomHeld,
+  zoomAt,
   frameSize,
   setGhost,
   board,
@@ -28,7 +30,11 @@ export function useBoardPointer({
 }: {
   tool: Tool
   setTool: (t: Tool) => void
+  /** Space or Z held: the board takes the press, frames and notes don't. */
   space: boolean
+  /** Z held: a press zooms in there (⌥ out). */
+  zoomHeld: boolean
+  zoomAt: (factor: number, cx?: number, cy?: number) => void
   frameSize: ArtifactSize
   setGhost: (g: { x: number; y: number } | null) => void
   board: React.RefObject<HTMLDivElement | null>
@@ -63,10 +69,16 @@ export function useBoardPointer({
     void addFrame(frameSize, at)
   }
   const onBoardDown = (e: React.MouseEvent): void => {
+    // Z held: the zoom tool zooms in where it's pressed, or out with ⌥.
+    if (zoomHeld) {
+      const r = board.current?.getBoundingClientRect()
+      if (r) zoomAt(e.altKey ? 0.8 : 1.25, e.clientX - r.left, e.clientY - r.top)
+      return
+    }
     if (tool === 'frame' && !space) return drop(e)
     // Space or the hand tool moves the board from anywhere, frames and notes included.
     if (space || tool === 'hand') return startPan(e)
-    if (e.target !== e.currentTarget && !(e.target as HTMLElement).classList.contains('art-world'))
+    if (e.target !== e.currentTarget && (e.target as HTMLElement).dataset.world === undefined)
       return
     setNote(null)
     // With the Select tool, dragging on empty board draws a box that selects frames

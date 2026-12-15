@@ -7,12 +7,15 @@ export function useDeviceCodeSignIn(): {
   signIn: ReturnType<typeof useGitHub.getState>['signIn']
   cancelSignIn: () => void
   copied: boolean
+  /** Copies the code. */
+  copy: () => Promise<void>
+  /** Copies the code too, then opens GitHub's page for it. */
   copyAndOpen: () => Promise<void>
 } {
   const { signIn, cancelSignIn } = useGitHub()
   const [copied, setCopied] = useState(false)
 
-  const copyAndOpen = async (): Promise<void> => {
+  const copy = async (): Promise<void> => {
     if (!signIn) return
     try {
       await navigator.clipboard.writeText(signIn.userCode)
@@ -20,8 +23,13 @@ export function useDeviceCodeSignIn(): {
     } catch {
       setCopied(false)
     }
+  }
+
+  const copyAndOpen = async (): Promise<void> => {
+    if (!signIn) return
+    await copy()
     await openGitHubUrl(signIn.verificationUri)
   }
 
-  return { signIn, cancelSignIn, copied, copyAndOpen }
+  return { signIn, cancelSignIn, copied, copy, copyAndOpen }
 }

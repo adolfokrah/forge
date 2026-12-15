@@ -2,6 +2,7 @@ import type { PublishedSite } from '@shared/models'
 import { getDb } from '../../lib/db'
 import { getUserEnv, which } from '../agents/shell-env'
 import { safeGit } from '../history/safe-git'
+import { touchesSite } from './site-changes'
 
 /* ---------- what this project is published as (kept on this Mac) ---------- */
 
@@ -39,10 +40,22 @@ export async function currentVersion(dir: string): Promise<string | null> {
   return (res.code === 0 && res.stdout.trim()) || null
 }
 
-/** True when the project has a newer saved version than the one that is live. */
+/** True when the project has a newer saved version than the live one that changes the site's files. */
 export async function hasUnpublishedChanges(projectId: string, dir: string): Promise<boolean> {
   const site = publishedSite(projectId)
   if (!site) return false
   if (!site.commit) return true
-  return (await currentVersion(dir)) !== site.commit
+  const now = await currentVersion(dir)
+  if (now === site.commit) return false
+  // Newer versions: only the site's own files count (not the board, chats or notes).
+  const env = await getUserEnv()
+  const bin = await which('git', env)
+  if (!bin || !now) return true
+  const res = await safeGit(
+    bin,
+    dir,
+    ['diff', '--name-only', '--relative', site.commit, now, '--', '.'],
+    { env }
+  )
+  return res.code !== 0 || touchesSite(res.stdout.split('\n'))
 }

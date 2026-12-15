@@ -1,9 +1,13 @@
 import type { AgentQuestion } from '@shared/models'
-import { Icon } from '@renderer/components/ui/Icon'
-import { cn } from '@renderer/lib/cn'
+import { Input } from '@renderer/components/ui/input'
+import { ToggleGroup, ToggleGroupItem } from '@renderer/components/ui/toggle-group'
+import { OTHER } from '../lib/constants'
 import { useQuestionBlock } from '../hooks/useQuestionBlock'
 
-/** One of the AI's questions: its options, plus a box for the person's own answer. */
+const CHIP =
+  'h-auto min-w-0 flex-none rounded-full border border-line px-[10px] py-[4px] text-[13px] font-normal text-text-muted shadow-none hover:bg-ink-3 hover:text-paper data-[state=on]:border-transparent data-[state=on]:bg-paper data-[state=on]:text-ink'
+
+/** One of the AI's questions (.qq): its choices as chips, and "Something else…" for your own words. */
 export function QuestionBlock({
   q,
   value,
@@ -13,45 +17,43 @@ export function QuestionBlock({
   value: string[]
   onChange: (v: string[]) => void
 }): React.JSX.Element {
-  const { other, toggle, typeOther } = useQuestionBlock({ q, value, onChange })
+  const { selected, otherOpen, other, pick, typeOther } = useQuestionBlock({ q, value, onChange })
   return (
-    <div className="ask-q">
-      {q.header && <span className="ask-chip">{q.header}</span>}
-      <div className="ask-text">{q.question}</div>
-      <div className="ask-options">
-        {q.options.map((o) => (
-          <button
-            key={o.label}
-            type="button"
-            className={cn('ask-option', value.includes(o.label) && 'on')}
-            aria-pressed={value.includes(o.label)}
-            onClick={() => toggle(o.label)}
-          >
-            <Icon
-              name={
-                q.multi
-                  ? value.includes(o.label)
-                    ? 'pass-filled'
-                    : 'circle-large-outline'
-                  : value.includes(o.label)
-                    ? 'circle-filled'
-                    : 'circle-large-outline'
-              }
-              size={14}
-            />
-            <span>
+    <div className="mb-[10px]">
+      <b className="mb-[6px] block font-medium">{q.question}</b>
+      {q.options.length > 0 && (
+        <ToggleGroup
+          type="multiple"
+          value={selected}
+          onValueChange={pick}
+          spacing={1.5}
+          aria-label={q.question}
+          className="flex w-full flex-wrap"
+        >
+          {q.options.map((o) => (
+            <ToggleGroupItem
+              key={o.label}
+              value={o.label}
+              title={o.description || undefined}
+              className={CHIP}
+            >
               {o.label}
-              {o.description && <small>{o.description}</small>}
-            </span>
-          </button>
-        ))}
-        <input
-          className="input"
-          placeholder={q.options.length ? 'Something else…' : 'Your answer'}
+            </ToggleGroupItem>
+          ))}
+          <ToggleGroupItem value={OTHER} className={CHIP}>
+            Something else…
+          </ToggleGroupItem>
+        </ToggleGroup>
+      )}
+      {otherOpen && (
+        <Input
+          autoFocus={q.options.length > 0}
+          placeholder={q.options.length ? 'Say it in your own words' : 'Your answer'}
           value={other}
           onChange={(e) => typeOther(e.target.value)}
+          className="mt-[8px] h-8 rounded-[8px] border-line bg-ink text-[13.5px]"
         />
-      </div>
+      )}
     </div>
   )
 }

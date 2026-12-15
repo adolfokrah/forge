@@ -1,9 +1,15 @@
+import { gitDotClass, gitLetter, gitTextClass } from '@renderer/lib/git-status'
 import type { FileChange, FileNode } from '@shared/models'
-import { Icon } from '@renderer/components/ui/Icon'
 import { cn } from '@renderer/lib/cn'
-import { BADGE, fileIcon } from '../lib/files'
+import { treeIndent } from '../lib/files'
+import { FileIcon } from './FileIcon'
+import { Item } from '@renderer/components/ui/item'
 
-/** The explorer's files and folders, one level per call, with A/M badges for changes. */
+/**
+ * The file tree's files and folders, one level per call (frames split-code: .tr): no
+ * chevrons, a folder opens on click. Like VS Code: a changed file's name in git's colour with
+ * its letter (A, M, D), and a dot on folders holding changes.
+ */
 export function Tree({
   nodes,
   depth,
@@ -19,54 +25,60 @@ export function Tree({
   toggle: (path: string) => void
   active: string | null
   onOpen: (path: string) => void
-  /** Changed files by path, for A/M badges like VS Code's explorer. */
+  /** Changed files by path, for their dots. */
   changes: Map<string, FileChange['status']>
 }): React.JSX.Element {
   return (
     <>
       {nodes.map((n) => {
         const isOpen = expanded.has(n.path)
-        const fi = fileIcon(n.name)
-        const change = n.kind === 'file' ? changes.get(n.path) : undefined
-        const inside =
+        const fileStatus = n.kind === 'file' ? changes.get(n.path) : undefined
+        const dirChanged =
           n.kind === 'dir' && [...changes.keys()].some((p) => p.startsWith(`${n.path}/`))
         return (
           <div key={n.path}>
-            <div
-              className={cn('row', active === n.path && 'selected')}
-              style={{ ['--d' as string]: depth }}
-              onClick={() => (n.kind === 'dir' ? toggle(n.path) : onOpen(n.path))}
+            <Item
+              asChild
               title={n.path}
+              aria-expanded={n.kind === 'dir' ? isOpen : undefined}
+              data-on={active === n.path}
+              className="w-full flex-nowrap gap-[7px] rounded-[6px] border-0 p-0 py-1 pr-2 text-left text-[13.5px] leading-5 whitespace-nowrap text-text-muted hover:bg-ink-3/60 hover:text-paper data-[on=true]:bg-ink-3 data-[on=true]:text-paper"
+              style={{ paddingLeft: treeIndent(depth) }}
+              onClick={() => (n.kind === 'dir' ? toggle(n.path) : onOpen(n.path))}
             >
-              {n.kind === 'dir' ? (
-                <>
-                  <Icon
-                    name={isOpen ? 'chevron-down' : 'chevron-right'}
-                    className="chev"
-                    size={14}
-                  />
-                  <Icon
-                    name={isOpen ? 'folder-opened' : 'folder'}
-                    className="fi-folder"
-                    size={14}
-                  />
-                </>
-              ) : (
-                <>
-                  <span style={{ width: 14 }} />
-                  <Icon name={fi.icon} className={fi.cls} size={14} />
-                </>
-              )}
-              <span className={cn('tree-name', change && `ch-${change}`, inside && 'ch-inside')}>
-                {n.name}
-              </span>
-              {change && (
-                <span className={cn('ch-badge', `ch-${change}`)} title={BADGE[change].title}>
-                  {BADGE[change].letter}
+              <button type="button">
+                <FileIcon name={n.name} kind={n.kind} open={isOpen} />
+                <span className={cn('min-w-0 truncate', fileStatus && gitTextClass(fileStatus))}>
+                  {n.name}
                 </span>
-              )}
-              {inside && <span className="ch-dot" title="Has changes" />}
-            </div>
+                {fileStatus && (
+                  <span
+                    className={cn(
+                      'ml-auto flex-none font-mono text-[12px] font-semibold',
+                      gitTextClass(fileStatus)
+                    )}
+                    title={
+                      fileStatus === 'added'
+                        ? 'Added'
+                        : fileStatus === 'deleted'
+                          ? 'Deleted'
+                          : 'Modified'
+                    }
+                  >
+                    {gitLetter(fileStatus)}
+                  </span>
+                )}
+                {dirChanged && (
+                  <span
+                    className={cn(
+                      'ml-auto size-[6px] flex-none rounded-full',
+                      gitDotClass('modified')
+                    )}
+                    title="Has changes"
+                  />
+                )}
+              </button>
+            </Item>
             {n.kind === 'dir' && isOpen && n.children && (
               <Tree
                 nodes={n.children}

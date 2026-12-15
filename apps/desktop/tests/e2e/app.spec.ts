@@ -19,16 +19,23 @@ test('setup checks the computer, shows the tour once, then later launches go str
   await expect(cont).toBeEnabled({ timeout: 15_000 })
   await cont.click()
   const tour = win.getByRole('dialog')
-  await expect(tour.getByRole('heading', { name: 'Build by chatting' })).toBeVisible()
-  await tour.getByRole('button', { name: /Next/ }).click()
-  await expect(tour.getByRole('heading', { name: 'Try ideas before you build them' })).toBeVisible()
-  await tour.getByRole('button', { name: /Next/ }).click()
-  await expect(tour.getByRole('heading', { name: 'Plug in other services' })).toBeVisible()
+  await expect(tour.getByRole('heading', { name: 'A quick look at Forge' })).toBeVisible()
+  await expect(tour.getByRole('tab', { name: /AI chat/ })).toHaveAttribute('aria-selected', 'true')
+  await tour.getByRole('tab', { name: /Artifacts/ }).click()
+  await expect(tour.getByRole('tab', { name: /Artifacts/ })).toHaveAttribute(
+    'aria-selected',
+    'true'
+  )
+  await tour.getByRole('tab', { name: /Connectors/ }).click()
+  await expect(tour.getByRole('tab', { name: /Connectors/ })).toHaveAttribute(
+    'aria-selected',
+    'true'
+  )
   await tour.getByRole('button', { name: /Start building/ }).click()
   await expect(tour).toBeHidden()
-  await expect(win.getByRole('heading', { name: 'What do you want to build?' })).toBeVisible()
+  await expect(win.getByRole('heading', { name: /what do you want to build/i })).toBeVisible()
   await win.reload()
-  await expect(win.getByRole('heading', { name: 'What do you want to build?' })).toBeVisible({
+  await expect(win.getByRole('heading', { name: /what do you want to build/i })).toBeVisible({
     timeout: 15_000
   })
   await app.close()
@@ -38,13 +45,13 @@ test('someone set up before the tour sees it once at their next launch', async (
   const { app, win } = await launch()
   await toHome(win, { tour: true })
   const tour = win.getByRole('dialog')
-  await expect(tour.getByRole('heading', { name: 'Build by chatting' })).toBeVisible({
+  await expect(tour.getByRole('heading', { name: 'A quick look at Forge' })).toBeVisible({
     timeout: 15_000
   })
   await tour.getByRole('button', { name: 'Skip' }).click()
   await expect(tour).toBeHidden()
   await win.reload()
-  await expect(win.getByRole('heading', { name: 'What do you want to build?' })).toBeVisible({
+  await expect(win.getByRole('heading', { name: /what do you want to build/i })).toBeVisible({
     timeout: 15_000
   })
   await expect(win.getByRole('dialog')).toBeHidden()
@@ -54,19 +61,20 @@ test('someone set up before the tour sees it once at their next launch', async (
 test('GitHub: connect from Home and the project tab bar', async () => {
   const { app, win } = await launch()
   await toHome(win)
-  // The GitHub choice lives in the composer's working-directory dropdown now.
-  const source = win.locator('.source-select')
+  // The GitHub choice lives in the prompt box's "where your project files are kept" menu.
+  const source = win.getByTitle('Where your project files are kept')
   await expect(source).toBeVisible()
   await source.click()
-  await expect(win.getByRole('button', { name: /Use a folder/ })).toBeVisible()
-  await expect(win.getByRole('button', { name: /Clone from GitHub/ })).toBeVisible()
+  await expect(win.getByRole('option', { name: /Local folder/ })).toBeVisible()
+  await expect(win.getByRole('option', { name: /GitHub repository/ })).toBeVisible()
   await win.keyboard.press('Escape')
 
-  // Opening a project shows Connect / Save to GitHub / the sync pill in the tab bar.
+  // Opening a project shows Save in the pane's tab row; its menu connects GitHub.
   await openSample(win)
-  await expect(
-    win.getByRole('button', { name: /Connect GitHub|Save to GitHub/ }).or(win.locator('.sync-pill'))
-  ).toBeVisible({ timeout: 15_000 })
+  await win.getByRole('button', { name: /^Save/ }).click()
+  await expect(win.getByRole('menuitem', { name: /Connect GitHub|Save to GitHub/ })).toBeVisible({
+    timeout: 15_000
+  })
   if (process.env.FORGE_SCREENSHOT) await win.screenshot({ path: process.env.FORGE_SCREENSHOT })
   await app.close()
 })

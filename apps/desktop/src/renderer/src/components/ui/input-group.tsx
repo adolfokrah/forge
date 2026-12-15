@@ -9,7 +9,7 @@ function InputGroup({ className, ...props }: React.ComponentProps<'div'>): React
       data-slot="input-group"
       role="group"
       className={cn(
-        'group/input-group relative flex w-full items-center rounded-md border border-input shadow-xs transition-[color,box-shadow] outline-none dark:bg-input/30',
+        'group/input-group relative flex w-full items-center rounded-[8px] border border-line bg-field text-[14px] transition-[color,box-shadow] outline-none',
         'h-9 min-w-0 has-[>textarea]:h-auto',
 
         // Variants based on alignment.
@@ -19,7 +19,7 @@ function InputGroup({ className, ...props }: React.ComponentProps<'div'>): React
         'has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-end]]:[&>input]:pt-3',
 
         // Focus state.
-        'has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-[3px] has-[[data-slot=input-group-control]:focus-visible]:ring-ring/50',
+        'has-[[data-slot=input-group-control]:focus-visible]:border-text-faint has-[[data-slot=input-group-control]:focus-visible]:ring-[3px] has-[[data-slot=input-group-control]:focus-visible]:ring-brand/20',
 
         // Error state.
         'has-[[data-slot][aria-invalid=true]]:border-destructive has-[[data-slot][aria-invalid=true]]:ring-destructive/20 dark:has-[[data-slot][aria-invalid=true]]:ring-destructive/40',
@@ -98,7 +98,7 @@ function InputGroupButton({
       type={type}
       data-size={size}
       className={cn(
-        'inline-flex cursor-pointer items-center justify-center border-0 bg-transparent text-muted-foreground hover:bg-hover hover:text-foreground disabled:cursor-default disabled:opacity-50',
+        'inline-flex cursor-pointer items-center justify-center border-0 bg-transparent text-muted-foreground hover:bg-ink-3 hover:text-foreground disabled:cursor-default disabled:opacity-50',
         inputGroupButtonVariants({ size }),
         className
       )}
@@ -127,7 +127,7 @@ function InputGroupInput({
     <input
       data-slot="input-group-control"
       className={cn(
-        'h-9 w-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 text-sm text-foreground shadow-none outline-none placeholder:text-muted-foreground focus-visible:ring-0 dark:bg-transparent',
+        'h-9 w-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 text-[14px] text-paper shadow-none outline-none placeholder:text-text-dim focus-visible:ring-0 dark:bg-transparent',
         className
       )}
       {...props}
@@ -143,7 +143,7 @@ function InputGroupTextarea({
     <textarea
       data-slot="input-group-control"
       className={cn(
-        'field-sizing-content max-h-60 min-h-12 w-full flex-1 resize-none rounded-none border-0 bg-transparent px-3 py-3 text-sm text-foreground shadow-none outline-none placeholder:text-muted-foreground focus-visible:ring-0 dark:bg-transparent',
+        'field-sizing-content max-h-60 min-h-12 w-full flex-1 resize-none rounded-none border-0 bg-transparent px-3 py-3 text-[14px] text-paper shadow-none outline-none placeholder:text-text-dim focus-visible:ring-0 dark:bg-transparent',
         className
       )}
       {...props}

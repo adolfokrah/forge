@@ -1,26 +1,27 @@
+import { CaretDown as ChevronDown } from '@phosphor-icons/react'
 import { Icon } from '@renderer/components/ui/Icon'
+import { TOP_BUTTON } from '@renderer/features/artifacts/lib/classes'
+import { cn } from '@renderer/lib/cn'
 
-/** The board's top row: sketches-only note, and the site style and components syncs. */
+const PILLS = [
+  { icon: 'symbol-color', label: 'Match my site’s style' },
+  { icon: 'symbol-class', label: 'Make components' }
+] as const
+
+/** The board's top right, as the app shows it: the site style and components syncs. */
 export function ArtTopPills(): React.JSX.Element {
   return (
-    <>
-      <span className="art-note">
-        <Icon name="lock" size={12} /> Sketches only · your site is unchanged
-      </span>
-      <div className="art-pills">
-        <div className="art-sync">
-          <span className="art-style">
-            <Icon name="symbol-color" size={13} /> Match my site&apos;s style
-            <Icon name="chevron-down" size={12} />
-          </span>
-        </div>
-        <div className="art-sync">
-          <span className="art-style">
-            <Icon name="symbol-class" size={13} /> Make components
-            <Icon name="chevron-down" size={12} />
-          </span>
-        </div>
-      </div>
-    </>
+    <div className="absolute top-3 right-3 z-[36] flex gap-1.5">
+      {PILLS.map((p) => (
+        <span
+          key={p.label}
+          className={cn(TOP_BUTTON, 'inline-flex items-center whitespace-nowrap')}
+        >
+          <Icon name={p.icon} size={14} />
+          {p.label}
+          <ChevronDown className="size-2.5 text-text-faint" />
+        </span>
+      ))}
+    </div>
   )
 }

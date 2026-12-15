@@ -1,14 +1,15 @@
 import type { ArtifactComponent, Artifacts } from '@shared/models'
 import { SyncPill } from './SyncPill'
 
-/** The pills at the top of the board: the site style and the components, synced with the site. */
+/** The buttons at the board's top right: the site style and the components, synced with the site. */
 export function SyncPills({
   data,
   components,
   matchStyle,
   applyStyle,
   rebuildComponents,
-  applyComponents
+  applyComponents,
+  shift
 }: {
   data: Artifacts
   components: ArtifactComponent[]
@@ -16,10 +17,17 @@ export function SyncPills({
   applyStyle: () => void
   rebuildComponents: () => void
   applyComponents: () => void
+  /** A panel's width on the board's right: the pills sit left of it. */
+  shift: number
 }): React.JSX.Element {
   return (
-    <div className="art-pills" onMouseDown={(e) => e.stopPropagation()}>
+    <div
+      className="absolute top-3 z-[36] flex gap-1.5"
+      style={{ right: 12 + shift }}
+      onMouseDown={(e) => e.stopPropagation()}
+    >
       <SyncPill
+        testId="sync-style"
         icon={data.style ? 'pass-filled' : 'symbol-color'}
         on={data.style}
         label={data.style ? 'Site style' : "Match my site's style"}
@@ -48,6 +56,7 @@ export function SyncPills({
         }
       />
       <SyncPill
+        testId="sync-components"
         icon={components.length ? 'pass-filled' : 'symbol-class'}
         on={components.length > 0}
         label={components.length ? `Components · ${components.length}` : 'Make components'}

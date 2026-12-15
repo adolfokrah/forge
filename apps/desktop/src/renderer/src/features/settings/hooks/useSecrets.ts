@@ -1,57 +1,35 @@
 import { useState } from 'react'
 import type { EnvVar } from '@shared/models'
 import { setProjectEnv } from '@renderer/queries/settings'
+import { withSecret } from '../lib/secrets'
 
-const ENV_KEY = /^[A-Za-z_][A-Za-z0-9_]*$/
-
-/** The project's secrets as edited rows, saved together to .env.local. */
+/**
+ * The project's secrets, saved to .env.local as each one is added, changed or removed
+ * (the preview restarts with them).
+ */
 export function useSecrets(
   projectId: string,
   initial: EnvVar[]
 ): {
-  rows: (EnvVar & { id: string; shown: boolean })[]
-  dirty: boolean
+  vars: EnvVar[]
   error: string | null
-  savedAt: number | null
-  update: (id: string, patch: Partial<EnvVar & { shown: boolean }>) => void
-  remove: (id: string) => void
-  add: () => void
-  save: () => Promise<void>
+  /** Adds or changes one secret (null removes it); false when saving failed. */
+  put: (key: string, value: string | null) => Promise<boolean>
 } {
-  const [rows, setRows] = useState<(EnvVar & { id: string; shown: boolean })[]>(() =>
-    initial.map((v) => ({ ...v, id: crypto.randomUUID(), shown: false }))
-  )
-  const [dirty, setDirty] = useState(false)
+  const [vars, setVars] = useState(initial)
   const [error, setError] = useState<string | null>(null)
-  const [savedAt, setSavedAt] = useState<number | null>(null)
 
-  const update = (id: string, patch: Partial<EnvVar & { shown: boolean }>): void => {
-    setRows((r) => r.map((x) => (x.id === id ? { ...x, ...patch } : x)))
-    if (!('shown' in patch)) setDirty(true)
-  }
-
-  const remove = (id: string): void => {
-    setRows((x) => x.filter((y) => y.id !== id))
-    setDirty(true)
-  }
-
-  const add = (): void => {
-    setRows((r) => [...r, { id: crypto.randomUUID(), key: '', value: '', shown: true }])
-    setDirty(true)
-  }
-
-  const save = async (): Promise<void> => {
-    const vars = rows
-      .filter((r) => r.key.trim())
-      .map((r) => ({ key: r.key.trim(), value: r.value }))
-    const bad = vars.find((v) => !ENV_KEY.test(v.key))
-    if (bad) return setError(`"${bad.key}": names can use letters, numbers and _ only.`)
-    const res = await setProjectEnv(projectId, vars)
-    if (!res.success) return setError(res.error.message)
+  const put = async (key: string, value: string | null): Promise<boolean> => {
+    const next = withSecret(vars, key, value)
+    const res = await setProjectEnv(projectId, next)
+    if (!res.success) {
+      setError(res.error.message)
+      return false
+    }
     setError(null)
-    setDirty(false)
-    setSavedAt(Date.now())
+    setVars(next)
+    return true
   }
 
-  return { rows, dirty, error, savedAt, update, remove, add, save }
+  return { vars, error, put }
 }

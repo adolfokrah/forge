@@ -1,4 +1,4 @@
-import { Icon } from '@renderer/components/ui/Icon'
+import { Spinner } from '@renderer/components/ui/spinner'
 import { useAdminStats } from './hooks/useAdminStats'
 import { StatsToolbar } from './components/StatsToolbar'
 import { KpiTiles } from './components/KpiTiles'
@@ -14,30 +14,30 @@ export function AdminStats(): React.JSX.Element {
   const { days, data, error } = stats
 
   return (
-    <div className="dd-view admin-stats">
+    <div className="flex flex-col gap-3">
       <StatsToolbar
         days={days}
         setDays={stats.setDays}
         isFetching={stats.isFetching}
         refresh={stats.refresh}
       />
-
-      {error && <div className="msg-error">{error}</div>}
+      {error && <p className="text-[13.5px] text-destructive">{error}</p>}
       {!data && !error && (
-        <div className="thinking">
-          <Icon name="loading" spin /> Loading…
-        </div>
+        <p className="flex items-center gap-2 text-[13.5px] text-text-muted">
+          <Spinner /> Loading…
+        </p>
       )}
-
       {data && (
         <>
           <KpiTiles kpis={stats.kpis} />
-          <ActivityWidget
-            activeChart={stats.activeChart}
-            downloadsChart={stats.downloadsChart}
-            checksChart={stats.checksChart}
+          <ActivityWidget points={stats.points} />
+          <BreakdownWidgets
+            versions={stats.versions}
+            systems={stats.systems}
+            countries={stats.countries}
+            days={days}
+            range={stats.range}
           />
-          <BreakdownWidgets data={data} days={days} range={stats.range} />
         </>
       )}
     </div>

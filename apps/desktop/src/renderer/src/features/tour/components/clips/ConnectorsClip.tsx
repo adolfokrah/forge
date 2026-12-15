@@ -7,7 +7,7 @@ import { ChatPane } from '../app/ChatPane'
 import { YouMessage } from '../app/YouMessage'
 import { ForgeMessage } from '../app/ForgeMessage'
 import { DemoSteps } from '../app/DemoSteps'
-import { CxSide } from './CxSide'
+import { CxList } from './CxList'
 import { CxDetail } from './CxDetail'
 import { MailToast } from './MailToast'
 
@@ -42,11 +42,9 @@ export function ConnectorsClip({ t }: { t: number }): React.JSX.Element {
   return (
     <AppWindow project="Crumb & Co.">
       <ProjectLayout chat={chat} tab="connectors" connectorsTab>
-        <div className="code-split connectors-view">
-          <CxSide search={view.search} list={view.list} selectedId={view.selected.id} />
-          <div className="cx-detail-wrap">
-            <CxDetail c={view.selected} tab={view.tab} signingIn={view.signingIn} />
-          </div>
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] bg-ink">
+          <CxList search={view.search} list={view.list} selectedId={view.selected.id} />
+          <CxDetail c={view.selected} tab={view.tab} signingIn={view.signingIn} />
         </div>
       </ProjectLayout>
       <MailToast shown={t >= CONN.mail} />

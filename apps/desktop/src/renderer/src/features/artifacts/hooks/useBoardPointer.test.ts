@@ -18,6 +18,8 @@ const setup = (
     tool: over.tool ?? 'select',
     setTool: vi.fn(),
     space: over.space ?? false,
+    zoomHeld: false,
+    zoomAt: vi.fn(),
     frameSize: 'desktop',
     setGhost: vi.fn(),
     board: { current: null },

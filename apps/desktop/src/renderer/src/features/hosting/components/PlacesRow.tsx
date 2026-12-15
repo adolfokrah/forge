@@ -1,75 +1,53 @@
-import type { SiteAnalytics } from '@shared/models'
-import { cn } from '@renderer/lib/cn'
-import { byVisitors } from '../lib/analytics-format'
-import { countryName } from '../lib/geo'
-import { Widget } from './Widget'
+import { ToggleGroup, ToggleGroupItem } from '@renderer/components/ui/toggle-group'
+import type { Place } from '../lib/analytics-format'
+import { SEGMENT, SEGMENT_ITEM } from '../lib/analytics-classes'
+import type { AnalyticsView } from '../hooks/useAnalytics'
+import { AnalyticsPanel } from './AnalyticsPanel'
+import { BarList } from './BarList'
 import { WorldMap } from './WorldMap'
-import { TopList } from './TopList'
 
-/** Where visitors come from: the map and the top countries or cities beside it. */
+/** Where visitors come from: the world map, and the top countries or cities beside it. */
 export function PlacesRow({
-  data,
+  view,
   place,
   setPlace
 }: {
-  data: SiteAnalytics
-  place: 'countries' | 'cities'
-  setPlace: (place: 'countries' | 'cities') => void
+  view: AnalyticsView
+  place: Place
+  setPlace: (place: Place) => void
 }): React.JSX.Element {
+  const byCountry = place === 'countries'
   return (
-    <div className="dd-row dd-row-map">
-      <Widget
+    <div className="grid grid-cols-1 gap-2 @[720px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <AnalyticsPanel
         title="Where visitors come from"
-        sub={`visitors by ${place === 'countries' ? 'country' : 'city'}`}
-        actions={
-          <div className="dd-range" role="tablist" aria-label="Show by">
-            {(['countries', 'cities'] as const).map((p) => (
-              <button
-                key={p}
-                type="button"
-                role="tab"
-                aria-selected={place === p}
-                className={cn(place === p && 'on')}
-                onClick={() => setPlace(p)}
-              >
-                {p === 'countries' ? 'Countries' : 'Cities'}
-              </button>
-            ))}
-          </div>
+        sub={`visitors by ${byCountry ? 'country' : 'city'}`}
+        aside={
+          <ToggleGroup
+            type="single"
+            value={place}
+            onValueChange={(v) => v && setPlace(v as Place)}
+            aria-label="Show by"
+            className={SEGMENT}
+          >
+            <ToggleGroupItem value="countries" className={SEGMENT_ITEM}>
+              Countries
+            </ToggleGroupItem>
+            <ToggleGroupItem value="cities" className={SEGMENT_ITEM}>
+              Cities
+            </ToggleGroupItem>
+          </ToggleGroup>
         }
       >
-        <WorldMap
-          mode={place}
-          rows={byVisitors(data.visits?.countries)}
-          cities={(data.visits?.cities ?? []).map((c) => ({
-            ...c,
-            visits: c.visitors ?? c.visits
-          }))}
-        />
-      </Widget>
-      <Widget title={place === 'countries' ? 'Top countries' : 'Top cities'}>
-        {place === 'countries' ? (
-          <TopList
-            rows={byVisitors(data.visits?.countries)
-              .filter((c) => c.key !== 'XX')
-              .slice(0, 10)}
-            empty="No visitors yet."
-            label={countryName}
-          />
+        <WorldMap mode={place} rows={view.map.countries} cities={view.map.cities} />
+      </AnalyticsPanel>
+      <AnalyticsPanel title={byCountry ? 'Top countries' : 'Top cities'}>
+        {byCountry ? (
+          <BarList rows={view.lists.countries} empty="No visitors yet." />
         ) : (
-          <TopList
-            rows={(data.visits?.cities ?? []).slice(0, 10).map((c) => ({
-              key: `${c.key}|${c.country}`,
-              visits: c.visitors ?? c.visits
-            }))}
-            empty="No cities yet. Cities are counted from today."
-            label={(k) => {
-              const [city, country] = k.split('|')
-              return `${city}, ${countryName(country)}`
-            }}
-          />
+          <BarList rows={view.lists.cities} empty="No cities yet. Cities are counted from today." />
         )}
-      </Widget>
+      </AnalyticsPanel>
     </div>
   )
 }

@@ -1,18 +1,33 @@
 import type { ArtifactSize } from '@shared/models'
-import { Icon } from '@renderer/components/ui/Icon'
+import {
+  Cube as Box,
+  Hand,
+  Image,
+  SquaresFour as LayoutDashboard,
+  ChatTeardrop as MessageSquare,
+  Cursor as MousePointer2,
+  PencilSimpleLine as PenLine,
+  MagnifyingGlassPlus as ZoomIn,
+  MagnifyingGlassMinus as ZoomOut
+} from '@phosphor-icons/react'
+import { Button } from '@renderer/components/ui/button'
+import { Separator } from '@renderer/components/ui/separator'
+import { Toggle } from '@renderer/components/ui/toggle'
+import { IS_MAC } from '@renderer/lib/osWords'
 import { cn } from '@renderer/lib/cn'
-import { SIZE_LABEL } from '../lib/constants'
+import { BAR_DIVIDER, DOCK_BUTTON, DOCK_ZOOM, TOOL_BAR } from '../lib/classes'
+import { zoomKeyLabels } from '../lib/zoom-keys'
 import type { Tool } from '../types'
-import { useDock } from '../hooks/useDock'
-import { FrameSizeMenu } from './FrameSizeMenu'
-
-/* ---------- the dock at the bottom ---------- */
+import { DockFrameTool } from './DockFrameTool'
+import { DockTip } from './DockTip'
+import { DockToolButton } from './DockToolButton'
 
 /** The dock at the bottom of the board: tools, panels, tidy up and zoom. */
 export function Dock({
   tool,
   setTool,
   zoom,
+  shift,
   onZoomIn,
   onZoomOut,
   onFit,
@@ -27,6 +42,8 @@ export function Dock({
   tool: Tool
   setTool: (t: Tool) => void
   zoom: number
+  /** A panel's width on the board's right: the dock centres in what's left. */
+  shift: number
   onZoomIn: () => void
   onZoomOut: () => void
   onFit: () => void
@@ -39,112 +56,99 @@ export function Dock({
   componentsOpen: boolean
   onComponents: () => void
 }): React.JSX.Element {
-  const { menu, setMenu } = useDock()
+  const keys = zoomKeyLabels(IS_MAC)
   return (
-    <div className="art-dock" onMouseDown={(e) => e.stopPropagation()}>
-      <button
-        type="button"
-        className={cn('icon-btn', tool === 'select' && 'on')}
-        title="Select and move (V)"
-        onClick={() => setTool('select')}
+    <div
+      data-testid="dock"
+      className={cn(TOOL_BAR, 'absolute bottom-3.5 left-1/2 z-30')}
+      style={{ transform: `translateX(calc(-50% - ${shift / 2}px))` }}
+      onMouseDown={(e) => e.stopPropagation()}
+    >
+      <DockToolButton tool={tool} value="select" label="Select and move" keys="V" setTool={setTool}>
+        <MousePointer2 weight={tool === 'select' ? 'fill' : 'regular'} />
+      </DockToolButton>
+      <DockToolButton
+        tool={tool}
+        value="hand"
+        label="Move around, or hold Space"
+        keys="H"
+        setTool={setTool}
       >
-        <Icon name="inspect" />
-      </button>
-      <button
-        type="button"
-        className={cn('icon-btn', tool === 'hand' && 'on')}
-        title="Move around (H, or hold Space)"
-        onClick={() => setTool('hand')}
-      >
-        <Icon name="move" />
-      </button>
-      <div className="art-menu-wrap">
-        <button
-          type="button"
-          className={cn('icon-btn', tool === 'frame' && 'on')}
-          title={`New frame: ${SIZE_LABEL[frameSize]} (F). Then click on the board to place it.`}
-          onClick={() => {
-            if (tool === 'frame') setMenu(!menu)
-            else {
-              setTool('frame')
-              setMenu(true)
-            }
-          }}
+        <Hand weight={tool === 'hand' ? 'fill' : 'regular'} />
+      </DockToolButton>
+      <Separator orientation="vertical" className={BAR_DIVIDER} />
+      <DockFrameTool
+        tool={tool}
+        setTool={setTool}
+        frameSize={frameSize}
+        onFrameSize={onFrameSize}
+      />
+      <DockTip label="Images: drag your site's images onto frames">
+        <Toggle
+          aria-label="Images"
+          pressed={imagesOpen}
+          onPressedChange={onImages}
+          className={DOCK_BUTTON}
         >
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 18 18"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.4"
-            strokeLinecap="round"
-          >
-            <path d="M6 2v14M12 2v14M2 6h14M2 12h14" />
-          </svg>
-        </button>
-        {menu && (
-          <FrameSizeMenu
-            frameSize={frameSize}
-            onPick={(s) => {
-              setMenu(false)
-              onFrameSize(s)
-            }}
-          />
-        )}
-      </div>
-      <button
-        type="button"
-        className={cn('icon-btn', imagesOpen && 'on')}
-        title="Images: drag your site's images onto frames"
-        onClick={onImages}
+          <Image weight={imagesOpen ? 'fill' : 'regular'} />
+        </Toggle>
+      </DockTip>
+      <DockTip label="Components: drag them onto frames">
+        <Toggle
+          aria-label="Components"
+          pressed={componentsOpen}
+          onPressedChange={onComponents}
+          className={DOCK_BUTTON}
+        >
+          <Box weight={componentsOpen ? 'fill' : 'regular'} />
+        </Toggle>
+      </DockTip>
+      <DockToolButton
+        tool={tool}
+        value="draw"
+        label="Draw on a frame, then turn it into a design"
+        keys="D"
+        setTool={setTool}
       >
-        <Icon name="file-media" />
-      </button>
-      <button
-        type="button"
-        className={cn('icon-btn', componentsOpen && 'on')}
-        title="Components: drag them onto frames"
-        onClick={onComponents}
+        <PenLine weight={tool === 'draw' ? 'fill' : 'regular'} />
+      </DockToolButton>
+      <DockToolButton
+        tool={tool}
+        value="note"
+        label="Pin a note for the AI"
+        keys="N"
+        setTool={setTool}
       >
-        <Icon name="symbol-class" />
-      </button>
-      <button
-        type="button"
-        className={cn('icon-btn', tool === 'draw' && 'on')}
-        title="Draw on a frame, then turn it into a design (D)"
-        onClick={() => setTool('draw')}
-      >
-        <Icon name="edit" />
-      </button>
-      <button
-        type="button"
-        className={cn('icon-btn', tool === 'note' && 'on')}
-        title="Pin a note for the AI (N)"
-        onClick={() => setTool('note')}
-      >
-        <Icon name="comment" />
-      </button>
-      <span className="sep" />
+        <MessageSquare weight={tool === 'note' ? 'fill' : 'regular'} />
+      </DockToolButton>
+      <Separator orientation="vertical" className={BAR_DIVIDER} />
       {onTidy && (
-        <button
-          type="button"
-          className="icon-btn"
-          title="Tidy up this page: a row per group, even gaps"
-          onClick={onTidy}
-        >
-          <Icon name="layout" />
-        </button>
+        <DockTip label="Tidy up this page: a row per group, even gaps">
+          <Button
+            variant="ghost"
+            aria-label="Tidy up this page"
+            className={DOCK_BUTTON}
+            onClick={onTidy}
+          >
+            <LayoutDashboard />
+          </Button>
+        </DockTip>
       )}
-      <button type="button" className="icon-btn" title="Zoom out" onClick={onZoomOut}>
-        <Icon name="zoom-out" />
-      </button>
-      <button type="button" className="art-zoom" title="Fit everything (Shift+1)" onClick={onFit}>
-        {Math.round(zoom * 100)}%
-      </button>
-      <button type="button" className="icon-btn" title="Zoom in" onClick={onZoomIn}>
-        <Icon name="zoom-in" />
-      </button>
+      <DockTip label="Zoom out · hold Z and ⌥-click" keys={keys.out}>
+        <Button variant="ghost" aria-label="Zoom out" className={DOCK_BUTTON} onClick={onZoomOut}>
+          <ZoomOut />
+        </Button>
+      </DockTip>
+      <DockTip label={`Fit everything · ${keys.reset} for 100%`} keys={keys.fit}>
+        <Button variant="ghost" aria-label="Fit everything" className={DOCK_ZOOM} onClick={onFit}>
+          {Math.round(zoom * 100)}%
+        </Button>
+      </DockTip>
+      <DockTip label="Zoom in · hold Z and click" keys={keys.in}>
+        <Button variant="ghost" aria-label="Zoom in" className={DOCK_BUTTON} onClick={onZoomIn}>
+          <ZoomIn />
+        </Button>
+      </DockTip>
     </div>
   )
 }

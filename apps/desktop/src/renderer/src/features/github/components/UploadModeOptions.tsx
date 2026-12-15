@@ -1,4 +1,5 @@
 import { Icon } from '@renderer/components/ui/Icon'
+import { DropdownMenuItem } from '@renderer/components/ui/dropdown-menu'
 import type { ConnectedSync } from '../types'
 
 /** "Where should changes go?": straight to the branch, or through a review. */
@@ -14,30 +15,39 @@ export function UploadModeOptions({
 }): React.JSX.Element {
   return (
     <>
-      <div className="menu-label">Where should changes go?</div>
-      <button
-        type="button"
-        className="menu-row"
+      <DropdownMenuItem
+        className="items-start gap-[10px] px-2 py-[7px]"
         disabled={s.requiresReview}
-        onClick={() => void choose('direct', thenUpload)}
+        onSelect={() => void choose('direct', thenUpload)}
       >
-        <Icon name={s.mode === 'direct' && s.modeChosen ? 'check' : 'blank'} size={14} />
-        <span className="menu-text">
-          Straight to {s.branch}
-          <small>
+        <Icon
+          name={s.mode === 'direct' && s.modeChosen ? 'check' : 'blank'}
+          className="mt-[2px] size-[14px] text-paper"
+        />
+        <span className="min-w-0 flex-1">
+          <b className="block text-[14px] font-medium">Straight to {s.branch}</b>
+          <small className="block text-[12.5px] leading-[1.45] text-text-faint">
             {s.requiresReview
               ? `GitHub only accepts reviewed changes on ${s.branch}.`
               : 'Changes are on GitHub right away.'}
           </small>
         </span>
-      </button>
-      <button type="button" className="menu-row" onClick={() => void choose('review', thenUpload)}>
-        <Icon name={s.mode === 'review' && s.modeChosen ? 'check' : 'blank'} size={14} />
-        <span className="menu-text">
-          Through a review
-          <small>Opens a pull request. A teammate approves it before it reaches {s.branch}.</small>
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        className="items-start gap-[10px] px-2 py-[7px]"
+        onSelect={() => void choose('review', thenUpload)}
+      >
+        <Icon
+          name={s.mode === 'review' && s.modeChosen ? 'check' : 'blank'}
+          className="mt-[2px] size-[14px] text-paper"
+        />
+        <span className="min-w-0 flex-1">
+          <b className="block text-[14px] font-medium">Through a review</b>
+          <small className="block text-[12.5px] leading-[1.45] text-text-faint">
+            Opens a pull request. A teammate approves it before it reaches {s.branch}.
+          </small>
         </span>
-      </button>
+      </DropdownMenuItem>
     </>
   )
 }

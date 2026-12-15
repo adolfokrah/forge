@@ -2,6 +2,7 @@ import { memo } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { videoEmbedUrl } from '@shared/video-embed'
+import { MARKDOWN } from '../lib/classes'
 import { MarkdownMedia } from './MarkdownMedia'
 
 /**
@@ -17,7 +18,7 @@ function MarkdownView({
   projectId?: string
 }): React.JSX.Element {
   return (
-    <div className="md">
+    <div className={MARKDOWN}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
@@ -27,7 +28,7 @@ function MarkdownView({
               {href && children === href && videoEmbedUrl(href) && (
                 <MarkdownMedia projectId={projectId} src={href} alt="" />
               )}
-              <a href={href} target="_blank" rel="noreferrer" className="link">
+              <a href={href} target="_blank" rel="noreferrer">
                 {children}
               </a>
             </>

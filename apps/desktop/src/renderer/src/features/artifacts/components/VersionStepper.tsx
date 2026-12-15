@@ -1,9 +1,10 @@
 import type { ArtifactFrame } from '@shared/models'
-import { Icon } from '@renderer/components/ui/Icon'
+import { CaretLeft as ChevronLeft, CaretRight as ChevronRight } from '@phosphor-icons/react'
+import { Button } from '@renderer/components/ui/button'
 import type { View } from '../types'
 import type { VersionStep } from '../lib/version-step'
 
-/** "‹ V4/5 ›" on the selected frame's name row, at its right: step through its versions. */
+/** "‹ V4/5 ›" at the right of the selected frame's title row: step through its versions. */
 export function VersionStepper({
   selected,
   view,
@@ -15,45 +16,49 @@ export function VersionStepper({
   view: View
   step: VersionStep
   onStep: (at: number) => void
-  /** Opens the Versions sheet. */
+  /** Opens the Versions list. */
   onOpen: () => void
 }): React.JSX.Element {
   return (
     <div
-      className="art-versions-step"
+      data-testid="version-step"
+      className="absolute z-20 flex -translate-x-full -translate-y-1/2 items-center text-[12.5px] text-text-muted"
       style={{
         left: view.x + (selected.x + selected.w) * view.z,
-        // The middle of the name row (FrameHead: 22px high, 26px above the frame).
-        top: view.y + selected.y * view.z - 15
+        // The middle of the title row (FrameHead: 17px high, 23px above the frame).
+        top: view.y + selected.y * view.z - 14
       }}
       onMouseDown={(e) => e.stopPropagation()}
     >
-      <button
-        type="button"
-        className="icon-btn"
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        className="size-5 text-text-faint"
         title="Older version"
         disabled={step.older === null}
         onClick={() => step.older !== null && onStep(step.older)}
       >
-        <Icon name="chevron-left" />
-      </button>
-      <button
-        type="button"
-        className="art-versions-label"
+        <ChevronLeft />
+      </Button>
+      <Button
+        variant="ghost"
+        size="xs"
+        className="h-5 px-1 text-[12.5px] font-normal tabular-nums"
         title={`Version ${step.n} of ${step.total}: see every version`}
         onClick={onOpen}
       >
         V{step.n}/{step.total}
-      </button>
-      <button
-        type="button"
-        className="icon-btn"
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        className="size-5 text-text-faint"
         title="Newer version"
         disabled={step.newer === null}
         onClick={() => step.newer !== null && onStep(step.newer)}
       >
-        <Icon name="chevron-right" />
-      </button>
+        <ChevronRight />
+      </Button>
     </div>
   )
 }

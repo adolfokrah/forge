@@ -1,6 +1,14 @@
-import { Button } from '@renderer/components/ui/Button'
-import { Icon } from '@renderer/components/ui/Icon'
+import {
+  Cursor as MousePointer2,
+  PencilSimpleLine as PenLine,
+  TextT as Type
+} from '@phosphor-icons/react'
+import { Button } from '@renderer/components/ui/button'
+import { Input } from '@renderer/components/ui/input'
+import { Separator } from '@renderer/components/ui/separator'
+import { ToggleGroup, ToggleGroupItem } from '@renderer/components/ui/toggle-group'
 import { cn } from '@renderer/lib/cn'
+import { BAR_ACTION, BAR_DIVIDER, BAR_PRIMARY, DOCK_BUTTON, FIELD, FLOAT_BAR } from '../lib/classes'
 import { INKS } from '../lib/constants'
 import type { Sketch } from '../types'
 
@@ -31,66 +39,75 @@ export function DrawBar({
   onDiscard: () => void
   onDesign: () => void
 }): React.JSX.Element {
+  const drawn = !!sketch?.strokes.length
   return (
-    <div className="art-edits art-draw" onMouseDown={(e) => e.stopPropagation()}>
-      <Icon name="edit" size={14} />
-      {sketch ? `Drawing on “${frameName}”` : 'Draw on a frame: boxes, scribbles, arrows, words'}
-      <input
-        className="input art-draw-ask"
+    <div
+      data-board-panel
+      className={cn(FLOAT_BAR, 'top-14 left-1/2 -translate-x-1/2')}
+      onMouseDown={(e) => e.stopPropagation()}
+    >
+      <span className="max-w-[200px] truncate">
+        {sketch ? `Drawing on “${frameName}”` : 'Draw on a frame: boxes, scribbles, arrows, words'}
+      </span>
+      <Input
+        aria-label="What should it become?"
+        className={cn(FIELD, 'h-7 w-[200px]')}
         placeholder="What should it become? (optional)"
         value={sketchAsk}
         onChange={(e) => setSketchAsk(e.target.value)}
         onKeyDown={(e) => {
           e.stopPropagation()
-          if (e.key === 'Enter' && sketch?.strokes.length) onDesign()
+          if (e.key === 'Enter' && drawn) onDesign()
         }}
       />
-      <span className="art-pens">
-        <button
-          type="button"
-          className={cn('icon-btn', pen === 'move' && 'on')}
+      <ToggleGroup
+        type="single"
+        spacing={0.5}
+        value={pen}
+        onValueChange={(v) => v && setPen(v as 'line' | 'text' | 'move')}
+      >
+        <ToggleGroupItem
+          value="move"
+          className={cn(DOCK_BUTTON, 'size-7')}
           title="Select: click a line or label to pick it, drag to move it, Delete to remove it"
-          onClick={() => setPen('move')}
         >
-          <Icon name="inspect" size={14} />
-        </button>
-        <button
-          type="button"
-          className={cn('icon-btn', pen === 'line' && 'on')}
+          <MousePointer2 />
+        </ToggleGroupItem>
+        <ToggleGroupItem
+          value="line"
+          className={cn(DOCK_BUTTON, 'size-7')}
           title="Pen: draw boxes, lines, arrows"
-          onClick={() => setPen('line')}
         >
-          <Icon name="edit" size={14} />
-        </button>
-        <button
-          type="button"
-          className={cn('icon-btn', pen === 'text' && 'on')}
+          <PenLine />
+        </ToggleGroupItem>
+        <ToggleGroupItem
+          value="text"
+          className={cn(DOCK_BUTTON, 'size-7')}
           title="Text: click on the frame and type a label"
-          onClick={() => setPen('text')}
         >
-          <Icon name="text-size" size={14} />
-        </button>
-      </span>
-      <span className="art-inks">
+          <Type />
+        </ToggleGroupItem>
+      </ToggleGroup>
+      <ToggleGroup type="single" spacing={1} value={ink} onValueChange={(v) => v && setInk(v)}>
         {INKS.map((c) => (
-          <button
+          <ToggleGroupItem
             key={c}
-            type="button"
-            className={cn(c === ink && 'on')}
-            style={{ background: c }}
+            value={c}
             title="Ink"
-            onClick={() => setInk(c)}
+            className="size-4 min-w-0 rounded-full border border-line p-0 data-[state=on]:ring-2 data-[state=on]:ring-paper"
+            style={{ background: c }}
           />
         ))}
-      </span>
-      <Button variant="secondary" disabled={!sketch?.strokes.length} onClick={onUndo}>
+      </ToggleGroup>
+      <Separator orientation="vertical" className={BAR_DIVIDER} />
+      <Button variant="ghost" className={BAR_ACTION} disabled={!drawn} onClick={onUndo}>
         Undo
       </Button>
-      <Button variant="secondary" onClick={onDiscard}>
-        {sketch?.strokes.length ? 'Discard' : 'Done'}
+      <Button variant="ghost" className={BAR_ACTION} onClick={onDiscard}>
+        {drawn ? 'Discard' : 'Done'}
       </Button>
-      <Button disabled={!sketch?.strokes.length} onClick={onDesign}>
-        <Icon name="sparkle" size={14} /> Turn into design
+      <Button className={BAR_PRIMARY} disabled={!drawn} onClick={onDesign}>
+        Turn into design
       </Button>
     </div>
   )

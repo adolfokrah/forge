@@ -1,23 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { BADGE, fileIcon } from './files'
+import { treeIndent } from './files'
 
-describe('fileIcon', () => {
-  it('picks an icon by extension', () => {
-    expect(fileIcon('App.tsx')).toEqual({ icon: 'file-code', cls: 'fi-tsx' })
-    expect(fileIcon('package.json')).toEqual({ icon: 'json', cls: 'fi-json' })
-    expect(fileIcon('a.css').cls).toBe('fi-css')
-    expect(fileIcon('index.html').cls).toBe('fi-html')
-    expect(fileIcon('logo.png').icon).toBe('file-media')
-    expect(fileIcon('README')).toEqual({ icon: 'file', cls: '' })
-  })
-})
-
-describe('BADGE', () => {
-  it('has a letter for each change', () => {
-    expect([BADGE.added.letter, BADGE.modified.letter, BADGE.deleted.letter]).toEqual([
-      'A',
-      'M',
-      'D'
-    ])
+describe('treeIndent', () => {
+  it('steps 12px a level from 8px, like the design', () => {
+    expect([0, 1, 2].map(treeIndent)).toEqual([8, 20, 32])
   })
 })

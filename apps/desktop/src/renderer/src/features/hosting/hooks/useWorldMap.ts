@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { geoNaturalEarth1, geoPath, type GeoPath, type GeoProjection } from 'd3-geo'
 import { shapes, toNumeric } from '../lib/geo'
+import { cityRadius, mapHeight, shadePercent } from '../lib/world-map'
 import { useWidth } from './useWidth'
 
 /** What the map's tooltip shows, and where. */
@@ -11,7 +12,7 @@ export function useWorldMap(
   rows: { key: string; visits: number }[],
   cities: { visits: number }[]
 ): {
-  ref: React.RefObject<HTMLDivElement | null>
+  ref: (el: HTMLDivElement | null) => void
   width: number
   height: number
   hover: MapHover | null
@@ -20,13 +21,13 @@ export function useWorldMap(
   max: number
   projection: GeoProjection
   path: GeoPath
-  cityMax: number
+  radius: (visits: number) => number
   shade: (v: number) => string
   hoverAt: (e: React.MouseEvent<SVGElement>, name: string, visits: number) => void
 } {
   const [ref, width] = useWidth<HTMLDivElement>()
   const [hover, setHover] = useState<MapHover | null>(null)
-  const height = Math.max(180, Math.round(width * 0.48))
+  const height = mapHeight(width)
 
   const byNumeric = useMemo(() => {
     const m = new Map<string, number>()
@@ -46,18 +47,13 @@ export function useWorldMap(
   const path = useMemo(() => geoPath(projection), [projection])
   const cityMax = Math.max(1, ...cities.map((c) => c.visits))
 
-  // 15% to 100% of the brand colour; countries without visits stay neutral.
+  // Countries with visitors take the brand colour; the rest stay neutral.
   const shade = (v: number): string =>
-    `color-mix(in oklab, var(--map-high) ${Math.round(15 + 85 * Math.sqrt(v / max))}%, var(--map-low))`
+    `color-mix(in oklab, var(--brand) ${shadePercent(v, max)}%, var(--ink-3))`
 
   const hoverAt = (e: React.MouseEvent<SVGElement>, name: string, visits: number): void => {
     const r = e.currentTarget.ownerSVGElement!.getBoundingClientRect()
-    setHover({
-      x: e.clientX - r.left,
-      y: e.clientY - r.top,
-      name,
-      visits
-    })
+    setHover({ x: e.clientX - r.left, y: e.clientY - r.top, name, visits })
   }
 
   return {
@@ -70,7 +66,7 @@ export function useWorldMap(
     max,
     projection,
     path,
-    cityMax,
+    radius: (visits) => cityRadius(visits, cityMax),
     shade,
     hoverAt
   }

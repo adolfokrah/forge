@@ -1,11 +1,21 @@
 import { Icon } from '@renderer/components/ui/Icon'
+import {
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup
+} from '@renderer/components/ui/resizable'
+import { usePanelLayout } from '@renderer/hooks/usePanelLayout'
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from '@renderer/components/ui/empty'
 import { useHistoryView } from './hooks/useHistoryView'
 import { useVersionSelection } from './hooks/useVersionSelection'
 import { VersionDetails } from './components/VersionDetails'
 import { VersionList } from './components/VersionList'
 import { VersionPreview } from './components/VersionPreview'
 
-/** The History tab: the project's saved versions, what each changed, preview and restore. */
+/**
+ * The History tab (frames split-history): the project's saved versions as a timeline,
+ * what the picked one changed, previewing it and going back to it.
+ */
 export function HistoryView({ projectId }: { projectId: string }): React.JSX.Element {
   const {
     versions,
@@ -19,15 +29,20 @@ export function HistoryView({ projectId }: { projectId: string }): React.JSX.Ele
     restore
   } = useVersionSelection(projectId)
   const { previewing, setPreviewing } = useHistoryView()
+  const layout = usePanelLayout('history')
 
   if (versions && !versions.length) {
     return (
-      <div className="preview-empty">
-        <div>
-          <Icon name="history" size={24} />
-          No versions yet. Each change Forge makes is saved here.
-        </div>
-      </div>
+      <Empty className="flex-1">
+        <EmptyHeader>
+          <EmptyMedia>
+            <Icon name="clock" className="size-6 text-text-faint" />
+          </EmptyMedia>
+          <EmptyDescription>
+            No versions yet. Each change Forge makes is saved here.
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     )
   }
 
@@ -47,15 +62,18 @@ export function HistoryView({ projectId }: { projectId: string }): React.JSX.Ele
   }
 
   return (
-    <div className="changes-split">
-      <VersionList
-        projectId={projectId}
-        versions={versions}
-        selected={selected}
-        onSelect={setSelected}
-      />
-      <div className="diff-wrap">
-        {version && (
+    <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1" {...layout}>
+      <ResizablePanel id="versions" defaultSize={228} minSize={180} maxSize={480}>
+        <VersionList
+          projectId={projectId}
+          versions={versions}
+          selected={selected}
+          onSelect={setSelected}
+        />
+      </ResizablePanel>
+      <ResizableHandle />
+      <ResizablePanel id="details" minSize={360}>
+        {version ? (
           <VersionDetails
             projectId={projectId}
             version={version}
@@ -66,8 +84,10 @@ export function HistoryView({ projectId }: { projectId: string }): React.JSX.Ele
             onConfirm={setConfirming}
             onRestore={() => void restore()}
           />
+        ) : (
+          <div />
         )}
-      </div>
-    </div>
+      </ResizablePanel>
+    </ResizablePanelGroup>
   )
 }

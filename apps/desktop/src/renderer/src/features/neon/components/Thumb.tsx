@@ -2,7 +2,7 @@ import type { StorageFile } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { useFileThumb } from '../hooks/useFileThumb'
 
-/** An image's thumbnail, cached per file version; other files show an icon. */
+/** A file's 26px tile: the image's thumbnail (cached per file version), else an icon. */
 export function Thumb({
   projectId,
   bucket,
@@ -13,9 +13,13 @@ export function Thumb({
   file: StorageFile
 }): React.JSX.Element {
   const { data } = useFileThumb(projectId, bucket, file)
-  return data ? (
-    <img className="files-thumb" src={data} alt="" />
-  ) : (
-    <Icon name={file.image ? 'file-media' : 'file'} />
+  return (
+    <span className="grid size-[26px] flex-none place-items-center overflow-hidden rounded-[5px] border border-line bg-ink-3 text-text-faint">
+      {data ? (
+        <img className="size-full object-cover" src={data} alt="" />
+      ) : (
+        <Icon name={file.image ? 'file-media' : 'file'} className="size-[13px]" />
+      )}
+    </span>
   )
 }

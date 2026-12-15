@@ -1,47 +1,55 @@
 import { useEffect, useRef, useState } from 'react'
 import { chooseFigma } from '@renderer/queries/attachments'
 import { openFigma } from '../drafts-store'
-import type { AttachMenu } from '../types'
 
-/** The "+" menu: which part is open, the hidden file input, and choosing a .fig file. */
+/** The "+" menu: open or not, the website link field, the hidden file input (also ⌘U), and choosing a .fig file. */
 export function useAttachMenu(scope: string): {
-  open: AttachMenu
-  setOpen: (open: AttachMenu) => void
-  ref: React.RefObject<HTMLDivElement | null>
+  open: boolean
+  setOpen: (open: boolean) => void
+  linkOpen: boolean
+  showLink: () => void
   fileInput: React.RefObject<HTMLInputElement | null>
   pickFiles: () => void
   chooseFigmaFile: () => Promise<void>
 } {
-  const [open, setOpen] = useState<AttachMenu>(null)
+  const [open, setOpenState] = useState(false)
+  const [linkOpen, setLinkOpen] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const close = (e: MouseEvent | KeyboardEvent): void => {
-      if (
-        e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)
-      )
-        setOpen(null)
-    }
-    document.addEventListener('mousedown', close)
-    document.addEventListener('keydown', close)
-    return () => {
-      document.removeEventListener('mousedown', close)
-      document.removeEventListener('keydown', close)
-    }
-  }, [open])
 
   const pickFiles = (): void => {
-    setOpen(null)
+    setOpenState(false)
     fileInput.current?.click()
   }
 
+  // ⌘U (Ctrl+U) attaches files from anywhere in the window, like the menu's Files.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'u') {
+        e.preventDefault()
+        fileInput.current?.click()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   const chooseFigmaFile = async (): Promise<void> => {
-    setOpen(null)
+    setOpenState(false)
     const res = await chooseFigma()
     if (res.success && res.data) openFigma(scope, res.data)
   }
 
-  return { open, setOpen, ref, fileInput, pickFiles, chooseFigmaFile }
+  return {
+    open,
+    // The link field folds away each time the menu closes.
+    setOpen: (next) => {
+      setOpenState(next)
+      if (!next) setLinkOpen(false)
+    },
+    linkOpen,
+    showLink: () => setLinkOpen(true),
+    fileInput,
+    pickFiles,
+    chooseFigmaFile
+  }
 }

@@ -1,10 +1,11 @@
-import { Button } from '@renderer/components/ui/Button'
-import { Icon } from '@renderer/components/ui/Icon'
+import { CircleHalf as Contrast } from '@phosphor-icons/react'
+import { Alert, AlertDescription } from '@renderer/components/ui/alert'
+import { Button } from '@renderer/components/ui/button'
+import { PANEL_LABEL, PANEL_NOTE } from '../lib/classes'
 import { useStyleVars } from '../hooks/useStyleVars'
 import type { StyleVar } from '../types'
+import { PanelHeader } from './PanelHeader'
 import { StyleRow } from './StyleRow'
-
-/* ---------- the site's style ---------- */
 
 /**
  * The site's look, edited directly: each variable in style.css, with a colour picker for
@@ -15,7 +16,8 @@ export function StyleEditor({
   version,
   live,
   changes,
-  onApply
+  onApply,
+  onClose
 }: {
   projectId: string
   version: number
@@ -23,6 +25,7 @@ export function StyleEditor({
   live: (name: string, value: string) => void
   changes: number
   onApply: () => void
+  onClose: () => void
 }): React.JSX.Element {
   const { list, error, save } = useStyleVars({ projectId, version })
   const groups: [string, StyleVar[]][] = [
@@ -32,38 +35,39 @@ export function StyleEditor({
   ]
   return (
     <>
-      <h3>
-        <Icon name="symbol-color" />
-        Site style
-      </h3>
-      <div className="muted small">
+      <PanelHeader icon={<Contrast />} title="Site style" onClose={onClose} />
+      <p className={PANEL_NOTE}>
         Every frame uses these. Change one and all frames follow at once. Ask the AI in the chat for
         bigger changes (&ldquo;make it warmer&rdquo;, &ldquo;use a serif for headings&rdquo;).
-      </div>
-      <Button onClick={onApply}>
-        <Icon name="cloud-upload" size={14} /> Apply to my site
-        {changes > 0 && <span className="art-count">{changes}</span>}
+      </p>
+      <Button size="sm" onClick={onApply}>
+        Apply to my site
+        {changes > 0 && (
+          <span className="rounded-full bg-ink px-1.5 text-[11.5px] text-paper">{changes}</span>
+        )}
       </Button>
-      <div className="muted small">
+      <p className={PANEL_NOTE}>
         Changes here only affect the board. Apply to my site updates your site&apos;s own colours,
         fonts and sizes so every page follows.
-      </div>
-      {error && <div className="msg-error">{error}</div>}
+      </p>
+      {error && (
+        <Alert variant="destructive" className="text-[13px]">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
       {groups.map(
         ([label, items]) =>
           items.length > 0 && (
-            <div key={label}>
-              <div className="section-label">{label}</div>
-              <div className="art-vars">
-                {items.map((v) => (
-                  <StyleRow
-                    key={v.name}
-                    v={v}
-                    onChange={(value, wait) => save(v.name, value, wait)}
-                    onLive={(value) => live(v.name, value)}
-                  />
-                ))}
-              </div>
+            <div key={label} className="flex flex-col gap-1.5">
+              <div className={PANEL_LABEL}>{label}</div>
+              {items.map((v) => (
+                <StyleRow
+                  key={v.name}
+                  v={v}
+                  onChange={(value, wait) => save(v.name, value, wait)}
+                  onLive={(value) => live(v.name, value)}
+                />
+              ))}
             </div>
           )
       )}

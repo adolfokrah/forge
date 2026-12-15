@@ -1,9 +1,9 @@
-import { TitleBar } from '@renderer/components/layout/TitleBar'
-import { StatusBar } from '@renderer/components/layout/StatusBar'
-import { Onboarding } from '@renderer/pages/Onboarding'
-import { Home } from '@renderer/pages/Home'
+import { AppShell } from '@renderer/components/layout/AppShell'
+import { SetupView } from '@renderer/features/setup/SetupView'
+import { HomeView } from '@renderer/features/home/HomeView'
 import { ProjectPage } from '@renderer/pages/Project'
-import { SettingsPage } from '@renderer/pages/Settings'
+import { ProjectsView } from '@renderer/features/projects/ProjectsView'
+import { SettingsView } from '@renderer/features/settings/SettingsView'
 import { useAppPage } from '@renderer/pages/hooks/useAppPage'
 import { useLaunchRedirect } from '@renderer/pages/hooks/useLaunchRedirect'
 import { useAppEventSubscriptions } from '@renderer/pages/hooks/useAppEventSubscriptions'
@@ -14,43 +14,36 @@ import { TourDialog } from '@renderer/features/tour/TourDialog'
 import { LinkChoiceDialog } from '@renderer/features/links/components/LinkChoiceDialog'
 import { Tooltips } from '@renderer/components/ui/Tooltips'
 
-/** The Forge window: title bar, the current page and the status bar. */
+/** The Forge window: Setup on its own, then the sidebar beside Home, a project or Settings. */
 export default function App(): React.JSX.Element {
   useApplyTheme()
-  const { page, go, closeAppSettings, project } = useAppPage()
+  const { page, project } = useAppPage()
   useLaunchRedirect()
   useAppEventSubscriptions()
 
   const showProject = page === 'project' && project
 
   return (
-    <div className="window">
+    <div className="fixed inset-0 flex flex-col">
       <Tooltips />
-      {page === 'settings' ? (
-        <TitleBar crumb="Settings" title="Settings" onBack={closeAppSettings} />
-      ) : showProject ? (
-        <TitleBar
-          crumb="Projects"
-          title={project.name}
-          project={project}
-          onBack={() => go('home')}
-          inProject
-        />
+      {page === 'onboarding' ? (
+        <section className="flex min-h-0 flex-1">
+          <div className="app-drag window-drag-strip" />
+          <SetupView />
+        </section>
       ) : (
-        <TitleBar crumb={page === 'onboarding' ? 'Setup' : 'Home'} title="Forge" />
+        <AppShell>
+          {page === 'settings' ? (
+            <SettingsView />
+          ) : page === 'projects' ? (
+            <ProjectsView />
+          ) : showProject ? (
+            <ProjectPage projectId={project.id} />
+          ) : (
+            <HomeView />
+          )}
+        </AppShell>
       )}
-      <section className="screen active">
-        {page === 'onboarding' ? (
-          <Onboarding />
-        ) : page === 'settings' ? (
-          <SettingsPage />
-        ) : showProject ? (
-          <ProjectPage projectId={project.id} />
-        ) : (
-          <Home />
-        )}
-      </section>
-      <StatusBar />
       <ConnectDialog />
       <CommandPalette />
       <TourDialog />

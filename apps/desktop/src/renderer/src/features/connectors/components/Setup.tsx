@@ -1,4 +1,5 @@
 import type { ConnectorInfo } from '@shared/models'
+import { ERROR } from '@renderer/lib/dialog-classes'
 import { useConnectorSetup } from '../hooks/useConnectorSetup'
 import { AccountRow } from './AccountRow'
 import { SecretRow } from './SecretRow'
@@ -20,13 +21,13 @@ export function Setup({
   const siteSecret = c.account?.siteSecret
 
   return (
-    <div className="cx-setup">
+    <div className="flex flex-col">
       <SignInRow c={c} setup={setup} />
       <AccountRow c={c} setup={setup} />
       {c.secrets.map((s) => (
         <SecretRow key={s.name} c={c} s={s} siteSecret={siteSecret} setup={setup} />
       ))}
-      {setup.error && <div className="msg-error">{setup.error}</div>}
+      {setup.error && <p className={`${ERROR} mt-2`}>{setup.error}</p>}
     </div>
   )
 }

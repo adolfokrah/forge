@@ -10,6 +10,8 @@ export function usePermissions(
   level: PermissionLevel
   confirming: boolean
   setConfirming: (confirming: boolean) => void
+  /** A level picked: saved, except "skip", which asks first. */
+  choose: (next: PermissionLevel) => void
   save: (next: PermissionLevel) => Promise<void>
 } {
   const [level, setLevel] = useState(initial)
@@ -19,5 +21,7 @@ export function usePermissions(
     if (res.success) setLevel(next)
     setConfirming(false)
   }
-  return { level, confirming, setConfirming, save }
+  const choose = (next: PermissionLevel): void =>
+    next === 'skip' ? setConfirming(true) : void save(next)
+  return { level, confirming, setConfirming, choose, save }
 }

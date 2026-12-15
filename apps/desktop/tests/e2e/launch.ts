@@ -16,7 +16,9 @@ export const SAMPLE = 'Sample Shop'
 export async function launch(): Promise<{ app: ElectronApplication; win: Page; home: string }> {
   const home = mkdtempSync(join(tmpdir(), 'forge-e2e-'))
   const app = await electron.launch({
-    args: ['.'],
+    // FORGE_E2E_APP: a copy built elsewhere (electron-vite build --outDir), so tests can run
+    // while a dev app is using out/.
+    args: [process.env.FORGE_E2E_APP ?? '.'],
     env: { ...process.env, FORGE_E2E: '1', FORGE_E2E_HOME: home }
   })
   const win = await app.firstWindow()
@@ -33,17 +35,37 @@ export async function toHome(win: Page, { tour = false } = {}): Promise<void> {
     if (seen) localStorage.setItem('forge.toured', '1')
   }, !tour)
   await win.reload()
-  await expect(win.getByRole('heading', { name: 'What do you want to build?' })).toBeVisible({
-    timeout: 20_000
-  })
+  // The tour is a modal dialog, so Home behind it is hidden from the accessibility tree.
+  await expect(
+    win.getByRole('heading', { name: /what do you want to build/i, includeHidden: tour }).first()
+  ).toBeVisible({ timeout: 20_000 })
 }
 
-/** Opens the sample project from Home's recent list. */
+/** Opens a project from the Projects page (the sidebar's Projects). */
+export async function openProject(win: Page, name: string): Promise<void> {
+  await sidebarRow(win, 'Projects').click()
+  await win.getByTestId('project-card').filter({ hasText: name }).first().click()
+}
+
+/** Opens the sample project from the Projects page. */
 export async function openSample(win: Page): Promise<void> {
   await toHome(win)
-  await win.locator('.recent-row', { hasText: SAMPLE }).click()
-  await expect(win.getByRole('tab', { name: /^Preview/ })).toBeVisible({ timeout: 15_000 })
+  await openProject(win, SAMPLE)
+  await expect(win.getByRole('tab', { name: /Preview$/ })).toBeVisible({ timeout: 15_000 })
 }
 
 /** The sample project's folder (the starter is named after the project). */
 export const sampleDir = (home: string): string => join(home, 'projects', 'sample-shop')
+
+/** A row in the window's sidebar (New chat, Connectors, a project, All projects…). */
+export const sidebarRow = (win: Page, text: string | RegExp): ReturnType<Page['locator']> =>
+  win.locator('[data-sidebar="menu-button"]', { hasText: text }).first()
+
+/** Opens Settings the way a person does: AI accounts at the bottom of the sidebar, then Settings. */
+export async function openSettings(win: Page): Promise<void> {
+  await win.getByTitle('AI accounts').click()
+  await win
+    .getByTestId('account-menu')
+    .getByRole('button', { name: /^Settings/ })
+    .click()
+}

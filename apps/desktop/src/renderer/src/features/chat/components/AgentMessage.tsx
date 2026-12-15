@@ -1,32 +1,26 @@
+import { XCircle as CircleX } from '@phosphor-icons/react'
 import type { AssistantMessage } from '@renderer/lib/chat-messages'
-import { Icon } from '@renderer/components/ui/Icon'
-import {
-  Message as MessageRow,
-  MessageContent,
-  MessageHeader
-} from '@renderer/components/ui/message'
+import { Message as MessageRow, MessageContent } from '@renderer/components/ui/message'
 import { PartView } from './PartView'
-import { useLinkedMedia } from '../hooks/useLinkedMedia'
+import { ReplyActions } from './ReplyActions'
+import { WorkingLine } from './WorkingLine'
+import { useReplyMedia } from '../hooks/useReplyMedia'
 
-/** Forge's reply: its parts as they stream in, then a working line or the error. */
+/** Forge's reply (.ai): its parts as they stream in, then a working line or Copy · Retry. */
 export function AgentMessage({
   msg,
+  index,
   projectId
 }: {
   msg: AssistantMessage
+  index: number
   projectId: string
 }): React.JSX.Element {
   const working = msg.status === 'working'
-  const linked = useLinkedMedia(projectId, msg.parts)
+  const { linked, mentioned } = useReplyMedia(projectId, msg.parts)
   return (
-    <MessageRow className="msg">
-      <MessageHeader className="msg-head">
-        <span className="avatar agent">
-          <Icon name="sparkle" size={12} />
-        </span>
-        Forge
-      </MessageHeader>
-      <MessageContent className="msg-body">
+    <MessageRow data-testid="chat-message" className="text-[14px]">
+      <MessageContent className="gap-[14px]">
         {msg.parts.map((p, i) => (
           <PartView
             key={i}
@@ -35,26 +29,26 @@ export function AgentMessage({
             last={i === msg.parts.length - 1}
             projectId={projectId}
             linked={linked}
+            mentioned={mentioned}
           />
         ))}
         {working && (
-          <div className="thinking">
-            <Icon name="loading" spin />
-            <span className="shimmer">
-              {msg.quiet
-                ? 'No word from the AI for 2 minutes. It may still be working; you can stop it.'
-                : msg.parts.length
-                  ? 'Working…'
-                  : 'Thinking…'}
-            </span>
-          </div>
+          <WorkingLine
+            startedAt={msg.startedAt}
+            started={msg.parts.length > 0}
+            quiet={!!msg.quiet}
+          />
         )}
         {msg.status === 'failed' && msg.error && (
-          <div className="msg-error">
-            <Icon name="error" size={14} />
+          <div
+            role="alert"
+            className="flex items-start gap-[8px] rounded-[10px] border border-line bg-ink-2 px-[10px] py-[8px] text-[13.5px] text-text-muted"
+          >
+            <CircleX className="mt-px size-[14px] flex-none text-destructive" />
             <span>{msg.error}</span>
           </div>
         )}
+        {!working && <ReplyActions projectId={projectId} msg={msg} index={index} />}
       </MessageContent>
     </MessageRow>
   )

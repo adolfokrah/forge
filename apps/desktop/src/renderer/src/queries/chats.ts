@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import type { Chat, ChatSummary } from '@shared/models'
 import { queryClient, unwrap } from '@renderer/lib/query'
 
@@ -18,6 +18,15 @@ export function useChatList(projectId: string): ChatSummary[] {
 }
 
 const NO_CHATS: ChatSummary[] = []
+
+/** Several projects' chats at once (the sidebar's Recents), each with its project. */
+export function useChatLists(projectIds: string[]): { projectId: string; chats: ChatSummary[] }[] {
+  return useQueries({
+    queries: projectIds.map((id) => ({ queryKey: chatsKey(id), queryFn: () => listChats(id) })),
+    combine: (results) =>
+      results.map((r, i) => ({ projectId: projectIds[i], chats: r.data ?? NO_CHATS }))
+  })
+}
 
 export function fetchChatList(projectId: string): Promise<ChatSummary[]> {
   return queryClient.fetchQuery({

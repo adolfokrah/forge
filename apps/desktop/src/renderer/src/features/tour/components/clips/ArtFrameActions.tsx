@@ -1,35 +1,30 @@
-import { Icon } from '@renderer/components/ui/Icon'
-import { FRAME_AT, FRAME_W } from '../../lib/artifacts-scene'
+import { DotsThree as Ellipsis } from '@phosphor-icons/react'
+import { Button } from '@renderer/components/ui/button'
+import { Separator } from '@renderer/components/ui/separator'
+import {
+  BAR_ACTION,
+  BAR_DIVIDER,
+  BAR_PRIMARY,
+  FLOAT_BAR
+} from '@renderer/features/artifacts/lib/classes'
+import { cn } from '@renderer/lib/cn'
 
-/** The toolbar over the selected frame: Build this, ask in chat, devices, move, copy, delete. */
-export function ArtFrameActions({
-  view
-}: {
-  view: { x: number; y: number; z: number }
-}): React.JSX.Element {
-  const f = FRAME_AT.bold
+/** The selected frame's bar at the board's bottom: its name, ask about it, Build this. */
+export function ArtFrameActions(): React.JSX.Element {
   return (
-    <div
-      className="art-actions"
-      style={{ left: view.x + (f.x + FRAME_W) * view.z, top: view.y + f.y * view.z - 34 }}
-    >
-      <span className="btn" data-tour="build-this">
-        <Icon name="rocket" size={14} /> Build this
-      </span>
-      <span className="sep" />
-      <span className="icon-btn">
-        <Icon name="comment-discussion" />
-      </span>
-      <span className="icon-btn">
-        <Icon name="device-mobile" />
-      </span>
-      <span className="input art-move-page">Move to…</span>
-      <span className="icon-btn">
-        <Icon name="copy" />
-      </span>
-      <span className="icon-btn">
-        <Icon name="trash" />
-      </span>
+    <div className={cn(FLOAT_BAR, 'bottom-[66px] left-1/2 -translate-x-1/2')}>
+      <span className="font-medium">Hero · Bold</span>
+      <Separator orientation="vertical" className={BAR_DIVIDER} />
+      <Button variant="ghost" tabIndex={-1} className={BAR_ACTION}>
+        Ask about it
+      </Button>
+      <Separator orientation="vertical" className={BAR_DIVIDER} />
+      <Button tabIndex={-1} className={BAR_PRIMARY} data-tour="build-this">
+        Build this
+      </Button>
+      <Button variant="ghost" tabIndex={-1} className={cn(BAR_ACTION, 'px-1.5')}>
+        <Ellipsis className="size-3.5" />
+      </Button>
     </div>
   )
 }

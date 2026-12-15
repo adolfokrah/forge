@@ -1,7 +1,8 @@
 import type { SiteDomain } from '@shared/models'
+import type { IconName } from '@renderer/lib/icons'
 
 /** Each domain state's words and icon in the domains dialog. */
-export const STATE: Record<SiteDomain['state'], { label: string; icon: string }> = {
+export const STATE: Record<SiteDomain['state'], { label: string; icon: IconName }> = {
   verify: { label: 'Waiting for your records', icon: 'watch' },
   dns: { label: 'Waiting for DNS', icon: 'watch' },
   certificate: { label: 'Getting https', icon: 'loading' },

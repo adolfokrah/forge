@@ -1,40 +1,43 @@
-import { Icon } from '@renderer/components/ui/Icon'
+import {
+  Cube as Box,
+  Hand,
+  Image,
+  SquaresFour as LayoutDashboard,
+  ChatTeardrop as MessageSquare,
+  Monitor,
+  Cursor as MousePointer2,
+  PencilSimpleLine as PenLine,
+  MagnifyingGlassPlus as ZoomIn,
+  MagnifyingGlassMinus as ZoomOut
+} from '@phosphor-icons/react'
+import { Separator } from '@renderer/components/ui/separator'
+import { BAR_DIVIDER, DOCK_BUTTON, DOCK_ZOOM } from '@renderer/features/artifacts/lib/classes'
+import { cn } from '@renderer/lib/cn'
 
-/** The board's dock: tools, Tidy up and zoom. */
+const TOOLS = [MousePointer2, Hand, Monitor, Image, Box, PenLine, MessageSquare]
+
+/** The board's dock, as the app draws it: tools, Tidy up and zoom (Select is on). */
 export function ArtDock({ zoom }: { zoom: number }): React.JSX.Element {
   return (
-    <div className="art-dock">
-      <span className="icon-btn on">
-        <Icon name="inspect" />
-      </span>
-      <span className="icon-btn">
-        <Icon name="move" />
-      </span>
-      <span className="icon-btn">
-        <Icon name="primitive-square" />
-      </span>
-      <span className="icon-btn">
-        <Icon name="file-media" />
-      </span>
-      <span className="icon-btn">
-        <Icon name="symbol-class" />
-      </span>
-      <span className="icon-btn">
-        <Icon name="edit" />
-      </span>
-      <span className="icon-btn">
-        <Icon name="comment" />
-      </span>
-      <span className="sep" />
-      <span className="icon-btn">
-        <Icon name="layout" />
-      </span>
-      <span className="icon-btn">
-        <Icon name="zoom-out" />
-      </span>
-      <span className="art-zoom">{Math.round(zoom * 100)}%</span>
-      <span className="icon-btn">
-        <Icon name="zoom-in" />
+    <div className="absolute bottom-3.5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-[12px] border border-line bg-ink-2 p-1 shadow-[0_16px_40px_-16px_var(--shade)]">
+      {TOOLS.map((Glyph, i) => (
+        <span
+          key={i}
+          data-state={i === 0 ? 'on' : 'off'}
+          className={cn(DOCK_BUTTON, 'inline-flex items-center justify-center')}
+        >
+          <Glyph />
+        </span>
+      ))}
+      <Separator orientation="vertical" className={BAR_DIVIDER} />
+      {[LayoutDashboard, ZoomOut].map((Glyph, i) => (
+        <span key={i} className={cn(DOCK_BUTTON, 'inline-flex items-center justify-center')}>
+          <Glyph />
+        </span>
+      ))}
+      <span className={cn(DOCK_ZOOM, 'inline-flex items-center')}>{Math.round(zoom * 100)}%</span>
+      <span className={cn(DOCK_BUTTON, 'inline-flex items-center justify-center')}>
+        <ZoomIn />
       </span>
     </div>
   )

@@ -1,13 +1,31 @@
+import {
+  CaretDown as ChevronDown,
+  CloudArrowDown as CloudDownload,
+  CloudArrowUp as CloudUpload
+} from '@phosphor-icons/react'
+import { Badge } from '@renderer/components/ui/badge'
+import { Button } from '@renderer/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from '@renderer/components/ui/dropdown-menu'
 import { Icon } from '@renderer/components/ui/Icon'
 import { cn } from '@renderer/lib/cn'
-import { useSyncMenu } from '../hooks/useSyncMenu'
+import { TOP_BUTTON } from '../lib/classes'
 import type { SyncAction } from '../types'
+import type { IconName } from '@renderer/lib/icons'
+
+/** A menu row: what it does, and what that means in small print. */
+const ROW = 'items-start [&_svg]:mt-0.5'
 
 /**
  * The site style or the components, synced either way: from the site onto the board, or
  * from the board into the site. Shows how many board changes aren't on the site yet.
  */
 export function SyncPill({
+  testId,
   icon,
   on,
   label,
@@ -16,7 +34,8 @@ export function SyncPill({
   pull,
   push
 }: {
-  icon: string
+  testId: string
+  icon: IconName
   on: boolean
   label: string
   changes: number
@@ -24,48 +43,43 @@ export function SyncPill({
   pull: SyncAction
   push: SyncAction | null
 }): React.JSX.Element {
-  const { open, setOpen, ref, pick } = useSyncMenu()
   return (
-    <div className="art-sync" ref={ref}>
-      <button
-        type="button"
-        className={cn('art-style', on && 'on', changes > 0 && 'changed')}
-        title={changes ? `Not on the site yet:\n${changesTitle}` : undefined}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <Icon name={icon} size={13} />
-        {label}
-        {changes > 0 && <span className="art-count">{changes}</span>}
-        <Icon name="chevron-down" size={12} />
-      </button>
-      {open && (
-        <div className="menu art-sync-menu" role="menu">
-          <button type="button" role="menuitem" className="menu-row" onClick={() => pick(pull)}>
-            <Icon name="cloud-download" size={14} />
-            <span className="menu-text">
-              {pull.label}
-              <small>{pull.detail}</small>
-            </span>
-          </button>
-          {push && (
-            <button
-              type="button"
-              role="menuitem"
-              className="menu-row"
-              disabled={push.disabled}
-              onClick={() => pick(push)}
-            >
-              <Icon name="cloud-upload" size={14} />
-              <span className="menu-text">
-                {push.label}
-                <small>{push.detail}</small>
-              </span>
-            </button>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          data-testid={testId}
+          className={cn(TOP_BUTTON, on && '[&_.icon]:text-brand')}
+          title={changes ? `Not on the site yet:\n${changesTitle}` : undefined}
+        >
+          <Icon name={icon} size={14} />
+          {label}
+          {changes > 0 && (
+            <Badge data-testid="sync-count" className="px-1.5">
+              {changes}
+            </Badge>
           )}
-        </div>
-      )}
-    </div>
+          <ChevronDown className="size-2.5! text-text-faint!" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" sideOffset={6} className="w-[300px]" data-testid="sync-menu">
+        <DropdownMenuItem className={ROW} onSelect={pull.run}>
+          <CloudDownload />
+          <span className="flex flex-col gap-0.5">
+            {pull.label}
+            <small className="text-[12.5px] leading-[1.45] text-text-faint">{pull.detail}</small>
+          </span>
+        </DropdownMenuItem>
+        {push && (
+          <DropdownMenuItem className={ROW} disabled={push.disabled} onSelect={push.run}>
+            <CloudUpload />
+            <span className="flex flex-col gap-0.5">
+              {push.label}
+              <small className="text-[12.5px] leading-[1.45] text-text-faint">{push.detail}</small>
+            </span>
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

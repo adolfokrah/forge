@@ -24,7 +24,8 @@ export function useFrameDrag({
   noteAtRef,
   setNoteAt,
   sizingRef,
-  setSizing
+  setSizing,
+  openNote
 }: {
   projectId: string
   page: string
@@ -45,6 +46,8 @@ export function useFrameDrag({
   setNoteAt: (v: NoteAt | null) => void
   sizingRef: React.RefObject<Sizing | null>
   setSizing: (v: Sizing | null) => void
+  /** A note pressed and let go without moving it: open it to read or change it. */
+  openNote: (f: ArtifactFrame, n: ArtifactNote) => void
 }): {
   startMove: (ids: string[], e: React.MouseEvent) => void
   startBox: (e: React.MouseEvent, keep: string[]) => void
@@ -55,6 +58,7 @@ export function useFrameDrag({
 } {
   // Set below (it needs state declared later); the drag handler calls it on drop.
   const moveToPageRef = useRef<(ids: string[], to: string) => Promise<void>>(async () => undefined)
+  const openNoteRef = useRef(openNote)
   /* ---------- dragging: the board, a frame, several frames, or a selection box ---------- */
   const drag = useRef<Drag | null>(null)
   useEffect(() => {
@@ -141,6 +145,9 @@ export function useFrameDrag({
         const at = noteAtRef.current
         setNoteAt(null)
         const f = frames.find((x) => x.id === d.frame)
+        const n = f?.notes.find((x) => x.id === d.id)
+        // Not moved: a click, which opens the note.
+        if (!at && f && n) return openNoteRef.current(f, n)
         if (!at || !f) return
         const notes = f.notes.map((n) => (n.id === at.id ? { ...n, x: at.x, y: at.y } : n))
         queryClient.setQueryData<Artifacts>(['artifacts', projectId], (old) =>
@@ -204,6 +211,7 @@ export function useFrameDrag({
   }, [view, moving, projectId, shown, page]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     moveToPageRef.current = moveToPage
+    openNoteRef.current = openNote
   })
 
   const startMove = (ids: string[], e: React.MouseEvent): void => {

@@ -1,4 +1,6 @@
 import type { ArtifactComponent, ArtifactFrame, Artifacts } from '@shared/models'
+import { cn } from '@renderer/lib/cn'
+import { SIDE_PANEL } from '../lib/classes'
 import { isStyleFrame } from '../lib/frames'
 import type { useImages } from '../hooks/useImages'
 import type { useInspectorWidth } from '../hooks/useInspectorWidth'
@@ -11,8 +13,8 @@ import { SelectionPanel } from './SelectionPanel'
 import { StyleEditor } from './StyleEditor'
 
 /**
- * The inspector: only while something is selected. A component or an element picked in the
- * frame, the Site style, several frames, or one frame.
+ * The details down the board's right side: a component or an element picked in a frame, the
+ * Site style, several frames, or one frame. Drag its left edge to resize it.
  */
 export function Inspector({
   projectId,
@@ -31,7 +33,8 @@ export function Inspector({
   styleVarLive,
   toggleSel,
   openBuild,
-  removeNote
+  removeNote,
+  onClose
 }: {
   projectId: string
   data: Artifacts | null
@@ -50,12 +53,20 @@ export function Inspector({
   toggleSel: (id: string) => void
   openBuild: (ids: string[]) => Promise<void>
   removeNote: (f: ArtifactFrame, id: string) => void
+  onClose: () => void
 }): React.JSX.Element {
   const { inst, setInst, elSel, setElSel } = instance
   return (
-    <aside className="art-inspector">
+    <aside
+      data-board-panel
+      aria-label="Details"
+      data-testid="inspector"
+      className={cn(SIDE_PANEL, 'gap-3 overflow-x-hidden px-3 py-3 select-text')}
+      style={{ width: panel.panelW }}
+      onMouseDown={(e) => e.stopPropagation()}
+    >
       <span
-        className="art-panel-edge"
+        className="absolute top-0 bottom-0 left-0 z-[5] w-1.5 cursor-col-resize hover:bg-brand/40"
         title="Drag to resize. Double-click to reset."
         onMouseDown={panel.startPanelResize}
         onDoubleClick={() => panel.setPanel(280)}
@@ -83,6 +94,7 @@ export function Inspector({
           changes={data.styleChanges.length}
           onApply={applyStyle}
           live={styleVarLive}
+          onClose={onClose}
         />
       ) : many.length > 1 ? (
         <SelectionPanel
@@ -93,6 +105,7 @@ export function Inspector({
           openBuild={openBuild}
           moveToPage={pageActions.moveToPage}
           newPageFor={pageActions.newPageFor}
+          onClose={onClose}
         />
       ) : selected ? (
         <FramePanel
@@ -102,6 +115,7 @@ export function Inspector({
           removeNote={removeNote}
           openBuild={openBuild}
           assetInto={images.assetInto}
+          onClose={onClose}
         />
       ) : null}
     </aside>

@@ -2,44 +2,42 @@
 
 export type TourStepId = 'chat' | 'artifacts' | 'connectors'
 
-/** One step: what it's called, and what it says under its demo. */
+/** One step: its name and the line under it in the step list. */
 export interface TourStep {
   id: TourStepId
-  /** Short name shown above the title ("AI chat"). */
   label: string
-  icon: string
-  title: string
-  body: string
+  summary: string
 }
 
-/** The steps, with `computer` filled in as "Mac" or "computer". */
-export function tourSteps(computer: string): TourStep[] {
-  return [
-    {
-      id: 'chat',
-      label: 'AI chat',
-      icon: 'comment-discussion',
-      title: 'Build by chatting',
-      body: 'Say what you want in plain words. The AI builds it and you watch your site appear in the preview. Ask for changes the same way, and undo any of them in History.'
-    },
-    {
-      id: 'artifacts',
-      label: 'Artifacts',
-      icon: 'layout',
-      title: 'Try ideas before you build them',
-      body: 'Ask for a few ideas and the AI sketches them as frames on the Artifacts board. Your site stays as it is until you pick a frame and click Build this.'
-    },
-    {
-      id: 'connectors',
-      label: 'Connectors',
-      icon: 'plug',
-      title: 'Plug in other services',
-      body: `Connect email, payments, a database and more. Connect a service once, then just ask: the AI builds with it for you. Your keys stay on this ${computer}.`
-    }
-  ]
-}
+/** The steps, in order. */
+export const TOUR_STEPS: TourStep[] = [
+  {
+    id: 'chat',
+    label: 'AI chat',
+    summary: 'Say what you want. Forge builds it and shows it as it goes.'
+  },
+  {
+    id: 'artifacts',
+    label: 'Artifacts',
+    summary: 'Sketch ideas side by side, then build the one you like.'
+  },
+  {
+    id: 'connectors',
+    label: 'Connectors',
+    summary: 'Add a database, payments or email, then just ask.'
+  }
+]
 
 /** The step after `step` (or before, with `by` -1), kept inside the tour. */
 export function moveStep(step: number, by: number, count: number): number {
   return Math.min(count - 1, Math.max(0, step + by))
+}
+
+/** How far into the clip, as the player shows it: "0:12 / 0:30". */
+export function clipTime(t: number, length: number): string {
+  const mmss = (s: number): string => {
+    const whole = Math.floor(s)
+    return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
+  }
+  return `${mmss(t)} / ${mmss(length)}`
 }

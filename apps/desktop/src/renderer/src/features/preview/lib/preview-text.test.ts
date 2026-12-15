@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addressText, approvalLines, pickCountText, pickedNote } from './preview-text'
+import { addressParts, approvalLines, hostOrUrl, pickCountText, pickedNote } from './preview-text'
 
 describe('pickedNote', () => {
   it('reads naturally for one part or several', () => {
@@ -8,12 +8,13 @@ describe('pickedNote', () => {
   })
 })
 
-describe('addressText', () => {
-  it('shows the mode hint first, then a note, then the default', () => {
-    expect(addressText(true, false, 'n')).toMatch(/^Click the parts/)
-    expect(addressText(false, true, 'n')).toMatch(/^Draw on the page/)
-    expect(addressText(false, false, 'n')).toBe('n')
-    expect(addressText(false, false, null)).toBe('Preview · only you can see this')
+describe('addressParts', () => {
+  it('splits the host from the page', () => {
+    expect(addressParts('http://localhost:5173/', '/about')).toEqual({
+      host: 'localhost',
+      path: '/about'
+    })
+    expect(addressParts(null, 'about')).toEqual({ host: '', path: '/about' })
   })
 })
 
@@ -35,5 +36,12 @@ describe('approvalLines', () => {
         files: []
       })
     ).toEqual(['Install: npm i', 'Script "dev": vite'])
+  })
+})
+
+describe('hostOrUrl', () => {
+  it('shows the host, or the address as it is', () => {
+    expect(hostOrUrl('https://pay.stripe.com/c/1')).toBe('pay.stripe.com')
+    expect(hostOrUrl('not a url')).toBe('not a url')
   })
 })

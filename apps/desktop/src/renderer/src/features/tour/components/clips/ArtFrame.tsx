@@ -1,8 +1,10 @@
+import { Badge } from '@renderer/components/ui/badge'
+import { frameOutline } from '@renderer/features/artifacts/lib/frame-look'
 import { cn } from '@renderer/lib/cn'
 import { FRAME_AT, FRAME_H, FRAME_W } from '../../lib/artifacts-scene'
 import { BakeryHero } from '../site/BakeryHero'
 
-/** One frame on the board: its head (name, size, state) and the sketch inside. */
+/** One frame on the board, drawn like the app's: its title row (name, state) and the sketch. */
 export function ArtFrame({
   id,
   name,
@@ -26,25 +28,43 @@ export function ArtFrame({
 }): React.JSX.Element {
   const k = 1 / zoom
   const at = FRAME_AT[id]
+  const tag = { fontSize: 10 * k, padding: `${k}px ${6 * k}px`, gap: 4 * k }
   return (
     <div
-      className={cn('art-frame tour-in', shown && 'on', selected && 'sel live')}
+      className={cn('tour-in absolute', shown && 'on')}
       style={{ left: at.x, top: at.y, width: FRAME_W }}
       data-tour={`frame-${id}`}
     >
       <div
-        className="art-frame-head"
-        style={{ fontSize: 12 * k, top: -26 * k, height: 22 * k, gap: 6 * k }}
+        className="absolute left-0 flex items-center whitespace-nowrap text-text-muted"
+        style={{ fontSize: 11.5 * k, top: -23 * k, height: 17 * k, gap: 6 * k }}
       >
-        <span className="name">{name}</span>
-        <span className="size">Desktop 1280</span>
-        {sketching && <span className="pill sketching">Sketching…</span>}
-        {build === 'building' && <span className="pill building">Building…</span>}
-        {build === 'built' && <span className="pill built">Built</span>}
+        <span className={cn(selected && 'text-paper')}>{name}</span>
+        {sketching && (
+          <Badge variant="outline" style={tag}>
+            Sketching…
+          </Badge>
+        )}
+        {build === 'building' && (
+          <Badge variant="outline" style={tag}>
+            Building…
+          </Badge>
+        )}
+        {build === 'built' && (
+          <Badge className="bg-brand/15 font-medium text-brand" style={tag}>
+            built
+          </Badge>
+        )}
       </div>
       <div
-        className={cn('art-frame-body tour-frame-body', sketching && 'sketching')}
-        style={{ height: FRAME_H, '--tour-k': k } as React.CSSProperties}
+        className={cn('tour-frame-body relative', sketching && 'sketching')}
+        style={
+          {
+            height: FRAME_H,
+            '--tour-k': k,
+            ...frameOutline('page', selected, k)
+          } as React.CSSProperties
+        }
       >
         <BakeryHero
           variant={id as 'bold' | 'editorial' | 'split'}

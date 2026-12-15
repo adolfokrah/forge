@@ -51,7 +51,7 @@ export function useBoardView({ shown }: { shown: ArtifactFrame[] }): {
     if (!el) return
     const onWheel = (e: WheelEvent): void => {
       // Panels over the board (Images, notes) scroll themselves.
-      if ((e.target as HTMLElement).closest('.art-images, .art-pop, .art-edits')) return
+      if ((e.target as HTMLElement).closest('[data-board-panel]')) return
       e.preventDefault()
       const r = el.getBoundingClientRect()
       if (e.ctrlKey || e.metaKey)

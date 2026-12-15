@@ -1,16 +1,20 @@
-import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/button'
+import { Spinner } from '@renderer/components/ui/spinner'
 import { cn } from '@renderer/lib/cn'
+import { ErrorNote } from '@renderer/features/database/components/ErrorNote'
+import { MAIN, PAGER, QUIET, ROWS, ROWS_NOTE } from '@renderer/features/database/lib/classes'
 import { useSearch } from './hooks/useSearch'
 import { useStorageListing } from './hooks/useStorageListing'
 import { useStorageActions } from './hooks/useStorageActions'
 import { useDragging } from './hooks/useDragging'
+import { fileCount } from './lib/file-type'
 import { StorageEmpty } from './components/StorageEmpty'
 import { BucketList } from './components/BucketList'
 import { StorageBar } from './components/StorageBar'
 import { FilesTable } from './components/FilesTable'
+import { NeonLoading } from './components/NeonLoading'
 
-/** The site's Neon storage: browse, search, upload, download and delete files. */
+/** The site's Neon storage (frame split-neon-storage): browse, search, upload, download, delete. */
 export function FilesView({ projectId }: { projectId: string }): React.JSX.Element {
   const { search, setSearch, query, setQuery } = useSearch()
   const { statusQ, status, bucket, setChosen, filesQ, files } = useStorageListing(projectId, query)
@@ -19,18 +23,7 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
   const { dragging, setDragging } = useDragging()
   const error = failed ?? (statusQ.error ?? filesQ.error)?.message ?? null
 
-  if (!status)
-    return (
-      <div className="preview-empty">
-        {error ? (
-          <div className="msg-error">{error}</div>
-        ) : (
-          <div className="thinking">
-            <Icon name="loading" spin /> Loading…
-          </div>
-        )}
-      </div>
-    )
+  if (!status) return <NeonLoading error={error} />
 
   if (status.state !== 'ready')
     return (
@@ -47,11 +40,10 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
   const current = status.buckets.find((b) => b.name === bucket)
 
   return (
-    <div className="code-split db-view">
+    <div className="flex min-h-0 flex-1 text-[13.5px]">
       <BucketList
         buckets={status.buckets}
         bucket={bucket}
-        refresh={actions.refresh}
         onPick={(name) => {
           setChosen(name)
           setSearch('')
@@ -59,7 +51,7 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
         }}
       />
       <div
-        className={cn('db-main', 'files-main', dragging && 'dragging')}
+        className={cn(MAIN, dragging && 'shadow-[inset_0_0_0_2px_var(--brand)]')}
         onDragOver={(e) => {
           if (!e.dataTransfer.types.includes('Files')) return
           e.preventDefault()
@@ -72,7 +64,7 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
           if (e.dataTransfer.files.length) upload(e.dataTransfer.files)
         }}
       >
-        {error && <div className="msg-error">{error}</div>}
+        {error && <ErrorNote message={error} className="m-3" />}
         {current && (
           <StorageBar
             current={current}
@@ -83,14 +75,14 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
             upload={upload}
           />
         )}
-        <div className="db-grid-wrap">
+        <div className={ROWS}>
           {!files && !error && (
-            <div className="thinking" style={{ padding: 12 }}>
-              <Icon name="loading" spin /> Loading…
+            <div className={cn(ROWS_NOTE, 'flex items-center gap-2')}>
+              <Spinner /> Loading…
             </div>
           )}
           {files && !files.length && (
-            <p className="muted" style={{ padding: 16 }}>
+            <p className={ROWS_NOTE}>
               {query ? 'No files match.' : 'No files yet. Drop files here or press Upload.'}
             </p>
           )}
@@ -106,16 +98,21 @@ export function FilesView({ projectId }: { projectId: string }): React.JSX.Eleme
             />
           )}
         </div>
-        {filesQ.hasNextPage && (
-          <div className="db-pager">
-            <Button
-              variant="secondary"
-              style={{ height: 24 }}
-              disabled={filesQ.isFetchingNextPage}
-              onClick={() => void filesQ.fetchNextPage()}
-            >
-              Show more
-            </Button>
+        {files && (
+          <div className={PAGER}>
+            <span className={QUIET}>{fileCount(files.length, !!filesQ.hasNextPage)}</span>
+            <span className="flex-1" />
+            {filesQ.hasNextPage && (
+              <Button
+                variant="outline"
+                size="xs"
+                className="h-[26px] rounded-[6px] px-[10px] text-[13px] font-normal text-text-muted"
+                disabled={filesQ.isFetchingNextPage}
+                onClick={() => void filesQ.fetchNextPage()}
+              >
+                Show more
+              </Button>
+            )}
           </div>
         )}
       </div>

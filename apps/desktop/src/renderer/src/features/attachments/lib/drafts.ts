@@ -1,6 +1,8 @@
 import type { AttachmentInput } from '@shared/models'
+import { MAX_ATTACHMENTS } from '@shared/constants'
 import type { SentAttachment } from '@renderer/stores/chat'
 import type { Draft } from '../types'
+import type { IconName } from '@renderer/lib/icons'
 
 /** Whether a web address is on figma.com. */
 export const isFigma = (url: string): boolean => {
@@ -36,8 +38,8 @@ export function figmaLabel(d: { name: string; screens: { name: string }[] }): st
     : `${d.name}: ${d.screens.length} screens`
 }
 
-/** The codicon for a file that has no picture of its own, by its extension. */
-export function fileIcon(name: string): string {
+/** The icon for a file that has no picture of its own, by its extension. */
+export function fileIcon(name: string): IconName {
   const ext = name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? ''
   if (ext === 'pdf') return 'file-pdf'
   if (/^(zip|gz|tgz|tar|7z|rar)$/.test(ext)) return 'file-zip'
@@ -91,3 +93,35 @@ export function toSent(drafts: Draft[]): SentAttachment[] {
     return { kind: 'file', name: describeElement(d), preview: d.preview }
   })
 }
+
+/** "640 KB", "1.2 MB". */
+export function fileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+/** What kind of file it is, in a word, by its type or extension. */
+function fileKind(name: string, mime: string): string {
+  if (mime.startsWith('image/')) return 'Image'
+  if (mime.startsWith('video/')) return 'Video'
+  if (mime.startsWith('audio/')) return 'Sound'
+  const icon = fileIcon(name)
+  if (icon === 'file-pdf') return 'PDF'
+  if (icon === 'file-zip') return 'Archive'
+  if (icon === 'file-text') return 'Document'
+  if (icon === 'file-code') return 'Code'
+  return 'File'
+}
+
+/** The small line under a draft's name: "Image · 640 KB", "Website", "Figma · 2 screens". */
+export function draftMeta(d: Draft): string {
+  if (d.kind === 'file') return `${fileKind(d.name, d.mime)} · ${fileSize(d.data.byteLength)}`
+  if (d.kind === 'link') return d.figma ? 'Figma link' : 'Website'
+  if (d.kind === 'figma')
+    return `Figma · ${d.screens.length} ${d.screens.length === 1 ? 'screen' : 'screens'}`
+  return d.frame ? 'From Artifacts' : 'From the preview'
+}
+
+/** The line under a message's text while it has drafts: "7 of 10 attachments". */
+export const attachmentCount = (n: number): string => `${n} of ${MAX_ATTACHMENTS} attachments`

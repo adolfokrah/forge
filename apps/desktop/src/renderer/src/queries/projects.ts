@@ -99,6 +99,18 @@ export function useRenameProject(): UseMutationResult<
   })
 }
 
+/** A project's favicon as a data: URL, or null when its folder has none. */
+export function useProjectFavicon(projectId: string): string | null {
+  return (
+    useQuery({
+      queryKey: ['projects', projectId, 'favicon'],
+      queryFn: () => unwrap(window.forge.projects.favicon(projectId)),
+      // A new icon shows within a minute, or straight away after the project reopens.
+      staleTime: 60_000
+    }).data ?? null
+  )
+}
+
 /** Whether a project's folder can go to the Trash (Forge made it). Asked only while `enabled`. */
 export function useCanTrash(projectId: string, enabled: boolean): boolean {
   return (

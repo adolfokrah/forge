@@ -1,18 +1,21 @@
 import type { ArtifactFrame } from '@shared/models'
-import { Button } from '@renderer/components/ui/Button'
-import { Icon } from '@renderer/components/ui/Icon'
+import { Monitor, DeviceMobile as Smartphone } from '@phosphor-icons/react'
+import { Button } from '@renderer/components/ui/button'
+import { PANEL_NOTE } from '../lib/classes'
 import { SIZE_LABEL } from '../lib/constants'
 import { AssetGrid } from './AssetGrid'
 import { FrameNotes } from './FrameNotes'
+import { PanelHeader } from './PanelHeader'
 
-/** The inspector for the selected frame: what it is, its notes, Build and images. */
+/** The details of the selected frame: what it is, its notes, Build and images. */
 export function FramePanel({
   selected,
   assets,
   base,
   removeNote,
   openBuild,
-  assetInto
+  assetInto,
+  onClose
 }: {
   selected: ArtifactFrame
   assets: { path: string; url: string; frames: boolean }[] | undefined
@@ -20,14 +23,17 @@ export function FramePanel({
   removeNote: (f: ArtifactFrame, id: string) => void
   openBuild: (ids: string[]) => Promise<void>
   assetInto: (a: { path: string; url: string }, f: ArtifactFrame) => void
+  onClose: () => void
 }): React.JSX.Element {
+  const sheet = selected.id.startsWith('cmp-')
   return (
     <>
-      <h3>
-        <Icon name={selected.size === 'phone' ? 'device-mobile' : 'browser'} />
-        {selected.name}
-      </h3>
-      <div className="muted">
+      <PanelHeader
+        icon={selected.size === 'phone' ? <Smartphone /> : <Monitor />}
+        title={selected.name}
+        onClose={onClose}
+      />
+      <div className="text-[13px] leading-[1.5] text-text-muted">
         {SIZE_LABEL[selected.size]} · {selected.group}
         <br />
         {selected.build?.state === 'built'
@@ -37,16 +43,16 @@ export function FramePanel({
             : 'Not on your site yet.'}
       </div>
       <FrameNotes selected={selected} removeNote={removeNote} />
-      {!selected.id.startsWith('cmp-') && (
-        <Button onClick={() => void openBuild([selected.id])}>
-          <Icon name="rocket" size={14} /> Build this into my site
+      {!sheet && (
+        <Button size="sm" onClick={() => void openBuild([selected.id])}>
+          Build this into my site
         </Button>
       )}
-      <div className="muted small">
-        {selected.id.startsWith('cmp-')
+      <p className={PANEL_NOTE}>
+        {sheet
           ? 'A component sheet. To put components on your site, or update them from it, use the Components button at the top of the board.'
           : 'Frames are quick sketches. Building turns one into real pages in your project and saves a version you can undo.'}
-      </div>
+      </p>
       <AssetGrid
         assets={assets ?? []}
         base={base}

@@ -1,8 +1,20 @@
 import { useState } from 'react'
 import type { AdminStats as Stats } from '@shared/models'
 import { useAdminStatsQuery } from '@renderer/queries/admin'
-import { lastDays, money, num, perDay } from '../lib/admin-stats'
-import type { DailySeries, Kpi } from '../types'
+import { countRows, type BarRow } from '@renderer/features/hosting/lib/analytics-lists'
+import {
+  activityPoints,
+  lastDays,
+  LIST_ROWS,
+  money,
+  num,
+  ofKind,
+  osName,
+  perDay,
+  top,
+  type ActivityPoint
+} from '../lib/admin-stats'
+import type { Kpi } from '../types'
 
 /** Forge's admin stats for the chosen range: the tiles, chart lines, refresh and range picker. */
 export function useAdminStats(): {
@@ -13,9 +25,10 @@ export function useAdminStats(): {
   isFetching: boolean
   refresh: () => void
   kpis: Kpi[]
-  activeChart: DailySeries
-  downloadsChart: DailySeries
-  checksChart: DailySeries
+  points: ActivityPoint[]
+  versions: BarRow[]
+  systems: BarRow[]
+  countries: BarRow[]
   range: string
 } {
   const [days, setDays] = useState(30)
@@ -91,9 +104,10 @@ export function useAdminStats(): {
     isFetching: q.isFetching,
     refresh: () => void q.refetch(),
     kpis,
-    activeChart,
-    downloadsChart,
-    checksChart,
+    points: activityPoints(activeChart, downloadsChart, checksChart),
+    versions: countRows(top(data?.usage?.versions), LIST_ROWS),
+    systems: countRows(top(data?.usage?.os), LIST_ROWS, osName),
+    countries: countRows(top(ofKind(data?.downloads.forge?.countries, 'install')), LIST_ROWS),
     range
   }
 }

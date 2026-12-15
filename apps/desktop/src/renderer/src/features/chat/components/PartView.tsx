@@ -4,7 +4,8 @@ import { GeneratedMediaList } from './GeneratedMediaList'
 import { ConnectorCard } from '@renderer/features/connectors/ConnectorCard'
 import { splitConnectorMarkers } from '@renderer/features/connectors/lib/chat-markers'
 import { Markdown } from './Markdown'
-import { PreviewCard } from './PreviewCard'
+import { groupPreviews } from '../lib/previews'
+import { PreviewCards } from './PreviewCards'
 import { PromptCard } from './PromptCard'
 import { Steps } from './Steps'
 import { ThinkingView } from './ThinkingView'
@@ -16,7 +17,8 @@ export const PartView = memo(function PartView({
   working,
   last,
   projectId,
-  linked
+  linked,
+  mentioned
 }: {
   part: Part
   working: boolean
@@ -24,20 +26,22 @@ export const PartView = memo(function PartView({
   projectId: string
   /** Files the reply's text already shows; their media tiles are left out. */
   linked: Set<string>
+  /** Files the reply's text names, for the "used" marker on a grid of images. */
+  mentioned: Set<string>
 }): React.JSX.Element | null {
   switch (part.kind) {
     case 'text':
       // [connect:<id>] lines become connector cards, [preview:/path] lines preview cards.
       return (
         <>
-          {splitConnectorMarkers(part.text).map((seg, i) =>
+          {groupPreviews(splitConnectorMarkers(part.text)).map((seg, i) =>
             'connector' in seg ? (
               <ConnectorCard key={i} projectId={projectId} id={seg.connector} />
-            ) : 'preview' in seg ? (
-              <PreviewCard
+            ) : 'previews' in seg ? (
+              <PreviewCards
                 key={i}
                 projectId={projectId}
-                path={seg.preview}
+                paths={seg.previews}
                 reply={part.text}
                 ready={!working}
               />
@@ -60,6 +64,7 @@ export const PartView = memo(function PartView({
         <GeneratedMediaList
           projectId={projectId}
           items={part.items.filter((m) => !linked.has(m.path))}
+          mentioned={mentioned}
         />
       )
   }

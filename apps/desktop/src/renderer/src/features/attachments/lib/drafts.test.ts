@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Draft } from '../types'
+import { MAX_ATTACHMENTS } from '@shared/constants'
 import {
+  attachmentCount,
   describeElement,
   draftLabel,
+  draftMeta,
+  fileSize,
   figmaLabel,
   fileIcon,
   isFigma,
@@ -74,7 +78,7 @@ describe('toInputs and toSent', () => {
 })
 
 describe('file icons', () => {
-  it('picks a codicon by extension, with a plain file as the fallback', () => {
+  it('picks an icon by extension, with a plain file as the fallback', () => {
     expect(fileIcon('brief.pdf')).toBe('file-pdf')
     expect(fileIcon('site.zip')).toBe('file-zip')
     expect(fileIcon('clip.MP4')).toBe('file-media')
@@ -82,5 +86,31 @@ describe('file icons', () => {
     expect(fileIcon('prices.csv')).toBe('file-text')
     expect(fileIcon('app.tsx')).toBe('file-code')
     expect(fileIcon('notes')).toBe('file')
+  })
+})
+
+describe('draft meta', () => {
+  it('says what each draft is and how big a file is', () => {
+    const file = (name: string, mime: string, size: number): Draft => ({
+      id: '1',
+      kind: 'file',
+      name,
+      mime,
+      data: new Uint8Array(size),
+      preview: null
+    })
+    expect(draftMeta(file('mood.jpg', 'image/jpeg', 640 * 1024))).toBe('Image · 640 KB')
+    expect(draftMeta(file('price-list.pdf', 'application/pdf', 2_400_000))).toBe('PDF · 2.3 MB')
+    expect(draftMeta({ id: '2', kind: 'link', url: 'https://a.co/', figma: false })).toBe('Website')
+    expect(
+      draftMeta({ id: '3', kind: 'figma', path: '/a.fig', name: 'A', screens: [], preview: null })
+    ).toBe('Figma · 0 screens')
+    expect(fileSize(900)).toBe('900 B')
+  })
+})
+
+describe('attachmentCount', () => {
+  it('says how many of the limit are used', () => {
+    expect(attachmentCount(7)).toBe(`7 of ${MAX_ATTACHMENTS} attachments`)
   })
 })

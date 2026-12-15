@@ -16,10 +16,10 @@ export function missingText(id: AgentId): string {
   if (id === 'claude')
     return 'Builds with Claude. Forge downloads it from Anthropic once (about 190 MB).'
   if (id === 'codex')
-    return 'Optional. Builds with GPT models. Forge downloads Codex from OpenAI once (about 150 MB).'
+    return 'Builds with GPT models. Forge downloads Codex from OpenAI once (about 150 MB).'
   if (id === 'deepseek')
-    return 'Optional. Builds with DeepSeek models. Forge downloads DeepSeek Harness once (about 800 MB).'
-  return 'Optional. Builds with Gemini models. Forge downloads Google’s Antigravity CLI once (about 100 MB; Windows about 300 MB).'
+    return 'Builds with DeepSeek models. Forge downloads DeepSeek Harness once (about 800 MB).'
+  return 'Builds with Gemini models. Forge downloads Google’s Antigravity CLI once (about 100 MB; Windows about 300 MB).'
 }
 
 /** "Ready · …" line for a signed-in AI. */
@@ -31,7 +31,7 @@ export function readyText(agent: Ready): string {
       return agent.apiKey
         ? 'Ready · uses the Anthropic API key you added'
         : 'Ready · uses your ANTHROPIC_API_KEY'
-    return `Ready · signed in with your Claude account${agent.account ? ` (${agent.account})` : ''}`
+    return `Ready · signed in with Claude${agent.account ? ` (${agent.account})` : ''}`
   }
   if (agent.id === 'deepseek') return 'Ready · uses your DeepSeek account'
   if (agent.id === 'antigravity')

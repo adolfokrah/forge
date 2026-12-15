@@ -5,12 +5,14 @@ import { COVER_SELECTOR, covered, sameRect } from '../lib/view-cover'
 
 /** How often the preview's place is checked (panels and layout move it without resizing). */
 const CHECK_MS = 200
+/** How often the picture under a menu is taken again, so the site doesn't look paused. */
+const STILL_MS = 120
 
 /**
  * Keeps the preview's browser view (main draws it over Forge's page) on its placeholder:
  * same box, shown only while the tab is, and swapped for a still picture while Forge's
- * own menus or dialogs overlap it, or while `freeze` (drawing on it). Returns the still
- * picture (null while the live view shows).
+ * own menus or dialogs overlap it (taken again every moment, so the site keeps moving),
+ * or while `freeze` (drawing on it). Returns the picture (null while the live view shows).
  */
 export function usePreviewView({
   slot,
@@ -89,9 +91,20 @@ export function usePreviewView({
         setTimeout(() => !stopped && setStill(null), 50)
       }
     }
+    // Under a menu (not while drawing, which needs it still): keep the picture moving.
+    const refresh = async (): Promise<void> => {
+      if (stopped || freeze || pending.current || !stillRef.current) return
+      pending.current = true
+      const pic = await previewSnapshot()
+      pending.current = false
+      if (stopped || !stillRef.current || !pic) return
+      stillRef.current = pic
+      setStill(pic)
+    }
     const tick = (): void => void update()
     tick()
     const timer = setInterval(tick, CHECK_MS)
+    const moving = setInterval(() => void refresh(), STILL_MS)
     // Menus and dialogs opening: at once, not on the next check.
     const watch = new MutationObserver(tick)
     watch.observe(document.body, {
@@ -106,6 +119,7 @@ export function usePreviewView({
     return () => {
       stopped = true
       clearInterval(timer)
+      clearInterval(moving)
       watch.disconnect()
       resize.disconnect()
       window.removeEventListener('resize', tick)

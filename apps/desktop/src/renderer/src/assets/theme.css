@@ -1,0 +1,164 @@
+/*
+ * Forge's colours, type and shapes. Layout and sizes come from the app design (the
+ * website project's Artifacts board, page "Artifacts UI"); the colours and font are
+ * Google Antigravity's (sampled from its dark mode: #070708 canvas, #111114 sidebar,
+ * #2f71e3 accent; Google Sans).
+ *
+ * Three layers, each built on the one before:
+ *  1. Design tokens: the design's own names. Its --muted, --faint and --dim are text
+ *     colours, renamed --text-* here because shadcn uses --muted for a background.
+ *  2. shadcn/ui variables (--background, --primary, --sidebar…), read by the Tailwind
+ *     colours in app.css's @theme block, so shadcn components look like the design.
+ *
+ * The design is dark only; the light set mirrors it (same steps, inverted).
+ */
+
+:root,
+[data-theme='dark'] {
+  /* 1 · Design tokens */
+  --ink: #070708; /* page, the chat */
+  --ink-2: #111114; /* sidebar, top bars, panels */
+  --ink-3: #1f1f24; /* selected rows, hovers, chips */
+  --line: #1f1f24; /* borders and dividers */
+  --card: #15151a; /* cards, menus, dialogs, the composer */
+  --glass: color-mix(
+    in srgb,
+    #111114 28%,
+    transparent
+  ); /* the sidebar: mostly the blurred desktop, lightly tinted */
+  --field: #111112; /* text fields */
+  --line-soft: color-mix(
+    in srgb,
+    var(--paper) 10%,
+    var(--line)
+  ); /* tree guides, outlined New chat */
+  --ink-hover: #18181c;
+  --line-strong: #2a2a30; /* the composer box, cards waiting on you */
+  --paper: #ffffff; /* text */
+  --text-muted: #bcbdc6; /* body copy, sidebar rows */
+  --text-faint: #888889; /* small print, labels */
+  --text-dim: #5d5d63; /* second line of a big headline, placeholders */
+  --brand: #2f71e3; /* Antigravity's blue: accents only (running dots, focus, links); buttons stay white */
+  --link: #6a9fcb;
+  --brand-hover: #4a85ea;
+  --on-brand: #ffffff;
+  /* Code changes, as every code tool shows them: green added, red removed. */
+  --diff-add: rgba(46, 160, 67, 0.15);
+  --diff-add-num: rgba(46, 160, 67, 0.3);
+  --diff-del: rgba(248, 81, 73, 0.15);
+  --diff-del-num: rgba(248, 81, 73, 0.3);
+  --diff-add-sign: #3fb950;
+  --diff-del-sign: #f85149;
+  --diff-hunk: rgba(56, 139, 253, 0.1);
+  /* Git's standard change colours (VS Code): the editor's gutter bars, and file names. */
+  --git-added: #2ea043;
+  --git-modified: #0078d4;
+  --git-deleted: #f85149;
+  --git-added-fg: #73c991;
+  --git-modified-fg: #e2c08d;
+  --git-deleted-fg: #c74e39;
+  --shadow-pop: 0 10px 30px -10px #000;
+  --shadow-dialog: 0 30px 80px -20px #000;
+  --overlay: color-mix(in srgb, var(--ink) 70%, transparent);
+  --shade: #000; /* the colour of floating things' shadows (frames: #000) */
+
+  /* 2 · shadcn/ui */
+  --background: var(--ink);
+  --foreground: var(--paper);
+  --card-foreground: var(--paper);
+  --popover: var(--card);
+  --popover-foreground: var(--paper);
+  --primary: var(--paper); /* the design's white buttons */
+  --primary-foreground: var(--ink);
+  --secondary: var(--ink-3);
+  --secondary-foreground: var(--paper);
+  --muted: var(--ink-3);
+  --muted-foreground: var(--text-muted);
+  --accent: var(--ink-3);
+  --accent-foreground: var(--paper);
+  --destructive: #de5555;
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--brand);
+  --chart-1: #60a5fa;
+  --chart-2: #fbbf24;
+  --chart-3: #34d399;
+  --chart-4: var(--brand);
+  --chart-5: #fb7185;
+  --sidebar: var(--ink-2);
+  --sidebar-foreground: var(--text-muted);
+  --sidebar-primary: var(--paper);
+  --sidebar-primary-foreground: var(--ink);
+  --sidebar-accent: var(--ink-3);
+  --sidebar-accent-foreground: var(--paper);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--line-strong); /* a quiet focus outline in the sidebar */
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --ink: #fafafa;
+  --ink-2: #f2f2f2;
+  --ink-3: #e2e2e6; /* selected tab, row, chip: clearly darker than the panels */
+  --ink-hover: #eaeaed;
+  --card: #ffffff;
+  --glass: color-mix(in srgb, #f2f2f2 38%, transparent);
+  --field: #ffffff;
+  --line: #e3e3e3;
+  --line-strong: #c7c7c7;
+  --paper: #101010;
+  --text-muted: #474747;
+  --text-faint: #6e6e6e;
+  --text-dim: #9a9a9a;
+  --brand: #0b57d0;
+  --brand-hover: #0842a0;
+  --link: #0b57d0;
+  --on-brand: #ffffff;
+  --diff-add: #e6ffec;
+  --diff-add-num: #ccffd8;
+  --diff-del: #ffebe9;
+  --diff-del-num: #ffd7d5;
+  --diff-add-sign: #1a7f37;
+  --diff-del-sign: #cf222e;
+  --diff-hunk: #ddf4ff;
+  --git-added: #2ea043;
+  --git-modified: #005fb8;
+  --git-deleted: #f85149;
+  --git-added-fg: #587c0c;
+  --git-modified-fg: #895503;
+  --git-deleted-fg: #ad0707;
+  --shadow-pop: 0 10px 30px -12px rgba(0, 0, 0, 0.18);
+  --shadow-dialog: 0 30px 80px -20px rgba(0, 0, 0, 0.25);
+  --overlay: color-mix(in srgb, #000 30%, transparent);
+  --shade: rgba(0, 0, 0, 0.2);
+  --destructive: #dc2626;
+  --chart-1: #0066bf;
+  --chart-2: #b0650a;
+  --chart-3: #6b7078;
+  --chart-5: #5c5c5c;
+  color-scheme: light;
+}
+
+:root {
+  /* Type */
+  --font: 'Google Sans Flex Variable', 'Google Sans', system-ui, -apple-system, sans-serif;
+  --font-code: 'Google Sans Code Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Shape */
+  --radius: 0.5rem; /* shadcn's base: 8px buttons */
+  --r-btn: 8px;
+  --r-row: 7px; /* sidebar rows, tabs, menu items */
+  --r-well: 10px; /* the pane's content box */
+  --r-card: 12px;
+  --r-box: 16px; /* prompt box, dialogs */
+  --r-pill: 999px;
+
+  /* The theme swatches in Settings › Appearance: the same in either theme. */
+  --swatch-dark: #030202;
+  --swatch-dark-2: #171717;
+  --swatch-light: #ffffff;
+  --swatch-light-2: #a0a0a0;
+
+  /* The Artifacts board's component sheets and Site style frame, like a design tool's components. */
+  --component: #9747ff;
+}

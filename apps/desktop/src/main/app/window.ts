@@ -16,15 +16,26 @@ export function createWindow(): void {
     minHeight: 600,
     show: false,
     title: 'Forge',
-    // macOS: the real traffic lights sit in Forge's own title bar. Windows and
-    // Linux: Forge's bar with the system's minimise/maximise/close drawn over it.
+    // No title bar: the window is dragged by the top of its columns. macOS: the traffic
+    // lights sit over the sidebar's top row. Windows and Linux: the system's
+    // minimise/maximise/close are drawn over the top right.
     ...(process.platform === 'darwin'
-      ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 14, y: 12 } }
+      ? {
+          titleBarStyle: 'hiddenInset' as const,
+          trafficLightPosition: { x: 14, y: 14 },
+          // The sidebar shows the desktop through a blur (the page leaves it see-through).
+          vibrancy: 'sidebar' as const,
+          visualEffectState: 'active' as const,
+          backgroundColor: '#00000000'
+        }
       : {
           titleBarStyle: 'hidden' as const,
-          titleBarOverlay: { color: '#181818', symbolColor: '#cccccc', height: 35 }
+          titleBarOverlay: { color: '#111114', symbolColor: '#888889', height: 35 },
+          // Windows 11: the same blur through Mica's acrylic (older Windows ignores it).
+          ...(process.platform === 'win32'
+            ? { backgroundMaterial: 'acrylic' as const, backgroundColor: '#00000000' }
+            : { backgroundColor: '#070708' })
         }),
-    backgroundColor: '#1F1F1F',
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -41,8 +52,11 @@ export function createWindow(): void {
   // Only https links leave the app, and they open in the user's browser. A site in the
   // preview (it sends itself as the referrer) can't open them on its own.
   win.webContents.setWindowOpenHandler(({ url, referrer }) => {
-    // A link in Forge's own page: the person picks Forge's browser or their own.
-    if (url.startsWith('https:') && !isLocalOrigin(referrer.url)) openLink(url)
+    // A link in Forge's own page: the person picks Forge's browser or their own. In
+    // development Forge's page is itself on localhost, so it's told apart by its address.
+    const fromForge =
+      !isLocalOrigin(referrer.url) || sameOrigin(referrer.url, win.webContents.getURL())
+    if (url.startsWith('https:') && fromForge) openLink(url)
     return { action: 'deny' }
   })
   win.webContents.on('will-navigate', (event, url) => {
@@ -61,5 +75,14 @@ export function createWindow(): void {
     win.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
     win.loadFile(join(__dirname, '../renderer/index.html'))
+  }
+}
+
+/** Whether two addresses are on the same origin (false for anything unreadable). */
+function sameOrigin(a: string, b: string): boolean {
+  try {
+    return new URL(a).origin === new URL(b).origin
+  } catch {
+    return false
   }
 }

@@ -1,0 +1,55 @@
+import type { Skill } from '@shared/models'
+import { Button } from '@renderer/components/ui/button'
+import { ADD_ROW } from '../../lib/classes'
+import { useSkills } from '../../hooks/useSkills'
+import { PageHeader } from '../layout/PageHeader'
+import { SkillEditor } from './SkillEditor'
+import { SkillListItem } from './SkillListItem'
+import { BookOpen, Plus } from '@phosphor-icons/react'
+import { SettingsEmpty } from '../layout/SettingsEmpty'
+
+/** Skills: the project's step-by-step instructions, listed beside the one being edited. */
+export function SkillsPage({
+  projectId,
+  initial
+}: {
+  projectId: string
+  initial: Skill[]
+}): React.JSX.Element {
+  const { skills, selected, select, startNew, save, remove } = useSkills(projectId, initial)
+  return (
+    <>
+      <PageHeader title="Skills">
+        Step-by-step instructions the AI follows for this project. Saved in .claude/skills.
+      </PageHeader>
+      <div className="grid grid-cols-[200px_1fr] items-start gap-[14px]">
+        <div>
+          {skills.map((s) => (
+            <SkillListItem
+              key={s.slug}
+              skill={s}
+              selected={selected?.slug === s.slug}
+              onSelect={() => select(s)}
+            />
+          ))}
+          <Button variant="outline" className={`${ADD_ROW} mt-[6px]`} onClick={startNew}>
+            <Plus className="size-[14px]" /> New skill
+          </Button>
+        </div>
+        {selected ? (
+          <SkillEditor
+            key={selected.slug || 'new'}
+            skill={selected}
+            onSave={save}
+            onDelete={remove}
+          />
+        ) : (
+          <SettingsEmpty icon={BookOpen} title="No skills yet">
+            Add one for anything the AI should do the same way each time, like your brand voice, how
+            blog posts are laid out, or how products are added.
+          </SettingsEmpty>
+        )}
+      </div>
+    </>
+  )
+}

@@ -1,7 +1,8 @@
+import type { IconName } from '@renderer/lib/icons'
 /** Something the command palette can do. */
 export interface Command {
   id: string
-  icon: string
+  icon: IconName
   /** "Area: Action", like VS Code. */
   label: string
   keys?: string[]
