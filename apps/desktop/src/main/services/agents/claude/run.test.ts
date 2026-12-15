@@ -93,6 +93,10 @@ describe('connector keys never reach the AI environment', () => {
     expect(args.join(' ')).not.toContain('bakery')
     const settings = args[args.indexOf('--settings') + 1]
     expect(JSON.parse(readFileSync(settings, 'utf-8'))).toHaveProperty('sandbox')
+    // Windows caps the whole command line at about 32,000 characters and Linux caps one
+    // argument at 128 KB, so every argument must stay a flag, a name or a path.
+    expect(Math.max(...args.map((a) => a.length))).toBeLessThan(2000)
+    expect(args.join(' ').length).toBeLessThan(8000)
     procs[0].emit('exit', 0, null)
     expect(existsSync(file)).toBe(false)
     expect(existsSync(prompt)).toBe(false)
