@@ -62,7 +62,9 @@ export function draftLabel(d: Draft): string {
       ? d.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
       : d.kind === 'figma'
         ? figmaLabel(d)
-        : describeElement(d)
+        : d.motion
+          ? d.html
+          : describeElement(d)
 }
 
 /** What gets sent to main for each draft. */
@@ -79,7 +81,8 @@ export function toInputs(drafts: Draft[]): AttachmentInput[] {
       html: d.html,
       image: d.image,
       ...(d.frame ? { frame: d.frame } : {}),
-      ...(d.brief ? { brief: d.brief } : {})
+      ...(d.brief ? { brief: d.brief } : {}),
+      ...(d.motion ? { motion: d.motion } : {})
     }
   })
 }
@@ -90,7 +93,7 @@ export function toSent(drafts: Draft[]): SentAttachment[] {
     if (d.kind === 'file') return { kind: 'file', name: d.name, preview: d.preview }
     if (d.kind === 'link') return { kind: 'link', url: d.url }
     if (d.kind === 'figma') return { kind: 'file', name: figmaLabel(d), preview: d.preview }
-    return { kind: 'file', name: describeElement(d), preview: d.preview }
+    return { kind: 'file', name: d.motion ? d.html : describeElement(d), preview: d.preview }
   })
 }
 
@@ -120,6 +123,7 @@ export function draftMeta(d: Draft): string {
   if (d.kind === 'link') return d.figma ? 'Figma link' : 'Website'
   if (d.kind === 'figma')
     return `Figma · ${d.screens.length} ${d.screens.length === 1 ? 'screen' : 'screens'}`
+  if (d.motion) return `From Motion · at ${d.motion.time.toFixed(1)}s`
   return d.frame ? 'From Artifacts' : 'From the preview'
 }
 

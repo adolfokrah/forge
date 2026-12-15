@@ -120,7 +120,7 @@ jobs:
           APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
       - name: Build, sign and notarize
         working-directory: apps/desktop
-        run: pnpm exec electron-vite build && pnpm exec electron-builder --mac --publish never
+        run: pnpm motion:editor && pnpm exec electron-vite build && pnpm exec electron-builder --mac --publish never
         env:
           CSC_LINK: ${{ secrets.MAC_CERT_P12 }}
           CSC_KEY_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
@@ -157,7 +157,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Build
         working-directory: apps/desktop
-        run: pnpm exec electron-vite build && pnpm exec electron-builder --linux --publish never
+        run: pnpm motion:editor && pnpm exec electron-vite build && pnpm exec electron-builder --linux --publish never
       - name: Upload to the draft release
         working-directory: apps/desktop/dist
         run: gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" ./*.AppImage ./*.deb ./latest-linux*.yml --clobber
@@ -185,7 +185,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Build
         working-directory: apps/desktop
-        run: pnpm exec electron-vite build && pnpm exec electron-builder --win --publish never
+        run: pnpm motion:editor && pnpm exec electron-vite build && pnpm exec electron-builder --win --publish never
       - name: Upload to the draft release
         working-directory: apps/desktop/dist
         shell: bash
@@ -212,7 +212,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Build the Microsoft Store package
         working-directory: apps/desktop
-        run: pnpm exec electron-vite build && pnpm exec electron-builder --win --config electron-builder.store.yml --publish never
+        run: pnpm motion:editor && pnpm exec electron-vite build && pnpm exec electron-builder --win --config electron-builder.store.yml --publish never
       # Not a release asset: people get this build from the Store, where Microsoft signs it.
       - name: Keep the .appx files for Partner Center
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

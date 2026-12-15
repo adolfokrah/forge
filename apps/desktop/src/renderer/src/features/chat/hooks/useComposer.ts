@@ -39,7 +39,7 @@ export function useComposer(projectId: string): {
   const att = useAttachments(projectId)
   const { reloadSkills, openSettings, query, skillItems, skillIndex, setSkillIndex, pickSkill } =
     useSkillMenu({ projectId, modelId: model?.id ?? null, text, setText })
-  const { effort, planFirst, target } = useMessageOptions(projectId)
+  const { effort, planFirst, target, motionVideo } = useMessageOptions(projectId)
   const { queued, queue, sendNow } = useMessageQueue({ projectId, lastStatus, blocked })
   const { submit } = useSubmitMessage({
     projectId,
@@ -53,7 +53,8 @@ export function useComposer(projectId: string): {
     queue,
     effort,
     planFirst,
-    target
+    target,
+    motionVideo
   })
   const { onKeyDown } = useComposerKeys({
     query,

@@ -70,7 +70,7 @@ export function onPickBarAction(cb: Parameters<Preview['onPickBarAction']>[0]): 
 
 /** Switches, closes, or goes back/forward/reloads in a preview tab. */
 export function previewTab(
-  action: 'new' | 'switch' | 'close' | 'back' | 'forward' | 'reload',
+  action: 'new' | 'switch' | 'close' | 'back' | 'forward' | 'reload' | 'site',
   id: number
 ): void {
   void window.forge.preview.tab(action, id)

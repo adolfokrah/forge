@@ -34,6 +34,10 @@ export const FORGE_SKILLS = [
     when: 'in Artifacts, to make or rebuild components (from the site, the frames, or from scratch, as many as there are), make an element a component, or write or change a component'
   },
   {
+    name: 'forge-motion',
+    when: 'for any video, motion graphic, launch or promo film, social clip, explainer or animation meant to play as a video'
+  },
+  {
     name: 'forge-review',
     when: 'at the end of every request that changed how a page looks or reads, before your summary'
   }

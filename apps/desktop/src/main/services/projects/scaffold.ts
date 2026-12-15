@@ -55,18 +55,24 @@ export async function scaffoldProject(
   await mkdir(join(dir, '.forge'), { recursive: true })
   await writeFile(join(dir, '.forge', 'stack.json'), JSON.stringify({ stack }, null, 2) + '\n')
 
-  await saveFirstVersion(dir, env, stack)
+  await saveFirstVersion(
+    dir,
+    env,
+    stack === 'tanstack-router' ? 'Started from a blank app' : 'Started from a blank site'
+  )
   return dir
 }
 
 /** History is plain git. Without git the project still works, just without versions. */
-async function saveFirstVersion(dir: string, env: NodeJS.ProcessEnv, stack: Stack): Promise<void> {
+export async function saveFirstVersion(
+  dir: string,
+  env: NodeJS.ProcessEnv,
+  message: string
+): Promise<void> {
   const git = await which('git', env)
   if (!git) return
   const author = ['-c', 'user.name=Forge', '-c', 'user.email=forge@localhost']
   await run(git, ['init', '-q', '-b', 'main'], { cwd: dir, env })
   await run(git, ['add', '-A'], { cwd: dir, env })
-  const message =
-    stack === 'tanstack-router' ? 'Started from a blank app' : 'Started from a blank site'
   await run(git, [...author, 'commit', '-q', '-m', message], { cwd: dir, env })
 }

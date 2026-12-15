@@ -7,6 +7,7 @@ import { ChatPane } from '@renderer/features/chat/ChatPane'
 import { LogsPanel } from '@renderer/features/logs/LogsPanel'
 import { cn } from '@renderer/lib/cn'
 import { useProjectTabs } from './hooks/useProjectTabs'
+import { useOpensOn } from './hooks/useOpensOn'
 import { useProjectPage } from './hooks/useProjectPage'
 import { useOptionalTabs } from './hooks/useOptionalTabs'
 import { useHistoryBadge } from './hooks/useHistoryBadge'
@@ -27,7 +28,7 @@ import { ProjectFullPage } from './components/ProjectFullPage'
 export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Element {
   const { layout, chatPanel, chatHidden } = useWorkspacePanels()
   const { isLive, hasNeon } = useOptionalTabs(projectId)
-  const tabs = useProjectTabs(projectId)
+  const tabs = useProjectTabs(projectId, useOpensOn(projectId))
   const { tab, show } = tabs
   const { page } = useProjectPage(projectId)
   const fullPage = page === 'neon' && !hasNeon ? null : page
@@ -68,6 +69,9 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
                 projectId={projectId}
                 tab={tab}
                 show={show}
+                siteClosed={tabs.siteClosed}
+                closeSite={tabs.closeSite}
+                openSite={tabs.openSite}
                 tools={shownToolTabs(tabs.openTools, isLive)}
                 closed={closedToolTabs(tabs.openTools, isLive)}
                 closeTool={tabs.closeTool}
@@ -79,6 +83,7 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
                 tab={tab}
                 codeOpened={tabs.codeOpened}
                 artifactsOpened={tabs.artifactsOpened}
+                motionOpened={tabs.motionOpened}
                 isLive={isLive}
               />
               <LogsPanel projectId={projectId} />

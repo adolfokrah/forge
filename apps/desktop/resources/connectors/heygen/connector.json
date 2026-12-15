@@ -1,0 +1,63 @@
+{
+  "id": "heygen",
+  "name": "HeyGen",
+  "publisher": "HeyGen",
+  "tagline": "AI presenters, voices and music for your videos",
+  "category": "Media",
+  "description": "Give your Forge Motion videos a presenter and a voice: a lifelike AI avatar that talks through your product, natural voiceovers in many languages, music from a large catalog and generated images and footage. The AI uses your HeyGen API key while it makes your videos. It can also build site features that make avatar videos for your visitors.",
+  "canBuild": [
+    "A launch video with an AI presenter",
+    "A voiceover for your explainer, in any language",
+    "Background music picked to fit your video",
+    "A feature that makes personalised avatar videos"
+  ],
+  "tryAsking": [
+    "Add a presenter who introduces the product in the launch video",
+    "Give the explainer a warm, friendly voiceover",
+    "Find upbeat music for the social clip",
+    "Make a French version of this video"
+  ],
+  "features": [
+    {
+      "icon": "key",
+      "title": "Your HeyGen key",
+      "text": "Paste an API key from your HeyGen account settings. Forge keeps it in the project's secrets."
+    },
+    {
+      "icon": "film",
+      "title": "Made for Forge Motion",
+      "text": "Presenters, voices and music go straight into your videos in the Motion tab."
+    },
+    {
+      "icon": "credit-card",
+      "title": "Billed by HeyGen",
+      "text": "Each generation uses API credits on your HeyGen account."
+    }
+  ],
+  "actions": [
+    {
+      "text": "Make presenters, voiceovers, music and images for your videos with your HeyGen key",
+      "mode": "always"
+    },
+    {
+      "text": "Call HeyGen from your site's server for visitor features",
+      "mode": "always"
+    }
+  ],
+  "secrets": [
+    {
+      "name": "HEYGEN_API_KEY",
+      "label": "HeyGen API key",
+      "help": "In HeyGen, open Settings, then API, and copy your API key (you need API credits on the account). It's kept in this project's secrets and only used while building or on your site's server.",
+      "url": "https://app.heygen.com/settings?nav=API",
+      "placeholder": "Your HeyGen API key",
+      "pattern": "^[A-Za-z0-9_=-]{20,}$",
+      "patternHint": "Paste the whole key from HeyGen's API settings."
+    }
+  ],
+  "links": [
+    { "label": "HeyGen", "url": "https://www.heygen.com" },
+    { "label": "API settings", "url": "https://app.heygen.com/settings?nav=API" },
+    { "label": "API docs", "url": "https://docs.heygen.com" }
+  ]
+}

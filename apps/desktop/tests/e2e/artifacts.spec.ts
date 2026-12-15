@@ -1,7 +1,7 @@
 import { expect, test, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { mkdir, readFile, writeFile } from 'fs/promises'
 import { join } from 'path'
-import { launch, openSample, sampleDir, sidebarRow } from './launch'
+import { launch, openSample, openToolTab, sampleDir } from './launch'
 
 // The Artifacts board: Forge's own pages, moving frames between pages (Move to, cut and
 // paste), deleting a page, Tidy up, layouts the AI asks for, syncing the style and
@@ -48,7 +48,7 @@ async function openBoard(): Promise<{
   const { app, win, home } = await launch()
   const root = await seed(home)
   await openSample(win)
-  await sidebarRow(win, 'Artifacts').click()
+  await openToolTab(win, 'Artifacts')
   await expect(win.locator('[data-frame-id="alpha"]')).toBeVisible({ timeout: 15_000 })
   return { app, win, root }
 }

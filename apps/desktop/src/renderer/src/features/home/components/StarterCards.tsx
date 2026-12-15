@@ -5,14 +5,20 @@ import {
   ItemMedia,
   ItemTitle
 } from '@renderer/components/ui/item'
-import { STARTER_CARDS } from '../lib/starters'
+import type { StarterCard } from '../lib/starters'
 import { STARTER_ICON } from '../lib/starter-icons'
 
-/** Before the first project: four kinds of thing to make; one click fills the prompt box. */
-export function StarterCards({ onPick }: { onPick: (prompt: string) => void }): React.JSX.Element {
+/** Before the first project: four things to make (sites or videos); one click fills the prompt box. */
+export function StarterCards({
+  cards,
+  onPick
+}: {
+  cards: StarterCard[]
+  onPick: (prompt: string) => void
+}): React.JSX.Element {
   return (
     <div className="mt-[14px] grid w-full max-w-[640px] grid-cols-2 gap-2">
-      {STARTER_CARDS.map((card) => {
+      {cards.map((card) => {
         const Glyph = STARTER_ICON[card.icon]
         return (
           <Item

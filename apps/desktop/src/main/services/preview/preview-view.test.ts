@@ -74,7 +74,7 @@ const pv = await import('./preview-view')
 const SITE = 'http://localhost:5173/'
 const box = { x: 10, y: 20, width: 800, height: 600 }
 const show = (reload = 0): void =>
-  pv.setPreviewView({ url: SITE, bounds: box, visible: true, reload })
+  pv.setPreviewView({ url: SITE, bounds: box, visible: true, reload, scope: 'p1' })
 const lastTabs = (): { tabs: { id: number; site: boolean }[]; active: number } =>
   [...emitted].reverse().find((e) => e.event === 'preview:tabs')!.payload as never
 
@@ -159,7 +159,7 @@ describe('the preview’s browser tabs', () => {
 
   it('hides when told, and when Forge’s own page reloads', () => {
     show()
-    pv.setPreviewView({ url: SITE, bounds: box, visible: false, reload: 0 })
+    pv.setPreviewView({ url: SITE, bounds: box, visible: false, reload: 0, scope: 'p1' })
     expect(views[0].visible).toBe(false)
     show()
     win.webContents.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false })
@@ -167,14 +167,41 @@ describe('the preview’s browser tabs', () => {
     expect(pv.previewShowing()).toBe(false)
   })
 
-  it('goes home on Reload, and closes the other tabs for another site', () => {
+  it('goes home on Reload, and closes every tab for another project', () => {
     show()
     pv.openTab('https://example.com/')
     show(1)
     expect(views[0].webContents.loadURL).toHaveBeenCalledTimes(2)
     expect(lastTabs().active).toBe(lastTabs().tabs[0].id)
-    pv.setPreviewView({ url: 'http://localhost:4000/', bounds: box, visible: true, reload: 1 })
+    pv.setPreviewView({
+      url: 'http://localhost:4000/',
+      bounds: box,
+      visible: true,
+      reload: 1,
+      scope: 'p2'
+    })
     expect(lastTabs().tabs).toHaveLength(1)
+    expect(views[1].webContents.destroyed).toBe(true)
+  })
+
+  it('opens browser tabs with no site running', () => {
+    pv.setPreviewView({ url: null, bounds: box, visible: true, reload: 0, scope: 'p1' })
+    const id = pv.newTab()!
+    expect(lastTabs().tabs).toEqual([expect.objectContaining({ id, site: false })])
+    pv.setPreviewView({ url: null, bounds: box, visible: true, reload: 0, scope: 'p1' })
+    expect(views[0].visible).toBe(true)
+    expect(pv.closeTab(id)).toBe(true)
+  })
+
+  it('closes the site’s tab when the site stops, keeping the others', () => {
+    show()
+    const id = pv.openTab('https://example.com/')!
+    pv.setPreviewView({ url: null, bounds: box, visible: true, reload: 0, scope: 'p1' })
+    expect(views[0].webContents.destroyed).toBe(true)
+    expect(lastTabs().tabs).toEqual([expect.objectContaining({ id, site: false })])
+    // It comes back first when the site runs again.
+    show()
+    expect(lastTabs().tabs[0].site).toBe(true)
   })
 
   it('shows the tab that already has an address instead of opening another', () => {

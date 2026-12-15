@@ -1,12 +1,12 @@
 // A reply's [preview:/path] cards: the first shows large, the rest two to a row.
 
-type Segment = { text: string } | { connector: string } | { preview: string }
+import type { ReplySegment } from '@renderer/features/connectors/lib/chat-markers'
+
+type Grouped = { text: string } | { connector: string } | { video: string } | { previews: string[] }
 
 /** A reply's pieces with each run of preview cards gathered into one group. */
-export function groupPreviews(
-  segments: Segment[]
-): ({ text: string } | { connector: string } | { previews: string[] })[] {
-  const out: ({ text: string } | { connector: string } | { previews: string[] })[] = []
+export function groupPreviews(segments: ReplySegment[]): Grouped[] {
+  const out: Grouped[] = []
   for (const seg of segments) {
     const last = out[out.length - 1]
     if ('preview' in seg) {

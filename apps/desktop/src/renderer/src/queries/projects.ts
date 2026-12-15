@@ -1,5 +1,5 @@
 import { useMutation, useQuery, type UseMutationResult } from '@tanstack/react-query'
-import type { Project } from '@shared/models'
+import type { Project, ProjectKind } from '@shared/models'
 import { queryClient, unwrap } from '@renderer/lib/query'
 import { useProjects } from '@renderer/stores/projects'
 import { setUpProject } from '@renderer/features/github/setUpProject'
@@ -38,12 +38,18 @@ export function rememberProject(p: Project): void {
 }
 
 /** Makes a project from a description and opens it. */
-export function useCreateProject(): UseMutationResult<Project, Error, string> {
+export function useCreateProject(): UseMutationResult<
+  Project,
+  Error,
+  { prompt: string; kind: ProjectKind }
+> {
   return useMutation({
-    mutationFn: (prompt: string) => unwrap(window.forge.projects.create(prompt)),
+    mutationFn: ({ prompt, kind }) => unwrap(window.forge.projects.create(prompt, kind)),
     onSuccess: (p) => {
       rememberProject(p)
-      useProjects.getState().started(p.id)
+      // A video project has no site to set up, so no setup steps in the chat.
+      if (p.kind === 'motion') useProjects.setState({ currentId: p.id })
+      else useProjects.getState().started(p.id)
     }
   })
 }

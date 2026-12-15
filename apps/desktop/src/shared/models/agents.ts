@@ -1,6 +1,8 @@
 // The AI programs and what passes between them and the chat: models, steps, prompts,
 // attachments and plan usage.
 
+import type { MotionPick } from './motion'
+
 export type AgentId = 'claude' | 'codex' | 'deepseek' | 'antigravity'
 
 export type AgentStatus =
@@ -128,6 +130,8 @@ export type AttachmentInput =
       frame?: string
       /** "Build this": the brief the AI follows (.forge/artifacts/briefs/…). */
       brief?: string
+      /** Selected in the Motion editor rather than on the site. */
+      motion?: MotionPick
     }
 
 /** One usage window of a plan, e.g. Claude's 5-hour limit. */

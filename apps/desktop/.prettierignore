@@ -7,3 +7,4 @@ tsconfig.*.json
 prototype
 .claude
 templates
+resources/motion-editor

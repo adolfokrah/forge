@@ -19,3 +19,6 @@ test-results
 *.certSigningRequest
 *.mobileprovision
 *.provisionprofile
+
+# Built by `pnpm motion:editor` (scripts/motion-editor.mjs).
+apps/desktop/resources/motion-editor

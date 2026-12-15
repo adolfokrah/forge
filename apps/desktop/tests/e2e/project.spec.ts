@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { writeFile } from 'fs/promises'
 import { join } from 'path'
-import { launch, openSample, sampleDir } from './launch'
+import { launch, openSample, openToolTab, sampleDir } from './launch'
 
 test('a project opens without starting its preview, and has no Neon tab until Neon is added', async () => {
   const { app, win } = await launch()
@@ -10,14 +10,18 @@ test('a project opens without starting its preview, and has no Neon tab until Ne
   await expect(win.getByText('The preview starts when you’re ready.')).toBeVisible()
   await expect(win.getByRole('button', { name: /Start preview/ })).toBeVisible()
   await expect(win.getByRole('tab', { name: /^Neon/ })).toHaveCount(0)
-  for (const name of [/Preview$/, /^History/, /^Code/])
-    await expect(win.getByRole('tab', { name })).toBeVisible()
+  // Only the site's tab: tool tabs join the row when they're opened.
+  await expect(win.getByRole('tab', { name: /Preview$/ })).toBeVisible()
+  for (const name of [/^History/, /^Code/])
+    await expect(win.getByRole('tab', { name })).toHaveCount(0)
   await app.close()
 })
 
 test('History counts versions saved since it was last opened', async () => {
   const { app, win, home } = await launch()
   await openSample(win)
+  await openToolTab(win, 'History')
+  await win.getByRole('tab', { name: /Preview$/ }).click()
   const history = win.getByRole('tab', { name: /^History/ })
   await expect(history.getByTestId('tab-badge')).toHaveCount(0)
 

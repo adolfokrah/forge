@@ -5,13 +5,12 @@ import { useUi } from '@renderer/stores/ui'
 
 /**
  * The sidebar's top: search, New chat (in the last opened project; before any, a new
- * project starts), Projects (its own page), and that project's Artifacts (a pane tab) and
- * Connectors (a full page, shown as the current row while open).
+ * project starts), Projects (its own page), and that project's Connectors (a full page, shown
+ * as the current row while open). Artifacts and Motion open from the pane's "+".
  */
 export function useSidebarNav(): {
   project: Project | undefined
   newChat: () => void
-  openArtifacts: () => void
   openConnectors: () => void
   connectorsOpen: boolean
   openProjects: () => void
@@ -23,7 +22,6 @@ export function useSidebarNav(): {
     page,
     projectPage,
     go,
-    showTab,
     openConnectors,
     setPalette,
     chatHidden,
@@ -45,11 +43,6 @@ export function useSidebarNav(): {
     if (chatHidden) toggleChat()
     void startChat(project.id)
   }
-  const openArtifacts = (): void => {
-    if (!project) return
-    go('project')
-    showTab('artifacts')
-  }
   const openProjectConnectors = (): void => {
     if (!project) return
     go('project')
@@ -59,7 +52,6 @@ export function useSidebarNav(): {
   return {
     project,
     newChat,
-    openArtifacts,
     openConnectors: openProjectConnectors,
     connectorsOpen: page === 'project' && projectPage === 'connectors',
     openProjects: () => go('projects'),

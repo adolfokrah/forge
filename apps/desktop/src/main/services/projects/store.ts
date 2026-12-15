@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile, rename } from 'fs/promises'
 import { dirname } from 'path'
 import { randomUUID } from 'crypto'
-import type { Project } from '@shared/models'
+import type { Project, ProjectKind } from '@shared/models'
 import { indexFile } from './paths'
 import { applyProjectDefaults } from '../settings/app-settings'
 
@@ -48,7 +48,7 @@ export async function getProject(id: string): Promise<Project> {
 export async function addProject(
   name: string,
   path: string,
-  opts: { needsSetup?: boolean } = {}
+  opts: { needsSetup?: boolean; kind?: ProjectKind } = {}
 ): Promise<Project> {
   const data = await load()
   const existing = data.projects.find((p) => p.path === path)
@@ -61,6 +61,7 @@ export async function addProject(
     createdAt: now,
     updatedAt: now,
     sessions: {},
+    ...(opts.kind === 'motion' ? { kind: 'motion' as const } : {}),
     ...(opts.needsSetup ? { needsSetup: true } : { approvedStart: '' })
   }
   data.projects.push(project)

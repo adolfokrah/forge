@@ -1,6 +1,7 @@
 import { ipcMain, session } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { EMBED_ORIGINS } from '@shared/video-embed'
+import { withoutFrameBlock } from '../services/motion/frame-headers'
 
 export { isLocalOrigin } from './local-origin'
 
@@ -79,16 +80,27 @@ export function refererForVideoEmbeds(): void {
   )
 }
 
-/** Sends Forge's content policy with its own pages (production only; see CSP). */
-export function applyContentPolicy(): void {
+/**
+ * Response headers Forge adjusts: its content policy on its own pages (production only; see
+ * CSP), and the Motion editor allowed inside the Motion tab (see motion/frame-headers.ts).
+ * A session has one such listener, so both live here.
+ */
+export function applyResponseHeaders(
+  withContentPolicy: boolean,
+  isMotionEditor: (url: string) => boolean
+): void {
   // Forge's own pages only (loaded from the app's files). The site in the preview is
   // the person's own, served by its dev server: Forge's policy there blocked its inline
   // scripts and other sites' images, so pages flashed and then went blank.
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    const headers = details.responseHeaders ?? {}
     callback({
-      responseHeaders: details.url.startsWith('file:')
-        ? { ...details.responseHeaders, 'Content-Security-Policy': [CSP] }
-        : details.responseHeaders
+      responseHeaders:
+        withContentPolicy && details.url.startsWith('file:')
+          ? { ...headers, 'Content-Security-Policy': [CSP] }
+          : details.resourceType === 'subFrame' && isMotionEditor(details.url)
+            ? withoutFrameBlock(headers)
+            : headers
     })
   })
 }

@@ -4,6 +4,7 @@ import { PreviewPane } from '@renderer/features/preview/PreviewPane'
 import { HistoryView } from '@renderer/features/history/HistoryView'
 import { AnalyticsView } from '@renderer/features/hosting/AnalyticsView'
 import { ArtifactsView } from '@renderer/features/artifacts/ArtifactsView'
+import { MotionView } from '@renderer/features/motion/MotionView'
 import type { Tab } from '../lib/project-tabs'
 import { WELL } from '../lib/pane-classes'
 
@@ -18,12 +19,14 @@ export function ProjectTabViews({
   tab,
   codeOpened,
   artifactsOpened,
+  motionOpened,
   isLive
 }: {
   projectId: string
   tab: Tab
   codeOpened: boolean
   artifactsOpened: boolean
+  motionOpened: boolean
   isLive: boolean
 }): React.JSX.Element {
   return (
@@ -33,6 +36,11 @@ export function ProjectTabViews({
       {artifactsOpened && (
         <div className={WELL} hidden={tab !== 'artifacts'}>
           <ArtifactsView projectId={projectId} active={tab === 'artifacts'} />
+        </div>
+      )}
+      {motionOpened && (
+        <div className={WELL} hidden={tab !== 'motion'}>
+          <MotionView projectId={projectId} active={tab === 'motion'} />
         </div>
       )}
       {codeOpened && (

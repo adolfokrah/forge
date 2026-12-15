@@ -93,6 +93,29 @@ export async function addElement(scope: string, el: PickedElement): Promise<void
   push(scope, [{ id: crypto.randomUUID(), kind: 'element', preview, ...el }])
 }
 
+/**
+ * Mirrors what's selected in the Motion editor as chips (one per layer or scene): a new
+ * selection replaces the Motion chips, and an empty one removes them. Other chips stay.
+ */
+export async function setMotionPicks(scope: string, els: PickedElement[]): Promise<void> {
+  setError(scope, null)
+  const items: Draft[] = await Promise.all(
+    els.map(async (el) => ({
+      id: crypto.randomUUID(),
+      kind: 'element' as const,
+      preview: el.image.byteLength
+        ? await thumbnail(new Blob([el.image as BlobPart], { type: 'image/png' }))
+        : null,
+      ...el
+    }))
+  )
+  const others = (useDrafts.getState().drafts[scope] ?? []).filter(
+    (d) => !(d.kind === 'element' && d.motion)
+  )
+  useDrafts.setState((s) => ({ drafts: { ...s.drafts, [scope]: others } }))
+  if (items.length) push(scope, items)
+}
+
 /** Adds a PNG (e.g. an annotated screenshot of the preview). */
 export async function addImage(scope: string, name: string, png: Blob): Promise<void> {
   setError(scope, null)

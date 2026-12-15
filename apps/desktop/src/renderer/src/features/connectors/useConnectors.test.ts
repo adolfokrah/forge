@@ -33,4 +33,11 @@ describe('preview markers', () => {
       { text: '[preview:javascript:alert(1)]' }
     ])
   })
+
+  it('reads a video card line', () => {
+    expect(splitConnectorMarkers('Made it.\n[video:launch-film]')).toEqual([
+      { text: 'Made it.' },
+      { video: 'launch-film' }
+    ])
+  })
 })

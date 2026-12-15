@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { openSample } from '../../../e2e/launch'
+import { openSample, openToolTab } from '../../../e2e/launch'
 import type { Case } from '../../cases'
 import { changeSampleFile } from './sample-edits'
 
@@ -12,7 +12,7 @@ export const PANE_HISTORY: Case[] = [
       await openSample(win)
       await changeSampleFile(app, 'src/routes/index.tsx', 'Made the heading calmer')
       await changeSampleFile(app, 'src/styles.css', 'Tidied the styles')
-      await win.getByRole('tab', { name: /^History/ }).click()
+      await openToolTab(win, 'History')
       await expect(win.getByText('Made the heading calmer').first()).toBeVisible({
         timeout: 10_000
       })

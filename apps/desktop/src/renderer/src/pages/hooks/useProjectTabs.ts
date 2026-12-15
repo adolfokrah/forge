@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useUi } from '@renderer/stores/ui'
 import { useChatTarget } from '@renderer/features/chat/composerOptions'
+import { useProjectTabsStore } from '@renderer/stores/project-tabs'
+import { previewTab } from '@renderer/queries/preview'
 import {
-  DEFAULT_TOOL_TABS,
-  withToolTab,
+  FRESH_PANE,
+  paneClosingSite,
+  paneShowing,
   withoutToolTab,
   type Tab,
   type ToolTab
@@ -11,42 +14,60 @@ import {
 
 /**
  * Which pane tab is showing, which tool tabs are open in the row (closable, reopened from
- * "+"), which lazy tabs were mounted, and the connector the Connectors page should open at;
- * also opens tabs asked for from the sidebar, chat suggestions and the palette.
+ * "+"), which lazy tabs were mounted (kept per project while Forge runs), and the connector
+ * the Connectors page should open at; also opens tabs asked for from the sidebar, chat
+ * suggestions and the palette.
  */
-export function useProjectTabs(projectId: string): {
+export function useProjectTabs(
+  projectId: string,
+  /** The tab the project opens on: Motion for a video project, else the Preview. */
+  opensOn: Tab = 'preview'
+): {
   tab: Tab
   show: (t: Tab) => void
   openTools: ToolTab[]
   closeTool: (t: ToolTab) => void
   codeOpened: boolean
   artifactsOpened: boolean
+  motionOpened: boolean
+  /** The site's own tab was closed from the row. */
+  siteClosed: boolean
+  /** Closes the site's tab (showing `otherTab`, a browser tab, if there is one). */
+  closeSite: (otherTab: number | null) => void
+  /** Brings the site's tab back and shows it. */
+  openSite: () => void
   connectorFocus: string | null
 } {
   const { connectorsRequest, tabRequest } = useUi()
-  const [tab, setTab] = useState<Tab>('preview')
-  const [openTools, setOpenTools] = useState<ToolTab[]>(DEFAULT_TOOL_TABS)
-  // Keep the Code tab mounted once opened, so open files and scroll survive tab switches.
-  const [codeOpened, setCodeOpened] = useState(false)
-  // Artifacts too: the board keeps where you were looking.
-  const [artifactsOpened, setArtifactsOpened] = useState(false)
+  const saved = useProjectTabsStore((s) => s.byProject[projectId])
+  const update = useProjectTabsStore((s) => s.update)
+  const pane = saved ?? FRESH_PANE
   const setTarget = useChatTarget((s) => s.setTarget)
   const [connectorFocus, setConnectorFocus] = useState<string | null>(connectorsRequest.id)
   const seenConnectors = useRef(connectorsRequest.n)
 
   const show = (t: Tab): void => {
-    setTab(t)
-    if (t !== 'preview') setOpenTools((open) => withToolTab(open, t))
-    if (t === 'code') setCodeOpened(true)
-    if (t === 'artifacts') setArtifactsOpened(true)
-    // The chat follows: messages from Artifacts sketch frames, from the Preview change the site.
-    if (t === 'artifacts' || t === 'preview')
-      setTarget(projectId, t === 'artifacts' ? 'artifacts' : 'site')
+    update(projectId, (p) => paneShowing(p, t))
+    // The chat follows: messages from Artifacts sketch frames, from Motion make videos, from
+    // the Preview change the site.
+    if (t === 'artifacts' || t === 'motion' || t === 'preview')
+      setTarget(projectId, t === 'preview' ? 'site' : t)
+  }
+
+  const closeSite = (otherTab: number | null): void => {
+    update(projectId, (p) => paneClosingSite(p, otherTab !== null))
+    if (otherTab !== null) previewTab('switch', otherTab)
+  }
+
+  const openSite = (): void => {
+    update(projectId, (p) => ({ ...p, siteClosed: false }))
+    show('preview')
+    previewTab('site', 0)
   }
 
   const closeTool = (t: ToolTab): void => {
-    setOpenTools((open) => withoutToolTab(open, t))
-    if (tab === t) show('preview')
+    update(projectId, (p) => ({ ...p, openTools: withoutToolTab(p.openTools, t) }))
+    if (pane.tab === t) show('preview')
   }
 
   // The sidebar's Connectors (or a chat suggestion) may ask for one connector.
@@ -56,6 +77,15 @@ export function useProjectTabs(projectId: string): {
     const t = setTimeout(() => setConnectorFocus(connectorsRequest.id), 0)
     return () => clearTimeout(t)
   }, [connectorsRequest])
+
+  // A video project opens on Motion the first time (also right after Home makes it); after
+  // that it keeps the tabs it had.
+  useEffect(() => {
+    // (A video project left on its empty Preview goes back to Motion too.)
+    if (opensOn === 'preview' || (saved && saved.tab !== 'preview')) return
+    const t = setTimeout(() => show(opensOn), 0)
+    return () => clearTimeout(t)
+  }, [projectId, opensOn]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The sidebar's and the command palette's tab requests (Neon is a page, not a tab).
   const seenTab = useRef(tabRequest.n)
@@ -70,5 +100,17 @@ export function useProjectTabs(projectId: string): {
     return () => clearTimeout(t)
   }, [tabRequest]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { tab, show, openTools, closeTool, codeOpened, artifactsOpened, connectorFocus }
+  return {
+    tab: pane.tab,
+    show,
+    openTools: pane.openTools,
+    closeTool,
+    codeOpened: pane.codeOpened,
+    artifactsOpened: pane.artifactsOpened,
+    motionOpened: pane.motionOpened,
+    siteClosed: pane.siteClosed,
+    closeSite,
+    openSite,
+    connectorFocus
+  }
 }

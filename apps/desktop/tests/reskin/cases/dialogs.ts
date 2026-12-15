@@ -1,7 +1,7 @@
 import { expect, type ElectronApplication } from '@playwright/test'
 import { mkdir, writeFile } from 'fs/promises'
 import { join } from 'path'
-import { openSample, sampleDir, sidebarRow, SAMPLE } from '../../e2e/launch'
+import { openSample, openToolTab, sampleDir, sidebarRow, SAMPLE } from '../../e2e/launch'
 import type { Case } from '../cases'
 
 // GitHub and Forge hosting need the network and an account, so these cases stand in for
@@ -79,7 +79,7 @@ export const DIALOGS: Case[] = [
     reach: async (win, app) => {
       await seedBoard(app)
       await openSample(win)
-      await sidebarRow(win, 'Artifacts').click()
+      await openToolTab(win, 'Artifacts')
       await win.locator('[data-frame-id="hero"]').getByTestId('frame-head').click()
       await win
         .getByRole('button', { name: /Build this/ })

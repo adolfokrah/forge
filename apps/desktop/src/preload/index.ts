@@ -1,5 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import type {
+  ExportQuality,
+  ProjectKind,
   AppSettings,
   ArtifactPatch,
   ArtifactSize,
@@ -168,7 +170,7 @@ const forge = {
   },
   projects: {
     list: () => invoke('projects:list'),
-    create: (prompt: string) => invoke('projects:create', prompt),
+    create: (prompt: string, kind?: ProjectKind) => invoke('projects:create', prompt, kind),
     openFolder: () => invoke('projects:open-folder'),
     pickFolder: () => invoke('projects:pick-folder'),
     addFolder: (path: string) => invoke('projects:add-folder', path),
@@ -241,6 +243,27 @@ const forge = {
     list: (projectId: string, base: 'reply' | 'saved') => invoke('changes:list', projectId, base),
     baseFile: (projectId: string, base: string, path: string) =>
       invoke('changes:base-file', projectId, base, path)
+  },
+  motion: {
+    status: () => invoke('motion:status'),
+    install: () => invoke('motion:install'),
+    videos: (projectId: string) => invoke('motion:videos', projectId),
+    create: (projectId: string, name: string) => invoke('motion:create', projectId, name),
+    rename: (projectId: string, id: string, name: string) =>
+      invoke('motion:rename', projectId, id, name),
+    remove: (projectId: string, id: string) => invoke('motion:delete', projectId, id),
+    openEditor: (projectId: string, id: string, theme: 'light' | 'dark') =>
+      invoke('motion:open-editor', projectId, id, theme),
+    closeEditor: (projectId: string) => invoke('motion:close-editor', projectId),
+    exportVideo: (projectId: string, id: string, quality: ExportQuality) =>
+      invoke('motion:export', projectId, id, quality),
+    poster: (projectId: string, id: string) => invoke('motion:poster', projectId, id),
+    onExport: (cb: (p: IpcEventMap['motion:export']) => void) => on('motion:export', cb),
+    reveal: (projectId: string, id: string, file?: string) =>
+      invoke('motion:reveal', projectId, id, file),
+    onRuntime: (cb: (p: IpcEventMap['motion:runtime']) => void) => on('motion:runtime', cb),
+    onVideosChanged: (cb: (p: IpcEventMap['motion:videos-changed']) => void) =>
+      on('motion:videos-changed', cb)
   },
   artifacts: {
     list: (projectId: string) => invoke('artifacts:list', projectId),
@@ -315,8 +338,10 @@ const forge = {
   preview: {
     view: (state: PreviewViewState) => invoke('preview:view', state),
     snapshot: () => invoke('preview:snapshot'),
-    tab: (action: 'new' | 'switch' | 'close' | 'back' | 'forward' | 'reload', id: number) =>
-      invoke('preview:tab', action, id),
+    tab: (
+      action: 'new' | 'switch' | 'close' | 'back' | 'forward' | 'reload' | 'site',
+      id: number
+    ) => invoke('preview:tab', action, id),
     tabGo: (id: number, typed: string) => invoke('preview:tab-go', id, typed),
     tabs: () => invoke('preview:tabs'),
     onTabs: (cb: (p: IpcEventMap['preview:tabs']) => void) => on('preview:tabs', cb),

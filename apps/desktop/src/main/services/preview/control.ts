@@ -1,4 +1,6 @@
 import { shell, type WebContents } from 'electron'
+import { access } from 'fs/promises'
+import { join } from 'path'
 import type { PreviewStatus } from '@shared/models'
 import { getProject } from '../projects/store'
 import { prepareProject } from '../projects/setup'
@@ -11,6 +13,14 @@ import { browserAddress } from './view-rules'
 
 // What the preview buttons do: start, take over, open, and the picture and page tools
 // that need the preview to be running first.
+
+/** Whether the folder has a site Forge knows how to start (package.json or a start file). */
+async function hasSite(dir: string): Promise<boolean> {
+  return Promise.any(['package.json', '.forge/start.json'].map((f) => access(join(dir, f)))).then(
+    () => true,
+    () => false
+  )
+}
 
 /** Projects whose preview the person started by hand this session (auto-start is off). */
 const started = new Set<string>()
@@ -27,8 +37,11 @@ export async function previewStatusAndResume(projectId: string): Promise<Preview
   const status = previewStatus(projectId)
   // Reopening a project (or restarting Forge) brings its preview back, unless the
   // person turned that off in Settings: then it waits for the Start button.
-  if (status.state === 'stopped' && (getAppSettings().autoStartPreview || started.has(projectId)))
-    void prepareProject(await getProject(projectId))
+  if (status.state === 'stopped' && (getAppSettings().autoStartPreview || started.has(projectId))) {
+    const project = await getProject(projectId)
+    // A video project has no site to start until the person asks the AI for one.
+    if (project.kind !== 'motion' || (await hasSite(project.path))) void prepareProject(project)
+  }
   return status
 }
 

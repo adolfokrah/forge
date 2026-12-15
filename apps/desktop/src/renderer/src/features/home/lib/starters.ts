@@ -2,7 +2,7 @@
 
 /** A first-run starter card: its icon, title, the line under it and the prompt it fills in. */
 export interface StarterCard {
-  icon: 'house' | 'app' | 'document' | 'cart'
+  icon: 'house' | 'app' | 'document' | 'cart' | 'rocket' | 'clip' | 'explainer' | 'sparkle'
   title: string
   detail: string
   prompt: string

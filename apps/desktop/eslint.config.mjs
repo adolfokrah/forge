@@ -15,7 +15,8 @@ export default defineConfig(
       '.claude/**',
       'test-results/**',
       'scripts/**',
-      'templates/**'
+      'templates/**',
+      'resources/motion-editor/**'
     ]
   },
   tseslint.configs.recommended,
