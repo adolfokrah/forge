@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AgentStep } from '@shared/models'
-import { fileEdits, isFileEdit, lineCounts, stepIcon } from './steps'
+import { fileEdits, isFileEdit, stepIcon } from './steps'
 
 const step = (over: Partial<AgentStep>): AgentStep => ({
   id: Math.random().toString(36),
@@ -28,13 +28,6 @@ describe('file edits', () => {
       { path: 'src/b.css', added: 2, removed: 7, preview: null }
     ])
     expect([r.added, r.removed]).toEqual([9, 8])
-  })
-
-  it('writes counts like the design, leaving out zeros', () => {
-    expect(lineCounts(48, 21)).toBe('+48 −21')
-    expect(lineCounts(14, 0)).toBe('+14')
-    expect(lineCounts(0, 3)).toBe('−3')
-    expect(lineCounts(0, 0)).toBe('')
   })
 })
 

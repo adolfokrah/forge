@@ -39,15 +39,15 @@ export function changeHint(markers: Marker[], base: ChangeBase): string | null {
 }
 
 /**
- * How a marker shows in the editor: changed lines tinted (Monaco's own range highlight,
- * coloured by the theme) with a brand bar beside them; removed lines a short mark. Monaco
- * strips anything but letters, digits, - and _ from class names, so only plain ones work.
+ * How a marker shows in the editor, in git's standard colours (app.css .git-*): added
+ * lines green, modified lines blue, each a gutter bar and a faint tint; deleted lines a
+ * red wedge. Monaco strips anything but letters, digits, - and _ from class names, so
+ * only plain ones work.
  */
 export function markerDecoration(m: Marker): {
   className?: string
   linesDecorationsClassName: string
 } {
-  return m.kind === 'deleted'
-    ? { linesDecorationsClassName: 'border-b-2 border-text-faint' }
-    : { className: 'rangeHighlight', linesDecorationsClassName: 'border-l-2 border-brand' }
+  if (m.kind === 'deleted') return { linesDecorationsClassName: 'git-gutter-deleted' }
+  return { className: `git-line-${m.kind}`, linesDecorationsClassName: `git-gutter-${m.kind}` }
 }

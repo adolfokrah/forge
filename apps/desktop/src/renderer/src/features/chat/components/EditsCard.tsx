@@ -1,6 +1,7 @@
 import { Pencil } from 'lucide-react'
 import type { AgentStep } from '@shared/models'
-import { fileEdits, lineCounts } from '../lib/steps'
+import { LineCounts } from '@renderer/components/git/LineCounts'
+import { fileEdits } from '../lib/steps'
 import { EditedFileRow } from './EditedFileRow'
 
 /** "Edited 3 files  +48 −21", then one row per file (.edits). A row opens to the new code. */
@@ -11,9 +12,7 @@ export function EditsCard({ steps }: { steps: AgentStep[] }): React.JSX.Element 
       <div className="flex items-center gap-[8px] px-[10px] py-[8px] text-text-muted">
         <Pencil className="size-[13px] flex-none" />
         Edited {files.length} {files.length === 1 ? 'file' : 'files'}
-        <span className="ml-auto font-mono text-[11px] text-text-faint">
-          {lineCounts(added, removed)}
-        </span>
+        <LineCounts added={added} removed={removed} className="ml-auto text-[11px]" />
       </div>
       {files.map((f) => (
         <EditedFileRow key={f.path} file={f} />

@@ -1,10 +1,12 @@
+import { cn } from '@renderer/lib/cn'
+import { gitDotClass } from '@renderer/lib/git-status'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/button'
 import type { FileChange } from '@shared/models'
 import type { OpenFile } from '../hooks/useOpenFiles'
 
 /**
- * The bar over the editor (frames split-code: .eh): the open files as tabs, a brand dot
+ * The bar over the editor (frames split-code: .eh): the open files as tabs, a dot in git's colour
  * on changed ones, a close × on hover, and the open file's change hint at the right.
  */
 export function EditorTabs({
@@ -40,7 +42,14 @@ export function EditorTabs({
             onClick={() => setActive(f.path)}
           >
             <span className="truncate">{f.path.split('/').pop()}</span>
-            {changes.has(f.path) && <span className="size-[6px] flex-none rounded-full bg-brand" />}
+            {changes.has(f.path) && (
+              <span
+                className={cn(
+                  'size-[6px] flex-none rounded-full',
+                  gitDotClass(changes.get(f.path)!)
+                )}
+              />
+            )}
             <Button
               variant="ghost"
               size="icon-xs"

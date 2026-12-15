@@ -1,3 +1,4 @@
+import { gitDotClass } from '@renderer/lib/git-status'
 import type { FileChange, FileNode } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { cn } from '@renderer/lib/cn'
@@ -6,7 +7,7 @@ import { Item } from '@renderer/components/ui/item'
 
 /**
  * The file tree's files and folders, one level per call (frames split-code: .tr): no
- * chevrons, a folder opens on click, a brand dot on files (and folders) with changes.
+ * chevrons, a folder opens on click, a dot in git's colour on files (and folders) with changes.
  */
 export function Tree({
   nodes,
@@ -53,7 +54,10 @@ export function Tree({
                 <span className="min-w-0 truncate">{n.name}</span>
                 {changed && (
                   <span
-                    className={cn('ml-auto size-[6px] flex-none rounded-full bg-brand')}
+                    className={cn(
+                      'ml-auto size-[6px] flex-none rounded-full',
+                      gitDotClass(changes.get(n.path) ?? 'modified')
+                    )}
                     title={n.kind === 'dir' ? 'Has changes' : 'Changed'}
                   />
                 )}

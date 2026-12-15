@@ -38,11 +38,18 @@ describe('changeHint', () => {
 })
 
 describe('markerDecoration', () => {
-  it('tints changed lines and marks removed ones in the gutter', () => {
+  it('uses git colours: green added, blue modified, a red mark for removed', () => {
     const added = markerDecoration({ kind: 'added', start: 1, end: 1 })
-    expect(added.className).toBe('rangeHighlight')
-    expect(added.linesDecorationsClassName).toMatch(/border-brand/)
-    expect(markerDecoration({ kind: 'deleted', start: 1, end: 1 }).className).toBeUndefined()
+    expect(added).toEqual({
+      className: 'git-line-added',
+      linesDecorationsClassName: 'git-gutter-added'
+    })
+    expect(markerDecoration({ kind: 'modified', start: 1, end: 1 }).linesDecorationsClassName).toBe(
+      'git-gutter-modified'
+    )
+    const deleted = markerDecoration({ kind: 'deleted', start: 1, end: 1 })
+    expect(deleted.className).toBeUndefined()
+    expect(deleted.linesDecorationsClassName).toBe('git-gutter-deleted')
   })
   it('uses only class names Monaco keeps (letters, digits, - and _)', () => {
     for (const kind of ['added', 'modified', 'deleted'] as const)

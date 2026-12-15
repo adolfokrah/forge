@@ -74,6 +74,12 @@
   --color-diff-add-sign: var(--diff-add-sign);
   --color-diff-del-sign: var(--diff-del-sign);
   --color-diff-hunk: var(--diff-hunk);
+  --color-git-added: var(--git-added);
+  --color-git-modified: var(--git-modified);
+  --color-git-deleted: var(--git-deleted);
+  --color-git-added-fg: var(--git-added-fg);
+  --color-git-modified-fg: var(--git-modified-fg);
+  --color-git-deleted-fg: var(--git-deleted-fg);
   --color-brand-hover: var(--brand-hover);
   --color-on-brand: var(--on-brand);
   --color-paper: var(--paper);
@@ -170,4 +176,28 @@ html[data-platform='darwin'] .sidebar-top {
 }
 ::-webkit-scrollbar-thumb:active {
   background-color: color-mix(in srgb, var(--paper) 32%, transparent);
+}
+
+/* The Code editor's change markers (Monaco takes only plain class names), in git's
+   standard colours: a bar in the gutter and a faint tint on added and modified lines,
+   a red wedge where lines were deleted. */
+.git-line-added {
+  background: color-mix(in srgb, var(--git-added) 10%, transparent);
+}
+.git-line-modified {
+  background: color-mix(in srgb, var(--git-modified) 10%, transparent);
+}
+.git-gutter-added {
+  border-left: 3px solid var(--git-added);
+  margin-left: 3px;
+}
+.git-gutter-modified {
+  border-left: 3px solid var(--git-modified);
+  margin-left: 3px;
+}
+.git-gutter-deleted {
+  margin-left: 3px;
+  border-left: 5px solid transparent;
+  border-top: 4px solid var(--git-deleted);
+  height: 0 !important;
 }

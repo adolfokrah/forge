@@ -40,11 +40,6 @@ export function fileEdits(steps: AgentStep[]): {
   }
 }
 
-/** "+48 −21", "+14" or "−3": a change's line counts, leaving out a zero side. */
-export function lineCounts(added: number, removed: number): string {
-  return [added ? `+${added}` : '', removed ? `−${removed}` : ''].filter(Boolean).join(' ')
-}
-
 // First match wins: the step labels are written in main (agents/claude/describe.ts,
 // browser/labels.ts and the Codex and ACP equivalents).
 const KINDS: [RegExp, string][] = [
