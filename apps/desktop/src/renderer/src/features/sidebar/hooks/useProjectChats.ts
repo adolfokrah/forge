@@ -29,6 +29,7 @@ export function useProjectChats(
   const go = useUi((s) => s.go)
   const chatHidden = useUi((s) => s.chatHidden)
   const toggleChat = useUi((s) => s.toggleChat)
+  const setProjectPage = useUi((s) => s.setProjectPage)
   const shown = showAll ? all : all.slice(0, CHATS_SHOWN)
 
   return {
@@ -43,6 +44,8 @@ export function useProjectChats(
       void openChat(projectId, chatId).then(() => {
         open(projectId)
         go('project')
+        // Back from Connectors or Neon to the chat, even if it was already the open one.
+        setProjectPage(null)
         if (chatHidden) toggleChat()
       })
     },

@@ -25,7 +25,7 @@ export function useProjectTree(): {
   const { projects, loaded } = useProjectList()
   const currentId = useProjects((s) => s.currentId)
   const open = useProjects((s) => s.open)
-  const { page, go, projectAction, startProjectAction } = useUi()
+  const { page, go, projectAction, startProjectAction, setProjectPage } = useUi()
   // Renaming in place: from a row's ⋯ menu, or the palette's "Rename project" (the open one).
   const [renaming, setRenaming] = useState<string | null>(null)
   // Projects the person opened or closed in the tree; the open project starts expanded.
@@ -47,6 +47,8 @@ export function useProjectTree(): {
     openProject: (id) => {
       open(id)
       go('project')
+      // A project opens on its chat and pane, not on Connectors or Neon.
+      setProjectPage(null)
       setExpanded((e) => ({ ...e, [id]: true }))
     },
     showingAll,
