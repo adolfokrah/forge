@@ -52,8 +52,11 @@ export function createWindow(): void {
   // Only https links leave the app, and they open in the user's browser. A site in the
   // preview (it sends itself as the referrer) can't open them on its own.
   win.webContents.setWindowOpenHandler(({ url, referrer }) => {
-    // A link in Forge's own page: the person picks Forge's browser or their own.
-    if (url.startsWith('https:') && !isLocalOrigin(referrer.url)) openLink(url)
+    // A link in Forge's own page: the person picks Forge's browser or their own. In
+    // development Forge's page is itself on localhost, so it's told apart by its address.
+    const fromForge =
+      !isLocalOrigin(referrer.url) || sameOrigin(referrer.url, win.webContents.getURL())
+    if (url.startsWith('https:') && fromForge) openLink(url)
     return { action: 'deny' }
   })
   win.webContents.on('will-navigate', (event, url) => {
@@ -72,5 +75,14 @@ export function createWindow(): void {
     win.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
     win.loadFile(join(__dirname, '../renderer/index.html'))
+  }
+}
+
+/** Whether two addresses are on the same origin (false for anything unreadable). */
+function sameOrigin(a: string, b: string): boolean {
+  try {
+    return new URL(a).origin === new URL(b).origin
+  } catch {
+    return false
   }
 }
