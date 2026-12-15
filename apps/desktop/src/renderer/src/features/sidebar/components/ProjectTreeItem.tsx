@@ -53,7 +53,7 @@ export function ProjectTreeItem({
                 variant="ghost"
                 size="icon-xs"
                 title={expanded ? 'Hide chats' : 'Show chats'}
-                className="absolute top-1/2 left-0.5 z-10 h-5 w-3.5 -translate-y-1/2 rounded-[4px] text-[11px] text-text-faint hover:bg-transparent hover:text-paper"
+                className="absolute top-4 left-0.5 z-10 h-5 w-3.5 -translate-y-1/2 rounded-[4px] text-[11px] text-text-faint hover:bg-transparent hover:text-paper"
               >
                 <ChevronRight
                   className={cn('size-3 transition-transform', expanded && 'rotate-90')}
