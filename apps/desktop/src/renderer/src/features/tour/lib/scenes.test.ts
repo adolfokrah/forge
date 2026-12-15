@@ -37,7 +37,7 @@ describe('connectorsAt', () => {
     const later = connectorsAt(CONN.connected)
     expect(later.selected).toMatchObject({ name: 'Resend', added: true, accountConnected: true })
     expect(connectorsAt(CONN.features).tab).toBe('features')
-    expect(connectorsAt(CONN.signIn).signingIn).toBe(true)
+    expect(connectorsAt(CONN.signIn)).toMatchObject({ tab: 'settings', signingIn: true })
   })
 })
 

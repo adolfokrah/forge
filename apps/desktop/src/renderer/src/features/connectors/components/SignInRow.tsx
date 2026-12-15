@@ -1,8 +1,13 @@
 import type { ConnectorInfo } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/WorkbenchButton'
+import { Button } from '@renderer/components/ui/button'
+import { Spinner } from '@renderer/components/ui/spinner'
+import { cn } from '@renderer/lib/cn'
+import { NOTE } from '@renderer/lib/dialog-classes'
 import { COMPUTER } from '@renderer/lib/osWords'
 import type { useConnectorSetup } from '../hooks/useConnectorSetup'
+import { INLINE_LINK, SETUP_ROW } from '../lib/classes'
+import { SetupDoneRow } from './SetupDoneRow'
 
 /** "Connect with <service>" in the browser, or who is connected with a way to sign out. */
 export function SignInRow({
@@ -16,32 +21,26 @@ export function SignInRow({
   return (
     <>
       {c.oauth && c.accountConnected && (
-        <div className="cx-setup-row done">
-          <Icon name="pass-filled" className="ok" />
-          <span>
-            {c.oauthAccount ? `Connected as ${c.oauthAccount}` : `${c.name} connected`}
-            <span className="muted"> · shared by all your projects</span>
-          </span>
-          <a
-            className="link"
-            title={`Signs out of ${c.name} on this ${COMPUTER}`}
-            onClick={() => void signIn(false)}
-          >
-            Disconnect
-          </a>
-        </div>
+        <SetupDoneRow
+          action="Disconnect"
+          actionTitle={`Signs out of ${c.name} on this ${COMPUTER}`}
+          onAction={() => void signIn(false)}
+        >
+          {c.oauthAccount ? `Connected as ${c.oauthAccount}` : `${c.name} connected`}
+          <span className="text-text-faint"> · shared by all your projects</span>
+        </SetupDoneRow>
       )}
       {c.oauth && !c.accountConnected && (
-        <div className="cx-setup-row">
-          <Button onClick={() => void signIn(true)} disabled={busy}>
+        <div className={SETUP_ROW}>
+          <Button size="sm" onClick={() => void signIn(true)} disabled={busy}>
             {busy ? (
-              <Icon name="loading" spin size={14} />
+              <Spinner className="size-3.5" />
             ) : (
-              <Icon name="link-external" size={14} />
+              <Icon name="link-external" className="size-3.5" />
             )}
             {busy ? 'Waiting for your browser…' : `Connect with ${c.name}`}
           </Button>
-          <small className="muted">
+          <small className={NOTE}>
             Opens {c.name} in your browser. Approve Forge there and come back; Forge keeps the
             sign-in in your {COMPUTER === 'Mac' ? 'Keychain' : 'secure storage'}.
             {c.siteKeySecret
@@ -52,9 +51,13 @@ export function SignInRow({
             {c.siteKeySecret && c.account && !pasteInstead && (
               <>
                 {' '}
-                <a className="link" onClick={() => setPasteInstead(true)}>
+                <Button
+                  variant="link"
+                  className={cn(INLINE_LINK, 'text-[11.5px]')}
+                  onClick={() => setPasteInstead(true)}
+                >
                   Paste an API key instead
-                </a>
+                </Button>
               </>
             )}
           </small>

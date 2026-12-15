@@ -9,6 +9,7 @@ export const CONN = {
   typing: [1.6, 2.4],
   picked: 3.6,
   added: 5,
+  settings: 5.7,
   signIn: 6.4,
   connected: 8,
   account: 'maya@crumbandco.com',
@@ -32,14 +33,12 @@ export const CONN_SCRIPT: SceneScript = {
   camera: [
     { at: 0, to: null, zoom: 1 },
     { at: 0.8, to: null, zoom: 1 },
-    { at: 1.4, to: '.cx-side', zoom: 2 },
-    { at: 3.6, to: '.cx-side', zoom: 2 },
-    { at: 4.3, to: '.ext-head', zoom: 1.8 },
-    { at: 8.6, to: '.ext-head', zoom: 1.8 },
-    { at: 9.4, to: '.ext-body', zoom: 1.6 },
-    { at: 12.4, to: '.ext-body', zoom: 1.6 },
-    { at: 13.1, to: '.ext-prompts', zoom: 2 },
-    { at: 14, to: '.ext-prompts', zoom: 2 },
+    { at: 1.4, to: 'cx-list', zoom: 1.8 },
+    { at: 3.6, to: 'cx-list', zoom: 1.8 },
+    { at: 4.3, to: 'cx-detail', zoom: 1.6 },
+    { at: 12.4, to: 'cx-detail', zoom: 1.6 },
+    { at: 13.1, to: 'cx-overview', zoom: 1.8 },
+    { at: 14, to: 'cx-overview', zoom: 1.8 },
     { at: 14.6, to: 'composer', zoom: 2.3 },
     { at: 15.4, to: 'composer', zoom: 2.3 },
     { at: 16, to: 'chat-last', zoom: 2 },
@@ -50,20 +49,22 @@ export const CONN_SCRIPT: SceneScript = {
   ],
   cursor: [
     { at: 0, to: { x: 1000, y: 600 } },
-    { at: 1.2, to: '.cx-search' },
-    { at: 2.8, to: '.cx-search' },
+    { at: 1.2, to: 'cx-search' },
+    { at: 2.8, to: 'cx-search' },
     { at: 3.4, to: 'row-resend' },
     { at: 4.2, to: 'row-resend' },
-    { at: 4.8, to: '.ext-actions .btn' },
-    { at: 5.6, to: '.ext-actions .btn' },
+    { at: 4.8, to: 'cx-add' },
+    { at: 5.1, to: 'cx-add' },
+    { at: 5.5, to: 'cx-tab-settings' },
+    { at: 5.8, to: 'cx-tab-settings' },
     { at: 6.2, to: 'sign-in' },
     { at: 8.6, to: 'sign-in' },
-    { at: 9.2, to: '.ext-tabs span:nth-child(2)' },
-    { at: 10, to: '.ext-tabs span:nth-child(2)' },
-    { at: 12.6, to: '.ext-tabs span:nth-child(1)' },
-    { at: 13.2, to: '.ext-tabs span:nth-child(1)' },
-    { at: 13.6, to: '.cx-prompt' },
-    { at: 14.4, to: '.cx-prompt' },
+    { at: 9.2, to: 'cx-tab-features' },
+    { at: 10, to: 'cx-tab-features' },
+    { at: 12.6, to: 'cx-tab-overview' },
+    { at: 13.2, to: 'cx-tab-overview' },
+    { at: 13.6, to: '[data-tour=cx-overview] button' },
+    { at: 14.4, to: '[data-tour=cx-overview] button' },
     { at: 15.2, to: 'send' },
     { at: 16.2, to: 'send' },
     { at: 17, to: { x: 260, y: 400 } },
@@ -72,7 +73,7 @@ export const CONN_SCRIPT: SceneScript = {
     { at: 24.4, to: 'mail' },
     { at: 29.6, to: { x: 1000, y: 600 } }
   ],
-  clicks: [1.4, 3.6, 5, 6.4, 9.4, 12.8, 13.8, 15.4],
+  clicks: [1.4, 3.6, 5, 5.7, 6.4, 9.4, 12.8, 13.8, 15.4],
   chapters: [
     { at: 0, label: 'Find a service' },
     { at: 4.4, label: 'Add and connect it' },
@@ -82,12 +83,15 @@ export const CONN_SCRIPT: SceneScript = {
   ]
 }
 
+/** The detail panel's tabs, as the Connectors page names them. */
+export type CxTab = 'overview' | 'features' | 'settings'
+
 /** The Connectors tab at `t`: the search, the list, which connector is open, and its tab. */
 export function connectorsAt(t: number): {
   search: string
   list: ConnectorInfo[]
   selected: ConnectorInfo
-  tab: 'details' | 'features'
+  tab: CxTab
   signingIn: boolean
 } {
   const search = typedAt(CONN.search, CONN.typing[0], CONN.typing[1], t)
@@ -105,7 +109,12 @@ export function connectorsAt(t: number): {
     search,
     list,
     selected: all.find((c) => c.id === selectedId)!,
-    tab: t >= CONN.features && t < CONN.details ? 'features' : 'details',
+    tab:
+      t >= CONN.features && t < CONN.details
+        ? 'features'
+        : t >= CONN.settings && t < CONN.features
+          ? 'settings'
+          : 'overview',
     signingIn: t >= CONN.signIn && t < CONN.connected
   }
 }
