@@ -1,3 +1,4 @@
+import { Button } from '@renderer/components/ui/button'
 import { PANEL_LABEL, PANEL_NOTE } from '../lib/classes'
 
 /** The site's images (and videos) as a grid: click one, or drag it onto a frame. */
@@ -18,12 +19,12 @@ export function AssetGrid({
       <div className={PANEL_LABEL}>Images</div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-1.5">
         {assets.slice(0, 60).map((a) => (
-          <button
+          <Button
             key={a.path}
-            type="button"
+            variant="outline"
             title={a.path}
             draggable
-            className="aspect-square cursor-grab overflow-hidden rounded-[7px] border border-line bg-ink hover:border-text-faint"
+            className="aspect-square h-auto cursor-grab overflow-hidden rounded-[7px] bg-ink p-0 hover:border-text-faint hover:bg-ink"
             onDragStart={(e) => {
               e.dataTransfer.setData('application/x-forge-asset', JSON.stringify(a))
               e.dataTransfer.effectAllowed = 'copy'
@@ -45,7 +46,7 @@ export function AssetGrid({
                 className="size-full object-cover"
               />
             )}
-          </button>
+          </Button>
         ))}
       </div>
       <p className={PANEL_NOTE}>{hint}</p>

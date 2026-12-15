@@ -1,8 +1,7 @@
 import { expect, type Page } from '@playwright/test'
-import { mkdir, readdir, stat, writeFile } from 'fs/promises'
-import { tmpdir } from 'os'
+import { mkdir, writeFile } from 'fs/promises'
 import { join } from 'path'
-import { openSample, sampleDir } from '../../e2e/launch'
+import { openSample, SAMPLE } from '../../e2e/launch'
 import type { Case } from '../cases'
 
 // The Artifacts board, seeded like the design: a page "Artifacts UI" with four frames in
@@ -18,19 +17,21 @@ const NAMES = [
 const page = (name: string, shade: string): string =>
   `<!-- frame name="${name}" size="desktop" group="Forge app · Split panels" -->\n<!doctype html><html><body style="margin:0;height:800px;background:${shade};color:#ddd;font:32px system-ui;display:grid;grid-template-columns:216px 424px 1fr"><div style="background:#0f0f0f"></div><div style="padding:40px">${name}</div><div style="background:#0f0f0f;border-left:1px solid #222"></div></body></html>\n`
 
-/** The e2e launch's home folder: the newest one in the temp folder. */
-async function home(): Promise<string> {
-  const dirs = (await readdir(tmpdir())).filter((d) => d.startsWith('forge-e2e-'))
-  const times = await Promise.all(dirs.map(async (d) => (await stat(join(tmpdir(), d))).mtimeMs))
-  return join(tmpdir(), dirs[times.indexOf(Math.max(...times))])
+/** The sample project's folder, as the app has it. */
+async function sampleRoot(win: Page): Promise<string> {
+  const res = (await win.evaluate(() => window.forge.projects.list())) as {
+    success: boolean
+    data?: { name: string; path: string }[]
+  }
+  const p = res.data?.find((x) => x.name === SAMPLE)
+  if (!p) throw new Error('The sample project is missing')
+  return p.path
 }
 
-async function seed(): Promise<void> {
-  const root = join(sampleDir(await home()), '.forge/artifacts')
+async function seed(win: Page): Promise<void> {
+  const root = join(await sampleRoot(win), '.forge/artifacts')
   await mkdir(join(root, 'frames'), { recursive: true })
   await mkdir(join(root, 'history', NAMES[0][0]), { recursive: true })
-  for (const [id, name] of NAMES)
-    await writeFile(join(root, 'frames', `${id}.html`), page(name, '#030202'))
   for (const [i, at] of [Date.now() - 46 * 60_000, Date.now() - 38 * 60_000].entries())
     await writeFile(
       join(root, 'history', NAMES[0][0], `${at}.html`),
@@ -69,12 +70,15 @@ async function seed(): Promise<void> {
     ])
   )
   await writeFile(join(root, 'board.json'), JSON.stringify({ frames }))
+  // The frames last, so the board finds their places and pages already there.
+  for (const [id, name] of NAMES)
+    await writeFile(join(root, 'frames', `${id}.html`), page(name, '#030202'))
 }
 
 /** The sample project's Artifacts tab, with the first frame selected. */
 async function toBoard(win: Page): Promise<void> {
-  await seed()
   await openSample(win)
+  await seed(win)
   await win.getByRole('tab', { name: /^Artifacts/ }).click()
   await win.getByTestId('page-picker').click()
   await win.getByRole('option', { name: /Artifacts UI/ }).click()

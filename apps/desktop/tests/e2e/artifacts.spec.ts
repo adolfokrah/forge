@@ -62,7 +62,9 @@ const head = (win: Page, id: string): Locator => frame(win, id).getByTestId('fra
 /** The page picker's list, opened if it isn't. */
 async function picker(win: Page): Promise<Locator> {
   const list = win.getByRole('listbox')
-  if (!(await list.isVisible())) await win.getByTestId('page-picker').click()
+  // Open by the button's state, not the list's: a closing list is still on screen a moment.
+  const button = win.getByTestId('page-picker')
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click()
   await expect(list).toBeVisible()
   return list
 }
@@ -270,7 +272,7 @@ test('Tidy up lays the page out in rows, and Undo puts it back', async () => {
   expect(tidy.bravo.y).toBeLessThan(tidy.charlie.y)
   await win.getByRole('button', { name: 'Undo' }).click()
   await expect.poll(async () => (await boardOf(root)).charlie.x).toBe(before.charlie.x)
-  expect((await boardOf(root)).charlie.y).toBe(before.charlie.y)
+  await expect.poll(async () => (await boardOf(root)).charlie.y).toBe(before.charlie.y)
   // Not offered on Components, whose sheets keep their grid.
   await showPage(win, 'components')
   await moreTools(win)
