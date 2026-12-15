@@ -1,9 +1,12 @@
+import { Check } from 'lucide-react'
 import type { FigmaScreen } from '@shared/models'
+import { Button } from '@renderer/components/ui/button'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Item } from '@renderer/components/ui/item'
 import { Spinner } from '@renderer/components/ui/spinner'
+import { cn } from '@renderer/lib/cn'
+import { screenSize } from '../lib/figma-screens'
 
-/** One screen in the Figma picker: its picture (or a spinner), name, hint and size. */
+/** One screen in the Figma picker (.fs): its picture with a tick, its name and size. */
 export function FigmaScreenCard({
   screen: s,
   thumb,
@@ -17,36 +20,38 @@ export function FigmaScreenCard({
   onToggle: () => void
 }): React.JSX.Element {
   return (
-    <Item
-      asChild
-      variant="outline"
-      data-picked={picked}
-      className="min-w-0 flex-col flex-nowrap items-stretch gap-1 rounded-[10px] border-line bg-ink p-1.5 text-left hover:border-text-faint data-[picked=true]:border-paper"
+    <Button
+      variant="ghost"
+      data-testid="figma-screen"
+      aria-pressed={picked}
+      title={[s.page, s.name, s.hint && `“${s.hint}”`].filter(Boolean).join(' · ')}
+      onClick={onToggle}
+      className="block h-auto min-w-0 rounded-none p-0 text-left font-normal whitespace-normal hover:bg-transparent"
     >
-      <button type="button" data-testid="figma-screen" aria-pressed={picked} onClick={onToggle}>
-        <span className="relative grid h-[120px] place-items-center overflow-hidden rounded-[6px] bg-ink-3 text-text-faint">
-          {thumb ? (
-            <img src={thumb} alt="" className="max-h-full max-w-full object-contain" />
-          ) : thumb === undefined ? (
-            <Spinner />
-          ) : (
-            <Icon name="symbol-color" />
-          )}
-          {picked && (
-            <Icon
-              name="pass-filled"
-              className="absolute top-1.5 right-1.5 size-[18px] text-paper"
-            />
-          )}
-        </span>
-        <span className="truncate px-0.5 text-[13.5px] text-paper">{s.name}</span>
-        {s.hint && (
-          <span className="line-clamp-2 px-0.5 text-[12.5px] text-text-muted">“{s.hint}”</span>
+      <span
+        className={cn(
+          'relative grid h-[104px] place-items-center overflow-hidden rounded-[9px] border border-line bg-ink-3 text-text-faint',
+          picked && 'outline-2 outline-offset-1 outline-paper'
         )}
-        <small className="truncate px-0.5 text-[12px] text-text-faint">
-          {s.page} · {s.width}×{s.height}
-        </small>
-      </button>
-    </Item>
+      >
+        {thumb ? (
+          <img src={thumb} alt="" className="size-full object-cover object-top" />
+        ) : thumb === undefined ? (
+          <Spinner />
+        ) : (
+          <Icon name="symbol-color" className="size-4" />
+        )}
+        <span
+          className={cn(
+            'absolute top-[7px] right-[7px] grid size-5 place-items-center rounded-full',
+            picked ? 'bg-paper text-ink' : 'border-[1.5px] border-paper bg-ink/50'
+          )}
+        >
+          {picked && <Check className="size-3" strokeWidth={2.4} />}
+        </span>
+      </span>
+      <b className="mt-[7px] block truncate text-[13.5px] font-medium text-paper">{s.name}</b>
+      <small className="block truncate text-[12px] text-text-faint">{screenSize(s)}</small>
+    </Button>
   )
 }

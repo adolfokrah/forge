@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { FigmaScreen } from '@shared/models'
 import { MAX_ATTACHMENTS } from '@shared/constants'
-import { countKinds, defaultKind, figmaDraft, filterScreens, togglePick } from './figma-screens'
+import {
+  countKinds,
+  defaultKind,
+  figmaDraft,
+  filterScreens,
+  screenSize,
+  togglePick
+} from './figma-screens'
 
 const screen = (
   id: string,
@@ -66,5 +73,14 @@ describe('figmaDraft', () => {
       ],
       preview: 'pic-a'
     })
+  })
+})
+
+describe('screenSize', () => {
+  it('names the device for pages and phone screens, else gives the size', () => {
+    expect(screenSize({ kind: 'website', width: 1440, height: 3000 })).toBe('Desktop · 1440 wide')
+    expect(screenSize({ kind: 'website', width: 768, height: 1000 })).toBe('Tablet · 768 wide')
+    expect(screenSize({ kind: 'phone', width: 390, height: 844 })).toBe('Phone · 390 wide')
+    expect(screenSize({ kind: 'component', width: 120.4, height: 40 })).toBe('120×40')
   })
 })

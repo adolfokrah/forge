@@ -5,7 +5,7 @@ import { KINDS } from '../lib/figma-screens'
 
 type Kind = FigmaScreen['kind']
 
-/** The Figma picker's tabs (only kinds the file has) and how many screens are picked. */
+/** The Figma picker's tabs (.ftabs: only kinds the file has, with counts) and how many are picked. */
 export function FigmaKindTabs({
   tab,
   counts,
@@ -18,23 +18,23 @@ export function FigmaKindTabs({
   onPick: (k: Kind) => void
 }): React.JSX.Element {
   return (
-    <div className="flex items-center gap-3">
+    <div className="mt-[12px] mb-[10px] flex items-center gap-[4px]">
       <ToggleGroup
         type="single"
         aria-label="Kind of screen"
         value={tab}
         onValueChange={(v) => v && onPick(v as Kind)}
-        className="flex-wrap gap-[2px]"
+        className="flex-wrap gap-[4px]"
       >
         {KINDS.filter((k) => counts[k.id] > 0).map((k) => (
           <ToggleGroupItem key={k.id} value={k.id} className={KIND_TAB}>
             {k.label}
-            <span className="text-text-faint">{counts[k.id]}</span>
+            <em className="ml-[3px] text-text-faint not-italic">{counts[k.id]}</em>
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
       {picked > 0 && (
-        <span className="ml-auto text-[13px] whitespace-nowrap text-text-muted">
+        <span className="ml-auto text-[13.5px] font-medium whitespace-nowrap text-paper">
           {picked} picked
         </span>
       )}

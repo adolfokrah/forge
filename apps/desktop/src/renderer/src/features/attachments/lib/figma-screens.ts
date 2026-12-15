@@ -53,3 +53,11 @@ export function figmaDraft(
     preview: thumbs[screens[0]?.id] ?? null
   }
 }
+
+/** The line under a screen's name: "Desktop · 1440 wide", "Phone · 390 wide", or its size. */
+export function screenSize(s: Pick<FigmaScreen, 'kind' | 'width' | 'height'>): string {
+  const w = Math.round(s.width)
+  if (s.kind !== 'website' && s.kind !== 'phone') return `${w}×${Math.round(s.height)}`
+  const device = w >= 1024 ? 'Desktop' : w >= 600 ? 'Tablet' : 'Phone'
+  return `${device} · ${w} wide`
+}
