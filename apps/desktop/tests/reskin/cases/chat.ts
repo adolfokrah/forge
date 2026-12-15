@@ -68,7 +68,9 @@ export const CHAT: Case[] = [
     frame: 'split-model',
     reach: async (win) => {
       await toHome(win)
-      await win.getByRole('button', { name: 'Choose a model' }).click()
+      const picker = win.getByRole('button', { name: 'Choose a model' })
+      await expect(picker).toContainText('·', { timeout: 20_000 })
+      await picker.click()
       await expect(win.getByText('Your AI plans')).toBeVisible()
     }
   },

@@ -54,7 +54,10 @@ export function useModelPicker(): {
       if (next) setShown(null)
     },
     current,
-    plans: planRows(options ?? [], agents),
+    // While the models load, no plan is shown as needing setup.
+    plans: options
+      ? planRows(options, agents)
+      : FAMILIES.map((f) => ({ ...f, status: 'Checking…', ready: true })),
     family,
     showFamily: (f) => setShown(f as Family),
     models: (options ?? []).filter((m) => m.family === family),
