@@ -44,7 +44,7 @@ export function RecentProjectRow({
         <ItemTitle className="w-full text-[13px] leading-[1.6] font-medium text-paper">
           {renaming ? <RenameInput project={project} onDone={onRenamed} /> : project.name}
         </ItemTitle>
-        <ItemDescription className="line-clamp-none block truncate font-mono text-[11.5px] leading-[1.6] text-text-faint">
+        <ItemDescription className="line-clamp-none block truncate text-nowrap font-mono text-[11.5px] leading-[1.6] text-text-faint">
           {shortPath(project.path)}
         </ItemDescription>
       </ItemContent>
