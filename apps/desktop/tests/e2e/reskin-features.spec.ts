@@ -57,6 +57,9 @@ test('the board: Z held is the zoom tool, the frame bar sits above the frame', a
   const { app, win } = await launch()
   await toHome(win)
   await toBoard(win, app)
+  // A small window, as on CI: the bar still fits the board.
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1100, 760))
+  await win.waitForTimeout(500)
   // The selected frame (toBoard picks the first): its bar is above it, inside the board.
   const board = (await win.getByTestId('board').boundingBox())!
   const bar = (await win.getByTestId('selection-bar').boundingBox())!

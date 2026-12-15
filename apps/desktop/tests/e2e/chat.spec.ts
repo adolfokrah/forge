@@ -1,8 +1,22 @@
 import { expect, test } from '@playwright/test'
-import { launch, openSample } from './launch'
+import { mkdirSync, writeFileSync } from 'fs'
+import { join } from 'path'
+import { launch, openSample, sampleDir } from './launch'
+
+/** Where a project keeps its own skills. */
+const SKILLS = '.claude/skills'
 
 test('the chat box’s / list shows commands by group, and the arrows and Enter pick one', async () => {
-  const { app, win } = await launch()
+  const { app, win, home } = await launch()
+  // Two project skills, so the list has commands even where no AI is installed (CI).
+  for (const slug of ['menu-page', 'opening-hours']) {
+    const dir = join(sampleDir(home), SKILLS, slug)
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(
+      join(dir, 'SKILL.md'),
+      `---\nname: ${slug}\ndescription: Test skill\n---\nDo it.\n`
+    )
+  }
   await openSample(win)
   // The list is the picked AI's commands: wait for the models first.
   await expect(win.getByRole('button', { name: 'Choose a model' })).toContainText('·', {

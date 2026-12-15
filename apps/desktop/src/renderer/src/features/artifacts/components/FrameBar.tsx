@@ -59,11 +59,14 @@ export function FrameBar({
     <div
       ref={setBar}
       data-testid="selection-bar"
-      className={cn(FLOAT_BAR, '-translate-x-1/2')}
+      className={cn(
+        FLOAT_BAR,
+        'max-w-[calc(100%-16px)] -translate-x-1/2 [&>*:not(:first-child)]:shrink-0'
+      )}
       style={barStyle}
       onMouseDown={(e) => e.stopPropagation()}
     >
-      <span className="max-w-[220px] truncate font-medium">{selected.name}</span>
+      <span className="max-w-[220px] min-w-0 truncate font-medium">{selected.name}</span>
       <Separator orientation="vertical" className={BAR_DIVIDER} />
       {sketch && <FrameWidthMenu f={selected} onWidth={(w) => setWidth(selected.id, w)} />}
       {sketch && selected.size !== 'phone' && selected.size !== 'tablet' && (
