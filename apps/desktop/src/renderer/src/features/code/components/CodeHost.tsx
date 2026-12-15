@@ -45,7 +45,8 @@ export function CodeHost({
             renderSideBySide: true,
             useInlineViewWhenSpaceIsLimited: true,
             fontSize: codeFontSize,
-            fontFamily: "'Geist Mono Variable', ui-monospace, monospace",
+            fontFamily:
+              "'Google Sans Code Variable', ui-monospace, SFMono-Regular, Menlo, monospace",
             minimap: { enabled: false },
             scrollBeyondLastLine: false,
             automaticLayout: true
@@ -65,19 +66,21 @@ export function CodeHost({
             domReadOnly: true,
             readOnlyMessage: { value: 'Read only. Ask in chat to change the code.' },
             fontSize: codeFontSize,
-            fontFamily: "'Geist Mono Variable', ui-monospace, monospace",
+            fontFamily:
+              "'Google Sans Code Variable', ui-monospace, SFMono-Regular, Menlo, monospace",
             minimap: { enabled: false },
             scrollBeyondLastLine: false,
             automaticLayout: true,
             tabSize: 2,
-            renderLineHighlight: 'none',
-            bracketPairColorization: { enabled: false },
-            matchBrackets: 'never',
-            guides: { indentation: false },
+            // Like VS Code: coloured bracket pairs, matching brackets, indent guides, folding.
+            renderLineHighlight: 'line',
+            bracketPairColorization: { enabled: true },
+            matchBrackets: 'always',
+            guides: { indentation: true, bracketPairs: 'active' },
             lineHeight: Math.round(codeFontSize * 1.65),
             lineDecorationsWidth: 14,
             glyphMargin: false,
-            folding: false,
+            folding: true,
             padding: { top: 10, bottom: 10 }
           }}
         />

@@ -1,4 +1,5 @@
 import type { editor } from 'monaco-editor'
+import { DARK_SYNTAX, LIGHT_SYNTAX } from './syntax-colors'
 
 /** The design's colours the editor uses (theme.css tokens), as hex. */
 export interface EditorColors {
@@ -12,41 +13,53 @@ export interface EditorColors {
   brand: string
 }
 
-/** A token's colour for a Monaco rule: hex without the #. */
-const fg = (hex: string): string => hex.replace('#', '')
-
 /**
- * The Code tab's Monaco theme from the design tokens (frames split-code: .code): ink
- * background, dim line numbers, muted text, paper keywords and tags, brand strings.
+ * The Code tab's Monaco theme: the design's ink background, gutter and selection, with
+ * VS Code's own syntax colours (syntax-colors.ts) and coloured bracket pairs.
  */
 export function editorTheme(c: EditorColors, dark: boolean): editor.IStandaloneThemeData {
+  const s = dark ? DARK_SYNTAX : LIGHT_SYNTAX
   return {
     base: dark ? 'vs-dark' : 'vs',
     inherit: true,
     rules: [
-      { token: '', foreground: fg(c.muted) },
-      { token: 'identifier', foreground: fg(c.muted) },
-      { token: 'delimiter', foreground: fg(c.muted) },
-      { token: 'keyword', foreground: fg(c.paper) },
-      { token: 'tag', foreground: fg(c.paper) },
-      { token: 'type.identifier', foreground: fg(c.paper) },
-      { token: 'string', foreground: fg(c.brand) },
-      { token: 'attribute.value', foreground: fg(c.brand) },
-      { token: 'number', foreground: fg(c.brand) },
-      { token: 'comment', foreground: fg(c.faint) }
+      { token: '', foreground: s.text },
+      { token: 'identifier', foreground: s.variable },
+      { token: 'delimiter', foreground: s.delimiter },
+      { token: 'keyword', foreground: s.keyword },
+      { token: 'type', foreground: s.type },
+      { token: 'type.identifier', foreground: s.type },
+      { token: 'string', foreground: s.string },
+      { token: 'string.escape', foreground: s.regexp },
+      { token: 'number', foreground: s.number },
+      { token: 'regexp', foreground: s.regexp },
+      { token: 'comment', foreground: s.comment, fontStyle: 'italic' },
+      { token: 'tag', foreground: s.tag },
+      { token: 'metatag', foreground: s.tag },
+      { token: 'attribute.name', foreground: s.attribute },
+      { token: 'attribute.value', foreground: s.string },
+      { token: 'variable', foreground: s.variable },
+      { token: 'key', foreground: s.variable },
+      { token: 'string.key.json', foreground: s.variable },
+      { token: 'string.value.json', foreground: s.string }
     ],
     colors: {
       'editor.background': c.ink,
-      'editor.foreground': c.muted,
+      'editor.foreground': `#${s.text}`,
       'editorGutter.background': c.ink,
       'editorLineNumber.foreground': c.dim,
       'editorLineNumber.activeForeground': c.faint,
-      'editor.lineHighlightBackground': `${c.ink3}00`,
+      'editor.lineHighlightBackground': `${c.ink3}80`,
       'editor.lineHighlightBorder': `${c.ink3}00`,
       'editorIndentGuide.background1': c.line,
-      // Brackets in the text colour, not rainbow.
+      'editorIndentGuide.activeBackground1': c.dim,
+      'editorBracketMatch.background': `${c.brand}26`,
+      'editorBracketMatch.border': `${c.brand}80`,
       ...Object.fromEntries(
-        [1, 2, 3, 4, 5, 6].map((n) => [`editorBracketHighlight.foreground${n}`, c.muted])
+        [1, 2, 3, 4, 5, 6].map((n) => [
+          `editorBracketHighlight.foreground${n}`,
+          `#${s.brackets[(n - 1) % 3]}`
+        ])
       ),
       'editor.selectionBackground': `${c.brand}40`,
       // Changed lines (markerDecoration's rangeHighlight): brand at 10%.

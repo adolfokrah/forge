@@ -13,16 +13,19 @@ const colors = {
 }
 
 describe('editorTheme', () => {
-  it('puts the design tokens on the editor', () => {
+  it('puts the design tokens on the editor, with VS Code’s syntax colours', () => {
     const t = editorTheme(colors, true)
     expect(t.base).toBe('vs-dark')
     expect(t.colors['editor.background']).toBe('#030202')
     expect(t.colors['editorLineNumber.foreground']).toBe('#5a5a5a')
-    expect(t.rules.find((r) => r.token === 'string')?.foreground).toBe('0078d4')
-    expect(t.rules.find((r) => r.token === 'keyword')?.foreground).toBe('ffffff')
+    expect(t.rules.find((r) => r.token === 'string')?.foreground).toBe('ce9178')
+    expect(t.rules.find((r) => r.token === 'keyword')?.foreground).toBe('569cd6')
+    expect(t.colors['editorBracketHighlight.foreground2']).toBe('#da70d6')
   })
   it('follows the light theme', () => {
-    expect(editorTheme(colors, false).base).toBe('vs')
+    const t = editorTheme(colors, false)
+    expect(t.base).toBe('vs')
+    expect(t.rules.find((r) => r.token === 'keyword')?.foreground).toBe('0000ff')
   })
 })
 
