@@ -29,9 +29,16 @@ async function openSmokeTest(win: Page, agent: 'claude' | 'codex'): Promise<void
 }
 
 async function say(win: Page, text: string): Promise<void> {
-  const box = win.locator('.composer textarea')
+  const box = win.getByTestId('chat-input')
   await box.fill(text)
   await box.press('Enter')
+}
+
+/** "Plan first" lives in the composer's Permissions menu. */
+async function togglePlanFirst(win: Page): Promise<void> {
+  await win.getByTitle('Permissions').click()
+  await win.getByRole('menuitemcheckbox', { name: /Plan first/ }).click()
+  await win.keyboard.press('Escape')
 }
 
 const idle = (win: Page): Promise<void> =>
@@ -46,24 +53,28 @@ test('Claude: questions and approvals', async () => {
     win,
     'Use the AskUserQuestion tool to ask me whether I prefer red or blue. Do not change any files. Then reply with just my answer.'
   )
-  const card = win.locator('.ask-card', { hasText: 'Forge has a question' })
+  const card = win.getByTestId('ask-card').filter({ hasText: /question/ })
   await expect(card).toBeVisible({ timeout: 3 * 60_000 })
   if (SHOTS) await win.screenshot({ path: `${SHOTS}/claude-question.png` })
   await card.getByRole('button', { name: /Blue/ }).click()
-  await card.getByRole('button', { name: 'Answer' }).click()
-  await expect(win.locator('.ask-card.done', { hasText: 'Blue' })).toBeVisible()
+  await card.getByRole('button', { name: 'Send answers' }).click()
+  await expect(
+    win.locator('[data-testid=ask-card][data-answered]', { hasText: 'Blue' })
+  ).toBeVisible()
   await idle(win)
-  await expect(win.locator('.msg-body').last()).toContainText(/blue/i)
+  await expect(win.getByTestId('chat-message').last()).toContainText(/blue/i)
 
   await say(
     win,
     'Run the shell command `whoami` and tell me exactly what it printed. Do not change any files.'
   )
-  const ok = win.locator('.ask-card', { hasText: 'Forge needs your OK' })
+  const ok = win.getByTestId('ask-card').filter({ hasText: /The AI (wants|needs)/ })
   await expect(ok).toBeVisible({ timeout: 3 * 60_000 })
   if (SHOTS) await win.screenshot({ path: `${SHOTS}/claude-permission.png` })
-  await ok.getByRole('button', { name: 'Allow', exact: true }).click()
-  await expect(win.locator('.ask-card.done', { hasText: 'You allowed it.' })).toBeVisible()
+  await ok.getByRole('button', { name: 'This once' }).click()
+  await expect(
+    win.locator('[data-testid=ask-card][data-answered]', { hasText: 'You allowed it.' })
+  ).toBeVisible()
   await idle(win)
   await app.close()
 })
@@ -77,21 +88,25 @@ test('Codex: approvals and plan first', async () => {
     win,
     'Using a shell command, create the file /tmp/forge-approval-test.txt containing hi. It is outside the project, so ask for permission. Do not change files in this project.'
   )
-  const ok = win.locator('.ask-card', { hasText: 'Forge needs your OK' })
+  const ok = win.getByTestId('ask-card').filter({ hasText: /The AI (wants|needs)/ })
   await expect(ok).toBeVisible({ timeout: 4 * 60_000 })
   if (SHOTS) await win.screenshot({ path: `${SHOTS}/codex-permission.png` })
-  await ok.getByRole('button', { name: 'Don’t allow' }).click()
-  await expect(win.locator('.ask-card.done', { hasText: 'You said no.' })).toBeVisible()
+  await ok.getByRole('button', { name: 'No', exact: true }).click()
+  await expect(
+    win.locator('[data-testid=ask-card][data-answered]', { hasText: 'You said no.' })
+  ).toBeVisible()
   await idle(win)
 
-  await win.getByTitle(/Plan first/).click()
+  await togglePlanFirst(win)
   await say(win, 'Change the main heading on the home page to say Hello.')
-  const plan = win.locator('.ask-card', { hasText: 'Here’s the plan' })
+  const plan = win.getByTestId('ask-card').filter({ hasText: 'The plan is ready.' })
   await expect(plan).toBeVisible({ timeout: 4 * 60_000 })
   if (SHOTS) await win.screenshot({ path: `${SHOTS}/codex-plan.png` })
   await win.getByTitle('Stop').click()
-  await expect(win.locator('.ask-card.done', { hasText: 'Not answered' })).toBeVisible()
+  await expect(
+    win.locator('[data-testid=ask-card][data-answered]', { hasText: 'Not answered' })
+  ).toBeVisible()
   await idle(win)
-  await win.getByTitle(/Plan first/).click()
+  await togglePlanFirst(win)
   await app.close()
 })
