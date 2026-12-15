@@ -20,7 +20,6 @@ export function AppShell({ children }: { children: React.ReactNode }): React.JSX
       className="app-shell min-h-0"
       data-sidebar-hidden={sidebarOpen ? undefined : ''}
     >
-      {!sidebarOpen && <ShowSidebarButton />}
       <ResizablePanelGroup orientation="horizontal" {...layout}>
         <ResizablePanel
           id="sidebar"
@@ -42,6 +41,8 @@ export function AppShell({ children }: { children: React.ReactNode }): React.JSX
         </ResizablePanel>
       </ResizablePanelGroup>
       <ProjectActionHost />
+      {/* Last in the page: Electron applies drag areas in order, so this one wins its spot. */}
+      {!sidebarOpen && <ShowSidebarButton />}
     </SidebarProvider>
   )
 }
