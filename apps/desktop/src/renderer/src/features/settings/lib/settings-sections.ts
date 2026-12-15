@@ -1,26 +1,26 @@
 import {
   Book,
   ChartLine,
-  ChartNoAxesColumn,
-  Contrast,
+  ChartBar as ChartNoAxesColumn,
+  CircleHalf as Contrast,
   CreditCard,
   File,
   FileText,
   Folder,
   Globe,
-  KeyRound,
+  Key as KeyRound,
   Keyboard,
   Shield,
   Sparkle,
   User,
-  type LucideIcon
-} from 'lucide-react'
+  type Icon as PhosphorIcon
+} from '@phosphor-icons/react'
 import { billingSection } from '@renderer/stores/ui'
 
 /** A Settings section: one page, listed in the nav and found by the search. */
 export interface Section {
   id: string
-  icon: LucideIcon
+  icon: PhosphorIcon
   title: string
   /** Words the search box matches, besides the title. */
   terms: string

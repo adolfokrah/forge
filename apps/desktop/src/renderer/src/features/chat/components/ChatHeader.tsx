@@ -1,4 +1,9 @@
-import { Ellipsis, PanelRight, Plus, Trash2 } from 'lucide-react'
+import {
+  DotsThree as Ellipsis,
+  SidebarSimple as PanelRight,
+  Plus,
+  Trash as Trash2
+} from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import {
   DropdownMenu,

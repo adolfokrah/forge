@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react'
+import { MagnifyingGlass as Search } from '@phosphor-icons/react'
 import type { Project } from '@shared/models'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@renderer/components/ui/input-group'
 import type { NavGroup } from '../../lib/settings-nav'
@@ -32,7 +32,7 @@ export function SettingsNav({
     >
       <InputGroup className="mb-2 h-8 rounded-[8px] border-line bg-ink-2 px-[10px] shadow-none dark:bg-ink-2">
         <InputGroupAddon className="p-0 text-text-faint">
-          <Search className="size-[14px]" strokeWidth={1.6} />
+          <Search className="size-[14px]" />
         </InputGroupAddon>
         <InputGroupInput
           ref={searchRef}

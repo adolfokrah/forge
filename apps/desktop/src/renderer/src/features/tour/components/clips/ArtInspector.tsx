@@ -1,4 +1,4 @@
-import { Monitor } from 'lucide-react'
+import { Monitor } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { PanelHeader } from '@renderer/features/artifacts/components/PanelHeader'
 import { PANEL_LABEL, PANEL_NOTE } from '@renderer/features/artifacts/lib/classes'

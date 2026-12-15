@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react'
+import { CaretRight as ChevronRight } from '@phosphor-icons/react'
 import type { HostingStatus, PublishedSite } from '@shared/models'
 import { Button } from '@renderer/components/ui/button'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@renderer/components/ui/dropdown-menu'
@@ -66,14 +66,14 @@ export function PublishMenu({
         icon="graph"
         title="Visitors"
         description="See who visits your site."
-        trailing={<ChevronRight className="size-[14px] text-text-faint" strokeWidth={1.8} />}
+        trailing={<ChevronRight className="size-[14px] text-text-faint" />}
         onSelect={openAnalytics}
       />
       <MenuTileItem
         icon="link"
         title="Your own domain"
         description="Use an address like yoursite.com"
-        trailing={<ChevronRight className="size-[14px] text-text-faint" strokeWidth={1.8} />}
+        trailing={<ChevronRight className="size-[14px] text-text-faint" />}
         onSelect={openDomains}
       />
       <DropdownMenuSeparator className="mx-1 my-[6px] bg-line" />

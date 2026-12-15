@@ -1,4 +1,8 @@
-import { ChevronDown, CloudDownload, CloudUpload } from 'lucide-react'
+import {
+  CaretDown as ChevronDown,
+  CloudArrowDown as CloudDownload,
+  CloudArrowUp as CloudUpload
+} from '@phosphor-icons/react'
 import { Badge } from '@renderer/components/ui/badge'
 import { Button } from '@renderer/components/ui/button'
 import {
@@ -55,7 +59,7 @@ export function SyncPill({
               {changes}
             </Badge>
           )}
-          <ChevronDown className="size-2.5! text-text-faint!" strokeWidth={2} />
+          <ChevronDown className="size-2.5! text-text-faint!" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={6} className="w-[300px]" data-testid="sync-menu">

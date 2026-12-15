@@ -1,15 +1,15 @@
 import {
-  Box,
+  Cube as Box,
   Hand,
   Image,
-  LayoutDashboard,
-  MessageSquare,
+  SquaresFour as LayoutDashboard,
+  ChatTeardrop as MessageSquare,
   Monitor,
-  MousePointer2,
-  PenLine,
-  ZoomIn,
-  ZoomOut
-} from 'lucide-react'
+  Cursor as MousePointer2,
+  PencilSimpleLine as PenLine,
+  MagnifyingGlassPlus as ZoomIn,
+  MagnifyingGlassMinus as ZoomOut
+} from '@phosphor-icons/react'
 import { Separator } from '@renderer/components/ui/separator'
 import { BAR_DIVIDER, DOCK_BUTTON, DOCK_ZOOM } from '@renderer/features/artifacts/lib/classes'
 import { cn } from '@renderer/lib/cn'

@@ -1,4 +1,4 @@
-import { Check, ChevronDown, ListChecks } from 'lucide-react'
+import { Check, CaretDown as ChevronDown, ListChecks } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { Icon } from '@renderer/components/ui/Icon'
 import {

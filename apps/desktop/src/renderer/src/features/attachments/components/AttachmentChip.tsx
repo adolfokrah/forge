@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { X } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { Icon } from '@renderer/components/ui/Icon'
 import type { Draft } from '../types'

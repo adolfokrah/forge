@@ -1,5 +1,12 @@
 import type { ArtifactFrame, Artifacts } from '@shared/models'
-import { Copy, Ellipsis, FolderInput, History, PanelRight, Trash2 } from 'lucide-react'
+import {
+  Copy,
+  DotsThree as Ellipsis,
+  FolderOpen as FolderInput,
+  ClockCounterClockwise as History,
+  SidebarSimple as PanelRight,
+  Trash as Trash2
+} from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import {
   DropdownMenu,

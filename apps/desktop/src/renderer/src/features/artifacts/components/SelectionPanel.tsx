@@ -1,5 +1,10 @@
 import type { ArtifactFrame, Artifacts } from '@shared/models'
-import { LayoutDashboard, Monitor, Smartphone, X } from 'lucide-react'
+import {
+  SquaresFour as LayoutDashboard,
+  Monitor,
+  DeviceMobile as Smartphone,
+  X
+} from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import {
   DropdownMenu,
@@ -61,7 +66,7 @@ export function SelectionPanel({
               title="Leave out"
               onClick={() => toggleSel(f.id)}
             >
-              <X className="size-[14px]" strokeWidth={1.8} />
+              <X className="size-[14px]" />
             </Button>
           </div>
         ))}

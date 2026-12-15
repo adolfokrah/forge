@@ -1,4 +1,4 @@
-import { AppWindow, ChevronRight } from 'lucide-react'
+import { AppWindow, CaretRight as ChevronRight } from '@phosphor-icons/react'
 import { Item } from '@renderer/components/ui/item'
 import { Spinner } from '@renderer/components/ui/spinner'
 import { cn } from '@renderer/lib/cn'

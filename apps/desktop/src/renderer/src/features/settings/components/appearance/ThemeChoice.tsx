@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check } from '@phosphor-icons/react'
 import { Label } from '@renderer/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@renderer/components/ui/radio-group'
 import { cn } from '@renderer/lib/cn'
@@ -48,7 +48,7 @@ export function ThemeChoice({
             {t.label}
             {theme === t.id && (
               <span className="grid size-[18px] place-items-center rounded-full bg-paper text-ink">
-                <Check className="size-3" strokeWidth={3} />
+                <Check className="size-3" weight="bold" />
               </span>
             )}
           </span>

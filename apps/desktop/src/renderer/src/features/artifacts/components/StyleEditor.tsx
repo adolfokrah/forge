@@ -1,4 +1,4 @@
-import { Contrast } from 'lucide-react'
+import { CircleHalf as Contrast } from '@phosphor-icons/react'
 import { Alert, AlertDescription } from '@renderer/components/ui/alert'
 import { Button } from '@renderer/components/ui/button'
 import { PANEL_LABEL, PANEL_NOTE } from '../lib/classes'

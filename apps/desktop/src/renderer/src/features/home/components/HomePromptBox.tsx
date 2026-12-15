@@ -1,4 +1,4 @@
-import { ArrowUp, LoaderCircle } from 'lucide-react'
+import { ArrowUp, CircleNotch as LoaderCircle } from '@phosphor-icons/react'
 import { ModelPicker } from '@renderer/components/ModelPicker'
 import {
   InputGroup,
@@ -71,7 +71,7 @@ export function HomePromptBox({
           {busy ? (
             <LoaderCircle className="size-[15px] animate-spin" />
           ) : (
-            <ArrowUp className="size-[15px]" strokeWidth={2} />
+            <ArrowUp className="size-[15px]" />
           )}
         </Button>
       </InputGroupAddon>

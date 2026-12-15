@@ -1,4 +1,4 @@
-import { Pencil } from 'lucide-react'
+import { PencilSimple as Pencil } from '@phosphor-icons/react'
 import type { AgentStep } from '@shared/models'
 import { LineCounts } from '@renderer/components/git/LineCounts'
 import { fileEdits } from '../lib/steps'

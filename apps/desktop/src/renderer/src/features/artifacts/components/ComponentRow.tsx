@@ -1,5 +1,5 @@
 import type { ArtifactComponent } from '@shared/models'
-import { Box, FileSearch } from 'lucide-react'
+import { Cube as Box, FileMagnifyingGlass as FileSearch } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 
 /** One component in the Components panel: drag it onto a frame, click it, or go to its sheet. */

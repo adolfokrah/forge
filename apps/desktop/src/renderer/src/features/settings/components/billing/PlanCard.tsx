@@ -1,4 +1,4 @@
-import { Check, Sparkles, Zap } from 'lucide-react'
+import { Check, Sparkle as Sparkles, Lightning as Zap } from '@phosphor-icons/react'
 import { Badge } from '@renderer/components/ui/badge'
 import type { PlanOffer } from '@shared/models'
 import { Button } from '@renderer/components/ui/button'
@@ -67,11 +67,7 @@ export function PlanCard({
       <ul className="mt-4 grid gap-2 text-[13.5px] leading-[1.6] text-text-muted">
         {p.features.map((f) => (
           <li key={f} className="flex gap-[7px]">
-            <Check
-              aria-hidden
-              strokeWidth={2.2}
-              className="mt-[5px] size-[11px] shrink-0 text-brand"
-            />
+            <Check aria-hidden weight="bold" className="mt-[5px] size-[11px] shrink-0 text-brand" />
             {f}
           </li>
         ))}

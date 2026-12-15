@@ -2,7 +2,11 @@
 
 import * as React from 'react'
 import { cn } from '@renderer/lib/cn'
-import { CheckIcon, ChevronRightIcon, CircleIcon } from 'lucide-react'
+import {
+  Check as CheckIcon,
+  CaretRight as ChevronRightIcon,
+  Circle as CircleIcon
+} from '@phosphor-icons/react'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
 
 function DropdownMenu({ ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {

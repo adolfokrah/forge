@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check } from '@phosphor-icons/react'
 import { DialogHead } from '@renderer/components/dialog/DialogHead'
 import { Button } from '@renderer/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogFooter } from '@renderer/components/ui/dialog'
@@ -47,7 +47,7 @@ export function ReviewDialog({
         />
         {done ? (
           <div className={WARN}>
-            <Check aria-hidden className="size-[14px] text-brand" strokeWidth={2.2} />
+            <Check aria-hidden className="size-[14px] text-brand" weight="bold" />
             <div>
               Sent. Your teammate can review it on GitHub.{' '}
               <Button

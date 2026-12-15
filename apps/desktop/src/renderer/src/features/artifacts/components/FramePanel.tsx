@@ -1,5 +1,5 @@
 import type { ArtifactFrame } from '@shared/models'
-import { Monitor, Smartphone } from 'lucide-react'
+import { Monitor, DeviceMobile as Smartphone } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { PANEL_NOTE } from '../lib/classes'
 import { SIZE_LABEL } from '../lib/constants'

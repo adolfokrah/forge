@@ -1,4 +1,8 @@
-import { MousePointer2, PenLine, Type } from 'lucide-react'
+import {
+  Cursor as MousePointer2,
+  PencilSimpleLine as PenLine,
+  TextT as Type
+} from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { Input } from '@renderer/components/ui/input'
 import { Separator } from '@renderer/components/ui/separator'

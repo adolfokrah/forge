@@ -1,4 +1,12 @@
-import { Maximize, Pause, PictureInPicture2, Play, Volume1, Volume2, VolumeX } from 'lucide-react'
+import {
+  CornersOut as Maximize,
+  Pause,
+  PictureInPicture as PictureInPicture2,
+  Play,
+  SpeakerLow as Volume1,
+  SpeakerHigh as Volume2,
+  SpeakerX as VolumeX
+} from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import {
   DropdownMenu,

@@ -1,5 +1,5 @@
 import type { ArtifactFrame } from '@shared/models'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { CaretLeft as ChevronLeft, CaretRight as ChevronRight } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import type { View } from '../types'
 import type { VersionStep } from '../lib/version-step'

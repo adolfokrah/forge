@@ -1,4 +1,4 @@
-import { ImageOff } from 'lucide-react'
+import { ImageBroken as ImageOff } from '@phosphor-icons/react'
 import type { GeneratedMedia } from '@shared/models'
 import { Badge } from '@renderer/components/ui/badge'
 import { Button } from '@renderer/components/ui/button'

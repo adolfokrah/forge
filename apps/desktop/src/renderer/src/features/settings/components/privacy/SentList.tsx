@@ -1,4 +1,4 @@
-import { Check, ShieldCheck, ShieldOff, X } from 'lucide-react'
+import { Check, ShieldCheck, ShieldSlash as ShieldOff, X } from '@phosphor-icons/react'
 import { Card } from '@renderer/components/ui/card'
 import { cn } from '@renderer/lib/cn'
 import { IconTile } from '../layout/IconTile'
@@ -30,7 +30,7 @@ export function SentList({
                 sent ? 'bg-brand text-white' : 'bg-ink-3 text-text-faint'
               )}
             >
-              <Mark strokeWidth={2.6} className="size-[10px]" />
+              <Mark weight="bold" className="size-[10px]" />
             </span>
             {it}
           </li>

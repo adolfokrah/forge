@@ -1,4 +1,4 @@
-import { ChevronDownIcon } from 'lucide-react'
+import { CaretDown as ChevronDownIcon } from '@phosphor-icons/react'
 import { DialogHead } from '@renderer/components/dialog/DialogHead'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/button'

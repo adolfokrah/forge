@@ -1,4 +1,10 @@
-import { LayoutGrid, PanelLeft, Plus, Search, Unplug } from 'lucide-react'
+import {
+  GridFour as LayoutGrid,
+  Sidebar as PanelLeft,
+  Plus,
+  MagnifyingGlass as Search,
+  Plugs as Unplug
+} from '@phosphor-icons/react'
 import claudeTile from '@renderer/assets/tiles/claude-code-tile.svg?url'
 import { cn } from '@renderer/lib/cn'
 
@@ -16,19 +22,19 @@ export function TourSidebar({
     <aside className="flex w-[216px] shrink-0 flex-col gap-0.5 border-r border-line bg-ink-2 p-2 text-[14px] leading-[1.6] text-text-muted">
       <div className="flex gap-0.5 px-1 pt-0.5 pb-2.5 text-text-faint">
         <span className="grid size-[26px] place-items-center">
-          <PanelLeft className="size-[15px]" strokeWidth={1.6} />
+          <PanelLeft className="size-[15px]" />
         </span>
         <span className="grid size-[26px] place-items-center">
-          <Search className="size-[15px]" strokeWidth={1.6} />
+          <Search className="size-[15px]" />
         </span>
       </div>
       <div className="mb-1.5 flex items-center gap-[9px] rounded-[7px] border border-line-soft bg-ink-3 px-[9px] py-[7px] text-paper">
-        <Plus className="size-[15px]" strokeWidth={1.6} /> New chat
+        <Plus className="size-[15px]" /> New chat
       </div>
       {project && (
         <>
           <div className="flex items-center gap-[9px] rounded-[7px] px-[9px] py-[7px]">
-            <LayoutGrid className="size-[15px]" strokeWidth={1.6} /> Artifacts
+            <LayoutGrid className="size-[15px]" /> Artifacts
           </div>
           <div
             className={cn(
@@ -36,12 +42,12 @@ export function TourSidebar({
               view === 'connectors' && 'bg-ink-3 font-medium text-paper'
             )}
           >
-            <Unplug className="size-[15px]" strokeWidth={1.6} /> Connectors
+            <Unplug className="size-[15px]" /> Connectors
           </div>
         </>
       )}
       <div className="flex justify-between px-[9px] pt-4 pb-1.5 text-[12.5px] font-medium text-text-faint">
-        Projects <Plus className="size-3.5" strokeWidth={1.6} />
+        Projects <Plus className="size-3.5" />
       </div>
       {project && (
         <>

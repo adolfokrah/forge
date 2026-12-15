@@ -1,10 +1,17 @@
-import { Code, Globe, History, LayoutGrid, Unplug, type LucideIcon } from 'lucide-react'
+import {
+  Code,
+  Globe,
+  ClockCounterClockwise as History,
+  GridFour as LayoutGrid,
+  Plugs as Unplug,
+  type Icon as PhosphorIcon
+} from '@phosphor-icons/react'
 
 /** A tab in the pretend window's pane. */
 export interface DemoTab {
   id: 'preview' | 'artifacts' | 'connectors' | 'code' | 'history'
   label: string
-  Glyph: LucideIcon
+  Glyph: PhosphorIcon
 }
 
 const TABS: DemoTab[] = [

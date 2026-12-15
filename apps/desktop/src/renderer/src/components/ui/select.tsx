@@ -2,7 +2,11 @@
 
 import * as React from 'react'
 import { cn } from '@renderer/lib/cn'
-import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from 'lucide-react'
+import {
+  Check as CheckIcon,
+  CaretDown as ChevronDownIcon,
+  CaretUp as ChevronUpIcon
+} from '@phosphor-icons/react'
 import { Select as SelectPrimitive } from 'radix-ui'
 
 function Select({ ...props }: React.ComponentProps<typeof SelectPrimitive.Root>) {

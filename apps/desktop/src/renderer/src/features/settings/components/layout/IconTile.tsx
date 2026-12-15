@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 import { cn } from '@renderer/lib/cn'
 
 /** An icon in a small rounded tile: a page's (large) or a setting's (small). */
@@ -7,7 +7,7 @@ export function IconTile({
   size = 'sm',
   className
 }: {
-  icon: LucideIcon
+  icon: PhosphorIcon
   size?: 'sm' | 'lg'
   className?: string
 }): React.JSX.Element {
@@ -22,7 +22,7 @@ export function IconTile({
         className
       )}
     >
-      <TileIcon strokeWidth={1.7} />
+      <TileIcon />
     </span>
   )
 }

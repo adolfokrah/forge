@@ -1,4 +1,4 @@
-import { CloudUpload, Eye } from 'lucide-react'
+import { CloudArrowUp as CloudUpload, Eye } from '@phosphor-icons/react'
 import { COMPUTER } from '@renderer/lib/osWords'
 import { Switch } from '@renderer/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@renderer/components/ui/toggle-group'

@@ -10,4 +10,4 @@ export const NAV_BUTTON =
 
 /** A tool on Annotate's floating toolbar (frames: .at): 30px, on = paper. */
 export const ANNOTATE_TOOL =
-  'size-8 min-w-0 rounded-[8px] px-0 text-text-muted hover:bg-ink-3 hover:text-paper data-[spacing=0]:first:rounded-[8px] data-[spacing=0]:last:rounded-[8px] data-[state=on]:bg-brand/15 data-[state=on]:text-brand data-[state=on]:hover:bg-brand/20 data-[state=on]:[&_svg]:fill-current data-[state=on]:[&_svg]:stroke-ink-2 focus-visible:ring-0 focus-visible:border-transparent [&_svg:not([class*=size-])]:size-[17px]'
+  'size-8 min-w-0 rounded-[8px] px-0 text-text-muted hover:bg-ink-3 hover:text-paper data-[spacing=0]:first:rounded-[8px] data-[spacing=0]:last:rounded-[8px] data-[state=on]:bg-brand/15 data-[state=on]:text-brand data-[state=on]:hover:bg-brand/20 focus-visible:ring-0 focus-visible:border-transparent [&_svg:not([class*=size-])]:size-[17px]'

@@ -1,5 +1,13 @@
 import type { ArtifactSize } from '@shared/models'
-import { Check, ChevronDown, Monitor, PanelTop, Smartphone, Tablet } from 'lucide-react'
+import {
+  Check,
+  Hash,
+  CaretDown as ChevronDown,
+  Monitor,
+  Rows as PanelTop,
+  DeviceMobile as Smartphone,
+  DeviceTablet as Tablet
+} from '@phosphor-icons/react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,15 +49,7 @@ export function DockFrameTool({
             onPressedChange={() => tool !== 'frame' && setTool('frame')}
             className={cn(DOCK_BUTTON, 'w-auto gap-0.5 px-1.5')}
           >
-            <svg
-              viewBox="0 0 18 18"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.4"
-              strokeLinecap="round"
-            >
-              <path d="M6 2v14M12 2v14M2 6h14M2 12h14" />
-            </svg>
+            <Hash weight={tool === 'frame' ? 'fill' : 'regular'} />
             <ChevronDown className="size-3! text-text-faint" />
           </Toggle>
         </DropdownMenuTrigger>

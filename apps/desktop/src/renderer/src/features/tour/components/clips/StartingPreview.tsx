@@ -1,4 +1,4 @@
-import { LoaderCircle } from 'lucide-react'
+import { CircleNotch as LoaderCircle } from '@phosphor-icons/react'
 
 /** The site tab while the live preview starts. */
 export function StartingPreview(): React.JSX.Element {

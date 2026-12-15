@@ -1,4 +1,4 @@
-import { File, Globe } from 'lucide-react'
+import { File, Globe } from '@phosphor-icons/react'
 import {
   DropdownMenuContent,
   DropdownMenuItem,

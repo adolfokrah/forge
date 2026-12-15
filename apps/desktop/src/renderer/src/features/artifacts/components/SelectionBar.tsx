@@ -1,5 +1,10 @@
 import type { ArtifactFrame, Artifacts } from '@shared/models'
-import { ChevronDown, Ellipsis, PanelRight, Trash2 } from 'lucide-react'
+import {
+  CaretDown as ChevronDown,
+  DotsThree as Ellipsis,
+  SidebarSimple as PanelRight,
+  Trash as Trash2
+} from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import {
   DropdownMenu,
@@ -60,7 +65,7 @@ export function SelectionBar({
             className={BAR_ACTION}
             title="Move to page (or ⌘X, then ⌘V on the page)"
           >
-            Move to <ChevronDown className="size-3 opacity-70" strokeWidth={2} />
+            Move to <ChevronDown className="size-3 opacity-70" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top" sideOffset={8} className="w-48" data-testid="move-to">

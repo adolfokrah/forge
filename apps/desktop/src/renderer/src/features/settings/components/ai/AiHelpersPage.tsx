@@ -1,4 +1,4 @@
-import { Cpu, RefreshCw } from 'lucide-react'
+import { Cpu, ArrowsClockwise as RefreshCw } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { Spinner } from '@renderer/components/ui/spinner'
 import { COMPUTER } from '@renderer/lib/osWords'

@@ -1,12 +1,12 @@
-import type { LucideProps } from 'lucide-react'
+import type { IconProps as PhosphorProps } from '@phosphor-icons/react'
 
-// GitHub's mark (Simple Icons, CC0), for lucide-react, which has no brand icons. It
-// takes lucide's props so <Icon name="github"> draws it like any other icon.
-/** GitHub's mark, sized and coloured like a lucide icon. */
-export function GitHubMark({ size = 24, ...props }: LucideProps): React.JSX.Element {
-  // Stroke settings don't apply to a filled mark.
-  delete props.strokeWidth
-  delete props.absoluteStrokeWidth
+// GitHub's official mark (Simple Icons, CC0). It takes Phosphor's props so
+// <Icon name="github"> draws it like any other icon.
+/** GitHub's mark, sized and coloured like any other icon. */
+export function GitHubMark({ size = 24, ...props }: PhosphorProps): React.JSX.Element {
+  // Phosphor's own settings don't apply to the mark.
+  delete props.weight
+  delete props.mirrored
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

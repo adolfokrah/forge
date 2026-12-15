@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check } from '@phosphor-icons/react'
 import { cn } from '@renderer/lib/cn'
 
 /** A Setup row's state: ready (green tick), missing (an empty ring) or busy (a turning ring). */
@@ -13,7 +13,7 @@ export function StateDot({ state }: { state: 'ok' | 'missing' | 'busy' }): React
         state === 'busy' && 'animate-spin border-2 border-line border-t-paper'
       )}
     >
-      {state === 'ok' && <Check className="size-[13px]" strokeWidth={2.4} />}
+      {state === 'ok' && <Check className="size-[13px]" weight="bold" />}
     </span>
   )
 }

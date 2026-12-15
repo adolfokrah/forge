@@ -36,7 +36,7 @@ export function SettingsNavGroup({
               className={NAV_ITEM}
               onClick={() => go(s.id)}
             >
-              <s.icon strokeWidth={1.6} />
+              <s.icon />
               <span>{s.title}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>

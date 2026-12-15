@@ -1,4 +1,4 @@
-import { RefreshCw, Settings } from 'lucide-react'
+import { ArrowsClockwise as RefreshCw, Gear as Settings } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { Separator } from '@renderer/components/ui/separator'
 import { COMPUTER } from '@renderer/lib/osWords'

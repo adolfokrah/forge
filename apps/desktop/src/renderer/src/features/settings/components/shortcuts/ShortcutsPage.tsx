@@ -1,4 +1,8 @@
-import { Globe, LayoutDashboard, MessageSquare } from 'lucide-react'
+import {
+  Globe,
+  SquaresFour as LayoutDashboard,
+  ChatTeardrop as MessageSquare
+} from '@phosphor-icons/react'
 import { useShortcuts } from '../../hooks/useShortcuts'
 import { IconTile } from '../layout/IconTile'
 import { PageHeader } from '../layout/PageHeader'

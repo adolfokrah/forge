@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { XIcon } from 'lucide-react'
+import { X as XIcon } from '@phosphor-icons/react'
 import {
   DialogClose,
   DialogDescription,

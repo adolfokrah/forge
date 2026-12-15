@@ -1,4 +1,4 @@
-import { Pencil } from 'lucide-react'
+import { PencilSimple as Pencil } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { Separator } from '@renderer/components/ui/separator'
 import {

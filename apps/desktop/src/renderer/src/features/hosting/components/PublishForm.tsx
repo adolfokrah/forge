@@ -1,4 +1,4 @@
-import { Check as CheckIcon } from 'lucide-react'
+import { Check as CheckIcon } from '@phosphor-icons/react'
 import type { SiteDomain } from '@shared/models'
 import {
   InputGroup,
@@ -96,7 +96,7 @@ export function PublishForm({
         )}
         {!updating && check.state === 'ok' && (
           <div className={OK_LINE}>
-            <CheckIcon aria-hidden className="mr-1 inline size-[13px]" strokeWidth={2.2} />
+            <CheckIcon aria-hidden className="mr-1 inline size-[13px]" weight="bold" />
             {check.reason ?? 'Available.'}
           </div>
         )}

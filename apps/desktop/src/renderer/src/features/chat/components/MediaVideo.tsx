@@ -1,4 +1,4 @@
-import { Play } from 'lucide-react'
+import { Play } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { cn } from '@renderer/lib/cn'
 import { useVideoExpand } from '../hooks/useVideoExpand'

@@ -1,4 +1,4 @@
-import { Type } from 'lucide-react'
+import { TextT as Type } from '@phosphor-icons/react'
 import { COMPUTER } from '@renderer/lib/osWords'
 import { useAppearance } from '../../hooks/useAppearance'
 import { useAppSettingsForm } from '../../hooks/useAppSettingsForm'

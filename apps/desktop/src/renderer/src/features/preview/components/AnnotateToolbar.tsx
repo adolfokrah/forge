@@ -66,7 +66,7 @@ export function AnnotateToolbar({
             aria-label={label}
             className={ANNOTATE_TOOL}
           >
-            <Icon name={icon} />
+            <Icon name={icon} weight={tool === t ? 'fill' : 'regular'} />
           </ToggleGroupItem>
         ))}
       </ToggleGroup>

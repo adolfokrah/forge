@@ -1,4 +1,10 @@
-import { ArrowUp, ChevronDown, Mic, Plus, ShieldCheck } from 'lucide-react'
+import {
+  ArrowUp,
+  CaretDown as ChevronDown,
+  Microphone as Mic,
+  Plus,
+  ShieldCheck
+} from '@phosphor-icons/react'
 import claudeTile from '@renderer/assets/tiles/claude-code-tile.svg?url'
 import { cn } from '@renderer/lib/cn'
 import { HERO_THUMB } from '../../lib/hero-thumb'
@@ -40,7 +46,7 @@ export function Composer({
         />
         <div className="flex items-center gap-1 text-[13.5px] text-text-muted">
           <span className="grid size-7 place-items-center text-text-faint">
-            <Plus className="size-3.5" strokeWidth={1.6} />
+            <Plus className="size-3.5" />
           </span>
           <span className="inline-flex h-7 items-center gap-1.5 px-2">
             <img src={claudeTile} alt="" className="size-3.5 rounded-[4px]" />
@@ -49,12 +55,12 @@ export function Composer({
           </span>
           <span className="flex-1" />
           <span className="inline-flex h-7 items-center gap-1.5 px-2">
-            <ShieldCheck className="size-3.5" strokeWidth={1.6} /> Auto
+            <ShieldCheck className="size-3.5" /> Auto
             <ChevronDown className="size-2.5 text-text-faint" />
           </span>
           <span className="mx-0.5 h-4 w-px bg-line" />
           <span className="grid size-7 place-items-center">
-            <Mic className="size-3.5" strokeWidth={1.6} />
+            <Mic className="size-3.5" />
           </span>
           <span
             className={cn(
@@ -63,7 +69,7 @@ export function Composer({
             )}
             data-tour="send"
           >
-            <ArrowUp className="size-[15px]" strokeWidth={2} />
+            <ArrowUp className="size-[15px]" />
           </span>
         </div>
       </div>

@@ -1,12 +1,12 @@
 import {
   ArrowLeft,
   ArrowRight,
-  ExternalLink,
+  ArrowSquareOut as ExternalLink,
   Monitor,
-  Pencil,
-  RotateCw,
-  Smartphone
-} from 'lucide-react'
+  PencilSimple as Pencil,
+  ArrowClockwise as RotateCw,
+  DeviceMobile as Smartphone
+} from '@phosphor-icons/react'
 import { cn } from '@renderer/lib/cn'
 
 /** A site tab: its address bar and the site, scrolled down by `scroll` pixels. */
@@ -26,9 +26,9 @@ export function PreviewPane({
   return (
     <>
       <div className="flex items-center gap-2.5 px-2.5 pb-2 text-text-faint">
-        <ArrowLeft className="size-[15px]" strokeWidth={1.6} />
-        <ArrowRight className="size-[15px]" strokeWidth={1.6} />
-        <RotateCw className="size-[15px]" strokeWidth={1.6} />
+        <ArrowLeft className="size-[15px]" />
+        <ArrowRight className="size-[15px]" />
+        <RotateCw className="size-[15px]" />
         <div className="flex h-7 flex-1 items-center gap-2 rounded-[7px] border border-line bg-ink px-2.5 text-text-muted">
           <b className="font-normal text-paper">localhost</b> /
         </div>
@@ -39,18 +39,18 @@ export function PreviewPane({
             picking && 'border-transparent bg-paper text-ink'
           )}
         >
-          <Pencil className="size-[13px]" strokeWidth={1.6} /> Annotate
+          <Pencil className="size-[13px]" /> Annotate
         </span>
         <span className="inline-flex gap-0.5 rounded-[7px] border border-line bg-ink p-0.5">
           <span className="grid h-[22px] w-6 place-items-center rounded-[5px]">
-            <Smartphone className="size-3.5" strokeWidth={1.6} />
+            <Smartphone className="size-3.5" />
           </span>
           <span className="grid h-[22px] w-6 place-items-center rounded-[5px] bg-ink-3 text-paper">
-            <Monitor className="size-3.5" strokeWidth={1.6} />
+            <Monitor className="size-3.5" />
           </span>
         </span>
         <span className="grid size-7 place-items-center rounded-[7px] border border-line">
-          <ExternalLink className="size-3.5" strokeWidth={1.6} />
+          <ExternalLink className="size-3.5" />
         </span>
       </div>
       <div

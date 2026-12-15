@@ -1,4 +1,4 @@
-import { FolderOpen, History, Play } from 'lucide-react'
+import { FolderOpen, ClockCounterClockwise as History, Play } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { Switch } from '@renderer/components/ui/switch'
 import { COMPUTER, FILE_MANAGER } from '@renderer/lib/osWords'

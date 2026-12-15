@@ -1,4 +1,4 @@
-import { CircleX } from 'lucide-react'
+import { XCircle as CircleX } from '@phosphor-icons/react'
 import type { AssistantMessage } from '@renderer/lib/chat-messages'
 import { Message as MessageRow, MessageContent } from '@renderer/components/ui/message'
 import { PartView } from './PartView'

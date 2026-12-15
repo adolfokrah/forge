@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { Plus } from '@phosphor-icons/react'
 import { Item } from '@renderer/components/ui/item'
 
 /** The dashed "Add custom MCP server" row at the bottom of the list (frames: .own). */

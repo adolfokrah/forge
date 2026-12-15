@@ -1,4 +1,4 @@
-import { FolderOpen } from 'lucide-react'
+import { FolderOpen } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import {
   Empty,

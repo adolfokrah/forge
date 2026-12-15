@@ -1,5 +1,5 @@
 import type { ArtifactNoteKind } from '@shared/models'
-import { ChevronDown } from 'lucide-react'
+import { CaretDown as ChevronDown } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import {
   DropdownMenu,
@@ -34,7 +34,7 @@ export function NoteKindMenu({
           className="ml-auto h-5 gap-1 rounded-[5px] px-1.5 text-[12px] font-normal text-text-faint"
         >
           {KIND[kind].label}
-          <ChevronDown className="size-2.5" strokeWidth={2} />
+          <ChevronDown className="size-2.5" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">

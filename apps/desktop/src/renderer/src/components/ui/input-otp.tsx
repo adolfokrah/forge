@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { cn } from '@renderer/lib/cn'
 import { OTPInput, OTPInputContext } from 'input-otp'
-import { MinusIcon } from 'lucide-react'
+import { Minus as MinusIcon } from '@phosphor-icons/react'
 
 function InputOTP({
   className,

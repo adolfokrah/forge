@@ -1,4 +1,4 @@
-import { ChevronDown, Globe, Plus, X } from 'lucide-react'
+import { CaretDown as ChevronDown, Globe, Plus, X } from '@phosphor-icons/react'
 import { Icon } from '@renderer/components/ui/Icon'
 import { cn } from '@renderer/lib/cn'
 import { shownTabs } from '../../lib/demo-tabs'
@@ -32,13 +32,13 @@ export function ProjectLayout({
                   tab === id && 'bg-ink-3 text-paper'
                 )}
               >
-                <Glyph className="size-3.5 shrink-0" strokeWidth={1.6} />
+                <Glyph className="size-3.5 shrink-0" />
                 <span className="truncate">{label}</span>
                 {tab === id && <X className="size-3 shrink-0 text-text-faint" />}
               </span>
             ))}
             <span className="ml-0.5 grid size-7 place-items-center text-text-faint">
-              <Plus className="size-3.5" strokeWidth={1.6} />
+              <Plus className="size-3.5" />
             </span>
           </div>
           <span className="flex-1" />
@@ -46,7 +46,7 @@ export function ProjectLayout({
             <Icon name="github" size={14} /> Save
           </span>
           <span className="inline-flex h-7 items-center gap-1.5 rounded-[8px] bg-paper px-2.5 text-[13.5px] font-medium text-ink">
-            <Globe className="size-3.5" strokeWidth={1.6} /> Publish
+            <Globe className="size-3.5" /> Publish
             <ChevronDown className="size-2.5" />
           </span>
         </div>

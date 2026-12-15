@@ -1,4 +1,4 @@
-import { ArrowRight, Paperclip, Pencil, X } from 'lucide-react'
+import { ArrowRight, Paperclip, PencilSimple as Pencil, X } from '@phosphor-icons/react'
 import type { Queued } from '@renderer/stores/queue'
 import { Button } from '@renderer/components/ui/button'
 import { chipLabel } from '../lib/sent'

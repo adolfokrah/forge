@@ -1,5 +1,5 @@
 import type { ArtifactComponent } from '@shared/models'
-import { RefreshCw } from 'lucide-react'
+import { ArrowsClockwise as RefreshCw } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { Input } from '@renderer/components/ui/input'
 import { cn } from '@renderer/lib/cn'

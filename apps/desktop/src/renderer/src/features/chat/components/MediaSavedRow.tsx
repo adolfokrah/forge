@@ -1,4 +1,4 @@
-import { Download } from 'lucide-react'
+import { DownloadSimple as Download } from '@phosphor-icons/react'
 import type { GeneratedMedia } from '@shared/models'
 import { Button } from '@renderer/components/ui/button'
 import { useMediaFile } from '../hooks/useMediaFile'

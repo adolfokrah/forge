@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { Command as CommandPrimitive } from 'cmdk'
 import { cn } from '@renderer/lib/cn'
-import { SearchIcon } from 'lucide-react'
+import { MagnifyingGlass as SearchIcon } from '@phosphor-icons/react'
 
 import {
   Dialog,

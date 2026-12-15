@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { X } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 
 /** A side panel's title with its × (frames: .vsh). */
@@ -24,7 +24,7 @@ export function PanelHeader({
         title={closeTitle}
         onClick={onClose}
       >
-        <X className="size-[14px]" strokeWidth={1.8} />
+        <X className="size-[14px]" />
       </Button>
     </div>
   )

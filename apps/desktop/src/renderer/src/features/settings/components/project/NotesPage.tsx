@@ -1,4 +1,4 @@
-import { FileText, Palette, Ruler, Users } from 'lucide-react'
+import { FileText, Palette, Ruler, Users } from '@phosphor-icons/react'
 import { Badge } from '@renderer/components/ui/badge'
 import { Button } from '@renderer/components/ui/button'
 import { cn } from '@renderer/lib/cn'
@@ -34,7 +34,7 @@ export function NotesPage({
       />
       <div className="overflow-hidden rounded-[12px] border border-line bg-ink">
         <div className="flex items-center gap-2 border-b border-line bg-ink-2 px-[14px] py-[9px] text-[13px] text-text-muted">
-          <FileText className="size-[14px]" strokeWidth={1.7} />
+          <FileText className="size-[14px]" />
           <span className="font-mono text-[12.5px]">AGENTS.md</span>
           <Badge
             className={cn(

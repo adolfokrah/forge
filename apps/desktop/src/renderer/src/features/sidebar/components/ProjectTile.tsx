@@ -1,4 +1,4 @@
-import { Folder } from 'lucide-react'
+import { Folder } from '@phosphor-icons/react'
 import { cn } from '@renderer/lib/cn'
 import { useProjectIcon } from '../hooks/useProjectIcon'
 
@@ -21,7 +21,7 @@ export function ProjectTile({
   ) : (
     <Folder
       aria-hidden
-      strokeWidth={1.6}
+
       className={cn('size-4 shrink-0 text-text-faint', className)}
     />
   )

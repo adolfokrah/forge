@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@renderer/lib/cn'
-import { PanelLeftIcon } from 'lucide-react'
+import { Sidebar as PanelLeftIcon } from '@phosphor-icons/react'
 import { Slot } from 'radix-ui'
 
 import { useIsMobile } from '@renderer/hooks/use-mobile'

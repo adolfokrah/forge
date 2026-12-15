@@ -1,9 +1,14 @@
-import { Shield, ShieldCheck, TriangleAlert, type LucideIcon } from 'lucide-react'
+import {
+  Shield,
+  ShieldCheck,
+  Warning as TriangleAlert,
+  type Icon as PhosphorIcon
+} from '@phosphor-icons/react'
 import type { PermissionLevel } from '@shared/models'
 import { COMPUTER } from '@renderer/lib/osWords'
 
 /** How much Forge does before asking, in Settings › Permissions. */
-export const LEVELS: { id: PermissionLevel; label: string; hint: string; icon: LucideIcon }[] = [
+export const LEVELS: { id: PermissionLevel; label: string; hint: string; icon: PhosphorIcon }[] = [
   {
     id: 'ask',
     label: 'Always ask',

@@ -1,4 +1,12 @@
-import { ArrowDown, ArrowUp, Ellipsis, Link, Pencil, Shapes, Trash2 } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  DotsThree as Ellipsis,
+  Link,
+  PencilSimple as Pencil,
+  Shapes,
+  Trash as Trash2
+} from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { Icon } from '@renderer/components/ui/Icon'
 import {

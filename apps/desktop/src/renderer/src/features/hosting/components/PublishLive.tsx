@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check } from '@phosphor-icons/react'
 import type { SiteDomain } from '@shared/models'
 import { FixWithForgeButton } from '@renderer/components/FixWithForgeButton'
 import { Item, ItemGroup } from '@renderer/components/ui/item'
@@ -36,7 +36,7 @@ export function PublishLive({
       <ItemGroup className={LIST}>
         <Item asChild className={cn(LIST_ROW, 'w-full text-left hover:bg-ink-3')}>
           <button type="button" onClick={openSite}>
-            <Check aria-hidden className="size-[14px] text-brand" strokeWidth={2.2} />
+            <Check aria-hidden className="size-[14px] text-brand" weight="bold" />
             <span className="flex-1 font-mono text-[13px]">{url.replace('https://', '')}</span>
           </button>
         </Item>

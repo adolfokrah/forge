@@ -1,5 +1,5 @@
 import { cn } from '@renderer/lib/cn'
-import { Loader2Icon } from 'lucide-react'
+import { CircleNotch as Loader2Icon } from '@phosphor-icons/react'
 
 function Spinner({ className, ...props }: React.ComponentProps<'svg'>) {
   return (

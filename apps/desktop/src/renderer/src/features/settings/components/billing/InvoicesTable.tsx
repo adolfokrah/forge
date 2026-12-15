@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight } from '@phosphor-icons/react'
 import type { BillingUsage } from '@shared/models'
 import { Button } from '@renderer/components/ui/button'
 import { TableCell, TableRow } from '@renderer/components/ui/table'
@@ -38,7 +38,7 @@ export function InvoicesTable({
                   'Pay'
                 ) : (
                   <>
-                    View <ArrowUpRight className="size-[14px]" strokeWidth={1.8} />
+                    View <ArrowUpRight className="size-[14px]" />
                   </>
                 )}
               </Button>

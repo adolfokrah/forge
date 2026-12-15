@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react'
+import { CaretDown as ChevronDown } from '@phosphor-icons/react'
 import type { ArtifactFrame } from '@shared/models'
 import { Button } from '@renderer/components/ui/button'
 import {
@@ -24,7 +24,7 @@ export function FrameWidthMenu({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className={BAR_ACTION} title="The frame's width">
-          {widthLabel(f)} <ChevronDown className="size-3 opacity-70" strokeWidth={2} />
+          {widthLabel(f)} <ChevronDown className="size-3 opacity-70" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" sideOffset={8} className="w-48">

@@ -1,5 +1,5 @@
 import type { EnvVar } from '@shared/models'
-import { Globe, HardDrive, KeyRound, ShieldOff } from 'lucide-react'
+import { Globe, HardDrive, Key as KeyRound, ShieldSlash as ShieldOff } from '@phosphor-icons/react'
 import { COMPUTER } from '@renderer/lib/osWords'
 import { useLiveEnv } from '../../hooks/useLiveEnv'
 import { useSecrets } from '../../hooks/useSecrets'

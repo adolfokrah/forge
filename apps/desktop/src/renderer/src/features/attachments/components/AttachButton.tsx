@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { Plus } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { DropdownMenu, DropdownMenuTrigger } from '@renderer/components/ui/dropdown-menu'
 import { SELECT_ICON } from '@renderer/features/chat/lib/classes'

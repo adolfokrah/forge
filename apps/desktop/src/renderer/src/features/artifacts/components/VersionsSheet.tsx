@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { X } from '@phosphor-icons/react'
 import type { ArtifactFrame } from '@shared/models'
 import { Button } from '@renderer/components/ui/button'
 import { cn } from '@renderer/lib/cn'
@@ -40,7 +40,7 @@ export function VersionsSheet({
           title="Close"
           onClick={onClose}
         >
-          <X className="size-[14px]" strokeWidth={1.8} />
+          <X className="size-[14px]" />
         </Button>
       </div>
       <small className="mt-0.5 mb-3 block truncate text-[12px] text-text-faint">{frame.name}</small>

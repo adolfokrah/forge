@@ -1,4 +1,4 @@
-import { Ellipsis, PanelRight } from 'lucide-react'
+import { DotsThree as Ellipsis, SidebarSimple as PanelRight } from '@phosphor-icons/react'
 import { useStickToBottom } from '../../hooks/useStickToBottom'
 import { Composer } from './Composer'
 
@@ -23,7 +23,7 @@ export function ChatPane({
         <b className="flex-1 truncate font-medium">Bakery website</b>
         <span className="flex gap-2.5 text-text-faint">
           <Ellipsis className="size-[15px]" />
-          <PanelRight className="size-[15px]" strokeWidth={1.6} />
+          <PanelRight className="size-[15px]" />
         </span>
       </header>
       <div className="min-h-0 flex-1 overflow-hidden px-[22px] py-[18px]" ref={scrollRef}>

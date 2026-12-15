@@ -1,4 +1,4 @@
-import { Lock, Search } from 'lucide-react'
+import { Lock, MagnifyingGlass as Search } from '@phosphor-icons/react'
 import { MAX_ATTACHMENTS } from '@shared/constants'
 import { DialogHead } from '@renderer/components/dialog/DialogHead'
 import { Icon } from '@renderer/components/ui/Icon'

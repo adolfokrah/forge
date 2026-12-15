@@ -1,4 +1,4 @@
-import { ArrowUp, Square } from 'lucide-react'
+import { ArrowUp, Square } from '@phosphor-icons/react'
 import type { ModelOption } from '@shared/models'
 import { Button } from '@renderer/components/ui/button'
 

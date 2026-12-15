@@ -1,5 +1,10 @@
 import type { ArtifactComponent } from '@shared/models'
-import { Box, FileSearch, MessageSquare, Unlink } from 'lucide-react'
+import {
+  Cube as Box,
+  FileMagnifyingGlass as FileSearch,
+  ChatTeardrop as MessageSquare,
+  LinkBreak as Unlink
+} from '@phosphor-icons/react'
 import { Alert, AlertDescription } from '@renderer/components/ui/alert'
 import { Button } from '@renderer/components/ui/button'
 import {

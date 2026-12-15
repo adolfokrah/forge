@@ -1,4 +1,4 @@
-import { Cloud } from 'lucide-react'
+import { Cloud } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Spinner } from '@renderer/components/ui/spinner'

@@ -4,7 +4,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@renderer/components/ui
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@renderer/components/ui/sidebar'
 import { cn } from '@renderer/lib/cn'
 import { useSidebarAccounts } from '../hooks/useSidebarAccounts'
-import { ChevronUp } from 'lucide-react'
+import { CaretUp as ChevronUp } from '@phosphor-icons/react'
 
 /** "AI accounts" at the bottom of the sidebar: the AIs' marks, how much of each plan is used, and their menu. */
 export function SidebarAccounts(): React.JSX.Element {
@@ -38,7 +38,7 @@ export function SidebarAccounts(): React.JSX.Element {
                   <small className="block truncate text-[12px] text-text-faint">{summary}</small>
                 )}
               </span>
-              <ChevronUp className="size-3 text-text-faint" strokeWidth={2} />
+              <ChevronUp className="size-3 text-text-faint" />
             </SidebarMenuButton>
           </PopoverTrigger>
           <PopoverContent

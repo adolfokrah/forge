@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check } from '@phosphor-icons/react'
 import { CommandItem } from '@renderer/components/ui/command'
 import { cn } from '@renderer/lib/cn'
 import { isForgePage } from '../lib/pages'
@@ -69,7 +69,7 @@ export function PagePickerRow({
         </span>
       )}
       <em className="text-[12.5px] not-italic text-text-faint">{p.count}</em>
-      {on && <Check className="-ml-0.5 size-[11px]! text-paper" strokeWidth={2} />}
+      {on && <Check className="-ml-0.5 size-[11px]! text-paper" />}
       {(own || picker.canDelete(p.id)) && <PageRowMenu p={p} picker={picker} />}
     </CommandItem>
   )

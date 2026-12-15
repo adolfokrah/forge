@@ -1,4 +1,4 @@
-import { Info, TriangleAlert } from 'lucide-react'
+import { Info, Warning as TriangleAlert } from '@phosphor-icons/react'
 import type { Draft } from '../types'
 import { AttachmentChip } from './AttachmentChip'
 

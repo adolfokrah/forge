@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check } from '@phosphor-icons/react'
 import type { FigmaScreen } from '@shared/models'
 import { Button } from '@renderer/components/ui/button'
 import { Icon } from '@renderer/components/ui/Icon'
@@ -47,7 +47,7 @@ export function FigmaScreenCard({
             picked ? 'bg-paper text-ink' : 'border-[1.5px] border-paper bg-ink/50'
           )}
         >
-          {picked && <Check className="size-3" strokeWidth={2.4} />}
+          {picked && <Check className="size-3" weight="bold" />}
         </span>
       </span>
       <b className="mt-[7px] block truncate text-[13.5px] font-medium text-paper">{s.name}</b>

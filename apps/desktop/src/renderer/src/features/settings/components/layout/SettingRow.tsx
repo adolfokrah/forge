@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 import {
   Item,
   ItemActions,
@@ -21,7 +21,7 @@ export function SettingRow({
 }: {
   title: string
   description?: React.ReactNode
-  icon?: LucideIcon
+  icon?: PhosphorIcon
   className?: string
   children?: React.ReactNode
 }): React.JSX.Element {

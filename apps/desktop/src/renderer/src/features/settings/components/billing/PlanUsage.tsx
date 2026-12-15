@@ -1,4 +1,4 @@
-import { Globe, Link2 } from 'lucide-react'
+import { Globe, LinkSimple as Link2 } from '@phosphor-icons/react'
 import { Progress } from '@renderer/components/ui/progress'
 import { cn } from '@renderer/lib/cn'
 import { IconTile } from '../layout/IconTile'

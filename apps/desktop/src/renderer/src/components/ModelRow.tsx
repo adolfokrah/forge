@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check } from '@phosphor-icons/react'
 import type { ModelOption } from '@shared/models'
 import { Badge } from '@renderer/components/ui/badge'
 import { Item } from '@renderer/components/ui/item'

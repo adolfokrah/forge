@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react'
+import { CaretDown as ChevronDown } from '@phosphor-icons/react'
 import { Icon } from '@renderer/components/ui/Icon'
 import { TOP_BUTTON } from '@renderer/features/artifacts/lib/classes'
 import { cn } from '@renderer/lib/cn'
@@ -19,7 +19,7 @@ export function ArtTopPills(): React.JSX.Element {
         >
           <Icon name={p.icon} size={14} />
           {p.label}
-          <ChevronDown className="size-2.5 text-text-faint" strokeWidth={2} />
+          <ChevronDown className="size-2.5 text-text-faint" />
         </span>
       ))}
     </div>

@@ -1,4 +1,4 @@
-import { Activity } from 'lucide-react'
+import { Pulse as Activity } from '@phosphor-icons/react'
 import { Switch } from '@renderer/components/ui/switch'
 import { COMPUTER } from '@renderer/lib/osWords'
 import { SWITCH } from '../../lib/classes'

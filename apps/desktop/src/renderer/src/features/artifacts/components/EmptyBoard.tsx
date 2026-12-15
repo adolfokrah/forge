@@ -1,4 +1,9 @@
-import { ArrowRight, LayoutDashboard, MessageSquare, RefreshCw } from 'lucide-react'
+import {
+  ArrowRight,
+  SquaresFour as LayoutDashboard,
+  ChatTeardrop as MessageSquare,
+  ArrowsClockwise as RefreshCw
+} from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import {
   Empty,

@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 import type { PermissionLevel } from '@shared/models'
 import { Label } from '@renderer/components/ui/label'
 import { RadioGroupItem } from '@renderer/components/ui/radio-group'
@@ -14,7 +14,7 @@ export function PermissionCard({
   id: PermissionLevel
   label: string
   hint: string
-  icon: LucideIcon
+  icon: PhosphorIcon
 }): React.JSX.Element {
   return (
     <Label
@@ -27,7 +27,7 @@ export function PermissionCard({
           id === 'skip' && 'text-text-muted'
         )}
       >
-        <LevelIcon className="size-4" strokeWidth={1.6} />
+        <LevelIcon className="size-4" />
       </span>
       <span className="flex-1">
         <b className="block text-[15px] leading-[1.6] font-medium text-paper">{label}</b>

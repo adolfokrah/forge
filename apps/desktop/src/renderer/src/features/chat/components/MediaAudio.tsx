@@ -1,4 +1,4 @@
-import { Pause, Play } from 'lucide-react'
+import { Pause, Play } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { useMediaPlayer } from '../hooks/useMediaPlayer'
 import { useLiveWave } from '../hooks/useLiveWave'

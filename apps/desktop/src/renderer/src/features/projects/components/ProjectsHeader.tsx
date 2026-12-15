@@ -1,4 +1,4 @@
-import { ArrowUpDown, Search } from 'lucide-react'
+import { ArrowsDownUp as ArrowUpDown, MagnifyingGlass as Search } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import {
   DropdownMenu,
@@ -32,7 +32,7 @@ export function ProjectsHeader({
       </h1>
       <InputGroup className="h-9 w-[240px]">
         <InputGroupAddon>
-          <Search className="size-[15px] text-text-faint" strokeWidth={1.6} />
+          <Search className="size-[15px] text-text-faint" />
         </InputGroupAddon>
         <InputGroupInput
           aria-label="Search projects"
@@ -50,7 +50,7 @@ export function ProjectsHeader({
             aria-label="Order"
             className="text-text-muted"
           >
-            <ArrowUpDown className="size-[16px]" strokeWidth={1.6} />
+            <ArrowUpDown className="size-[16px]" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">

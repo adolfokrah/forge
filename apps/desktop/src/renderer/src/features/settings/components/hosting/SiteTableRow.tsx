@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { TableCell, TableRow } from '@renderer/components/ui/table'
 import { BODY_ROW, CELL, CELL_NAME, CELL_NOTE, ROW_LINK } from '../../lib/classes'
@@ -39,7 +39,7 @@ export function SiteTableRow({
         <Button variant="ghost" className={ROW_LINK} onClick={site ? onOpenSite : onOpenProject}>
           {site ? (
             <>
-              Open <ArrowUpRight className="size-[14px]" strokeWidth={1.8} />
+              Open <ArrowUpRight className="size-[14px]" />
             </>
           ) : (
             'Open project'

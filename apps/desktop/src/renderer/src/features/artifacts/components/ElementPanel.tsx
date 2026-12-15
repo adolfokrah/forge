@@ -1,4 +1,4 @@
-import { Box, SquareDashedMousePointer } from 'lucide-react'
+import { Cube as Box, SelectionPlus as SquareDashedMousePointer } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { PANEL_NOTE } from '../lib/classes'
 import type { Spot } from '../types'

@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { cn } from '@renderer/lib/cn'
-import { CircleIcon } from 'lucide-react'
+import { Circle as CircleIcon } from '@phosphor-icons/react'
 import { RadioGroup as RadioGroupPrimitive } from 'radix-ui'
 
 function RadioGroup({

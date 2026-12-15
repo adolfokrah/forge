@@ -23,7 +23,7 @@ export function StarterCards({ onPick }: { onPick: (prompt: string) => void }): 
           >
             <button type="button" onClick={() => onPick(card.prompt)}>
               <ItemMedia className="grid size-[30px] place-items-center rounded-[8px] border border-line bg-ink-3 text-paper group-has-[[data-slot=item-description]]/item:translate-y-0 group-has-[[data-slot=item-description]]/item:self-center">
-                <Glyph className="size-[15px]" strokeWidth={1.6} />
+                <Glyph className="size-[15px]" />
               </ItemMedia>
               <ItemContent className="min-w-0 gap-0">
                 <ItemTitle className="text-[14px] leading-[1.6] font-normal">

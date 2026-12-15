@@ -5,7 +5,7 @@ import { useSkills } from '../../hooks/useSkills'
 import { PageHeader } from '../layout/PageHeader'
 import { SkillEditor } from './SkillEditor'
 import { SkillListItem } from './SkillListItem'
-import { BookOpen, Plus } from 'lucide-react'
+import { BookOpen, Plus } from '@phosphor-icons/react'
 import { SettingsEmpty } from '../layout/SettingsEmpty'
 
 /** Skills: the project's step-by-step instructions, listed beside the one being edited. */
@@ -33,7 +33,7 @@ export function SkillsPage({
             />
           ))}
           <Button variant="outline" className={`${ADD_ROW} mt-[6px]`} onClick={startNew}>
-            <Plus className="size-[14px]" strokeWidth={1.8} /> New skill
+            <Plus className="size-[14px]" /> New skill
           </Button>
         </div>
         {selected ? (

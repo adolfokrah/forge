@@ -1,11 +1,11 @@
-import type { LucideIcon } from 'lucide-react'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 import { IconTile } from './IconTile'
 
 /** A row of small cards that explain a page at a glance: an icon, a title and a line each. */
 export function InfoTiles({
   tiles
 }: {
-  tiles: { icon: LucideIcon; title: string; text: React.ReactNode }[]
+  tiles: { icon: PhosphorIcon; title: string; text: React.ReactNode }[]
 }): React.JSX.Element {
   return (
     <ul className="mb-[18px] grid grid-cols-3 gap-2">

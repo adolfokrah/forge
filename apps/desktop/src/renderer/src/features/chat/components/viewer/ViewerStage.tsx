@@ -1,4 +1,12 @@
-import { ChevronLeft, ChevronRight, ExternalLink, Maximize2, Minus, Plus, X } from 'lucide-react'
+import {
+  CaretLeft as ChevronLeft,
+  CaretRight as ChevronRight,
+  ArrowSquareOut as ExternalLink,
+  ArrowsOut as Maximize2,
+  Minus,
+  Plus,
+  X
+} from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { DialogTitle } from '@renderer/components/ui/dialog'
 import { cn } from '@renderer/lib/cn'

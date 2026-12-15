@@ -1,4 +1,4 @@
-import { Monitor, Sparkles } from 'lucide-react'
+import { Monitor, Sparkle as Sparkles } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { Card } from '@renderer/components/ui/card'
 import { cn } from '@renderer/lib/cn'

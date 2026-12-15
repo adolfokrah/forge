@@ -1,4 +1,4 @@
-import { ChevronDown, Plus } from 'lucide-react'
+import { CaretDown as ChevronDown, Plus } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import {
   Command,
@@ -54,7 +54,7 @@ export function PagePicker({
             <PageIcon page={current} />
             {current?.name}
             <em className="text-[12.5px] not-italic text-text-faint">{current?.count}</em>
-            <ChevronDown className="size-2.5! text-text-faint!" strokeWidth={2} />
+            <ChevronDown className="size-2.5! text-text-faint!" />
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" sideOffset={6} className="w-60 p-1.5">

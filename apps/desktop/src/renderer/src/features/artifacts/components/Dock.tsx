@@ -1,15 +1,15 @@
 import type { ArtifactSize } from '@shared/models'
 import {
-  Box,
+  Cube as Box,
   Hand,
   Image,
-  LayoutDashboard,
-  MessageSquare,
-  MousePointer2,
-  PenLine,
-  ZoomIn,
-  ZoomOut
-} from 'lucide-react'
+  SquaresFour as LayoutDashboard,
+  ChatTeardrop as MessageSquare,
+  Cursor as MousePointer2,
+  PencilSimpleLine as PenLine,
+  MagnifyingGlassPlus as ZoomIn,
+  MagnifyingGlassMinus as ZoomOut
+} from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { Separator } from '@renderer/components/ui/separator'
 import { Toggle } from '@renderer/components/ui/toggle'
@@ -65,7 +65,7 @@ export function Dock({
       onMouseDown={(e) => e.stopPropagation()}
     >
       <DockToolButton tool={tool} value="select" label="Select and move" keys="V" setTool={setTool}>
-        <MousePointer2 />
+        <MousePointer2 weight={tool === 'select' ? 'fill' : 'regular'} />
       </DockToolButton>
       <DockToolButton
         tool={tool}
@@ -74,7 +74,7 @@ export function Dock({
         keys="H"
         setTool={setTool}
       >
-        <Hand />
+        <Hand weight={tool === 'hand' ? 'fill' : 'regular'} />
       </DockToolButton>
       <Separator orientation="vertical" className={BAR_DIVIDER} />
       <DockFrameTool
@@ -90,7 +90,7 @@ export function Dock({
           onPressedChange={onImages}
           className={DOCK_BUTTON}
         >
-          <Image />
+          <Image weight={imagesOpen ? 'fill' : 'regular'} />
         </Toggle>
       </DockTip>
       <DockTip label="Components: drag them onto frames">
@@ -100,7 +100,7 @@ export function Dock({
           onPressedChange={onComponents}
           className={DOCK_BUTTON}
         >
-          <Box />
+          <Box weight={componentsOpen ? 'fill' : 'regular'} />
         </Toggle>
       </DockTip>
       <DockToolButton
@@ -110,7 +110,7 @@ export function Dock({
         keys="D"
         setTool={setTool}
       >
-        <PenLine />
+        <PenLine weight={tool === 'draw' ? 'fill' : 'regular'} />
       </DockToolButton>
       <DockToolButton
         tool={tool}
@@ -119,7 +119,7 @@ export function Dock({
         keys="N"
         setTool={setTool}
       >
-        <MessageSquare />
+        <MessageSquare weight={tool === 'note' ? 'fill' : 'regular'} />
       </DockToolButton>
       <Separator orientation="vertical" className={BAR_DIVIDER} />
       {onTidy && (

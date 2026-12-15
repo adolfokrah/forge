@@ -1,4 +1,4 @@
-import { ChevronDown, Folder, Plus } from 'lucide-react'
+import { CaretDown as ChevronDown, Folder, Plus } from '@phosphor-icons/react'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/button'
 import {
@@ -43,7 +43,7 @@ export function SourcePicker({
           {source?.kind === 'github' ? (
             <Icon name="github" size={14} />
           ) : (
-            <Folder className="size-3.5" strokeWidth={1.6} />
+            <Folder className="size-3.5" />
           )}
           <span className="truncate">{label}</span>
           <ChevronDown className="size-2.5 text-text-faint" />

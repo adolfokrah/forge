@@ -1,4 +1,4 @@
-import { CreditCard, Globe, Link2, Radio } from 'lucide-react'
+import { CreditCard, Globe, LinkSimple as Link2, Radio } from '@phosphor-icons/react'
 import { DomainsDialog } from '@renderer/features/hosting/components/DomainsDialog'
 import { FOUR_COLUMNS } from '../../lib/classes'
 import { useHostingPage } from '../../hooks/useHostingPage'

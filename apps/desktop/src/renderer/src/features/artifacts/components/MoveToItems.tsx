@@ -1,5 +1,5 @@
 import type { Artifacts } from '@shared/models'
-import { FileText, Plus } from 'lucide-react'
+import { FileText, Plus } from '@phosphor-icons/react'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@renderer/components/ui/dropdown-menu'
 import { isForgePage } from '../lib/pages'
 

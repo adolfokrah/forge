@@ -1,6 +1,6 @@
 import { ConnectorsView } from '@renderer/features/connectors/ConnectorsView'
 import { NeonView } from '@renderer/features/neon/NeonView'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { useFullPageBack } from '../hooks/useFullPageBack'
 import type { ProjectPage } from '../lib/project-tabs'
@@ -25,7 +25,7 @@ export function ProjectFullPage({
           className="h-[30px] gap-[6px] px-[10px] text-[13.5px] text-text-muted hover:text-paper"
           onClick={back}
         >
-          <ArrowLeft className="size-[14px]" strokeWidth={1.6} />
+          <ArrowLeft className="size-[14px]" />
           Back to chat
         </Button>
       </div>

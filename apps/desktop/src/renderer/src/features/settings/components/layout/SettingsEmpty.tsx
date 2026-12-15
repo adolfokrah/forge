@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 import {
   Empty,
   EmptyContent,
@@ -18,7 +18,7 @@ export function SettingsEmpty({
   children,
   action
 }: {
-  icon: LucideIcon
+  icon: PhosphorIcon
   title: string
   className?: string
   /** What goes here, in a line or two. */

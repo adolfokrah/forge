@@ -1,4 +1,4 @@
-import { Check, ChevronRight } from 'lucide-react'
+import { Check, CaretRight as ChevronRight } from '@phosphor-icons/react'
 import { CommandItem } from '@renderer/components/ui/command'
 import { cn } from '@renderer/lib/cn'
 

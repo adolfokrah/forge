@@ -1,4 +1,4 @@
-import { PanelLeft } from 'lucide-react'
+import { Sidebar as PanelLeft } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { useSidebar } from '@renderer/components/ui/sidebar'
 
@@ -14,7 +14,7 @@ export function ShowSidebarButton(): React.JSX.Element {
       className="app-no-drag fixed top-[7px] left-[calc(var(--shell-inset)-34px)] z-30 size-7 rounded-[6px] text-text-faint hover:bg-ink-3 hover:text-paper"
       onClick={() => setOpen(true)}
     >
-      <PanelLeft className="size-[15px]" strokeWidth={1.6} />
+      <PanelLeft className="size-[15px]" />
     </Button>
   )
 }

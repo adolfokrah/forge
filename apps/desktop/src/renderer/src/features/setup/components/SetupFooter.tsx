@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 
 /** Setup's last line: what still blocks it, and Continue. */
@@ -25,7 +25,7 @@ export function SetupFooter({
         onClick={onContinue}
         className="disabled:border disabled:border-line disabled:bg-ink-3 disabled:text-text-faint disabled:opacity-100"
       >
-        Continue <ArrowRight className="size-4" strokeWidth={1.8} />
+        Continue <ArrowRight className="size-4" />
       </Button>
     </footer>
   )

@@ -1,5 +1,5 @@
 import type { ArtifactFrame } from '@shared/models'
-import { Contrast } from 'lucide-react'
+import { CircleHalf as Contrast } from '@phosphor-icons/react'
 import { Badge } from '@renderer/components/ui/badge'
 import { cn } from '@renderer/lib/cn'
 import type { FrameKind } from '../lib/frame-look'

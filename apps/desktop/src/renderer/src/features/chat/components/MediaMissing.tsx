@@ -1,4 +1,4 @@
-import { ImageOff } from 'lucide-react'
+import { ImageBroken as ImageOff } from '@phosphor-icons/react'
 
 /** In place of an image, video or sound that can't be shown any more. */
 export function MediaMissing({ label }: { label: string }): React.JSX.Element {

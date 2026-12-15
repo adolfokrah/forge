@@ -1,4 +1,4 @@
-import { ArrowUp, ChevronDown, Folder, Plus } from 'lucide-react'
+import { ArrowUp, CaretDown as ChevronDown, Folder, Plus } from '@phosphor-icons/react'
 import logo from '@renderer/assets/logo.png'
 import claudeTile from '@renderer/assets/tiles/claude-code-tile.svg?url'
 import { STARTERS } from '@renderer/features/home/lib/starters'
@@ -37,10 +37,10 @@ export function HomeScreen({
         />
         <div className="flex items-center gap-1 text-[13.5px] text-text-muted">
           <span className="grid size-7 place-items-center text-text-faint">
-            <Plus className="size-3.5" strokeWidth={1.6} />
+            <Plus className="size-3.5" />
           </span>
           <span className="inline-flex h-7 items-center gap-1.5 px-2">
-            <Folder className="size-3.5" strokeWidth={1.6} /> New project
+            <Folder className="size-3.5" /> New project
             <ChevronDown className="size-2.5 text-text-faint" />
           </span>
           <span className="mx-0.5 h-4 w-px bg-line" />
@@ -57,7 +57,7 @@ export function HomeScreen({
             )}
             data-tour="home-send"
           >
-            <ArrowUp className="size-[15px]" strokeWidth={2} />
+            <ArrowUp className="size-[15px]" />
           </span>
         </div>
       </div>
