@@ -27,7 +27,7 @@
   --text-muted: #a0a0a0; /* body copy */
   --text-faint: #858585; /* small print, eyebrows */
   --text-dim: #5a5a5a; /* second line of a big headline */
-  --brand: #1f8e78; /* sparingly: small tags, running dots, focus */
+  --brand: #0078d4; /* Forge blue (not the frames' green): small tags, running dots, focus */
   --shadow-pop: 0 10px 30px -10px #000;
   --shadow-dialog: 0 30px 80px -20px #000;
   --overlay: color-mix(in srgb, var(--ink) 70%, transparent);
@@ -77,7 +77,7 @@
   --text-muted: #5c5c5c;
   --text-faint: #737373;
   --text-dim: #a3a3a3;
-  --brand: #167a66;
+  --brand: #005fb8;
   --shadow-pop: 0 10px 30px -12px rgba(0, 0, 0, 0.18);
   --shadow-dialog: 0 30px 80px -20px rgba(0, 0, 0, 0.25);
   --overlay: color-mix(in srgb, #000 35%, transparent);
