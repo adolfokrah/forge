@@ -1,12 +1,14 @@
 import { Play } from 'lucide-react'
 import { Button } from '@renderer/components/ui/button'
 import { cn } from '@renderer/lib/cn'
-import { useMediaPlayer } from '../hooks/useMediaPlayer'
+import { useVideoPlayer } from '../hooks/useVideoPlayer'
 import { clockTime } from '../lib/media-player'
+import { VideoControls } from './video/VideoControls'
 
 /**
- * A video in a reply (.gm-vid): its first frame dimmed, a round play button and its
- * length. Once played it shows whole, with the native controls.
+ * A video in a reply, in Forge's own player: its real shape, a round play button until it
+ * starts, then controls that show on hover or pause. Click plays or pauses, double-click
+ * is full screen; space/K, ←/→, M and F work while it's focused.
  */
 export function MediaVideo({
   src,
@@ -15,38 +17,54 @@ export function MediaVideo({
   src: string
   onError: () => void
 }): React.JSX.Element {
-  const { ref, events, started, current, duration, toggle } = useMediaPlayer<HTMLVideoElement>()
+  const { setBox, setVideo, ...p } = useVideoPlayer()
   return (
-    <span className="relative block overflow-hidden rounded-[12px] border border-line bg-ink">
+    <div
+      ref={setBox}
+      tabIndex={0}
+      role="group"
+      aria-label="Video"
+      onKeyDown={p.onKeyDown}
+      onPointerMove={p.onPointerMove}
+      onClick={p.toggle}
+      onDoubleClick={p.toggleFullscreen}
+      style={p.fullscreen ? undefined : { aspectRatio: p.aspect }}
+      className={cn(
+        'group/video relative block w-full cursor-pointer overflow-hidden rounded-[12px] border border-line bg-black outline-none focus-visible:ring-2 focus-visible:ring-brand/40',
+        !p.fullscreen && 'max-h-[420px]',
+        p.fullscreen && 'rounded-none border-0',
+        p.playing && !p.controlsShown && 'cursor-none'
+      )}
+    >
       <video
-        ref={ref}
+        ref={setVideo}
         src={src}
         preload="metadata"
-        controls={started}
+        playsInline
         onError={onError}
-        {...events}
-        className={cn(
-          'block w-full',
-          started ? 'max-h-[320px] object-contain' : 'h-[140px] object-cover brightness-[.8]'
-        )}
+        {...p.events}
+        className={cn('block size-full object-contain', !p.started && 'brightness-[.8]')}
       />
-      {!started && (
-        <>
-          <Button
-            size="icon"
-            aria-label="Play"
-            onClick={toggle}
-            className="absolute top-[42%] left-1/2 size-[46px] -translate-x-1/2 -translate-y-1/2 rounded-full"
-          >
-            <Play className="ml-[2px] size-[18px] fill-current" />
-          </Button>
-          <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-[10px] bg-linear-to-b from-transparent to-ink px-[10px] py-[8px] font-mono text-[12px] text-paper">
-            <span>{clockTime(current)}</span>
-            <span className="h-[3px] flex-1 rounded-[2px] bg-paper/25" />
-            <span>{clockTime(duration)}</span>
-          </span>
-        </>
+      {!p.playing && (
+        <Button
+          size="icon"
+          aria-label="Play"
+          tabIndex={-1}
+          onClick={(e) => {
+            e.stopPropagation()
+            p.toggle()
+          }}
+          className="absolute top-1/2 left-1/2 size-[52px] -translate-x-1/2 -translate-y-1/2 rounded-full shadow-[0_8px_24px_-8px_#000]"
+        >
+          <Play className="ml-[2px] size-[20px] fill-current" />
+        </Button>
       )}
-    </span>
+      {!p.started && Number.isFinite(p.duration) && (
+        <span className="pointer-events-none absolute right-2 bottom-2 rounded-[6px] bg-black/70 px-[6px] py-[2px] font-mono text-[12px] text-white">
+          {clockTime(p.duration)}
+        </span>
+      )}
+      {p.started && <VideoControls p={p} />}
+    </div>
   )
 }

@@ -32,3 +32,39 @@ export function wavePeaks(samples: Float32Array, count = 44): number[] {
   const top = Math.max(...peaks) || 1
   return peaks.map((p) => Math.round(8 + (p / top) * 92))
 }
+
+/** Playback speeds the video player offers. */
+export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const
+
+/** How much is loaded ahead of `time`, 0 to 1 of the whole, from the media's buffered ranges. */
+export function bufferedTo(
+  ranges: { start: number; end: number }[],
+  time: number,
+  duration: number
+): number {
+  if (!Number.isFinite(duration) || duration <= 0) return 0
+  const range = ranges.find((r) => r.start <= time && time <= r.end)
+  return Math.min(1, (range?.end ?? time) / duration)
+}
+
+/** "1×", "1.25×": a speed as the menu shows it. */
+export function speedLabel(rate: number): string {
+  return `${rate}×`
+}
+
+/** What a key does to the video player, or null when it's not one of its keys. */
+export function playerKey(
+  key: string
+):
+  | { kind: 'toggle' }
+  | { kind: 'skip'; by: number }
+  | { kind: 'mute' }
+  | { kind: 'fullscreen' }
+  | null {
+  if (key === ' ' || key === 'k') return { kind: 'toggle' }
+  if (key === 'ArrowRight' || key === 'l') return { kind: 'skip', by: 5 }
+  if (key === 'ArrowLeft' || key === 'j') return { kind: 'skip', by: -5 }
+  if (key === 'm') return { kind: 'mute' }
+  if (key === 'f') return { kind: 'fullscreen' }
+  return null
+}

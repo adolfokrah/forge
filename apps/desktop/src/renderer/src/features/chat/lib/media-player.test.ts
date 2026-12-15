@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { FLAT_WAVE, clockTime, progressOf, wavePeaks } from './media-player'
+import {
+  FLAT_WAVE,
+  bufferedTo,
+  clockTime,
+  playerKey,
+  progressOf,
+  speedLabel,
+  wavePeaks
+} from './media-player'
 
 describe('clockTime', () => {
   it('reads minutes and seconds', () => {
@@ -31,5 +39,26 @@ describe('wavePeaks', () => {
   it('stays flat for silence or nothing', () => {
     expect(wavePeaks(new Float32Array(0))).toBe(FLAT_WAVE)
     expect(wavePeaks(new Float32Array(10), 5).every((h) => h === 8)).toBe(true)
+  })
+})
+
+describe('the video player', () => {
+  it('knows how far ahead is loaded', () => {
+    const ranges = [
+      { start: 0, end: 12 },
+      { start: 30, end: 40 }
+    ]
+    expect(bufferedTo(ranges, 5, 60)).toBeCloseTo(0.2)
+    expect(bufferedTo(ranges, 35, 60)).toBeCloseTo(40 / 60)
+    expect(bufferedTo(ranges, 20, 60)).toBeCloseTo(20 / 60)
+    expect(bufferedTo(ranges, 5, NaN)).toBe(0)
+  })
+
+  it('maps the player keys', () => {
+    expect(playerKey(' ')).toEqual({ kind: 'toggle' })
+    expect(playerKey('ArrowLeft')).toEqual({ kind: 'skip', by: -5 })
+    expect(playerKey('f')).toEqual({ kind: 'fullscreen' })
+    expect(playerKey('x')).toBeNull()
+    expect(speedLabel(1.25)).toBe('1.25×')
   })
 })
