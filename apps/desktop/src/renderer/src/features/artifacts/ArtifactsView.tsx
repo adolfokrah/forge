@@ -23,21 +23,15 @@ export function ArtifactsView({
 }): React.JSX.Element {
   const b = useArtifactsBoard(projectId, active)
   const { tool, space, setGhost } = b.core.tools
-  const { board, view, toBoard } = b.core.boardView
+  const { board, toBoard } = b.core.boardView
   return (
     <div className="relative h-full min-h-0 overflow-hidden bg-ink">
       <div
         ref={board}
         data-testid="board"
         className="absolute inset-0 overflow-hidden select-none"
-        style={{
-          cursor: boardCursor(tool, space),
-          // The design's dot grid, moving with the board.
-          backgroundImage:
-            'radial-gradient(color-mix(in srgb, var(--paper) 9%, transparent) 1px, transparent 1px)',
-          backgroundSize: '20px 20px',
-          backgroundPosition: `${view.x}px ${view.y}px`
-        }}
+        // A plain canvas: no dot grid.
+        style={{ cursor: boardCursor(tool, space) }}
         onMouseDown={b.parts.pointer.onBoardDown}
         onMouseMove={(e) => tool === 'frame' && setGhost(toBoard(e))}
         onMouseLeave={() => setGhost(null)}
