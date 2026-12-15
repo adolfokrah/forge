@@ -1,4 +1,10 @@
 import { Icon } from '@renderer/components/ui/Icon'
+import {
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup
+} from '@renderer/components/ui/resizable'
+import { usePanelLayout } from '@renderer/hooks/usePanelLayout'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from '@renderer/components/ui/empty'
 import { useHistoryView } from './hooks/useHistoryView'
 import { useVersionSelection } from './hooks/useVersionSelection'
@@ -23,6 +29,7 @@ export function HistoryView({ projectId }: { projectId: string }): React.JSX.Ele
     restore
   } = useVersionSelection(projectId)
   const { previewing, setPreviewing } = useHistoryView()
+  const layout = usePanelLayout('history')
 
   if (versions && !versions.length) {
     return (
@@ -55,27 +62,32 @@ export function HistoryView({ projectId }: { projectId: string }): React.JSX.Ele
   }
 
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-[228px_1fr]">
-      <VersionList
-        projectId={projectId}
-        versions={versions}
-        selected={selected}
-        onSelect={setSelected}
-      />
-      {version ? (
-        <VersionDetails
+    <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1" {...layout}>
+      <ResizablePanel id="versions" defaultSize={228} minSize={180} maxSize={480}>
+        <VersionList
           projectId={projectId}
-          version={version}
-          confirming={confirming}
-          busy={busy}
-          error={error}
-          onPreview={() => setPreviewing(version)}
-          onConfirm={setConfirming}
-          onRestore={() => void restore()}
+          versions={versions}
+          selected={selected}
+          onSelect={setSelected}
         />
-      ) : (
-        <div />
-      )}
-    </div>
+      </ResizablePanel>
+      <ResizableHandle />
+      <ResizablePanel id="details" minSize={360}>
+        {version ? (
+          <VersionDetails
+            projectId={projectId}
+            version={version}
+            confirming={confirming}
+            busy={busy}
+            error={error}
+            onPreview={() => setPreviewing(version)}
+            onConfirm={setConfirming}
+            onRestore={() => void restore()}
+          />
+        ) : (
+          <div />
+        )}
+      </ResizablePanel>
+    </ResizablePanelGroup>
   )
 }

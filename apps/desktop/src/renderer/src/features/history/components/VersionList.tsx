@@ -24,7 +24,7 @@ export function VersionList({
   const { saveVersions, saveNow } = useSaveVersion(projectId)
   const list = versions ?? []
   return (
-    <ScrollArea className="min-h-0 border-r border-line bg-ink-2 [&_[data-slot=scroll-area-viewport]>div]:block!">
+    <ScrollArea className="h-full min-h-0 bg-ink-2 [&_[data-slot=scroll-area-viewport]>div]:block!">
       <div className="px-2 py-3">
         <div className="mb-1 border-b border-line px-2 pb-3">
           <div className="text-[13px] font-medium text-paper">Versions</div>

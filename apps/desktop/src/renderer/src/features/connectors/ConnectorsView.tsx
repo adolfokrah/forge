@@ -14,7 +14,7 @@ import { MoreCell } from './components/MoreCell'
 import { SectionLabel } from './components/SectionLabel'
 import { useConnectorsView } from './hooks/useConnectorsView'
 import { useCustomMcps } from './hooks/useCustomMcps'
-import { useDetailLayout } from './hooks/useDetailLayout'
+import { usePanelLayout } from '@renderer/hooks/usePanelLayout'
 
 /**
  * The Connectors page (frame split-connectors), opened from the sidebar: what's in the
@@ -29,7 +29,7 @@ export function ConnectorsView({
   focus: string | null
 }): React.JSX.Element {
   const v = useConnectorsView(projectId, focus)
-  const layout = useDetailLayout()
+  const layout = usePanelLayout('connectors')
   const mcp = useCustomMcps(projectId)
   const searching = !!v.query.trim() || !!v.category
   const addedCount = v.added.length + (searching ? 0 : mcp.list.length)
