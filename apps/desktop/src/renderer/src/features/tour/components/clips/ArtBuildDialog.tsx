@@ -1,55 +1,62 @@
-import { Icon } from '@renderer/components/ui/Icon'
-import { ART, NEW_HEADLINE } from '../../lib/artifacts-scene'
-import { BakeryHero } from '../site/BakeryHero'
+import { Button } from '@renderer/components/ui/button'
+import { Checkbox } from '@renderer/components/ui/checkbox'
+import { cn } from '@renderer/lib/cn'
+import {
+  BODY,
+  CHECK,
+  LABEL,
+  LIST,
+  LIST_ROW,
+  PRIMARY,
+  ROW_NOTE,
+  SECONDARY,
+  SUBTITLE,
+  TEXTAREA,
+  TITLE
+} from '@renderer/lib/dialog-classes'
+import { ART } from '../../lib/artifacts-scene'
 
-/** Build this, as the app asks it: what the AI should do, and what it gets. */
+const ROWS = [{ title: 'The frame itself' }, { title: 'The phone version', note: 'Goes with it' }]
+
+/** Build this, drawn like the app's dialog: what the AI gets, and what it should do. */
 export function ArtBuildDialog(): React.JSX.Element {
   return (
-    <div className="modal-overlay open">
-      <div className="modal art-build" role="dialog" data-tour="build-dialog">
-        <div className="art-build-head">
-          <div className="thumb tour-thumb">
-            <div>
-              <BakeryHero variant="bold" rounded={false} headline={NEW_HEADLINE} />
-            </div>
-          </div>
-          <div>
-            <div className="h2">Build “Hero · Bold” into your site</div>
-            <div className="muted small">
-              The AI builds it properly in your project, with your pages and data, and saves a
-              version you can undo in History.
-            </div>
-          </div>
+    <div className="absolute inset-0 z-50 grid place-items-center bg-(--overlay)">
+      <div
+        className="flex w-[560px] flex-col gap-[14px] rounded-[16px] border border-line bg-ink-2 p-[22px] text-[13px] text-paper shadow-(--shadow-dialog)"
+        data-tour="build-dialog"
+      >
+        <div>
+          <div className={TITLE}>Build this</div>
+          <p className={SUBTITLE}>“Hero · Bold” goes into your site as real pages.</p>
         </div>
-        <div className="modal-body">
-          <label className="field">
-            <span>What should the AI do with it?</span>
-            <div className="input tour-ask">{ART.buildAsk}</div>
-          </label>
-          <div>
-            <div className="section-label">What the AI gets</div>
-            <div className="art-brief">
-              <div className="art-row">
-                <Icon name="browser" size={14} />
-                <span>
-                  Hero · Bold<small>The frame itself</small>
+        <div>
+          <div className={LABEL}>What the AI gets</div>
+          <div className={LIST}>
+            {ROWS.map((r) => (
+              <div key={r.title} className={cn(LIST_ROW, 'flex items-center')}>
+                <Checkbox className={CHECK} checked disabled tabIndex={-1} />
+                <span className="min-w-0 flex-1">
+                  {r.title}
+                  {r.note && <small className={ROW_NOTE}>{r.note}</small>}
                 </span>
               </div>
-              <div className="art-row">
-                <Icon name="symbol-color" size={14} />
-                <span>
-                  Colors and fonts
-                  <small>Added to the project’s design notes, so later pages match</small>
-                </span>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
-        <div className="modal-foot">
-          <span className="btn secondary">Cancel</span>
-          <span className="btn" data-tour="start-building">
-            <Icon name="rocket" size={14} /> Start building
-          </span>
+        <div>
+          <div className={LABEL}>What should the AI do with it?</div>
+          <div className={cn(TEXTAREA, 'border')}>
+            <span className={BODY}>{ART.buildAsk}</span>
+          </div>
+        </div>
+        <div className="mt-1 flex items-center justify-end gap-2 border-t border-line pt-3.5">
+          <Button variant="outline" size="sm" tabIndex={-1} className={SECONDARY}>
+            Cancel
+          </Button>
+          <Button size="sm" tabIndex={-1} className={PRIMARY} data-tour="start-building">
+            Start building
+          </Button>
         </div>
       </div>
     </div>

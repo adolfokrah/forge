@@ -54,10 +54,10 @@ export function PreviewPane({
         </span>
       </div>
       <div
-        className="tour-preview-stage relative mx-2 mb-2 flex min-h-0 flex-1 overflow-hidden rounded-[10px] border border-line bg-ink"
+        className="relative mx-2 mb-2 flex min-h-0 flex-1 overflow-hidden rounded-[10px] border border-line bg-ink"
         data-tour="preview"
       >
-        <div className="site-frame tour-site-frame w-full">
+        <div className="h-full w-full overflow-hidden">
           <div style={{ transform: `translateY(${-scroll}px)` }}>{children}</div>
         </div>
         {overlay}

@@ -19,7 +19,7 @@ export function Composer({
     <div className="shrink-0 px-3 pb-3">
       <div
         className={cn(
-          'rounded-[16px] border border-line-strong bg-ink-2 px-3 pt-3 pb-2 shadow-[0_-20px_40px_-20px_#000]',
+          'rounded-[16px] border border-line-strong bg-ink-2 px-3 pt-3 pb-2 shadow-[0_-20px_40px_-20px_var(--shade)]',
           focused && 'border-text-faint'
         )}
         data-tour="composer"

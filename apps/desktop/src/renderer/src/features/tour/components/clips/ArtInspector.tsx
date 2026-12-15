@@ -1,28 +1,30 @@
-import { Icon } from '@renderer/components/ui/Icon'
+import { Monitor } from 'lucide-react'
+import { Button } from '@renderer/components/ui/button'
+import { PanelHeader } from '@renderer/features/artifacts/components/PanelHeader'
+import { PANEL_LABEL, PANEL_NOTE } from '@renderer/features/artifacts/lib/classes'
+import { NOOP } from '../../lib/demo-connectors'
 
 /** The inspector for the selected frame, with Build this into my site. */
 export function ArtInspector({ built }: { built: boolean }): React.JSX.Element {
   return (
-    <aside className="art-inspector">
-      <h3>
-        <Icon name="browser" /> Hero · Bold
-      </h3>
-      <div className="muted">
-        Desktop 1280 · Hero · Bold
+    <aside className="flex w-[230px] flex-none flex-col gap-3 overflow-hidden border-l border-line bg-ink-2 px-3 py-3 text-paper">
+      <PanelHeader icon={<Monitor />} title="Hero · Bold" onClose={NOOP} />
+      <div className="text-[12px] leading-[1.5] text-text-muted">
+        Desktop · Hero
         <br />
-        {built ? 'On your site.' : 'Not on your site yet.'}
+        {built ? 'Built into your site.' : 'Not on your site yet.'}
       </div>
       <div>
-        <div className="section-label">Notes for the AI</div>
-        <div className="muted small">None yet. Pin one with the note tool.</div>
+        <div className={PANEL_LABEL}>Notes for the AI</div>
+        <p className={PANEL_NOTE}>None yet. Pick the note tool in the dock to pin one.</p>
       </div>
-      <span className="btn">
-        <Icon name="rocket" size={14} /> Build this into my site
-      </span>
-      <div className="muted small">
+      <Button size="sm" tabIndex={-1}>
+        Build this into my site
+      </Button>
+      <p className={PANEL_NOTE}>
         Frames are quick sketches. Building turns one into real pages in your project and saves a
         version you can undo.
-      </div>
+      </p>
     </aside>
   )
 }

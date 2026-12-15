@@ -11,7 +11,7 @@ export function ArtWorld({
 }): React.JSX.Element {
   return (
     <div
-      className="art-world"
+      className="absolute top-0 left-0 origin-top-left"
       data-tour="art-world"
       style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}
     >

@@ -24,7 +24,7 @@ export function HomeScreen({
       </h1>
       <div
         className={cn(
-          'w-full max-w-[640px] rounded-[16px] border border-line-strong bg-ink-2 px-[14px] pt-4 pb-2.5 shadow-[0_-20px_40px_-20px_#000]',
+          'w-full max-w-[640px] rounded-[16px] border border-line-strong bg-ink-2 px-[14px] pt-4 pb-2.5 shadow-[0_-20px_40px_-20px_var(--shade)]',
           focused && 'border-text-faint'
         )}
         data-tour="home-prompt"

@@ -21,7 +21,7 @@ export function TourDialog(): React.JSX.Element {
     <Dialog open={open} onOpenChange={(o) => !o && finish()}>
       <DialogContent
         showCloseButton={false}
-        className="grid h-[500px] w-[900px] max-w-[calc(100%-2rem)] grid-cols-[300px_1fr] gap-0 overflow-hidden rounded-[18px] p-0 shadow-[0_40px_120px_-20px_#000] sm:max-w-[900px]"
+        className="grid h-[500px] w-[900px] max-w-[calc(100%-2rem)] grid-cols-[300px_1fr] gap-0 overflow-hidden rounded-[18px] p-0 shadow-[0_40px_120px_-20px_var(--shade)] sm:max-w-[900px]"
       >
         <div className="flex min-h-0 flex-col gap-1.5 px-5 py-6">
           <img src={logo} alt="" width={34} height={34} className="size-[34px]" />
