@@ -1,6 +1,7 @@
 import { Play } from 'lucide-react'
 import { Button } from '@renderer/components/ui/button'
 import { cn } from '@renderer/lib/cn'
+import { useVideoExpand } from '../hooks/useVideoExpand'
 import { useVideoPlayer } from '../hooks/useVideoPlayer'
 import { clockTime } from '../lib/media-player'
 import { VideoControls } from './video/VideoControls'
@@ -8,31 +9,36 @@ import { VideoControls } from './video/VideoControls'
 /**
  * A video in a reply, in Forge's own player: its real shape, a round play button until it
  * starts, then controls that show on hover or pause. Click plays or pauses, double-click
- * is full screen; space/K, ←/→, M and F work while it's focused.
+ * opens it large in Forge's video viewer; space/K, ←/→, M and F work while it's focused.
  */
 export function MediaVideo({
   src,
-  onError
+  onError,
+  startAt,
+  inViewer = false
 }: {
   src: string
   onError: () => void
+  /** Where to start (the viewer carries on from the chat's player). */
+  startAt?: number
+  /** Shown in the video viewer: fills it and plays at once. */
+  inViewer?: boolean
 }): React.JSX.Element {
-  const { setBox, setVideo, ...p } = useVideoPlayer()
+  const onExpand = useVideoExpand(src, inViewer)
+  const { setVideo, ...p } = useVideoPlayer({ onExpand, startAt, autoPlay: inViewer })
   return (
     <div
-      ref={setBox}
       tabIndex={0}
       role="group"
       aria-label="Video"
       onKeyDown={p.onKeyDown}
       onPointerMove={p.onPointerMove}
       onClick={p.toggle}
-      onDoubleClick={p.toggleFullscreen}
-      style={p.fullscreen ? undefined : { aspectRatio: p.aspect }}
+      onDoubleClick={p.expand}
+      style={inViewer ? undefined : { aspectRatio: p.aspect }}
       className={cn(
         'group/video relative block w-full cursor-pointer overflow-hidden rounded-[12px] border border-line bg-black outline-none focus-visible:ring-2 focus-visible:ring-brand/40',
-        !p.fullscreen && 'max-h-[420px]',
-        p.fullscreen && 'rounded-none border-0',
+        inViewer ? 'h-full border-0' : 'max-h-[420px]',
         p.playing && !p.controlsShown && 'cursor-none'
       )}
     >

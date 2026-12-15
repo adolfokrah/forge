@@ -2,8 +2,7 @@
 // .pager), shared by Database, Storage and Accounts.
 
 /** The left column: tables or buckets. */
-export const SIDE =
-  'flex w-[180px] flex-none flex-col gap-[2px] border-r border-line bg-ink-2 px-2 py-[10px]'
+export const SIDE = 'flex h-full w-full flex-col gap-[2px] bg-ink-2 px-2 py-[10px]'
 
 /** The left column's label ("Tables", "Buckets"). */
 export const SIDE_LABEL = 'px-2 pt-[2px] pb-2 text-[12px] font-medium text-text-faint'

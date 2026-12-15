@@ -15,9 +15,8 @@ export interface VideoEvents {
 
 /** The video player's state and what its controls do. */
 export interface VideoPlayer {
-  /** Callback refs for the <video> and the box around it. */
+  /** Callback ref for the <video>. */
   setVideo: (el: HTMLVideoElement | null) => void
-  setBox: (el: HTMLDivElement | null) => void
   events: VideoEvents
   started: boolean
   playing: boolean
@@ -27,7 +26,8 @@ export interface VideoPlayer {
   volume: number
   muted: boolean
   rate: number
-  fullscreen: boolean
+  /** Whether it can open large in Forge's video viewer (not when it's already there). */
+  canExpand: boolean
   canPip: boolean
   /** Width / height, once known. */
   aspect: number
@@ -38,20 +38,29 @@ export interface VideoPlayer {
   setVolume: (v: number) => void
   toggleMute: () => void
   setRate: (rate: number) => void
-  toggleFullscreen: () => void
+  expand: () => void
   togglePip: () => void
   onPointerMove: () => void
   onKeyDown: (e: React.KeyboardEvent) => void
 }
 
-/** Forge's own video player around a <video>: playback, seeking, sound, speed, fullscreen, PiP. */
-export function useVideoPlayer(): VideoPlayer {
+/** Forge's own video player around a <video>: playback, seeking, sound, speed, PiP, and opening large. */
+export function useVideoPlayer({
+  onExpand,
+  startAt = 0,
+  autoPlay = false
+}: {
+  /** Opens it in the viewer from the given second. */
+  onExpand?: (at: number) => void
+  /** Start from here (the viewer carries on where the chat's player was). */
+  startAt?: number
+  autoPlay?: boolean
+} = {}): VideoPlayer {
   // The <video> is changed directly (time, volume, speed), so it's held in a ref.
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const setVideo = useCallback((el: HTMLVideoElement | null) => {
     videoRef.current = el
   }, [])
-  const [boxEl, setBox] = useState<HTMLDivElement | null>(null)
   const [started, setStarted] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [current, setCurrent] = useState(0)
@@ -60,17 +69,10 @@ export function useVideoPlayer(): VideoPlayer {
   const [volume, setVol] = useState(1)
   const [muted, setMuted] = useState(false)
   const [rate, setRateState] = useState(1)
-  const [fullscreen, setFullscreen] = useState(false)
   const [aspect, setAspect] = useState(16 / 9)
   // When the pointer last moved over the video (0: not lately); the controls hide after a moment.
   const [movedAt, setMovedAt] = useState(0)
 
-  // Fullscreen ends with Esc too: follow the document.
-  useEffect(() => {
-    const onChange = (): void => setFullscreen(!!boxEl && document.fullscreenElement === boxEl)
-    document.addEventListener('fullscreenchange', onChange)
-    return () => document.removeEventListener('fullscreenchange', onChange)
-  }, [boxEl])
   useEffect(() => {
     if (!movedAt) return
     const t = setTimeout(() => setMovedAt(0), 2200)
@@ -94,9 +96,12 @@ export function useVideoPlayer(): VideoPlayer {
     if (!el || !Number.isFinite(el.duration)) return
     el.currentTime = Math.min(el.duration, Math.max(0, seconds))
   }
-  const toggleFullscreen = (): void => {
-    if (document.fullscreenElement) void document.exitFullscreen()
-    else void boxEl?.requestFullscreen()
+  // Large means Forge's viewer, not the system's full screen (which leaves the window behind).
+  const expand = (): void => {
+    const el = videoRef.current
+    if (!el || !onExpand) return
+    el.pause()
+    onExpand(el.currentTime)
   }
   const toggleMute = (): void => {
     const el = videoRef.current
@@ -105,12 +110,13 @@ export function useVideoPlayer(): VideoPlayer {
 
   return {
     setVideo,
-    setBox,
     events: {
       onLoadedMetadata: (e) => {
         const el = e.currentTarget
         setDuration(el.duration)
         if (el.videoWidth && el.videoHeight) setAspect(el.videoWidth / el.videoHeight)
+        if (startAt > 0) el.currentTime = startAt
+        if (autoPlay) void el.play().catch(() => undefined)
       },
       onDurationChange: (e) => setDuration(e.currentTarget.duration),
       onTimeUpdate: (e) => {
@@ -141,7 +147,7 @@ export function useVideoPlayer(): VideoPlayer {
     volume,
     muted,
     rate,
-    fullscreen,
+    canExpand: !!onExpand,
     canPip: typeof document !== 'undefined' && document.pictureInPictureEnabled,
     aspect,
     controlsShown: !playing || movedAt > 0,
@@ -159,7 +165,7 @@ export function useVideoPlayer(): VideoPlayer {
       if (el) el.playbackRate = r
       setRateState(r)
     },
-    toggleFullscreen,
+    expand,
     togglePip: () => {
       const el = videoRef.current
       if (!el) return
@@ -174,7 +180,7 @@ export function useVideoPlayer(): VideoPlayer {
       if (k.kind === 'toggle') toggle()
       else if (k.kind === 'skip') seek((videoRef.current?.currentTime ?? 0) + k.by)
       else if (k.kind === 'mute') toggleMute()
-      else toggleFullscreen()
+      else expand()
     }
   }
 }

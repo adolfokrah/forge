@@ -64,16 +64,12 @@ export function speedLabel(rate: number): string {
 export function playerKey(
   key: string
 ):
-  | { kind: 'toggle' }
-  | { kind: 'skip'; by: number }
-  | { kind: 'mute' }
-  | { kind: 'fullscreen' }
-  | null {
+  { kind: 'toggle' } | { kind: 'skip'; by: number } | { kind: 'mute' } | { kind: 'expand' } | null {
   if (key === ' ' || key === 'k') return { kind: 'toggle' }
   if (key === 'ArrowRight' || key === 'l') return { kind: 'skip', by: 5 }
   if (key === 'ArrowLeft' || key === 'j') return { kind: 'skip', by: -5 }
   if (key === 'm') return { kind: 'mute' }
-  if (key === 'f') return { kind: 'fullscreen' }
+  if (key === 'f') return { kind: 'expand' }
   return null
 }
 
@@ -113,4 +109,14 @@ export function liveHeight(base: number, bar: number, playBar: number, level: nu
   if (distance > 3) return base
   const pull = (1 - distance / 4) * level
   return Math.min(100, Math.round(base * (0.7 + 0.8 * pull)))
+}
+
+/** A media file's name from its address: the last part of the path, decoded. */
+export function mediaName(src: string): string {
+  const last = src.split(/[?#]/)[0].split('/').pop() ?? src
+  try {
+    return decodeURIComponent(last)
+  } catch {
+    return last
+  }
 }

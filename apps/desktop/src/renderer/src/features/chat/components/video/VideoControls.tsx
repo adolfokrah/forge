@@ -1,13 +1,4 @@
-import {
-  Maximize,
-  Minimize,
-  Pause,
-  PictureInPicture2,
-  Play,
-  Volume1,
-  Volume2,
-  VolumeX
-} from 'lucide-react'
+import { Maximize, Pause, PictureInPicture2, Play, Volume1, Volume2, VolumeX } from 'lucide-react'
 import { Button } from '@renderer/components/ui/button'
 import {
   DropdownMenu,
@@ -25,12 +16,8 @@ import { VideoSeek } from './VideoSeek'
 const ICON_BUTTON =
   'size-8 rounded-[8px] text-white/85 hover:bg-white/15 hover:text-white [&_svg]:size-[16px]'
 
-/** The bar over the video's bottom: play, time and seek, sound, speed, picture in picture, fullscreen. */
-export function VideoControls({
-  p
-}: {
-  p: Omit<VideoPlayer, 'setVideo' | 'setBox'>
-}): React.JSX.Element {
+/** The bar over the video's bottom: play, time and seek, sound, speed, picture in picture, open large. */
+export function VideoControls({ p }: { p: Omit<VideoPlayer, 'setVideo'> }): React.JSX.Element {
   const VolumeIcon = p.muted || p.volume === 0 ? VolumeX : p.volume < 0.5 ? Volume1 : Volume2
   return (
     <div
@@ -110,15 +97,18 @@ export function VideoControls({
             <PictureInPicture2 />
           </Button>
         )}
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={p.fullscreen ? 'Exit full screen' : 'Full screen'}
-          className={ICON_BUTTON}
-          onClick={p.toggleFullscreen}
-        >
-          {p.fullscreen ? <Minimize /> : <Maximize />}
-        </Button>
+        {p.canExpand && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Open large"
+            title="Open large (F)"
+            className={ICON_BUTTON}
+            onClick={p.expand}
+          >
+            <Maximize />
+          </Button>
+        )}
       </div>
     </div>
   )

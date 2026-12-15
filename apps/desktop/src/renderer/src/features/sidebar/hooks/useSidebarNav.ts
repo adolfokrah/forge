@@ -4,8 +4,8 @@ import { useChat } from '@renderer/stores/chat'
 import { useUi } from '@renderer/stores/ui'
 
 /**
- * The sidebar's top: search, New chat (in the project on screen; elsewhere Home starts
- * one), Projects (its own page), and the open project's Artifacts (a pane tab) and
+ * The sidebar's top: search, New chat (in the last opened project; before any, a new
+ * project starts), Projects (its own page), and that project's Artifacts (a pane tab) and
  * Connectors (a full page, shown as the current row while open).
  */
 export function useSidebarNav(): {
@@ -32,10 +32,11 @@ export function useSidebarNav(): {
     startNewProject
   } = useUi()
   const startChat = useChat((s) => s.newChat)
-  // Only the project on screen counts: on Home, Projects or Settings there is none.
-  const project = page === 'project' ? current : undefined
+  // The last project opened: its tools stay in the menu on Projects, Home and Settings,
+  // like its chats below them.
+  const project = current
 
-  // Outside a project there is nothing to chat in yet: a new project starts, with the
+  // Before any project there is nothing to chat in yet: a new project starts, with the
   // choice of where its files go first.
   const newChat = (): void => {
     if (!project) return startNewProject()

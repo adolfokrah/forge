@@ -63,7 +63,7 @@ describe('the video player', () => {
   it('maps the player keys', () => {
     expect(playerKey(' ')).toEqual({ kind: 'toggle' })
     expect(playerKey('ArrowLeft')).toEqual({ kind: 'skip', by: -5 })
-    expect(playerKey('f')).toEqual({ kind: 'fullscreen' })
+    expect(playerKey('f')).toEqual({ kind: 'expand' })
     expect(playerKey('x')).toBeNull()
     expect(speedLabel(1.25)).toBe('1.25×')
   })

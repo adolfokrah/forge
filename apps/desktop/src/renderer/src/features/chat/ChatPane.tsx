@@ -4,6 +4,7 @@ import { ChatHeader } from './components/ChatHeader'
 import { Composer } from './components/Composer'
 import { MessageList } from './components/MessageList'
 import { ImageViewer } from './components/viewer/ImageViewer'
+import { VideoViewer } from './components/viewer/VideoViewer'
 import { useChatPane } from './hooks/useChatPane'
 
 // The chat is split so each part redraws only for what it shows: the message list for
@@ -25,6 +26,7 @@ export function ChatPane({ projectId }: { projectId: string }): React.JSX.Elemen
       <Composer projectId={projectId} />
       {drop.dragging && <DropOverlay kinds={drop.kinds} />}
       <ImageViewer />
+      <VideoViewer />
     </aside>
   )
 }
