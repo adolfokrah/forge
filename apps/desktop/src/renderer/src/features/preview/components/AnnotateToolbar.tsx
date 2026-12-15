@@ -1,5 +1,5 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button, IconButton } from '@renderer/components/ui/Button'
+import { Button, IconButton } from '@renderer/components/ui/WorkbenchButton'
 import { cn } from '@renderer/lib/cn'
 import { COLORS, TOOLS } from '../lib/annotate-paint'
 import type { Tool } from '../types'

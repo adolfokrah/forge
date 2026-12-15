@@ -1,6 +1,6 @@
 import type { PromptAnswer } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { Markdown } from './Markdown'
 
 /** The AI's plan: build it, or say what should change. */

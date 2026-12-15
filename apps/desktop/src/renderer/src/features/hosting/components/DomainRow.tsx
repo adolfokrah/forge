@@ -1,7 +1,7 @@
 import type { UseMutationResult } from '@tanstack/react-query'
 import type { SiteDomain } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { cn } from '@renderer/lib/cn'
 import { recordsOf } from '../lib/dns-names'
 import { STATE } from '../lib/domain-state'

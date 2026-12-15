@@ -1,5 +1,5 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { useAskForgeToFix } from '@renderer/hooks/useAskForgeToFix'
 
 /** "Let Forge fix it": hands a problem (and what Forge saw) to the AI in the chat. */

@@ -1,6 +1,6 @@
 import type { StorageStatus } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { FolderArt } from './FolderArt'
 
 /** Storage before it can list files: why, and the button that moves it on. */

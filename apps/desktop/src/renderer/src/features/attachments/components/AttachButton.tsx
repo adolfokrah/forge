@@ -1,5 +1,5 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { IconButton } from '@renderer/components/ui/Button'
+import { IconButton } from '@renderer/components/ui/WorkbenchButton'
 import { useAttachMenu } from '../hooks/useAttachMenu'
 import { useLinkField } from '../hooks/useLinkField'
 import { FigmaPicker } from '../FigmaPicker'

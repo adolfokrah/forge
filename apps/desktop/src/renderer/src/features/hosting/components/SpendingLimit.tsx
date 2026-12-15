@@ -1,5 +1,5 @@
 import type { BillingUsage } from '@shared/models'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { money } from '../lib/usage-format'
 import { useSpendingLimit } from '../hooks/useSpendingLimit'
 

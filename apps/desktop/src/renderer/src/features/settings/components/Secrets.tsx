@@ -1,6 +1,6 @@
 import type { EnvVar } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button, IconButton } from '@renderer/components/ui/Button'
+import { Button, IconButton } from '@renderer/components/ui/WorkbenchButton'
 import { COMPUTER } from '@renderer/lib/osWords'
 import { useLiveEnv } from '../hooks/useLiveEnv'
 import { useSecrets } from '../hooks/useSecrets'

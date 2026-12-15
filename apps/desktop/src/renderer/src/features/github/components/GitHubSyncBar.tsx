@@ -1,7 +1,7 @@
 import type { Dispatch, RefObject, SetStateAction } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button, IconButton } from '@renderer/components/ui/Button'
+import { Button, IconButton } from '@renderer/components/ui/WorkbenchButton'
 import { useGitHubSyncActions } from '../hooks/useGitHubSyncActions'
 import type { ConnectedSync, GitHubBarState, GitHubMenuKind } from '../types'
 import { GitHubNextAction } from './GitHubNextAction'

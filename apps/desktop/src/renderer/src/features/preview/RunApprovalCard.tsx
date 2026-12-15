@@ -1,4 +1,4 @@
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { Icon } from '@renderer/components/ui/Icon'
 import { approvalLines } from './lib/preview-text'
 import { useRunApproval } from './hooks/useRunApproval'

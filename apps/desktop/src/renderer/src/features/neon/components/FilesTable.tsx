@@ -1,6 +1,6 @@
 import type { StorageFile } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button, IconButton } from '@renderer/components/ui/Button'
+import { Button, IconButton } from '@renderer/components/ui/WorkbenchButton'
 import { size, when } from '../lib/format'
 import { Thumb } from './Thumb'
 

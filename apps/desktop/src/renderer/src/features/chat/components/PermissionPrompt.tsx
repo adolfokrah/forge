@@ -1,5 +1,5 @@
 import type { PromptAnswer } from '@shared/models'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 
 /** Something the AI wants to do: no, always, or this once. */
 export function PermissionPrompt({

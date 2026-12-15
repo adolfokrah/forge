@@ -1,5 +1,5 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { IconButton } from '@renderer/components/ui/Button'
+import { IconButton } from '@renderer/components/ui/WorkbenchButton'
 import { cn } from '@renderer/lib/cn'
 import { useFollowLogs } from './hooks/useFollowLogs'
 import { useLogsPanel } from './hooks/useLogsPanel'

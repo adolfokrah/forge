@@ -1,5 +1,5 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { IconButton } from '@renderer/components/ui/Button'
+import { IconButton } from '@renderer/components/ui/WorkbenchButton'
 import type { Queued } from '../hooks/useMessageQueue'
 
 /** Messages waiting their turn above the chat box: edit, remove, or send now. */

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button, IconButton } from '@renderer/components/ui/Button'
+import { Button, IconButton } from '@renderer/components/ui/WorkbenchButton'
 import { useAddMcpForm, type AuthChoice } from '../hooks/useAddMcpForm'
 
 const AUTH: { value: AuthChoice; label: string }[] = [

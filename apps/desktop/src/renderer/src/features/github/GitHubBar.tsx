@@ -1,5 +1,5 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { useGitHubProject } from './hooks/useGitHubProject'
 import { useGitHubBarState } from './hooks/useGitHubBarState'
 import { useGitHubMenu } from './hooks/useGitHubMenu'

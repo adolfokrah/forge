@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { useSiteMenu } from './hooks/useSiteMenu'
 import { useSiteState } from './hooks/useSiteState'
 import { useHostingActions } from './hooks/useHostingActions'

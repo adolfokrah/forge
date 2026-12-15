@@ -1,6 +1,6 @@
 import type { CustomMcp } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { IconButton } from '@renderer/components/ui/Button'
+import { IconButton } from '@renderer/components/ui/WorkbenchButton'
 
 /** One custom MCP server in the side list: its address, tools and what it needs. */
 export function CustomMcpRow({

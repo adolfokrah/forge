@@ -1,6 +1,6 @@
 import '@renderer/lib/monaco'
 import { Icon } from '@renderer/components/ui/Icon'
-import { IconButton } from '@renderer/components/ui/Button'
+import { IconButton } from '@renderer/components/ui/WorkbenchButton'
 import { useEditorLook } from './hooks/useEditorLook'
 import { useFileTree } from './hooks/useFileTree'
 import { useOpenFiles } from './hooks/useOpenFiles'

@@ -1,7 +1,7 @@
 import type { ConnectorInfo } from '@shared/models'
 import { keyMode, secretProblem, type ConnectorSecret } from '@shared/connector-secrets'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { cn } from '@renderer/lib/cn'
 import type { useConnectorSetup } from '../hooks/useConnectorSetup'
 

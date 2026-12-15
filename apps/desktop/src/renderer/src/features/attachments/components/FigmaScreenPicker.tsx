@@ -1,6 +1,6 @@
 import { MAX_ATTACHMENTS } from '@shared/constants'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button, IconButton } from '@renderer/components/ui/Button'
+import { Button, IconButton } from '@renderer/components/ui/WorkbenchButton'
 import { COMPUTER } from '@renderer/lib/osWords'
 import { useFigmaFile } from '../hooks/useFigmaFile'
 import { useScreenPicker } from '../hooks/useScreenPicker'

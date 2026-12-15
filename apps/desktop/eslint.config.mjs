@@ -39,5 +39,13 @@ export default defineConfig(
       ...eslintPluginReactRefresh.configs.vite.rules
     }
   },
+  {
+    // shadcn/ui source, copied as is (pnpm ui:add) so it can be updated from upstream.
+    files: ['src/renderer/src/components/ui/[a-z]*.tsx', 'src/renderer/src/hooks/use-mobile.ts'],
+    rules: {
+      '@typescript-eslint/explicit-function-return-type': 'off',
+      'react-refresh/only-export-components': 'off'
+    }
+  },
   eslintConfigPrettier
 )

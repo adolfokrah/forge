@@ -1,6 +1,6 @@
 import type { StorageBucket } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { useStorageBar } from '../hooks/useStorageBar'
 
 /** The bar over a bucket's files: its name, who can see them, search and Upload. */

@@ -1,6 +1,6 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button, IconButton } from '@renderer/components/ui/Button'
-import { Popover } from '@renderer/components/ui/Popover'
+import { Button, IconButton } from '@renderer/components/ui/WorkbenchButton'
+import { Popover } from '@renderer/components/ui/WorkbenchPopover'
 import { useOwnDomains } from '../hooks/useOwnDomains'
 import { DomainRow } from './DomainRow'
 

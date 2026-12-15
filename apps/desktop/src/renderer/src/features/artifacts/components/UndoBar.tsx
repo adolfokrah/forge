@@ -1,4 +1,4 @@
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 
 /** What was just deleted or tidied, with Undo. */
 export function UndoBar({

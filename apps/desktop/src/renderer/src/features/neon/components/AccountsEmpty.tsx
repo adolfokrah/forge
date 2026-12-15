@@ -1,6 +1,6 @@
 import type { AuthStatus } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { PeopleArt } from './PeopleArt'
 
 /** Accounts before sign-in is ready: why, and the button that moves it on. */

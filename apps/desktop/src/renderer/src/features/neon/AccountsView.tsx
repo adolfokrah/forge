@@ -1,5 +1,5 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { IconButton } from '@renderer/components/ui/Button'
+import { IconButton } from '@renderer/components/ui/WorkbenchButton'
 import { useSearch } from './hooks/useSearch'
 import { useAccounts } from './hooks/useAccounts'
 import { AccountsEmpty } from './components/AccountsEmpty'

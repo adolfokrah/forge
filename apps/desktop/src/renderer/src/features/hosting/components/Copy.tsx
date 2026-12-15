@@ -1,5 +1,5 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { IconButton } from '@renderer/components/ui/Button'
+import { IconButton } from '@renderer/components/ui/WorkbenchButton'
 import { useCopyText } from '../hooks/useCopyText'
 
 /** A small copy button that shows a check for a moment once copied. */

@@ -1,5 +1,5 @@
 import type { ArtifactComponent, ArtifactFrame } from '@shared/models'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { Icon } from '@renderer/components/ui/Icon'
 import { cn } from '@renderer/lib/cn'
 import { useBuildDialog } from '../hooks/useBuildDialog'

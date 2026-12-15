@@ -1,5 +1,5 @@
 import type { ArtifactFrame, Artifacts } from '@shared/models'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { Icon } from '@renderer/components/ui/Icon'
 import { SIZE_LABEL } from '../lib/constants'
 import { MovePicker } from './MovePicker'

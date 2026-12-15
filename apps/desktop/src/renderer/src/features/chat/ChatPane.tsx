@@ -1,5 +1,5 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { IconButton } from '@renderer/components/ui/Button'
+import { IconButton } from '@renderer/components/ui/WorkbenchButton'
 import { ChatHistory } from './components/ChatHistory'
 import { Composer } from './components/Composer'
 import { MessageList } from './components/MessageList'

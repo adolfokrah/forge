@@ -1,6 +1,6 @@
 import type { Project } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { IconButton } from '@renderer/components/ui/Button'
+import { IconButton } from '@renderer/components/ui/WorkbenchButton'
 import { useProjectMenu } from './hooks/useProjectMenu'
 import { ProjectMenuList } from './components/ProjectMenuList'
 import { ConfirmDialog } from './components/ConfirmDialog'

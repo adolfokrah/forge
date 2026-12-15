@@ -1,6 +1,6 @@
 import type { UseMutationResult } from '@tanstack/react-query'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { usePreviewFix } from '../hooks/usePreviewFix'
 
 /** The preview failed: what happened, and a way on (the AI fixes it, or try again). */

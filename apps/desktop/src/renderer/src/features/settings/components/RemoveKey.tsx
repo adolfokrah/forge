@@ -1,5 +1,5 @@
 import type { AgentStatus } from '@shared/models'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { useRemoveKey } from '../hooks/useRemoveKey'
 
 type Ready = Extract<AgentStatus, { installed: true }>

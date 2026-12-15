@@ -1,4 +1,4 @@
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { useNotes } from '../hooks/useNotes'
 import { Saved } from './Saved'
 

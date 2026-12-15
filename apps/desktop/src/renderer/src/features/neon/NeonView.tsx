@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { TabList, TabPanel } from '@renderer/components/ui/Tabs'
+import { TabList, TabPanel } from '@renderer/components/ui/SegmentedTabs'
 import { DatabaseView } from '@renderer/features/database/DatabaseView'
 import { FilesView } from './FilesView'
 import { AccountsView } from './AccountsView'

@@ -1,5 +1,5 @@
 import type { ConnectorInfo } from '@shared/models'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { cn } from '@renderer/lib/cn'
 import { useConnectorDetail } from '../hooks/useConnectorDetail'
 import { DetailSide } from './DetailSide'

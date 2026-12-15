@@ -1,6 +1,6 @@
 import type { DbTable } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { IconButton } from '@renderer/components/ui/Button'
+import { IconButton } from '@renderer/components/ui/WorkbenchButton'
 import { cn } from '@renderer/lib/cn'
 
 /** The Database tab's left column: the tables with their row counts. */

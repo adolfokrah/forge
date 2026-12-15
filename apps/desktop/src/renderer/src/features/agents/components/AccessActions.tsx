@@ -1,5 +1,5 @@
 import type { AgentStatus } from '@shared/models'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import type { AgentAccess } from '../hooks/useAgentAccess'
 import { useAccessActions } from '../hooks/useAccessActions'
 import { AgentSignInButton } from './AgentSignInButton'

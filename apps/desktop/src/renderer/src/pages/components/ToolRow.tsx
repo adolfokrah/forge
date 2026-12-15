@@ -1,5 +1,5 @@
 import type { ToolStatus } from '@shared/models'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { SetupProgressNote } from '@renderer/components/SetupProgressNote'
 import { useInstallProgress } from '../hooks/useInstallProgress'
 import { TOOL_COPY, isInstalling, toolDetail } from '../lib/onboarding'

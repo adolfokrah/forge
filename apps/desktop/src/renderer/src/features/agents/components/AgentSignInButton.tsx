@@ -1,5 +1,5 @@
 import type { AgentId } from '@shared/models'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { signInLabel } from '../agent-access-text'
 
 /** The one account sign-in button: same label and waiting state in every surface. */

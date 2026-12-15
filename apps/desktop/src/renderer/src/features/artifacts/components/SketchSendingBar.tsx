@@ -1,4 +1,4 @@
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { Icon } from '@renderer/components/ui/Icon'
 
 /** While the AI turns a sketch into a design: the drawing can be hidden. */

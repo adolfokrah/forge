@@ -1,6 +1,6 @@
 import type { AuthUser } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button, IconButton } from '@renderer/components/ui/Button'
+import { Button, IconButton } from '@renderer/components/ui/WorkbenchButton'
 import { when } from '../lib/format'
 
 /** The people who signed up: name, email, whether it's checked, when they joined, and remove. */

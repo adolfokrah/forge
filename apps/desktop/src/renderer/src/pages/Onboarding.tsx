@@ -1,6 +1,6 @@
 import logo from '@renderer/assets/logo.png'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { COMPUTER } from '../lib/osWords'
 import { useSetupChecks } from './hooks/useSetupChecks'
 import { useFinishOnboarding } from './hooks/useFinishOnboarding'

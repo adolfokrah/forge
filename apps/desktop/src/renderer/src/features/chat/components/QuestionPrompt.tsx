@@ -1,5 +1,5 @@
 import type { AgentQuestion, PromptAnswer } from '@shared/models'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { QuestionBlock } from './QuestionBlock'
 
 /** The AI's questions, answered together with one button. */

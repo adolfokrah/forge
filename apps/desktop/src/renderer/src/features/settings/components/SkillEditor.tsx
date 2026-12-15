@@ -1,5 +1,5 @@
 import type { Skill } from '@shared/models'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { useSkillEditor } from '../hooks/useSkillEditor'
 
 /** Adds or changes one skill: its name, when to use it, and its instructions. */

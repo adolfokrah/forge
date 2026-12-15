@@ -1,5 +1,5 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button, IconButton } from '@renderer/components/ui/Button'
+import { Button, IconButton } from '@renderer/components/ui/WorkbenchButton'
 import { timeAgo } from '@renderer/lib/format'
 import { useReviewRequest } from '../hooks/useReviewRequest'
 

@@ -1,4 +1,4 @@
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { COMPUTER, FILE_MANAGER } from '@renderer/lib/osWords'
 import { useAppSettingsForm } from '../hooks/useAppSettingsForm'
 import { useProjectsLocation } from '../hooks/useProjectsLocation'

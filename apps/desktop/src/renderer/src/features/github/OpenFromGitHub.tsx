@@ -1,6 +1,6 @@
 import type { GitHubRepo } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button, IconButton } from '@renderer/components/ui/Button'
+import { Button, IconButton } from '@renderer/components/ui/WorkbenchButton'
 import { useOpenFromGitHub } from './hooks/useOpenFromGitHub'
 import { RepoRow } from './components/RepoRow'
 

@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { changes, updates } from '../lib/sync-text'
 import type { ConnectedSync, GitHubMenuKind } from '../types'
 

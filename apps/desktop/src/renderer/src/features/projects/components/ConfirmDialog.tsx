@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom'
 import type { Project } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { useConfirmRemove } from '../hooks/useConfirmRemove'
 import { COMPUTER, TRASH } from '../../../lib/osWords'
 

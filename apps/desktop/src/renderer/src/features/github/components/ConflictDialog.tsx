@@ -1,6 +1,6 @@
 import type { SyncResult } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { useConflictResolution } from '../hooks/useConflictResolution'
 
 /** Someone changed the same parts on GitHub: keep this version or let the AI combine both. */

@@ -1,6 +1,6 @@
 import type { ConnectorInfo } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { COMPUTER } from '@renderer/lib/osWords'
 import type { useConnectorSetup } from '../hooks/useConnectorSetup'
 

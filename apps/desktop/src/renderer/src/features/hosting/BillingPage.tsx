@@ -1,5 +1,5 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { useBilling, type BillingTab } from './hooks/useBilling'
 import { useHostingActions } from './hooks/useHostingActions'
 import { UsageTab } from './components/UsageTab'

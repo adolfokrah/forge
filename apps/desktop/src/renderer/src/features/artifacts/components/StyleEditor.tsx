@@ -1,4 +1,4 @@
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { Icon } from '@renderer/components/ui/Icon'
 import { useStyleVars } from '../hooks/useStyleVars'
 import type { StyleVar } from '../types'

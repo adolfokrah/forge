@@ -1,5 +1,5 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { IconButton } from '@renderer/components/ui/Button'
+import { IconButton } from '@renderer/components/ui/WorkbenchButton'
 import { timeAgo } from '@renderer/lib/format'
 import { useChatHistory } from '../hooks/useChatHistory'
 

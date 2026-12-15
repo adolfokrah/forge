@@ -1,5 +1,5 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { IconButton } from '@renderer/components/ui/Button'
+import { IconButton } from '@renderer/components/ui/WorkbenchButton'
 import type { Project } from '@shared/models'
 import { AccountMenu } from './AccountMenu'
 import { useTitleBar } from './hooks/useTitleBar'

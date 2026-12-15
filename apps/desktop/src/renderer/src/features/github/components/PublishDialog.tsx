@@ -1,6 +1,6 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button, IconButton } from '@renderer/components/ui/Button'
-import { Popover } from '@renderer/components/ui/Popover'
+import { Button, IconButton } from '@renderer/components/ui/WorkbenchButton'
+import { Popover } from '@renderer/components/ui/WorkbenchPopover'
 import { cn } from '@renderer/lib/cn'
 import { repoName } from '../lib/repo-name'
 import { useGitHubPublish } from '../hooks/useGitHubPublish'

@@ -1,6 +1,6 @@
 import type { StorageBucket } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { IconButton } from '@renderer/components/ui/Button'
+import { IconButton } from '@renderer/components/ui/WorkbenchButton'
 import { cn } from '@renderer/lib/cn'
 
 /** Storage's left column: the buckets, the chosen one highlighted. */

@@ -1,5 +1,5 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { DataGrid } from './DataGrid'
 import { useDatabase } from './hooks/useDatabase'
 import { useAskForge } from './hooks/useAskForge'

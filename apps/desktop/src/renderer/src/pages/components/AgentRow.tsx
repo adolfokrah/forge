@@ -1,5 +1,5 @@
 import type { AgentStatus } from '@shared/models'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { Icon } from '@renderer/components/ui/Icon'
 import { SetupProgressNote } from '@renderer/components/SetupProgressNote'
 import { AccessActions } from '@renderer/features/agents/components/AccessActions'

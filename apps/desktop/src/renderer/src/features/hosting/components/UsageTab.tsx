@@ -1,6 +1,6 @@
 import type { BillingUsage, HostingPlan } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { ITEMS, day } from '../lib/usage-format'
 import { Bill } from './Bill'
 import { Cumulative } from './Cumulative'

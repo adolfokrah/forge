@@ -1,5 +1,5 @@
 import { Icon } from '@renderer/components/ui/Icon'
-import { IconButton } from '@renderer/components/ui/Button'
+import { IconButton } from '@renderer/components/ui/WorkbenchButton'
 import { COMPUTER } from '../../lib/osWords'
 import { useAccountMenu } from './hooks/useAccountMenu'
 import { AccountAgentRow } from './AccountAgentRow'

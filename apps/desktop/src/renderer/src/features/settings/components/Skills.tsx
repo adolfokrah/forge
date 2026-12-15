@@ -1,6 +1,6 @@
 import type { Skill } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button, IconButton } from '@renderer/components/ui/Button'
+import { Button, IconButton } from '@renderer/components/ui/WorkbenchButton'
 import { useSkills } from '../hooks/useSkills'
 import { EMPTY } from '../lib/constants'
 import { SkillEditor } from './SkillEditor'

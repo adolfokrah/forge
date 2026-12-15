@@ -1,6 +1,6 @@
 import type { Version } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { useVersionFiles } from '../hooks/useVersionFiles'
 import { FileChange } from './FileChange'
 

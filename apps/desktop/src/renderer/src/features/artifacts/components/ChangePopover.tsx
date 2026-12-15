@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import type { Picked } from '../types'
 import { useChangePopover } from '../hooks/useChangePopover'
 

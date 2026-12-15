@@ -1,4 +1,4 @@
-import { Button, IconButton } from '@renderer/components/ui/Button'
+import { Button, IconButton } from '@renderer/components/ui/WorkbenchButton'
 import { Icon } from '@renderer/components/ui/Icon'
 import { useTour } from './hooks/useTour'
 import { useDemoClock } from './hooks/useDemoClock'

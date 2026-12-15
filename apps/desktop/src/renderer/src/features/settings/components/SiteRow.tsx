@@ -1,6 +1,6 @@
 import type { Project } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
-import { Button } from '@renderer/components/ui/Button'
+import { Button } from '@renderer/components/ui/WorkbenchButton'
 import { useSiteRow } from '../hooks/useSiteRow'
 
 /** One project's live site; hidden until it's published. */
