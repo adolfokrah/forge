@@ -18,5 +18,9 @@ test('Projects has its own page; the sidebar lists the open project’s chats; N
   await openSample(win)
   await expect(win.locator('[data-sidebar="group-label"]', { hasText: SAMPLE })).toBeVisible()
   await expect(win.getByText('Open a project to see its chats.')).toHaveCount(0)
+
+  // Going to Projects keeps that project's chats in the sidebar.
+  await sidebarRow(win, 'Projects').click()
+  await expect(win.locator('[data-sidebar="group-label"]', { hasText: SAMPLE })).toBeVisible()
   await app.close()
 })

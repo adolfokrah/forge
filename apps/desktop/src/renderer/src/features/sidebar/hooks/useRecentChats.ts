@@ -7,12 +7,12 @@ import { useUi } from '@renderer/stores/ui'
 import { RECENTS_SHOWN } from '../lib/constants'
 import { recentChats, type RecentChat } from '../lib/recent-chats'
 
-/** The sidebar's chats: the open project's (none outside a project), the open one, opening or deleting one. */
+/** The sidebar's chats: the last opened project's, the one on screen, opening or deleting one. */
 export function useRecentChats(): {
   chats: RecentChat[]
   hiddenCount: number
   showMore: () => void
-  /** The project on screen, whose chats these are; null on Home, Projects or Settings. */
+  /** The project whose chats these are (the last one opened); null before any. */
   projectName: string | null
   isOpen: (r: RecentChat) => boolean
   /** Whether the AI is still writing a reply in this chat. */
@@ -21,8 +21,8 @@ export function useRecentChats(): {
   deleteChat: (r: RecentChat) => void
 } {
   const { page, go, chatHidden, toggleChat, setProjectPage } = useUi()
-  const current = useCurrentProject()
-  const project = page === 'project' ? current : undefined
+  // The last project opened: its chats stay listed on Projects, Home and Settings too.
+  const project = useCurrentProject()
   const lists = useChatLists(project ? [project.id] : [])
   const currentProject = project?.id ?? null
   const open = useProjects((s) => s.open)
@@ -31,7 +31,8 @@ export function useRecentChats(): {
   const { openChat, deleteChat } = useChat()
   const [showAll, setShowAll] = useState(false)
 
-  const openId = currentProject ? (currentChat[currentProject] ?? null) : null
+  // Highlighted only while the project is on screen.
+  const openId = page === 'project' && currentProject ? (currentChat[currentProject] ?? null) : null
   const all = recentChats(lists, openId)
   const shown = showAll ? all : all.slice(0, RECENTS_SHOWN)
 
