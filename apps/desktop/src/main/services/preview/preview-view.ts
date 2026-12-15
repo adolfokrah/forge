@@ -109,6 +109,8 @@ function openView(url: string | null, made?: WebContentsViewConstructorOptions):
     webPreferences: {
       ...made?.webPreferences,
       partition: PARTITION,
+      // The site keeps running (videos, animations) while a menu of Forge's covers it.
+      backgroundThrottling: false,
       contextIsolation: true, // SECURITY: never disable
       sandbox: true, // SECURITY: never disable
       nodeIntegration: false, // SECURITY: never enable
@@ -325,12 +327,15 @@ export function previewWindowBox(): Rect | null {
   return activeTab() && shown ? box : null
 }
 
-/** A still picture of the active tab (PNG data URL), shown while Forge's menus cover it. */
+/**
+ * A picture of the active tab (JPEG data URL), shown while Forge's menus cover it; taken
+ * again and again meanwhile, so the site keeps moving under the menu. It stays hidden.
+ */
 export async function previewSnapshot(): Promise<string | null> {
   const wc = previewContents()
   if (!wc || !box.width || !box.height) return null
-  const image = await wc.capturePage()
-  return image.isEmpty() ? null : image.toDataURL()
+  const image = await wc.capturePage(undefined, { stayHidden: true })
+  return image.isEmpty() ? null : `data:image/jpeg;base64,${image.toJPEG(85).toString('base64')}`
 }
 
 /** Forgets the tabs when Forge's window closes. */
