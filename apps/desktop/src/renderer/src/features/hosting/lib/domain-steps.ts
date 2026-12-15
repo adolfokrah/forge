@@ -31,8 +31,10 @@ export function domainSteps(d: SiteDomain): DomainStep[] {
       title: d.state === 'live' ? 'Live' : 'Secure it with https',
       detail:
         d.state === 'live'
-          ? `Your site is at https://${d.hostname}.`
-          : 'Forge sets up https for you once the records are in.',
+          ? 'https is set up and renews by itself.'
+          : d.state === 'certificate'
+            ? 'Your records are in. Forge is getting the https certificate now.'
+            : 'Forge sets up https for you once the records are in.',
       state: d.state === 'live' ? 'done' : d.state === 'certificate' ? 'current' : 'todo'
     }
   ]

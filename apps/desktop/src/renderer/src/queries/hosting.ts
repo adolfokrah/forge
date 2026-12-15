@@ -69,14 +69,24 @@ export function useSiteLogHistory(
 /** The query key for a project's own domains. */
 export const domainsKey = (projectId: string) => [...hostingKey(projectId), 'domains'] as const
 
-/** The site's own domains (Pro) and how to point them, loaded only when asked for. Until
- * every domain is live it looks again every 30 seconds. */
+/**
+ * How soon to look at a site's domains again: every 10 seconds while one gets its https
+ * certificate (minutes away), every 30 while records are awaited, not at all once all are live.
+ */
+function domainRecheck(data: SiteDomains | undefined): number | false {
+  const states = data?.domains.map((d) => d.state) ?? []
+  if (states.includes('certificate')) return 10_000
+  return states.some((s) => s !== 'live') ? 30_000 : false
+}
+
+/** The site's own domains (Pro) and how to point them, loaded only when asked for, and
+ * looked at again until every domain is live (domainRecheck). */
 export function useDomainsInfo(projectId: string, enabled = true): UseQueryResult<SiteDomains> {
   return useQuery({
     queryKey: domainsKey(projectId),
     queryFn: (): Promise<SiteDomains> => unwrap(window.forge.hosting.domains(projectId)),
     enabled,
-    refetchInterval: (q) => (q.state.data?.domains.some((d) => d.state !== 'live') ? 30_000 : false)
+    refetchInterval: (q) => domainRecheck(q.state.data)
   })
 }
 
@@ -275,8 +285,7 @@ export function useDomainsOf(projectIds: string[]): SiteDomain[][] {
     queries: projectIds.map((id) => ({
       queryKey: domainsKey(id),
       queryFn: (): Promise<SiteDomains> => unwrap(window.forge.hosting.domains(id)),
-      refetchInterval: (q: { state: { data?: SiteDomains } }) =>
-        q.state.data?.domains.some((d) => d.state !== 'live') ? 30_000 : false
+      refetchInterval: (q: { state: { data?: SiteDomains } }) => domainRecheck(q.state.data)
     }))
   }).map((q) => q.data?.domains ?? NO_DOMAINS)
 }

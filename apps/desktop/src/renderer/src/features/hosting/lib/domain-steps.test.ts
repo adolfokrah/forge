@@ -31,6 +31,9 @@ describe('domain steps', () => {
     const live = domainSteps(domain('live'))
     expect(live.every((s) => s.state === 'done')).toBe(true)
     expect(live[2].title).toBe('Live')
+    expect(domainSteps(domain('certificate'))[2].detail).toMatch(
+      /getting the https certificate now/
+    )
   })
   it('counts the records in its words', () => {
     expect(domainSteps(domain('verify'))[1].detail).toMatch(/^Add these two records/)

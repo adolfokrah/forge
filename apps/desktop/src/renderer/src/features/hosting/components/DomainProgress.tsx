@@ -6,6 +6,7 @@ import { domainSteps, needsRecords } from '../lib/domain-steps'
 import { DomainStepRow } from './DomainStepRow'
 import { DomainRecords } from './DomainRecords'
 import { CheckingCard } from './CheckingCard'
+import { DomainLiveCard } from './DomainLiveCard'
 
 /** One connected domain: its name, the steps it's through, the records to add, and Remove. */
 export function DomainProgress({
@@ -71,6 +72,15 @@ export function DomainProgress({
         </Alert>
       )}
       <DomainStepRow step={steps[2]} n={3} />
+      {d.state === 'certificate' && (
+        <CheckingCard
+          title="Getting your https certificate…"
+          detail="Usually a few minutes. This updates by itself: you can close it and come back."
+        />
+      )}
+      {d.state === 'live' && (
+        <DomainLiveCard hostname={d.hostname} onOpen={() => openSite(d.hostname)} />
+      )}
     </section>
   )
 }
