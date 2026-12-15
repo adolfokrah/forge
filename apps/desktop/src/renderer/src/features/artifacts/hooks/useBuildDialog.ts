@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import type { ArtifactFrame } from '@shared/models'
+import type { ArtifactComponent, ArtifactFrame } from '@shared/models'
 import { queryClient, unwrap } from '@renderer/lib/query'
-import { artifactsApi } from '@renderer/queries/artifacts'
+import { artifactsApi, useArtifacts } from '@renderer/queries/artifacts'
 import { useCurrentModel } from '@renderer/queries/models'
 import { useChat } from '@renderer/stores/chat'
 import {
@@ -10,7 +10,7 @@ import {
   toSent,
   type Draft
 } from '@renderer/features/attachments/useAttachments'
-import { companions } from '../lib/frames'
+import { companions, componentsUsedBy } from '../lib/frames'
 
 /** The Build this dialog: what the AI is asked, the style changes it carries, and starting it. */
 export function useBuildDialog({
@@ -19,7 +19,8 @@ export function useBuildDialog({
   image,
   frames,
   onStarted,
-  styleChanges
+  styleChanges,
+  components
 }: {
   projectId: string
   ids: string[]
@@ -27,10 +28,15 @@ export function useBuildDialog({
   frames: ArtifactFrame[]
   onStarted: (ids: string[], withStyle: boolean) => void
   styleChanges: number
+  components: ArtifactComponent[]
 }): {
   chosen: ArtifactFrame[]
   linked: ArtifactFrame[]
   first: ArtifactFrame | undefined
+  /** The components these frames use (sent too). */
+  used: ArtifactComponent[]
+  /** "Hero · Current × Prompt": the page, and the frame (or how many). */
+  subtitle: string
   ask: string
   setAsk: (text: string) => void
   withStyle: boolean
@@ -44,6 +50,10 @@ export function useBuildDialog({
   const chosen = frames.filter((f) => ids.includes(f.id))
   const linked = companions(chosen, frames)
   const first = chosen[0]
+  const used = componentsUsedBy([...chosen, ...linked], components)
+  const page = useArtifacts(projectId)?.pages.find((p) => p.id === first?.page)?.name
+  const what = chosen.length === 1 ? (first?.name ?? '') : `${chosen.length} frames`
+  const subtitle = page ? `${page} · ${what}` : what
   // Several frames (not just one with its phone version): one page, top to bottom.
   const inOrder = [...chosen].sort((a, b) => a.y - b.y || a.x - b.x)
   const [ask, setAsk] = useState(
@@ -113,6 +123,8 @@ export function useBuildDialog({
     chosen,
     linked,
     first,
+    used,
+    subtitle,
     ask,
     setAsk,
     withStyle,

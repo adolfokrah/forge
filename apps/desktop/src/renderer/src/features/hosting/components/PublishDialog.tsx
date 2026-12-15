@@ -1,174 +1,133 @@
 import type { HostingStatus } from '@shared/models'
-import { Icon } from '@renderer/components/ui/Icon'
-import { Button, IconButton } from '@renderer/components/ui/WorkbenchButton'
-import { Popover } from '@renderer/components/ui/WorkbenchPopover'
+import { DialogHead } from '@renderer/components/dialog/DialogHead'
+import { Button } from '@renderer/components/ui/button'
+import { Dialog, DialogContent } from '@renderer/components/ui/dialog'
+import { FixWithForgeButton } from '@renderer/components/FixWithForgeButton'
+import { cn } from '@renderer/lib/cn'
+import { BODY, CARD, ERROR, PRIMARY } from '@renderer/lib/dialog-classes'
 import { usePublishSite } from '../hooks/usePublishSite'
 import { useHostingActions } from '../hooks/useHostingActions'
-import { DomainList } from './DomainList'
-import { DomainSetup } from './DomainSetup'
 import { PublishForm } from './PublishForm'
 import { PublishFooter } from './PublishFooter'
-import { FixWithForgeButton } from '@renderer/components/FixWithForgeButton'
+import { PublishLive } from './PublishLive'
 
 /** Publish or update the site: its address, then the live link once it's up. */
 export function PublishDialog({
   projectId,
   status,
-  anchor,
   onClose,
   onDone
 }: {
   projectId: string
   status: HostingStatus
-  anchor: HTMLElement | null
+  /** Not used: the dialog is centred now. Kept so callers don't have to change. */
+  anchor?: HTMLElement | null
   onClose: () => void
   onDone: () => void
 }): React.JSX.Element | null {
-  const {
-    updating,
-    name,
-    setName,
-    mode,
-    setMode,
-    domain,
-    setDomain,
-    domainOk,
-    isPro,
-    connected,
-    setConnected,
-    domainError,
-    step,
-    error,
-    needsPro,
-    capped,
-    url,
-    problem,
-    domains,
-    check,
-    extraSite,
-    go,
-    logs
-  } = usePublishSite(projectId, status, onDone)
+  const p = usePublishSite(projectId, status, onDone)
   const { openSite, openBilling, startSignIn } = useHostingActions()
+  const live = !!p.url
 
   return (
-    <Popover
-      anchor={anchor}
-      onClose={onClose}
-      busy={!!step}
-      width={420}
-      label={url ? 'Your site is live' : updating ? 'Update your live site' : 'Publish your site'}
-    >
-      <div className="modal-head">
-        <Icon name="globe" size={20} />
-        <h2 className="h2" id="pub-t">
-          {url ? 'Your site is live' : updating ? 'Update your live site' : 'Publish your site'}
-        </h2>
-        <IconButton title="Close" disabled={!!step} onClick={onClose}>
-          <Icon name="close" />
-        </IconButton>
-      </div>
-      <div className="modal-body">
-        {url ? (
-          <>
-            <div className="pub-url">
-              <Icon name="pass-filled" className="ok" />
-              <a className="link" onClick={() => void openSite(projectId)}>
-                {url.replace('https://', '')}
-              </a>
-            </div>
-            {connected ? (
-              <DomainSetup projectId={projectId} d={connected} onChecked={setConnected} />
-            ) : (
-              <DomainList domains={domains} />
-            )}
-            {domainError && (
-              <div className="msg-error">
-                The site is live, but its domain wasn’t connected: {domainError} Open the site menu
-                (the arrow next to Live) and choose Your own domain to try again.
-              </div>
-            )}
-            {problem ? (
-              <>
-                <div className="msg-error">{problem}</div>
-                <FixWithForgeButton
-                  projectId={projectId}
-                  problem={`The published site answers with an error. ${problem}`}
-                  details={() => `Site: ${url}\n\n${logs()}`}
-                  onAsked={onClose}
-                />
-              </>
-            ) : (
-              <p className="muted" style={{ margin: 0 }}>
-                Anyone with the link can see it. It can take a minute to appear the first time.
-                Publish again whenever you want the changes you make in Forge to go live.
-              </p>
-            )}
-          </>
+    <Dialog open onOpenChange={(open) => !open && !p.step && onClose()}>
+      <DialogContent showCloseButton={false} className={cn(CARD, 'sm:max-w-[520px]')}>
+        <DialogHead
+          title={
+            live ? 'Your site is live' : p.updating ? 'Update your live site' : 'Publish your site'
+          }
+          subtitle={
+            live
+              ? undefined
+              : p.updating
+                ? 'Forge builds your site again and replaces the live version.'
+                : 'Forge builds your site and puts it online.'
+          }
+          closeDisabled={!!p.step}
+        />
+        {p.url ? (
+          <PublishLive
+            projectId={projectId}
+            url={p.url}
+            connected={p.connected}
+            setConnected={p.setConnected}
+            domains={p.domains}
+            domainError={p.domainError}
+            problem={p.problem}
+            openSite={() => void openSite(projectId)}
+            logs={p.logs}
+            onClose={onClose}
+          />
         ) : !status.githubConnected ? (
           <>
-            <p style={{ margin: 0 }}>
+            <p className={BODY}>
               Publishing uses your GitHub sign-in to know which sites are yours. It&apos;s free and
               takes a minute.
             </p>
-            <Button
-              onClick={() => {
-                onClose()
-                void startSignIn()
-              }}
-            >
-              <Icon name="github" size={14} /> Connect GitHub
-            </Button>
+            <div>
+              <Button
+                size="sm"
+                className={PRIMARY}
+                onClick={() => {
+                  onClose()
+                  void startSignIn()
+                }}
+              >
+                Connect GitHub
+              </Button>
+            </div>
           </>
         ) : (
           <PublishForm
-            updating={updating}
-            name={name}
-            setName={setName}
-            step={step}
-            check={check}
-            domains={domains}
-            extraSite={extraSite}
-            mode={mode}
-            setMode={setMode}
-            domain={domain}
-            setDomain={setDomain}
-            isPro={isPro}
+            updating={p.updating}
+            name={p.name}
+            setName={p.setName}
+            step={p.step}
+            check={p.check}
+            domains={p.domains}
+            extraSite={p.extraSite}
+            mode={p.mode}
+            setMode={p.setMode}
+            domain={p.domain}
+            setDomain={p.setDomain}
+            isPro={p.isPro}
             openPlans={() => openBilling('plan', 'Your own domain is part of Forge Pro.')}
           />
         )}
-        {error && <div className="msg-error">{error}</div>}
-        {error && !needsPro && !capped && (
-          <FixWithForgeButton
-            projectId={projectId}
-            problem={`Publishing the site failed: ${error}`}
-            details={logs}
-            onAsked={onClose}
-          />
+        {p.error && <p className={ERROR}>{p.error}</p>}
+        {p.error && !p.needsPro && !p.capped && (
+          <div>
+            <FixWithForgeButton
+              projectId={projectId}
+              problem={`Publishing the site failed: ${p.error}`}
+              details={p.logs}
+              onAsked={onClose}
+            />
+          </div>
         )}
-        {needsPro && (
-          <p className="muted" style={{ margin: 0 }}>
+        {p.needsPro && (
+          <p className={BODY}>
             Forge Pro hosts bigger sites. See the plans, then click Publish again once you&apos;re
             on Pro.
           </p>
         )}
-      </div>
-      <PublishFooter
-        url={url}
-        githubConnected={status.githubConnected}
-        updating={updating}
-        step={step}
-        check={check}
-        ready={domainOk && (mode === 'free' || isPro)}
-        capped={capped}
-        needsPro={needsPro}
-        extraSite={extraSite}
-        onClose={onClose}
-        openSite={() => void openSite(projectId)}
-        openLimit={() => openBilling('usage', null)}
-        openPlans={() => openBilling('plan', error)}
-        go={go}
-      />
-    </Popover>
+        <PublishFooter
+          url={p.url}
+          githubConnected={status.githubConnected}
+          updating={p.updating}
+          step={p.step}
+          check={p.check}
+          ready={p.domainOk && (p.mode === 'free' || p.isPro)}
+          capped={p.capped}
+          needsPro={p.needsPro}
+          extraSite={p.extraSite}
+          free={status.githubConnected && !p.updating && !p.isPro && !p.extraSite}
+          openSite={() => void openSite(projectId)}
+          openLimit={() => openBilling('usage', null)}
+          openPlans={() => openBilling('plan', p.error)}
+          go={p.go}
+        />
+      </DialogContent>
+    </Dialog>
   )
 }

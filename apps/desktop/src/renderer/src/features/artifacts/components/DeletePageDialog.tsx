@@ -9,6 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle
 } from '@renderer/components/ui/alert-dialog'
+import { BODY, CARD, FOOTER, TITLE } from '@renderer/lib/dialog-classes'
 
 /** Deleting a page that has frames: say what goes with it, and how to keep them. */
 export function DeletePageDialog({
@@ -21,22 +22,21 @@ export function DeletePageDialog({
   onDelete: (id: string) => void
 }): React.JSX.Element | null {
   if (!page) return null
-  const what = page.count === 1 ? 'frame' : `${page.count} frames`
+  const one = page.count === 1
   return (
     <AlertDialog open onOpenChange={(open) => !open && onCancel()}>
-      <AlertDialogContent>
+      <AlertDialogContent className={CARD}>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete “{page.name}”?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Its {what} and their notes are deleted with it. To keep them, move them to another page
-            first: select them, then Move to, or ⌘X and ⌘V.
-          </AlertDialogDescription>
+          <AlertDialogTitle className={TITLE}>Delete “{page.name}”?</AlertDialogTitle>
         </AlertDialogHeader>
-        <AlertDialogFooter>
+        <AlertDialogDescription className={BODY}>
+          {one
+            ? 'This page has 1 frame. It’s deleted with it. To keep it, move it to another page first.'
+            : `This page has ${page.count} frames. They’re deleted with it. To keep them, move them to another page first.`}
+        </AlertDialogDescription>
+        <AlertDialogFooter className={FOOTER}>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction className="danger" onClick={() => onDelete(page.id)}>
-            Delete page and {what}
-          </AlertDialogAction>
+          <AlertDialogAction onClick={() => onDelete(page.id)}>Delete page</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

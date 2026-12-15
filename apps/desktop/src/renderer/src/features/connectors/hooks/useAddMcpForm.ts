@@ -4,7 +4,7 @@ import { useAddCustomMcp } from '@renderer/queries/customMcp'
 
 export type AuthChoice = CustomMcpInput['auth']
 
-/** The Add MCP server form's fields and its Connect. */
+/** The Add MCP server form's fields, its Advanced section, and adding it. */
 export function useAddMcpForm(
   projectId: string,
   onAdded: () => void
@@ -19,6 +19,9 @@ export function useAddMcpForm(
   setHeader: (v: string) => void
   secret: string
   setSecret: (v: string) => void
+  /** Advanced (how to sign in) is open. */
+  advanced: boolean
+  setAdvanced: (open: boolean) => void
   ready: boolean
   busy: boolean
   error: string | null
@@ -29,6 +32,7 @@ export function useAddMcpForm(
   const [auth, setAuth] = useState<AuthChoice>('auto')
   const [header, setHeader] = useState('X-API-Key')
   const [secret, setSecret] = useState('')
+  const [advanced, setAdvanced] = useState(false)
   const add = useAddCustomMcp(projectId)
   const needsKey = auth === 'bearer' || auth === 'api_key'
   const ready = !!url.trim() && (!needsKey || !!secret.trim()) && !add.isPending
@@ -56,6 +60,8 @@ export function useAddMcpForm(
     setHeader,
     secret,
     setSecret,
+    advanced,
+    setAdvanced,
     ready,
     busy: add.isPending,
     error: add.error?.message ?? null,

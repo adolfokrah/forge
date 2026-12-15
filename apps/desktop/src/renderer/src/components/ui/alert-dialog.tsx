@@ -1,8 +1,9 @@
 // From shadcn/ui (alert-dialog), styled with Forge's tokens (see the @theme block in app.css).
-// The action and cancel buttons use Forge's own button classes so they match the app.
+// The action and cancel buttons are shadcn Buttons: the white one and the bordered one.
 import * as React from 'react'
 import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog'
 import { cn } from '@renderer/lib/cn'
+import { buttonVariants } from '@renderer/components/ui/button'
 
 function AlertDialog(
   props: React.ComponentProps<typeof AlertDialogPrimitive.Root>
@@ -109,19 +110,33 @@ function AlertDialogDescription({
   )
 }
 
-/** The confirming button: Forge's danger button by default (pass `className` to change). */
+/** The confirming button: the white one (the design has no red button). */
 function AlertDialogAction({
   className,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Action>): React.JSX.Element {
-  return <AlertDialogPrimitive.Action className={cn('btn', className)} {...props} />
+  return (
+    <AlertDialogPrimitive.Action
+      className={cn(buttonVariants({ size: 'sm' }), 'px-3.5 text-[13px] font-medium', className)}
+      {...props}
+    />
+  )
 }
 
 function AlertDialogCancel({
   className,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Cancel>): React.JSX.Element {
-  return <AlertDialogPrimitive.Cancel className={cn('btn secondary', className)} {...props} />
+  return (
+    <AlertDialogPrimitive.Cancel
+      className={cn(
+        buttonVariants({ variant: 'outline', size: 'sm' }),
+        'hover:border-text-faint',
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 export {

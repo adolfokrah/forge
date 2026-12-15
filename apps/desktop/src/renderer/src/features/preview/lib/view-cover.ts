@@ -16,6 +16,8 @@ export const COVER_SELECTOR = [
   '.tour-overlay',
   '.dd-tip',
   '[role="dialog"]',
+  '[data-slot="dialog-overlay"]',
+  '[data-slot="alert-dialog-overlay"]',
   '[role="menu"]',
   '[role="listbox"]'
 ].join(', ')
