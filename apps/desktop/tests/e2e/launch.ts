@@ -16,7 +16,9 @@ export const SAMPLE = 'Sample Shop'
 export async function launch(): Promise<{ app: ElectronApplication; win: Page; home: string }> {
   const home = mkdtempSync(join(tmpdir(), 'forge-e2e-'))
   const app = await electron.launch({
-    args: ['.'],
+    // FORGE_E2E_APP: a copy built elsewhere (electron-vite build --outDir), so tests can run
+    // while a dev app is using out/.
+    args: [process.env.FORGE_E2E_APP ?? '.'],
     env: { ...process.env, FORGE_E2E: '1', FORGE_E2E_HOME: home }
   })
   const win = await app.firstWindow()
