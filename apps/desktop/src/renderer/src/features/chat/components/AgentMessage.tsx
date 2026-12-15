@@ -4,7 +4,7 @@ import { Message as MessageRow, MessageContent } from '@renderer/components/ui/m
 import { PartView } from './PartView'
 import { ReplyActions } from './ReplyActions'
 import { WorkingLine } from './WorkingLine'
-import { useLinkedMedia } from '../hooks/useLinkedMedia'
+import { useReplyMedia } from '../hooks/useReplyMedia'
 
 /** Forge's reply (.ai): its parts as they stream in, then a working line or Copy · Retry. */
 export function AgentMessage({
@@ -17,7 +17,7 @@ export function AgentMessage({
   projectId: string
 }): React.JSX.Element {
   const working = msg.status === 'working'
-  const linked = useLinkedMedia(projectId, msg.parts)
+  const { linked, mentioned } = useReplyMedia(projectId, msg.parts)
   return (
     <MessageRow data-testid="chat-message" className="text-[14px]">
       <MessageContent className="gap-[14px]">
@@ -29,6 +29,7 @@ export function AgentMessage({
             last={i === msg.parts.length - 1}
             projectId={projectId}
             linked={linked}
+            mentioned={mentioned}
           />
         ))}
         {working && (

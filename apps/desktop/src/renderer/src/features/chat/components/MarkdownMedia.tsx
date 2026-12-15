@@ -1,10 +1,10 @@
-import { ImageOff } from 'lucide-react'
-import { Button } from '@renderer/components/ui/button'
 import { useMarkdownMedia } from '../hooks/useMarkdownMedia'
+import { MediaAudio } from './MediaAudio'
+import { MediaMissing } from './MediaMissing'
+import { MediaPicture } from './MediaPicture'
+import { MediaVideo } from './MediaVideo'
 
-const FRAME = 'my-[6px] block max-w-[420px] overflow-hidden rounded-[12px] border border-line'
-
-/** An image or video the AI put in its reply with markdown (`![alt](path or link)`). */
+/** An image, video or sound the AI put in its reply with markdown (`![alt](path or link)`). */
 export function MarkdownMedia({
   projectId,
   src,
@@ -14,17 +14,11 @@ export function MarkdownMedia({
   src: string
   alt: string
 }): React.JSX.Element {
-  const { url, kind, missing, onError, open } = useMarkdownMedia(projectId, src)
-  if (missing)
-    return (
-      <span className="inline-flex items-center gap-[6px] text-[13px] text-text-faint">
-        <ImageOff className="size-[14px]" />
-        {alt || 'This image'} can&apos;t be shown
-      </span>
-    )
+  const { url, name, kind, missing, onError, open } = useMarkdownMedia(projectId, src, alt)
+  if (missing) return <MediaMissing label={`${alt || 'This image'} can't be shown`} />
   if (kind === 'embed')
     return (
-      <span className={FRAME}>
+      <span className="block overflow-hidden rounded-[12px] border border-line bg-ink">
         <iframe
           src={url}
           title={alt || 'Video'}
@@ -35,28 +29,7 @@ export function MarkdownMedia({
         />
       </span>
     )
-  if (kind === 'audio')
-    return (
-      <span className="my-[6px] block">
-        <audio src={url} controls preload="metadata" onError={onError} className="w-full" />
-      </span>
-    )
-  if (kind === 'video')
-    return (
-      <span className={FRAME}>
-        <video src={url} controls preload="metadata" onError={onError} className="block w-full" />
-      </span>
-    )
-  return open ? (
-    <Button
-      variant="ghost"
-      className={`${FRAME} h-auto w-full p-0 hover:bg-transparent`}
-      onClick={open}
-      title={alt}
-    >
-      <img src={url} alt={alt} onError={onError} className="block h-auto w-full" />
-    </Button>
-  ) : (
-    <img src={url} alt={alt} onError={onError} className={FRAME} />
-  )
+  if (kind === 'audio') return <MediaAudio src={url} name={name} onError={onError} />
+  if (kind === 'video') return <MediaVideo src={url} onError={onError} />
+  return <MediaPicture src={url} alt={alt} fit="natural" onError={onError} onOpen={open} />
 }

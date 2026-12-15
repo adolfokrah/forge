@@ -1,14 +1,12 @@
 import { useState } from 'react'
-import type { GeneratedMedia } from '@shared/models'
 import { mediaUrl, openMedia } from '@renderer/queries/media'
 
-/** One image or video in a reply: where it loads from, whether it's gone, opening it. */
-export function useMediaTile(
+/** One image, video or sound in the project: where it loads from, whether it's gone, opening it. */
+export function useMediaFile(
   projectId: string,
-  media: GeneratedMedia
+  path: string
 ): { src: string; missing: boolean; onError: () => void; open: () => void } {
   const [missing, setMissing] = useState(false)
-  const { path } = media
   return {
     src: mediaUrl(projectId, path),
     missing,

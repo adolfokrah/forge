@@ -1,3 +1,5 @@
+import type { GeneratedMedia } from '@shared/models'
+
 // Which images and videos in a reply live in the project, and their project paths.
 
 const IMAGE = /\.(png|jpe?g|gif|webp|avif)$/i
@@ -42,4 +44,42 @@ export function linkedMedia(texts: string[], projectDir: string): Set<string> {
       if (path) paths.add(path)
     }
   return paths
+}
+
+/** Whether the AI made it itself (its own folder), rather than saving it into the site. */
+export const isGeneratedMedia = (path: string): boolean => path.startsWith('.forge/generated/')
+
+/** A reply's media sorted the way the chat shows it (frame split-chat-media). */
+export function groupMedia(items: GeneratedMedia[]): {
+  /** Images the AI made: one large, or numbered in a grid. */
+  made: GeneratedMedia[]
+  /** Images saved into the site (often downloaded): a row each. */
+  saved: GeneratedMedia[]
+  /** Videos and sounds, each with its player. */
+  players: GeneratedMedia[]
+} {
+  const images = items.filter((m) => m.kind === 'image')
+  return {
+    made: images.filter((m) => isGeneratedMedia(m.path)),
+    saved: images.filter((m) => !isGeneratedMedia(m.path)),
+    players: items.filter((m) => m.kind !== 'image')
+  }
+}
+
+const fileName = (path: string): string => path.split('/').pop() ?? path
+
+/** Media files whose name a reply's text mentions ("I used `hero-2.png`"). */
+export function mentionedMedia(texts: string[], paths: string[]): Set<string> {
+  const all = texts.join('\n')
+  return new Set(paths.filter((p) => all.includes(fileName(p))))
+}
+
+/**
+ * The one image in a grid the reply says it used, or null. Only when the text names
+ * exactly one of them; naming several (or none) says nothing about which was picked.
+ */
+export function usedImage(images: string[], mentioned: Set<string>): string | null {
+  if (images.length < 2) return null
+  const named = images.filter((p) => mentioned.has(p))
+  return named.length === 1 ? named[0] : null
 }

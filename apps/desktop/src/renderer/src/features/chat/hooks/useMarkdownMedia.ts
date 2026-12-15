@@ -11,9 +11,12 @@ import { mediaKindOf, projectMediaPath } from '../lib/media'
  */
 export function useMarkdownMedia(
   projectId: string | undefined,
-  src: string
+  src: string,
+  alt: string
 ): {
   url: string
+  /** What to call it: its alt text, or its file name. */
+  name: string
   kind: 'image' | 'video' | 'audio' | 'embed'
   missing: boolean
   onError: () => void
@@ -23,7 +26,8 @@ export function useMarkdownMedia(
   const [missing, setMissing] = useState(false)
   const path = project && projectId ? projectMediaPath(src, project.path) : null
   const embed = path ? null : videoEmbedUrl(src)
-  const base = { missing, onError: () => setMissing(true) }
+  const name = alt || (src.split(/[?#]/)[0].split('/').pop() ?? '')
+  const base = { name, missing, onError: () => setMissing(true) }
   if (path && projectId)
     return {
       ...base,

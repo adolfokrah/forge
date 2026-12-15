@@ -17,7 +17,8 @@ export const PartView = memo(function PartView({
   working,
   last,
   projectId,
-  linked
+  linked,
+  mentioned
 }: {
   part: Part
   working: boolean
@@ -25,6 +26,8 @@ export const PartView = memo(function PartView({
   projectId: string
   /** Files the reply's text already shows; their media tiles are left out. */
   linked: Set<string>
+  /** Files the reply's text names, for the "used" marker on a grid of images. */
+  mentioned: Set<string>
 }): React.JSX.Element | null {
   switch (part.kind) {
     case 'text':
@@ -61,6 +64,7 @@ export const PartView = memo(function PartView({
         <GeneratedMediaList
           projectId={projectId}
           items={part.items.filter((m) => !linked.has(m.path))}
+          mentioned={mentioned}
         />
       )
   }

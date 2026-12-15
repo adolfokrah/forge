@@ -1,46 +1,42 @@
 import type { GeneratedMedia } from '@shared/models'
-import { cn } from '@renderer/lib/cn'
-import { MediaTile } from './MediaTile'
+import { groupMedia, usedImage } from '../lib/media'
+import { MediaFileView } from './MediaFileView'
+import { MediaGrid } from './MediaGrid'
+import { MediaSavedRow } from './MediaSavedRow'
 
-/** Images, videos and sounds the AI made in a reply: one large, several numbered in a grid (.gm-*). */
+/**
+ * Media the AI saved during a reply (frame split-chat-media): images it made (one large,
+ * several in a numbered grid), images saved into the site as rows, then videos and sounds.
+ */
 export function GeneratedMediaList({
   projectId,
-  items
+  items,
+  mentioned
 }: {
   projectId: string
   items: GeneratedMedia[]
+  /** Files the reply's text names, for the "used" marker. */
+  mentioned: Set<string>
 }): React.JSX.Element | null {
   if (!items.length) return null
-  const images = items.filter((m) => m.kind === 'image')
-  const others = items.filter((m) => m.kind !== 'image')
+  const { made, saved, players } = groupMedia(items)
+  const used = usedImage(
+    made.map((m) => m.path),
+    mentioned
+  )
   return (
     <div className="flex flex-none flex-col gap-[10px]">
-      {images.length > 0 && (
-        <div
-          className={cn(
-            'grid gap-[6px]',
-            images.length >= 4 ? 'grid-cols-4' : images.length > 1 && 'grid-cols-2'
-          )}
-        >
-          {images.map((m, i) => (
-            <MediaTile
-              key={`${i}-${m.path}`}
-              projectId={projectId}
-              media={m}
-              number={images.length > 1 ? i + 1 : null}
-              size={images.length >= 4 ? 'small' : images.length > 1 ? 'medium' : 'large'}
-            />
+      {made.length > 1 && <MediaGrid projectId={projectId} images={made} used={used} />}
+      {made.length === 1 && <MediaFileView projectId={projectId} media={made[0]} />}
+      {saved.length > 0 && (
+        <div className="flex flex-col gap-[6px]">
+          {saved.map((m, i) => (
+            <MediaSavedRow key={`${i}-${m.path}`} projectId={projectId} media={m} />
           ))}
         </div>
       )}
-      {others.map((m, i) => (
-        <MediaTile
-          key={`${i}-${m.path}`}
-          projectId={projectId}
-          media={m}
-          number={null}
-          size="large"
-        />
+      {players.map((m, i) => (
+        <MediaFileView key={`${i}-${m.path}`} projectId={projectId} media={m} />
       ))}
     </div>
   )
