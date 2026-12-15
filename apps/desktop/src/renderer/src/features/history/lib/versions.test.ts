@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Version } from '@shared/models'
-import { fileStatusLabel, selectedVersionHash } from './versions'
+import { fileStatusLabel, selectedVersionHash, versionDate } from './versions'
 
 const v = (hash: string): Version => ({ hash }) as Version
 
@@ -23,5 +23,19 @@ describe('fileStatusLabel', () => {
     expect(fileStatusLabel('added')).toBe('Added')
     expect(fileStatusLabel('removed')).toBe('Removed')
     expect(fileStatusLabel('changed')).toBe('Changed')
+  })
+})
+
+describe('versionDate', () => {
+  const now = new Date(2026, 11, 15, 16, 0)
+  it('says today and yesterday in words', () => {
+    expect(versionDate(new Date(2026, 11, 15, 10, 42).toISOString(), now)).toMatch(/^Today, /)
+    expect(versionDate(new Date(2026, 11, 14, 9, 5).toISOString(), now)).toMatch(/^Yesterday, /)
+  })
+  it('gives the date for older ones', () => {
+    const s = versionDate(new Date(2026, 11, 2, 14, 2).toISOString(), now)
+    expect(s).toMatch(/Dec/)
+    expect(s).not.toMatch(/2026/)
+    expect(versionDate(new Date(2025, 0, 2).toISOString(), now)).toMatch(/2025/)
   })
 })

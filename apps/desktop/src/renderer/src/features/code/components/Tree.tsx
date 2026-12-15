@@ -1,9 +1,12 @@
 import type { FileChange, FileNode } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { cn } from '@renderer/lib/cn'
-import { BADGE, fileIcon } from '../lib/files'
+import { fileIcon, treeIndent } from '../lib/files'
 
-/** The explorer's files and folders, one level per call, with A/M badges for changes. */
+/**
+ * The file tree's files and folders, one level per call (frames split-code: .tr): no
+ * chevrons, a folder opens on click, a brand dot on files (and folders) with changes.
+ */
 export function Tree({
   nodes,
   depth,
@@ -19,54 +22,40 @@ export function Tree({
   toggle: (path: string) => void
   active: string | null
   onOpen: (path: string) => void
-  /** Changed files by path, for A/M badges like VS Code's explorer. */
+  /** Changed files by path, for their dots. */
   changes: Map<string, FileChange['status']>
 }): React.JSX.Element {
   return (
     <>
       {nodes.map((n) => {
         const isOpen = expanded.has(n.path)
-        const fi = fileIcon(n.name)
-        const change = n.kind === 'file' ? changes.get(n.path) : undefined
-        const inside =
-          n.kind === 'dir' && [...changes.keys()].some((p) => p.startsWith(`${n.path}/`))
+        const changed =
+          n.kind === 'file'
+            ? changes.has(n.path)
+            : [...changes.keys()].some((p) => p.startsWith(`${n.path}/`))
         return (
           <div key={n.path}>
-            <div
-              className={cn('row', active === n.path && 'selected')}
-              style={{ ['--d' as string]: depth }}
-              onClick={() => (n.kind === 'dir' ? toggle(n.path) : onOpen(n.path))}
+            <button
+              type="button"
               title={n.path}
+              aria-expanded={n.kind === 'dir' ? isOpen : undefined}
+              data-on={active === n.path}
+              className="flex w-full items-center gap-[7px] rounded-[6px] py-1 pr-2 text-left leading-5 whitespace-nowrap text-text-muted hover:bg-ink-3/60 hover:text-paper data-[on=true]:bg-ink-3 data-[on=true]:text-paper"
+              style={{ paddingLeft: treeIndent(depth) }}
+              onClick={() => (n.kind === 'dir' ? toggle(n.path) : onOpen(n.path))}
             >
-              {n.kind === 'dir' ? (
-                <>
-                  <Icon
-                    name={isOpen ? 'chevron-down' : 'chevron-right'}
-                    className="chev"
-                    size={14}
-                  />
-                  <Icon
-                    name={isOpen ? 'folder-opened' : 'folder'}
-                    className="fi-folder"
-                    size={14}
-                  />
-                </>
-              ) : (
-                <>
-                  <span style={{ width: 14 }} />
-                  <Icon name={fi.icon} className={fi.cls} size={14} />
-                </>
+              <Icon
+                name={n.kind === 'dir' ? (isOpen ? 'folder-opened' : 'folder') : fileIcon(n.name)}
+                className="size-[13px] flex-none text-text-faint"
+              />
+              <span className="min-w-0 truncate">{n.name}</span>
+              {changed && (
+                <span
+                  className={cn('ml-auto size-[6px] flex-none rounded-full bg-brand')}
+                  title={n.kind === 'dir' ? 'Has changes' : 'Changed'}
+                />
               )}
-              <span className={cn('tree-name', change && `ch-${change}`, inside && 'ch-inside')}>
-                {n.name}
-              </span>
-              {change && (
-                <span className={cn('ch-badge', `ch-${change}`)} title={BADGE[change].title}>
-                  {BADGE[change].letter}
-                </span>
-              )}
-              {inside && <span className="ch-dot" title="Has changes" />}
-            </div>
+            </button>
             {n.kind === 'dir' && isOpen && n.children && (
               <Tree
                 nodes={n.children}

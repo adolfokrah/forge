@@ -1,10 +1,10 @@
-import Editor, { DiffEditor, type OnMount } from '@monaco-editor/react'
+import Editor, { DiffEditor, type BeforeMount, type OnMount } from '@monaco-editor/react'
 import type { FileChange } from '@shared/models'
 import { Icon } from '@renderer/components/ui/Icon'
 import { languageFor } from '@renderer/lib/monaco'
 import type { OpenFile } from '../hooks/useOpenFiles'
 
-/** The open file in Monaco, side by side with its base when comparing, or a hint when none is open. */
+/** The open file in Monaco (read-only), side by side with its base when comparing, or a hint when none is open. */
 export function CodeHost({
   current,
   showDiff,
@@ -12,6 +12,7 @@ export function CodeHost({
   compareWith,
   theme,
   codeFontSize,
+  beforeMount,
   onMount
 }: {
   current: OpenFile | null
@@ -20,16 +21,15 @@ export function CodeHost({
   compareWith: { text: string | null } | null
   theme: string
   codeFontSize: number
+  beforeMount: BeforeMount
   onMount: OnMount
 }): React.JSX.Element {
   return (
-    <div className="code-host">
+    <div className="relative min-h-0 flex-1">
       {current?.error ? (
-        <div className="preview-empty">
-          <div>
-            <Icon name="info" size={20} />
-            {current.error}
-          </div>
+        <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-[12.5px] text-text-muted">
+          <Icon name="info" className="size-5 text-text-faint" />
+          {current.error}
         </div>
       ) : current && showDiff && status && compareWith ? (
         <DiffEditor
@@ -38,13 +38,14 @@ export function CodeHost({
           original={compareWith.text ?? ''}
           modified={current.value}
           theme={theme}
+          beforeMount={beforeMount}
           options={{
             readOnly: true,
             originalEditable: false,
             renderSideBySide: true,
             useInlineViewWhenSpaceIsLimited: true,
             fontSize: codeFontSize,
-            fontFamily: 'SF Mono, Menlo, Monaco, Consolas, monospace',
+            fontFamily: "'Geist Mono Variable', ui-monospace, monospace",
             minimap: { enabled: false },
             scrollBeyondLastLine: false,
             automaticLayout: true
@@ -57,24 +58,32 @@ export function CodeHost({
           language={languageFor(current.path)}
           value={current.value}
           theme={theme}
+          beforeMount={beforeMount}
           onMount={onMount}
           options={{
             readOnly: true,
             domReadOnly: true,
             readOnlyMessage: { value: 'Read only. Ask in chat to change the code.' },
             fontSize: codeFontSize,
-            fontFamily: 'SF Mono, Menlo, Monaco, Consolas, monospace',
+            fontFamily: "'Geist Mono Variable', ui-monospace, monospace",
             minimap: { enabled: false },
             scrollBeyondLastLine: false,
             automaticLayout: true,
             tabSize: 2,
-            renderLineHighlight: 'line',
-            padding: { top: 6 }
+            renderLineHighlight: 'none',
+            bracketPairColorization: { enabled: false },
+            matchBrackets: 'never',
+            guides: { indentation: false },
+            lineHeight: Math.round(codeFontSize * 1.65),
+            lineDecorationsWidth: 14,
+            glyphMargin: false,
+            folding: false,
+            padding: { top: 10, bottom: 10 }
           }}
         />
       ) : (
-        <div className="preview-empty">
-          <div>Pick a file on the left to see its code.</div>
+        <div className="flex h-full items-center justify-center text-[12.5px] text-text-faint">
+          Pick a file on the left to see its code.
         </div>
       )}
     </div>
