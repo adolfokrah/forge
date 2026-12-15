@@ -1,21 +1,19 @@
 import { useEffect } from 'react'
 import type { Tool } from '../types'
 
-/** The dock's keys (V, H, N, D, F, Escape, Shift+1), and Space held to move around. */
+/** The dock's tool keys (V, H, N, D, F, Escape), and Space held to move around. Zoom keys: useZoomShortcuts. */
 export function useToolShortcuts({
   active,
   setSpace,
   setTool,
   setGhost,
-  setSelIds,
-  fit
+  setSelIds
 }: {
   active: boolean
   setSpace: (held: boolean) => void
   setTool: (t: Tool) => void
   setGhost: (g: { x: number; y: number } | null) => void
   setSelIds: React.Dispatch<React.SetStateAction<string[]>>
-  fit: () => void
 }): void {
   useEffect(() => {
     if (!active) return
@@ -33,7 +31,6 @@ export function useToolShortcuts({
         setGhost(null)
         setSelIds((s) => (s.length > 1 ? [] : s))
       }
-      if (e.key === '!' || (e.shiftKey && e.key === '1')) fit()
     }
     const up = (e: KeyboardEvent): void => {
       if (e.code === 'Space') setSpace(false)

@@ -55,7 +55,7 @@ export const CORNER_HANDLE =
 
 /** A dock button (frames: .dt2): 30px, muted, the paper fill when it's the tool in use. */
 export const DOCK_BUTTON =
-  'size-[30px] min-w-0 rounded-[8px] p-0 text-text-muted hover:bg-ink-3 hover:text-paper data-[state=on]:bg-paper data-[state=on]:text-ink [&_svg]:size-4'
+  'size-[30px] min-w-0 rounded-[8px] p-0 text-text-muted hover:bg-ink-3 hover:text-paper data-[state=on]:bg-paper data-[state=on]:text-ink aria-pressed:bg-paper aria-pressed:text-ink [&_svg]:size-4'
 
 /** The dock's zoom controls (frames: .zm). */
 export const DOCK_ZOOM =

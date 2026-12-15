@@ -1,7 +1,7 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdir, writeFile } from 'fs/promises'
 import { join } from 'path'
-import { openSample, SAMPLE } from '../../e2e/launch'
+import { openSample, sampleDir, sidebarRow } from '../../e2e/launch'
 import type { Case } from '../cases'
 
 // The Artifacts board, seeded like the design: a page "Artifacts UI" with four frames in
@@ -17,19 +17,9 @@ const NAMES = [
 const page = (name: string, shade: string): string =>
   `<!-- frame name="${name}" size="desktop" group="Forge app · Split panels" -->\n<!doctype html><html><body style="margin:0;height:800px;background:${shade};color:#ddd;font:32px system-ui;display:grid;grid-template-columns:216px 424px 1fr"><div style="background:#0f0f0f"></div><div style="padding:40px">${name}</div><div style="background:#0f0f0f;border-left:1px solid #222"></div></body></html>\n`
 
-/** The sample project's folder, as the app has it. */
-async function sampleRoot(win: Page): Promise<string> {
-  const res = (await win.evaluate(() => window.forge.projects.list())) as {
-    success: boolean
-    data?: { name: string; path: string }[]
-  }
-  const p = res.data?.find((x) => x.name === SAMPLE)
-  if (!p) throw new Error('The sample project is missing')
-  return p.path
-}
-
-async function seed(win: Page): Promise<void> {
-  const root = join(await sampleRoot(win), '.forge/artifacts')
+async function seed(app: ElectronApplication): Promise<void> {
+  const home = await app.evaluate(() => process.env.FORGE_E2E_HOME as string)
+  const root = join(sampleDir(home), '.forge/artifacts')
   await mkdir(join(root, 'frames'), { recursive: true })
   await mkdir(join(root, 'history', NAMES[0][0]), { recursive: true })
   for (const [i, at] of [Date.now() - 46 * 60_000, Date.now() - 38 * 60_000].entries())
@@ -76,10 +66,10 @@ async function seed(win: Page): Promise<void> {
 }
 
 /** The sample project's Artifacts tab, with the first frame selected. */
-async function toBoard(win: Page): Promise<void> {
+async function toBoard(win: Page, app: ElectronApplication): Promise<void> {
+  await seed(app)
   await openSample(win)
-  await seed(win)
-  await win.getByRole('tab', { name: /^Artifacts/ }).click()
+  await sidebarRow(win, 'Artifacts').click()
   await win.getByTestId('page-picker').click()
   await win.getByRole('option', { name: /Artifacts UI/ }).click()
   const head = win.locator(`[data-frame-id="${NAMES[0][0]}"] [data-testid="frame-head"]`)
@@ -92,16 +82,16 @@ export const ARTIFACTS: Case[] = [
   {
     name: 'artifacts-tab',
     frame: 'split-artifacts-tab',
-    reach: async (win) => {
-      await toBoard(win)
+    reach: async (win, app) => {
+      await toBoard(win, app)
       await win.getByTestId('page-picker').click()
     }
   },
   {
     name: 'artifacts-notes',
     frame: 'split-artifacts-notes',
-    reach: async (win) => {
-      await toBoard(win)
+    reach: async (win, app) => {
+      await toBoard(win, app)
       await win
         .getByTestId('version-step')
         .getByTitle(/see every version/)

@@ -16,6 +16,7 @@ import { useSketchDesign } from './useSketchDesign'
 import { useTextEdits } from './useTextEdits'
 import { useTidy } from './useTidy'
 import { useToolShortcuts } from './useToolShortcuts'
+import { useZoomShortcuts } from './useZoomShortcuts'
 
 /** What changes the board: pages, frames, notes, drags, drawing, building, syncing and asking. */
 export interface BoardEditing {
@@ -42,7 +43,7 @@ export function useBoardEditing(core: BoardCore): BoardEditing {
   const { setTool, setGhost, setSpace } = tools
   const { selIds, setSelIds, setSel } = selection
   const { shown } = core.shownFrames
-  const { board, view, setView, fit, toBoard, framePoint } = core.boardView
+  const { board, view, setView, fit, zoomAt, toBoard, framePoint } = core.boardView
   const { pictureOf, draftFor } = core.pictures
   const { setUndo, undoTimerRef } = core.undo
   const pageActions = usePageActions({
@@ -71,7 +72,8 @@ export function useBoardEditing(core: BoardCore): BoardEditing {
     setDraft
   })
   useAutoFit({ active, allFrames, frames, page, showPage, fit, setSel })
-  useToolShortcuts({ active, setSpace, setTool, setGhost, setSelIds, fit })
+  useToolShortcuts({ active, setSpace, setTool, setGhost, setSelIds })
+  useZoomShortcuts({ active, zoom: view.z, zoomAt, fit })
   useLookingAt({ active, projectId, page, view, board })
   const notes = useNotes({ projectId, frames, view, setTool, setSel, setError })
   const frameDrag = useFrameDrag({
