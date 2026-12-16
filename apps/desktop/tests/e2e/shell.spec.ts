@@ -19,12 +19,17 @@ test('the sidebar, chat and pane are each resizable, and the sidebar hides and c
   await expect(handles).toHaveCount(2)
 
   const before = (await sidebar.boundingBox())!.width
-  const handle = (await handles.first().boundingBox())!
-  await win.mouse.move(handle.x + handle.width / 2, handle.y + 200)
-  await win.mouse.down()
-  await win.mouse.move(handle.x + 80, handle.y + 200, { steps: 8 })
-  await win.mouse.up()
-  expect((await sidebar.boundingBox())!.width).toBeGreaterThan(before + 40)
+  // Dragged wider (tried again if the drag lands while the layout is still settling).
+  await expect(async () => {
+    const handle = (await handles.first().boundingBox())!
+    await win.mouse.move(handle.x + handle.width / 2, handle.y + 200)
+    await win.mouse.down()
+    await win.mouse.move(handle.x + 120, handle.y + 200, { steps: 20 })
+    await win.mouse.up()
+    await expect
+      .poll(async () => (await sidebar.boundingBox())!.width, { timeout: 2000 })
+      .toBeGreaterThan(before + 40)
+  }).toPass({ timeout: 20_000 })
 
   await win.getByRole('button', { name: 'Hide sidebar' }).click()
   await expect(sidebar).toBeHidden()

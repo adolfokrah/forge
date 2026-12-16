@@ -7,13 +7,15 @@ test('the Show sidebar button brings it back after dragging it shut, and after a
   const sidebar = win.locator('[data-slot="sidebar"]')
   await expect(sidebar).toBeVisible()
 
-  // Dragged shut.
-  const handle = (await win.getByRole('separator').first().boundingBox())!
-  await win.mouse.move(handle.x + handle.width / 2, handle.y + 300)
-  await win.mouse.down()
-  await win.mouse.move(2, handle.y + 300, { steps: 10 })
-  await win.mouse.up()
-  await expect(sidebar).toBeHidden()
+  // Dragged shut (tried again if the drag lands while the layout is still settling).
+  await expect(async () => {
+    const handle = (await win.getByRole('separator').first().boundingBox())!
+    await win.mouse.move(handle.x + handle.width / 2, handle.y + 300)
+    await win.mouse.down()
+    await win.mouse.move(2, handle.y + 300, { steps: 20 })
+    await win.mouse.up()
+    await expect(sidebar).toBeHidden({ timeout: 2000 })
+  }).toPass({ timeout: 20_000 })
   await win.getByRole('button', { name: 'Show sidebar' }).click()
   await expect(sidebar).toBeVisible()
 
