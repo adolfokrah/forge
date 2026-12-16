@@ -193,8 +193,8 @@ ${END}`
 // Strada shop's data, at 2x for a 1440 x 1000 window. `shot` shows one part of a screen as
 // a piece, by its box in the window's own pixels.
 const APP = `${A}app/`
-const shot = (file, [x, y, w, h], { left, top, scale = 1, fade = '', frame = true }) => `
-<div class="shot${frame ? ' framed' : ''}" data-fade="${fade}" style="left:${left}px;top:${top}px;width:${w}px;height:${h}px;transform:scale(${scale});background-image:url(${APP}${file});background-position:-${x}px -${y}px;background-size:${file === 'figma-picker.jpg' ? '760px 426px' : '1440px 1000px'}"></div>`
+const shot = (file, [x, y, w, h], { left, top, scale = 1, fade = '', frame = false, radius }) => `
+<div class="shot${frame ? ' framed' : ''}" data-fade="${fade}" style="left:${left}px;top:${top}px;${radius ? `border-radius:${radius}px;` : ''}width:${w}px;height:${h}px;transform:scale(${scale});background-image:url(${APP}${file});background-position:-${x}px -${y}px;background-size:${file === 'figma-picker.jpg' ? '760px 426px' : '1440px 1000px'}"></div>`
 
 const SHOT_CSS = `<style>
 .shot { position: absolute; transform-origin: 0 0; background-repeat: no-repeat; border-radius: 14px; }
@@ -229,8 +229,12 @@ ${shot('publish.jpg', [1110, 44, 322, 384], { left: 530, top: 118, scale: 1.3, f
 ${END}`
 
 const visitors = `${HEAD('Visitors card')}${SHOT_CSS}</head><body>${START}
-${shot('visitors.jpg', [652, 43, 760, 160], { left: 63, top: 70, scale: 1.15 })}
-${shot('visitors.jpg', [652, 578, 760, 292], { left: 63, top: 290, scale: 1.15 })}
+${shot('visitors.jpg', [665, 99, 180, 99], { left: 63, top: 90, scale: 1.15, radius: 10 })}
+${shot('visitors.jpg', [853, 99, 178, 99], { left: 279, top: 90, scale: 1.15, radius: 10 })}
+${shot('visitors.jpg', [1041, 99, 180, 99], { left: 495, top: 90, scale: 1.15, radius: 10 })}
+${shot('visitors.jpg', [1229, 99, 181, 99], { left: 712, top: 90, scale: 1.15, radius: 10 })}
+${shot('visitors.jpg', [665, 577, 490, 286], { left: 63, top: 240, scale: 1.15, radius: 10 })}
+${shot('visitors.jpg', [1163, 577, 247, 286], { left: 636, top: 240, scale: 1.15, radius: 10 })}
 ${END}`
 
 for (const [name, html] of [
