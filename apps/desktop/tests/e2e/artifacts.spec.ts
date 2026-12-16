@@ -183,7 +183,11 @@ test('Move to → New page makes a page and moves the frame there', async () => 
   await head(win, 'charlie').click()
   await moreActions(win)
   await win.getByRole('menuitem', { name: 'Move to' }).click()
-  await win.getByTestId('move-to').getByRole('menuitem', { name: 'New page' }).click()
+  // Chosen with the keyboard: the submenu may still be sliding in, which a click can miss.
+  const newPage = win.getByTestId('move-to').getByRole('menuitem', { name: 'New page' })
+  await expect(newPage).toBeVisible()
+  await newPage.focus()
+  await win.keyboard.press('Enter')
   await expect.poll(async () => (await pageOf(root, 'charlie')) ?? '').toMatch(/^page-3/)
   await app.close()
 })
