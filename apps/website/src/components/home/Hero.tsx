@@ -23,7 +23,8 @@ export function Hero(): React.JSX.Element {
             className="blur-in mt-6 max-w-[46ch] text-lg leading-relaxed text-muted text-pretty"
             style={{ '--d': '520ms' } as React.CSSProperties}
           >
-            Anyone can use Forge. Just bring an idea—no coding needed.
+            You do not need to know how to code or have experience building things. Tell Forge what
+            you want, and create a website, app, design, or video through a simple conversation.
           </p>
 
           <p
