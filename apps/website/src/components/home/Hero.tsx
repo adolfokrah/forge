@@ -16,22 +16,22 @@ export function Hero(): React.JSX.Element {
       <div className="relative mx-auto grid max-w-6xl items-center gap-4 lg:grid-cols-[1.1fr_1fr]">
         <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
           <h1 className="text-[44px] leading-[1.02] font-light tracking-[-0.035em] text-balance sm:text-6xl lg:text-[80px]">
-            <BlurWords text="Build your website by describing it" />
+            <BlurWords text="Describe your idea. Forge builds it." />
           </h1>
 
           <p
             className="blur-in mt-6 max-w-[46ch] text-lg leading-relaxed text-muted text-pretty"
             style={{ '--d': '520ms' } as React.CSSProperties}
           >
-            Forge is a free app that turns a conversation into a real website. You say what you
-            want, it writes the code, and the page changes in front of you.
+            Forge is a free app for people with ideas, not code. Say what you want, and it builds a
+            website, a mobile app, a design or a video while you watch.
           </p>
 
           <p
             className="blur-in mt-5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-sm text-faint lg:justify-start"
             style={{ '--d': '640ms' } as React.CSSProperties}
           >
-            Runs on the AI plan you already have:
+            Uses the AI you already have:
             <span className="inline-flex items-center gap-1.5 text-paper">
               <img src="/claude.svg" alt="" width={16} height={16} className="size-4" />
               Claude,

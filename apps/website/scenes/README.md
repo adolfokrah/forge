@@ -6,6 +6,10 @@
 - `build-cards.py` makes `card-*.html`: single pieces of the Forge app for the
   feature cards. Render each to a still with
   `../../desktop/node_modules/.bin/electron still.mjs card-figma.html ../public/cards/figma.jpg 1000 800`.
+- `build-new-cards.mjs` makes `card-phone.html`, `card-motion.html` and `card-design.html` in the
+  app's current look (Antigravity colours, Google Sans from the desktop app's packages).
+  Run `node build-new-cards.mjs`, then render each the same way:
+  `../../desktop/node_modules/.bin/electron still.mjs card-phone.html ../public/cards/phone.jpg 1000 800`.
 - Product photos are in `assets/` (credits in `assets/CREDITS.md`).
 
 ## Details

@@ -11,8 +11,8 @@ export function FinalCta(): React.JSX.Element {
           Start with one sentence
         </h2>
         <p className="mt-5 max-w-[44ch] text-lg text-muted text-pretty">
-          Tell Forge what your business does. You’ll have a first version on screen in a few
-          minutes.
+          Tell Forge your idea: a website, an app, a video. You’ll have a first version on screen in
+          a few minutes.
         </p>
         <div className="mt-9">
           <DownloadButton />

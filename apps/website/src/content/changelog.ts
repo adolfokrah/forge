@@ -12,6 +12,38 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.2.9',
+    date: '2026-12-16',
+    title: 'Mobile apps, videos, and a new look',
+    summary:
+      'Forge now makes mobile apps you try on your own phone and videos you make by asking, on a fresh new look. What Forge makes shows up as a card in the chat, and Forge tells you when it’s done.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          'Mobile apps: describe an app for iPhone and Android, scan the QR code Forge shows, and it opens on your phone and updates by itself as Forge works. Forge helps you get it onto the App Store and Google Play.',
+          'A website and a mobile app can live in one project. Forge runs both: the website in one tab, the mobile app’s QR code in another.',
+          'Motion: ask for a launch film, a promo or a social clip, and Forge makes the video. Point at a scene to change it, then export it.',
+          'Design is a starting point of its own: sketch options side by side before there’s a site, then build the one you like.',
+          'Cards in the chat: when Forge makes a page, a design, a video or a mobile app change you aren’t looking at, a card opens it.',
+          'Notifications: when a chat finishes while you’re in another app or another chat, Forge tells you. Click it to go back. You can turn it off in Settings › Projects.',
+          'Big requests get a to-do list first, and Forge works through it one step at a time.',
+          'Home lists your recent projects under the chat box.',
+          'The Logs panel has a tab for each thing your project runs: the website, the mobile app, publishing and anything else it needs.'
+        ]
+      },
+      {
+        heading: 'Improved',
+        items: [
+          'A new look for the whole app, with clearer icons, a Projects page, and richer Settings and Analytics.',
+          'Tabs work like a browser: your site is a tab with its own address, next to Design and Motion. Open Code, History and Analytics from “+”, and new tabs join the end of the row.',
+          'A project opens with just the chat, so you can talk first. Show tabs whenever you want to see your work.',
+          'Links to a site running on your computer (localhost) in the chat open again.'
+        ]
+      }
+    ]
+  },
+  {
     version: '0.2.2',
     date: '2026-12-12',
     title: 'Let Forge fix it, and media in the chat',

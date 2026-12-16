@@ -6,11 +6,11 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'Forge: build your website by describing it' },
+      { title: 'Forge: describe your idea, Forge builds it' },
       {
         name: 'description',
         content:
-          'Forge is a free app for Mac, Windows and Linux that builds real websites from a conversation, using the Claude, ChatGPT, DeepSeek or Gemini plan you already have.'
+          'Forge is a free app for Mac, Windows and Linux that turns your ideas into real websites, mobile apps, designs and videos, using the Claude, ChatGPT, DeepSeek or Gemini plan you already have.'
       }
     ],
     links: [
