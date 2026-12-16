@@ -1,9 +1,9 @@
 import { useHeroVideo } from '../../hooks/useHeroVideo'
 
 /**
- * Forge sketching three hero layouts for a sneaker shop on the Artifacts board; the person
- * picks one, retypes its headline, Forge builds it, and they publish it at their own domain
- * (recorded from apps/website/scenes).
+ * One chat for Strada, a sneaker shop: Forge sketches hero layouts on the Design board, the
+ * chosen one becomes the website, then a mobile app tried on a phone, then a promo ad in
+ * Motion (the desktop app's hero clip, recorded from apps/website/scenes).
  * Loops; with reduced motion it rests on the poster.
  */
 export function HeroVideo(): React.JSX.Element {
@@ -18,7 +18,7 @@ export function HeroVideo(): React.JSX.Element {
         playsInline
         preload="metadata"
         poster="/hero/hero-poster.jpg"
-        aria-label="Someone picks a sneaker shop's hero and asks Forge for three different layouts; Forge sketches them on the Artifacts board, they pick the big flex layout, retype its headline, Forge builds it into the live preview, and they publish the shop at its own domain"
+        aria-label="In one chat, someone asks Forge for hero layouts for Strada, a sneaker shop: Forge sketches three on the Design board, the one they pick becomes the website, then Forge makes a mobile app they open on a phone, and a 15-second promo ad that plays in Motion"
       >
         <source src="/hero/hero.mp4" type="video/mp4" />
         <source src="/hero/hero.webm" type="video/webm" />

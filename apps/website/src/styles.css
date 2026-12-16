@@ -195,9 +195,9 @@ details > summary::-webkit-details-marker {
   .marquee__track { animation: none; }
 }
 
-/* Feature cards: a dark panel (#0a0a0a, the same as the images' background).
+/* Feature cards: no panel of their own; the images' background is the page's ink (#070707).
    Where a piece runs off the card, that edge fades out instead of looking cut. */
-.feature-card { background: #0a0a0a; }
+.feature-card { background: var(--color-ink); }
 .feature-card__media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* Fade the edges a piece runs off (one or two), set per card. */
 .feature-card__media[data-fade] {

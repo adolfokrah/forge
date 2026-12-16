@@ -33,15 +33,17 @@ and no AI time is used.
 
 ## The hero video (current)
 
-The hero is the desktop app's own welcome-tour clip "Websites and web apps", building Strada
-(the photos and fonts load from `assets/`; nothing is bundled into the app). Re-record it:
+The hero is the desktop app's hero clip (one chat for Strada: Design, then the website, a
+mobile app and a promo ad), drawn with the app's real components. The photos and fonts load
+from `assets/`; nothing is bundled into the app. Re-record it:
 
 ```sh
 cd ../../desktop && npx electron-vite build --outDir out-hero && cd ../website/scenes
 F=/tmp/hero-frames && rm -rf $F
-../../desktop/node_modules/.bin/electron record.mjs "../../desktop/out-hero/renderer/index.html#record-tour/chat?brand=strada&assets=file://$PWD/assets/" $F 1440 900
-# It prints "frames N seconds S": use N/S (about 26) as the input rate. The clip fades out at
-# the end: find the last frame before the fade (the largest JPEG near the end) and stop there.
+../../desktop/node_modules/.bin/electron record.mjs "../../desktop/out-hero/renderer/index.html#record-tour/hero?brand=strada&assets=file://$PWD/assets/" $F 1440 900
+# It prints "frames N seconds S": use N/S (about 26) as the input rate. The hero holds its
+# last shot with no fade, so LAST can be the last frame; a tour clip fades out at the end, so
+# for one of those stop at the last frame before the fade (the largest JPEG near the end).
 # Cut on recorded frames (trim) before converting to 30 fps: -frames:v would count the
 # 30 fps output frames and end the video early.
 R=26.2; LAST=1306

@@ -20,7 +20,7 @@ const HEAD = (title) => `<!doctype html>
 * { box-sizing: border-box; }
 html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
 /* The card's own background, so the still blends into the card on the page. */
-body { background: #0a0a0a; color: var(--paper); font: 450 14px/1.45 'Google Sans Flex', system-ui, sans-serif; position: relative; }
+body { background: #070707; color: var(--paper); font: 450 14px/1.45 'Google Sans Flex', system-ui, sans-serif; position: relative; }
 .piece { position: absolute; background: var(--ink-2); border: 1px solid var(--line-strong); border-radius: 14px; overflow: hidden; }
 .mono { font-family: 'Google Sans Code', ui-monospace, monospace; }
 .you { align-self: flex-end; max-width: 78%; padding: 10px 14px; border-radius: 16px; background: var(--ink-3); color: var(--paper); }
@@ -116,7 +116,7 @@ ${END}`
 
 const motion = `${HEAD('Motion card')}
 <style>
-.editor { left: 150px; top: 80px; width: 700px; height: 470px; }
+.editor { left: 150px; top: 80px; width: 700px; height: 470px; background: none; border: 0; }
 .stage { position: relative; margin: 20px auto 0; width: 640px; height: 360px; border-radius: 10px; overflow: hidden; background: url(${A}run-bridge.jpg) center/cover; }
 .stage::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .72), rgb(0 0 0 / .1) 70%); }
 .title { position: absolute; z-index: 1; left: 40px; bottom: 54px; }
@@ -149,7 +149,7 @@ const frame = (img, head, sub, layout) => `
 
 const design = `${HEAD('Design card')}
 <style>
-.board { left: 40px; top: 60px; width: 920px; height: 560px; background: var(--ink) radial-gradient(#1c1c21 1px, transparent 1px) 0 0/18px 18px; }
+.board { left: 40px; top: 60px; width: 920px; height: 560px; background: none; border: 0; }
 .opts { position: absolute; left: 40px; top: 50px; display: flex; gap: 26px; }
 .opt { width: 260px; }
 .opt .lbl { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; color: var(--muted); font-size: 12.5px; }
