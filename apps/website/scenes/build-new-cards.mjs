@@ -149,7 +149,8 @@ const frame = (img, head, sub, layout) => `
 
 const design = `${HEAD('Design card')}
 <style>
-.board { left: 40px; top: 60px; width: 920px; height: 560px; background: none; border: 0; }
+.board { left: 40px; top: 60px; width: 920px; height: 560px; background: none; border: 0; overflow: visible; }
+.board::before { content: ''; position: absolute; inset: -60px -40px -180px; background: radial-gradient(#2a2a30 1.2px, transparent 1.2px) 0 0/18px 18px; }
 .opts { position: absolute; left: 40px; top: 50px; display: flex; gap: 26px; }
 .opt { width: 260px; }
 .opt .lbl { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; color: var(--muted); font-size: 12.5px; }
