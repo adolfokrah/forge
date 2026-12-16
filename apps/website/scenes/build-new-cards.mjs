@@ -131,7 +131,7 @@ const phone = `${HEAD('Mobile app card')}
   <div class="bezel"><div class="screen">
   <div class="island"></div>
   <div class="status"><span>9:41</span><span class="ind"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5l2.3-2.6a3.3 3.3 0 0 0-4.6 0z" fill="currentColor"/><path d="M3.2 6.6a6.8 6.8 0 0 1 9.6 0l1.4-1.6a8.9 8.9 0 0 0-12.4 0z" fill="currentColor"/><path d="M.5 3.6a10.7 10.7 0 0 1 15 0L16 3 15 1.9a12.2 12.2 0 0 0-14 0L0 3z" fill="currentColor"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4a2 2 0 0 0 0-4z" fill="currentColor" opacity=".45"/></svg></span></div>
-  <div class="app-top"><small>Tuesday, 16 December</small><h4>Good morning, Ama</h4></div>
+  <div class="app-top"><small>Tuesday, 16 December</small><h4>Good morning</h4></div>
   <div class="week"><span>M<b>12</b></span><span>T<b>13</b></span><span>W<b>14</b></span><span>T<b>15</b></span><span class="on">T<b>16</b></span><span>F<b>17</b></span><span>S<b>18</b></span></div>
   <div class="streak"><b>12 days</b><span>Your longest streak yet</span></div>
   <div class="list-h">Today</div>
