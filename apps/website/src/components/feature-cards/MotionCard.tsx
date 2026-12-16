@@ -4,6 +4,6 @@ import { ImageCard } from './ImageCard'
 export const MotionCard = (): React.JSX.Element => (
   <ImageCard
     name="motion"
-    label="Forge's Motion tab playing a launch film, with the request and its video card from the chat"
+    label="A launch film playing in Forge, with the request and its video card from the chat"
   />
 )

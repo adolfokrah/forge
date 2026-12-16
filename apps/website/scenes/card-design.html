@@ -27,8 +27,8 @@ body { background: #0a0a0a; color: var(--paper); font: 450 14px/1.45 'Google San
 svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 </style>
 <style>
-.board { left: 40px; top: 70px; width: 920px; height: 600px; background: var(--ink) radial-gradient(#1c1c21 1px, transparent 1px) 0 0/18px 18px; }
-.opts { position: absolute; left: 40px; top: 90px; display: flex; gap: 26px; }
+.board { left: 40px; top: 60px; width: 920px; height: 560px; background: var(--ink) radial-gradient(#1c1c21 1px, transparent 1px) 0 0/18px 18px; }
+.opts { position: absolute; left: 40px; top: 50px; display: flex; gap: 26px; }
 .opt { width: 260px; }
 .opt .lbl { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; color: var(--muted); font-size: 12.5px; }
 .frame { height: 330px; border-radius: 8px; overflow: hidden; background: #f6f1ea; color: #1f1a16; outline: 2px solid transparent; outline-offset: 4px; }
@@ -47,14 +47,13 @@ svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-widt
 .over .fbody { position: relative; }
 .over .ftxt { position: absolute; left: 0; right: 0; bottom: 0; color: #fff; background: linear-gradient(transparent, rgb(0 0 0 / .65)); }
 .over .ftxt p { color: #eee; } .over .ftxt i { background: #fff; }
-.buildbar { position: absolute; left: 326px; top: 470px; display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--ink-2); color: var(--muted); font-size: 13px; box-shadow: 0 16px 40px rgb(0 0 0 / .5); }
+.buildbar { position: absolute; left: 326px; top: 430px; display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--ink-2); color: var(--muted); font-size: 13px; box-shadow: 0 16px 40px rgb(0 0 0 / .5); }
 .dock { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 4px; padding: 6px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--ink-2); }
 .dock span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--faint); }
 .dock span.on { background: var(--ink-3); color: var(--paper); }
-.designcard { position: absolute; left: 500px; top: 700px; width: 450px; box-shadow: 0 20px 50px rgb(0 0 0 / .55); }
+.designcard { position: absolute; left: 500px; top: 660px; width: 450px; box-shadow: 0 20px 50px rgb(0 0 0 / .55); }
 </style></head><body><div style="position:absolute;left:0;top:0;width:1000px;height:800px;transform:scale(2);transform-origin:0 0">
 <div class="piece board">
-  <div class="tabs" style="background:var(--ink-2)"><div class="tab"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4 2.6 6.5S10 12.5 8 14.5C6 12.5 5.4 10.5 5.4 8S6 3.5 8 1.5"/></svg> Strada</div><div class="tab on"><svg class="i" viewBox="0 0 16 16"><rect x="1.5" y="2" width="13" height="12" rx="1.5"/><path d="M1.5 6h13M6 6v8"/></svg> Design</div><div class="tab"><svg class="i" viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M1.5 6h13M5 3v3M9 3v3M12.5 3v3"/></svg> Motion</div></div>
   <div class="opts">
     <div class="opt"><div class="lbl"><span>Hero · Centered</span></div>
 <div class="frame stack">

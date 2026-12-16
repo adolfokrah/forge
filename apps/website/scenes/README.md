@@ -42,9 +42,11 @@ F=/tmp/hero-frames && rm -rf $F
 ../../desktop/node_modules/.bin/electron record.mjs "../../desktop/out-hero/renderer/index.html#record-tour/chat?brand=strada&assets=file://$PWD/assets/" $F 1440 900
 # It prints "frames N seconds S": use N/S (about 26) as the input rate. The clip fades out at
 # the end: find the last frame before the fade (the largest JPEG near the end) and stop there.
+# Cut on recorded frames (trim) before converting to 30 fps: -frames:v would count the
+# 30 fps output frames and end the video early.
 R=26.2; LAST=1306
-ffmpeg -y -framerate $R -i $F/f%05d.jpg -frames:v $((LAST+1)) -vf "fps=30,format=yuv420p" -c:v libx264 -preset slow -crf 24 -movflags +faststart -an ../public/hero/hero.mp4
-ffmpeg -y -framerate $R -i $F/f%05d.jpg -frames:v $((LAST+1)) -vf fps=30 -c:v libvpx-vp9 -b:v 0 -crf 40 -row-mt 1 -an ../public/hero/hero.webm
+ffmpeg -y -framerate $R -i $F/f%05d.jpg -vf "trim=end_frame=$((LAST+1)),fps=30,format=yuv420p" -c:v libx264 -preset slow -crf 24 -movflags +faststart -an ../public/hero/hero.mp4
+ffmpeg -y -framerate $R -i $F/f%05d.jpg -vf "trim=end_frame=$((LAST+1)),fps=30" -c:v libvpx-vp9 -b:v 0 -crf 40 -row-mt 1 -an ../public/hero/hero.webm
 ffmpeg -y -i $F/f0$LAST.jpg -q:v 3 ../public/hero/hero-poster.jpg
 rm -rf ../../desktop/out-hero
 ```

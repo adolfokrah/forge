@@ -37,7 +37,7 @@ svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-widt
 .code svg { width: 100%; height: 100%; }
 .steps { width: 100%; display: flex; flex-direction: column; gap: 8px; color: #a1a1aa; font-size: 12.5px; text-align: left; }
 .steps span { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; background: #1c1c21; color: #fff; font-size: 11px; }
-.handset { position: absolute; right: 70px; top: 120px; width: 270px; height: 560px; padding: 10px; border-radius: 44px; background: #000; box-shadow: 0 0 0 1px #2a2a30, 0 30px 80px rgb(0 0 0 / .6); }
+.handset { position: absolute; right: 150px; top: 110px; width: 270px; height: 560px; padding: 10px; border-radius: 44px; background: #000; box-shadow: 0 0 0 1px #2a2a30, 0 30px 80px rgb(0 0 0 / .6); }
 .screen { position: relative; width: 100%; height: 100%; border-radius: 35px; overflow: hidden; background: #f6f1ea; color: #1f1a16; }
 .notch { position: absolute; top: 9px; left: 50%; width: 84px; height: 24px; margin-left: -42px; border-radius: 99px; background: #000; }
 .app-top { padding: 50px 18px 10px; }
@@ -51,18 +51,15 @@ svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-widt
 .item.done i { background: #1f8a5b; }
 .bar { position: absolute; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-around; padding: 12px 0 18px; border-top: 1px solid #e6ddd2; background: #fbf8f4; font-size: 10px; color: #8a7f74; }
 .bar b { color: #1f8a5b; font-weight: 600; }
-.appcard { position: absolute; left: 300px; top: 690px; width: 420px; box-shadow: 0 20px 50px rgb(0 0 0 / .55); }
+.qrsolo { position: absolute; left: 110px; top: 130px; width: 340px; box-shadow: 0 30px 80px rgb(0 0 0 / .6); }
+.appcard { position: absolute; left: 110px; top: 640px; width: 420px; box-shadow: 0 20px 50px rgb(0 0 0 / .55); }
 </style></head><body><div style="position:absolute;left:0;top:0;width:1000px;height:800px;transform:scale(2);transform-origin:0 0">
-<div class="piece qrpage">
-  <div class="tabs"><div class="tab"><svg class="i" viewBox="0 0 16 16"><rect x="1.5" y="2" width="13" height="12" rx="1.5"/><path d="M1.5 6h13M6 6v8"/></svg> Design</div><div class="tab"><svg class="i" viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M1.5 6h13M5 3v3M9 3v3M12.5 3v3"/></svg> Motion</div><div class="tab on"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4 2.6 6.5S10 12.5 8 14.5C6 12.5 5.4 10.5 5.4 8S6 3.5 8 1.5"/></svg> Open on your phone</div></div>
-  <div class="addr"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4 2.6 6.5S10 12.5 8 14.5C6 12.5 5.4 10.5 5.4 8S6 3.5 8 1.5"/></svg><span class="mono" style="font-size:12.5px">http://127.0.0.1:57421/pip</span></div>
-  <div class="qrbody"><div class="qrcard">
+<div class="qrcard qrsolo">
     <span class="ready"><i></i>Your app is ready</span>
     <h3>Scan to open it on your phone</h3>
     <div class="code"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25" shape-rendering="crispEdges"><path fill="#ffffff" d="M0 0h25v25H0z"/><path stroke="#000000" d="M0 0.5h7m1 0h1m3 0h1m1 0h2m2 0h7M0 1.5h1m5 0h1m3 0h2m1 0h1m4 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m3 0h3m1 0h3m1 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m2 0h1m1 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h1m1 0h1m2 0h4m1 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m1 0h1m1 0h1m1 0h3m1 0h1m1 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M8 7.5h1m1 0h1m1 0h1m2 0h2M0 8.5h1m3 0h1m1 0h5m2 0h2m2 0h5m2 0h1M0 9.5h1m2 0h1m1 0h1m4 0h1m3 0h1m2 0h1m1 0h1m3 0h1M3 10.5h1m1 0h2m1 0h1m1 0h1m1 0h4m1 0h1m1 0h4M0 11.5h1m1 0h1m1 0h1m2 0h1m2 0h2m1 0h1m5 0h5M0 12.5h1m2 0h4m2 0h2m1 0h2m6 0h1m1 0h1M0 13.5h2m1 0h1m1 0h1m4 0h1m2 0h2m2 0h2m1 0h1m2 0h1M2 14.5h1m3 0h2m1 0h2m4 0h1m1 0h1m2 0h3M3 15.5h1m1 0h1m2 0h1m1 0h1m1 0h1m1 0h3m2 0h1m1 0h1M0 16.5h9m2 0h1m1 0h8m1 0h3M8 17.5h3m1 0h1m2 0h2m3 0h2M0 18.5h7m1 0h1m1 0h7m1 0h1m1 0h1M0 19.5h1m5 0h1m3 0h2m1 0h1m2 0h1m3 0h1m3 0h1M0 20.5h1m1 0h3m1 0h1m1 0h1m3 0h2m1 0h6m1 0h1m1 0h1M0 21.5h1m1 0h3m1 0h1m2 0h2m2 0h9m2 0h1M0 22.5h1m1 0h3m1 0h1m2 0h1m6 0h3m4 0h1M0 23.5h1m5 0h1m2 0h2m1 0h1m1 0h3m1 0h1m1 0h1m2 0h1M0 24.5h7m1 0h2m1 0h1m1 0h4m2 0h6"/></svg>
 </div>
     <div class="steps"><div><span>1</span>Install Expo Go</div><div><span>2</span>Scan the code with your camera</div><div><span>3</span>It updates as the AI works</div></div>
-  </div></div>
 </div>
 <div class="handset"><div class="screen">
   <div class="notch"></div>

@@ -27,8 +27,8 @@ body { background: #0a0a0a; color: var(--paper); font: 450 14px/1.45 'Google San
 svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 </style>
 <style>
-.editor { left: 60px; top: 60px; width: 880px; height: 600px; }
-.stage { position: relative; margin: 14px auto 0; width: 640px; height: 360px; border-radius: 10px; overflow: hidden; background: url(assets/run-bridge.jpg) center/cover; }
+.editor { left: 150px; top: 80px; width: 700px; height: 470px; }
+.stage { position: relative; margin: 20px auto 0; width: 640px; height: 360px; border-radius: 10px; overflow: hidden; background: url(assets/run-bridge.jpg) center/cover; }
 .stage::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .72), rgb(0 0 0 / .1) 70%); }
 .title { position: absolute; z-index: 1; left: 40px; bottom: 54px; }
 .title small { display: block; color: #f4c95d; font: 600 12px 'Google Sans Flex'; letter-spacing: .3em; }
@@ -38,10 +38,9 @@ svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-widt
 .controls .pl { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--paper); color: var(--ink); }
 .scrub { flex: 1; height: 4px; border-radius: 4px; background: var(--ink-3); }
 .scrub i { display: block; width: 42%; height: 100%; border-radius: 4px; background: var(--brand); }
-.chatbit { left: 440px; top: 610px; width: 480px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 50px rgb(0 0 0 / .55); }
+.chatbit { left: 370px; top: 580px; width: 480px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 50px rgb(0 0 0 / .55); }
 </style></head><body><div style="position:absolute;left:0;top:0;width:1000px;height:800px;transform:scale(2);transform-origin:0 0">
 <div class="piece editor">
-  <div class="tabs"><div class="tab"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4 2.6 6.5S10 12.5 8 14.5C6 12.5 5.4 10.5 5.4 8S6 3.5 8 1.5"/></svg> Strada</div><div class="tab"><svg class="i" viewBox="0 0 16 16"><rect x="1.5" y="2" width="13" height="12" rx="1.5"/><path d="M1.5 6h13M6 6v8"/></svg> Design</div><div class="tab on"><svg class="i" viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M1.5 6h13M5 3v3M9 3v3M12.5 3v3"/></svg> Motion</div><span style="flex:1"></span><span class="btn">Export</span></div>
   <div class="stage"><div class="title"><small>STRADA AIR</small><h2>Run further.</h2><p>The lightest shoe we've ever made.</p></div></div>
   <div class="controls"><span class="pl"><svg class="i" viewBox="0 0 16 16" style="fill:currentColor;stroke:none"><path d="M5 3.5v9l7-4.5z"/></svg></span><span class="mono">0:08 / 0:20</span><span class="scrub"><i></i></span></div>
 </div>

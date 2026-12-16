@@ -77,7 +77,7 @@ const phone = `${HEAD('Mobile app card')}
 .code svg { width: 100%; height: 100%; }
 .steps { width: 100%; display: flex; flex-direction: column; gap: 8px; color: #a1a1aa; font-size: 12.5px; text-align: left; }
 .steps span { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; background: #1c1c21; color: #fff; font-size: 11px; }
-.handset { position: absolute; right: 70px; top: 120px; width: 270px; height: 560px; padding: 10px; border-radius: 44px; background: #000; box-shadow: 0 0 0 1px #2a2a30, 0 30px 80px rgb(0 0 0 / .6); }
+.handset { position: absolute; right: 150px; top: 110px; width: 270px; height: 560px; padding: 10px; border-radius: 44px; background: #000; box-shadow: 0 0 0 1px #2a2a30, 0 30px 80px rgb(0 0 0 / .6); }
 .screen { position: relative; width: 100%; height: 100%; border-radius: 35px; overflow: hidden; background: #f6f1ea; color: #1f1a16; }
 .notch { position: absolute; top: 9px; left: 50%; width: 84px; height: 24px; margin-left: -42px; border-radius: 99px; background: #000; }
 .app-top { padding: 50px 18px 10px; }
@@ -91,17 +91,14 @@ const phone = `${HEAD('Mobile app card')}
 .item.done i { background: #1f8a5b; }
 .bar { position: absolute; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-around; padding: 12px 0 18px; border-top: 1px solid #e6ddd2; background: #fbf8f4; font-size: 10px; color: #8a7f74; }
 .bar b { color: #1f8a5b; font-weight: 600; }
-.appcard { position: absolute; left: 300px; top: 690px; width: 420px; box-shadow: 0 20px 50px rgb(0 0 0 / .55); }
+.qrsolo { position: absolute; left: 110px; top: 130px; width: 340px; box-shadow: 0 30px 80px rgb(0 0 0 / .6); }
+.appcard { position: absolute; left: 110px; top: 640px; width: 420px; box-shadow: 0 20px 50px rgb(0 0 0 / .55); }
 </style></head><body>${START}
-<div class="piece qrpage">
-  <div class="tabs"><div class="tab">${icon.layout} Design</div><div class="tab">${icon.film} Motion</div><div class="tab on">${icon.globe} Open on your phone</div></div>
-  <div class="addr">${icon.globe}<span class="mono" style="font-size:12.5px">http://127.0.0.1:57421/pip</span></div>
-  <div class="qrbody"><div class="qrcard">
+<div class="qrcard qrsolo">
     <span class="ready"><i></i>Your app is ready</span>
     <h3>Scan to open it on your phone</h3>
     <div class="code">${qr}</div>
     <div class="steps"><div><span>1</span>Install Expo Go</div><div><span>2</span>Scan the code with your camera</div><div><span>3</span>It updates as the AI works</div></div>
-  </div></div>
 </div>
 <div class="handset"><div class="screen">
   <div class="notch"></div>
@@ -119,8 +116,8 @@ ${END}`
 
 const motion = `${HEAD('Motion card')}
 <style>
-.editor { left: 60px; top: 60px; width: 880px; height: 600px; }
-.stage { position: relative; margin: 14px auto 0; width: 640px; height: 360px; border-radius: 10px; overflow: hidden; background: url(${A}run-bridge.jpg) center/cover; }
+.editor { left: 150px; top: 80px; width: 700px; height: 470px; }
+.stage { position: relative; margin: 20px auto 0; width: 640px; height: 360px; border-radius: 10px; overflow: hidden; background: url(${A}run-bridge.jpg) center/cover; }
 .stage::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .72), rgb(0 0 0 / .1) 70%); }
 .title { position: absolute; z-index: 1; left: 40px; bottom: 54px; }
 .title small { display: block; color: #f4c95d; font: 600 12px 'Google Sans Flex'; letter-spacing: .3em; }
@@ -130,10 +127,9 @@ const motion = `${HEAD('Motion card')}
 .controls .pl { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--paper); color: var(--ink); }
 .scrub { flex: 1; height: 4px; border-radius: 4px; background: var(--ink-3); }
 .scrub i { display: block; width: 42%; height: 100%; border-radius: 4px; background: var(--brand); }
-.chatbit { left: 440px; top: 610px; width: 480px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 50px rgb(0 0 0 / .55); }
+.chatbit { left: 370px; top: 580px; width: 480px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 50px rgb(0 0 0 / .55); }
 </style></head><body>${START}
 <div class="piece editor">
-  <div class="tabs"><div class="tab">${icon.globe} Strada</div><div class="tab">${icon.layout} Design</div><div class="tab on">${icon.film} Motion</div><span style="flex:1"></span><span class="btn">Export</span></div>
   <div class="stage"><div class="title"><small>STRADA AIR</small><h2>Run further.</h2><p>The lightest shoe we've ever made.</p></div></div>
   <div class="controls"><span class="pl">${icon.play}</span><span class="mono">0:08 / 0:20</span><span class="scrub"><i></i></span></div>
 </div>
@@ -153,8 +149,8 @@ const frame = (img, head, sub, layout) => `
 
 const design = `${HEAD('Design card')}
 <style>
-.board { left: 40px; top: 70px; width: 920px; height: 600px; background: var(--ink) radial-gradient(#1c1c21 1px, transparent 1px) 0 0/18px 18px; }
-.opts { position: absolute; left: 40px; top: 90px; display: flex; gap: 26px; }
+.board { left: 40px; top: 60px; width: 920px; height: 560px; background: var(--ink) radial-gradient(#1c1c21 1px, transparent 1px) 0 0/18px 18px; }
+.opts { position: absolute; left: 40px; top: 50px; display: flex; gap: 26px; }
 .opt { width: 260px; }
 .opt .lbl { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; color: var(--muted); font-size: 12.5px; }
 .frame { height: 330px; border-radius: 8px; overflow: hidden; background: #f6f1ea; color: #1f1a16; outline: 2px solid transparent; outline-offset: 4px; }
@@ -173,14 +169,13 @@ const design = `${HEAD('Design card')}
 .over .fbody { position: relative; }
 .over .ftxt { position: absolute; left: 0; right: 0; bottom: 0; color: #fff; background: linear-gradient(transparent, rgb(0 0 0 / .65)); }
 .over .ftxt p { color: #eee; } .over .ftxt i { background: #fff; }
-.buildbar { position: absolute; left: 326px; top: 470px; display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--ink-2); color: var(--muted); font-size: 13px; box-shadow: 0 16px 40px rgb(0 0 0 / .5); }
+.buildbar { position: absolute; left: 326px; top: 430px; display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--ink-2); color: var(--muted); font-size: 13px; box-shadow: 0 16px 40px rgb(0 0 0 / .5); }
 .dock { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 4px; padding: 6px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--ink-2); }
 .dock span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--faint); }
 .dock span.on { background: var(--ink-3); color: var(--paper); }
-.designcard { position: absolute; left: 500px; top: 700px; width: 450px; box-shadow: 0 20px 50px rgb(0 0 0 / .55); }
+.designcard { position: absolute; left: 500px; top: 660px; width: 450px; box-shadow: 0 20px 50px rgb(0 0 0 / .55); }
 </style></head><body>${START}
 <div class="piece board">
-  <div class="tabs" style="background:var(--ink-2)"><div class="tab">${icon.globe} Strada</div><div class="tab on">${icon.layout} Design</div><div class="tab">${icon.film} Motion</div></div>
   <div class="opts">
     <div class="opt"><div class="lbl"><span>Hero · Centered</span></div>${frame('pair-red.jpg', 'Made for the long way home', 'Light, fast, and built to last.', 'stack')}</div>
     <div class="opt on"><div class="lbl"><span style="color:var(--paper)">Hero · Split</span><span style="color:var(--brand)">Picked</span></div>${frame('model-orange.jpg', 'Run further.', 'The lightest Strada yet.', 'split')}</div>
@@ -219,8 +214,7 @@ const site = (img, { left, top, width, height, url = 'http://localhost:5173/', f
 </div>`
 
 const describe = `${HEAD('Describe card')}${SHOT_CSS}</head><body>${START}
-${site('strada-sale.jpg', { left: 430, top: 90, width: 620, height: 560, fade: 'right' })}
-${shot('describe.jpg', [216, 76, 425, 920], { left: 60, top: 34, scale: 0.79 })}
+${shot('describe.jpg', [216, 130, 425, 866], { left: 304, top: 0, scale: 0.92 })}
 ${END}`
 
 const figma = `${HEAD('Figma card')}${SHOT_CSS}</head><body>${START}

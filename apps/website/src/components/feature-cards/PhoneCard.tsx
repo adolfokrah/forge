@@ -4,6 +4,6 @@ import { ImageCard } from './ImageCard'
 export const PhoneCard = (): React.JSX.Element => (
   <ImageCard
     name="phone"
-    label="Forge's tab with a QR code that opens the app on a phone, beside a phone showing the app"
+    label="A QR code that opens the app on a phone, beside a phone showing the app"
   />
 )
