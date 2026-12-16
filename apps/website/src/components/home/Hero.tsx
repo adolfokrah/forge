@@ -23,8 +23,7 @@ export function Hero(): React.JSX.Element {
             className="blur-in mt-6 max-w-[46ch] text-lg leading-relaxed text-muted text-pretty"
             style={{ '--d': '520ms' } as React.CSSProperties}
           >
-            Forge is a free app for people with ideas, not code. Say what you want, and it builds a
-            website, a mobile app, a design or a video while you watch.
+            Anyone can use Forge. Just bring an idea—no coding needed.
           </p>
 
           <p
