@@ -12,7 +12,7 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
-    version: '0.2.9',
+    version: '0.3.0',
     date: '2026-12-16',
     title: 'Mobile apps, videos, and a new look',
     summary:
@@ -25,6 +25,8 @@ export const RELEASES: Release[] = [
           'A website and a mobile app can live in one project. Forge runs both: the website in one tab, the mobile app’s QR code in another.',
           'Motion: ask for a launch film, a promo or a social clip, and Forge makes the video. Point at a scene to change it, then export it.',
           'Design is a starting point of its own: sketch options side by side before there’s a site, then build the one you like.',
+          'Build it as a website, a mobile app or a video: the same Design pages become your site, your app’s screens, or a promo video with their look and notes.',
+          'A new welcome tour shows websites, Design, Motion and mobile apps, each in a short clip of the real app.',
           'Cards in the chat: when Forge makes a page, a design, a video or a mobile app change you aren’t looking at, a card opens it.',
           'Notifications: when a chat finishes while you’re in another app or another chat, Forge tells you. Click it to go back. You can turn it off in Settings › Projects.',
           'Big requests get a to-do list first, and Forge works through it one step at a time.',
@@ -36,9 +38,10 @@ export const RELEASES: Release[] = [
         heading: 'Improved',
         items: [
           'A new look for the whole app, with clearer icons, a Projects page, and richer Settings and Analytics.',
-          'Tabs work like a browser: your site is a tab with its own address, next to Design and Motion. Open Code, History and Analytics from “+”, and new tabs join the end of the row.',
-          'A project opens with just the chat, so you can talk first. Show tabs whenever you want to see your work.',
-          'Links to a site running on your computer (localhost) in the chat open again.'
+          'Tabs work like a browser: your site is a tab with its own address. Design, Motion, Code, History and Analytics open from “+” or from a card, and new tabs join the end of the row.',
+          'A new project opens with just the chat, so you can talk first. Each project remembers the tabs you had open and reopens them.',
+          'Links to a site running on your computer (localhost) in the chat open again.',
+          'The image and video viewer’s buttons work everywhere on the window, and editing a queued message keeps its attachments.'
         ]
       }
     ]
