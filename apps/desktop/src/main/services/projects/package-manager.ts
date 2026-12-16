@@ -116,6 +116,13 @@ export interface StartConfig {
   start: string
   /** Shell command that installs what the project needs. */
   install?: string
+  /**
+   * A phone app next to the website: the shell command that serves it (Expo, on $PORT).
+   * With it, `start` is the website and both run.
+   */
+  phone?: string
+  /** Other processes to run while previewing (a worker, a webhook listener), by Logs tab name. */
+  also?: Record<string, string>
 }
 
 export async function readStartConfig(dir: string): Promise<StartConfig | null> {
@@ -125,11 +132,32 @@ export async function readStartConfig(dir: string): Promise<StartConfig | null> 
     return {
       start: raw.start.trim(),
       install:
-        typeof raw.install === 'string' && raw.install.trim() ? raw.install.trim() : undefined
+        typeof raw.install === 'string' && raw.install.trim() ? raw.install.trim() : undefined,
+      phone: typeof raw.phone === 'string' && raw.phone.trim() ? raw.phone.trim() : undefined,
+      also: alsoProcesses(raw.also)
     }
   } catch {
     return null
   }
+}
+
+/** At most this many extra processes run beside the website. */
+const MAX_ALSO = 6
+
+/** `also` from a start file: short tab names to commands; anything else is left out. */
+function alsoProcesses(raw: unknown): Record<string, string> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const ok = Object.entries(raw as Record<string, unknown>)
+    .filter(
+      (e): e is [string, string] =>
+        /^[\w][\w .:-]{0,29}$/.test(e[0]) &&
+        !['Server', 'Phone app', 'Publish', 'On the phone', 'Live site'].includes(e[0]) &&
+        typeof e[1] === 'string' &&
+        !!e[1].trim()
+    )
+    .slice(0, MAX_ALSO)
+    .map(([k, v]) => [k, v.trim()])
+  return ok.length ? Object.fromEntries(ok) : undefined
 }
 
 /** Forge's own projects run Vite; any other project runs the command the AI saved. */

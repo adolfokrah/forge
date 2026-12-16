@@ -24,7 +24,10 @@ interface ProjectsState {
   /** Why a setup step failed, per project. */
   setupError: Record<string, string>
   preview: Record<string, PreviewStatus>
+  /** Every line of the project's preview log, all tabs together (for the AI and fixes). */
   logs: Record<string, string[]>
+  /** The same lines by Logs tab: the website's server, the phone app, publishing, others. */
+  logTabs: Record<string, Record<string, string[]>>
   /** The live site's log (while its tail is on), and the tail connection itself. */
   siteLogs: Record<string, SiteLogLine[]>
   tail: Record<string, TailState>
@@ -40,6 +43,8 @@ interface ProjectsState {
 }
 
 const LOG_LIMIT = 500
+/** The Logs tab of lines that don't name one: the website's server. */
+export const SERVER_TAB = 'Server'
 const FIRST_STEPS: Setup = { files: 'done', install: 'pending', preview: 'pending' }
 
 /** Which project is open, plus each project's setup steps, preview status and logs. */
@@ -51,6 +56,7 @@ export const useProjects = create<ProjectsState>()(
       preview: {},
       setupError: {},
       logs: {},
+      logTabs: {},
       siteLogs: {},
       tail: {},
 
@@ -114,10 +120,15 @@ export function subscribeProjectEvents(): () => void {
     window.forge.preview.onStatus(({ projectId, status }) =>
       useProjects.setState((s) => ({ preview: { ...s.preview, [projectId]: status } }))
     ),
-    window.forge.preview.onLog(({ projectId, line }) =>
+    window.forge.preview.onLog(({ projectId, line, stream = SERVER_TAB }) =>
       useProjects.setState((s) => {
         const lines = [...(s.logs[projectId] ?? []), line].slice(-LOG_LIMIT)
-        return { logs: { ...s.logs, [projectId]: lines } }
+        const tabs = s.logTabs[projectId] ?? {}
+        const tab = [...(tabs[stream] ?? []), line].slice(-LOG_LIMIT)
+        return {
+          logs: { ...s.logs, [projectId]: lines },
+          logTabs: { ...s.logTabs, [projectId]: { ...tabs, [stream]: tab } }
+        }
       })
     ),
     window.forge.hosting.onSiteLog(({ projectId, line }) =>

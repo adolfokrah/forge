@@ -25,9 +25,11 @@ import {
   tabGo,
   tabNav,
   previewSnapshot,
+  openTab,
   previewWindowBox,
   setPreviewView
 } from '../services/preview/preview-view'
+import { isLocalOrigin } from '../app/local-origin'
 import { placePickBar, setPickBarState } from '../services/preview/pick-bar'
 import {
   cancelPick,
@@ -48,6 +50,7 @@ import {
   takeOverPreview
 } from '../services/preview/control'
 import { phonePageUrl } from '../services/mobile/phone-page'
+import { projectApps } from '../services/mobile/apps'
 
 const Id = z.string().uuid()
 const Prompt = z.string().trim().min(1).max(20_000)
@@ -141,6 +144,12 @@ export function registerProjectHandlers(): void {
     return toResult('MOBILE_PAGE_FAILED', () => phonePageUrl(id.data))
   })
 
+  ipcMain.handle('mobile:apps', async (_e, raw: unknown) => {
+    const id = Id.safeParse(raw)
+    if (!id.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('MOBILE_APPS_FAILED', async () => projectApps(await getProject(id.data)))
+  })
+
   ipcMain.handle('preview:start', async (_e, raw: unknown) => {
     const id = Id.safeParse(raw)
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
@@ -186,7 +195,14 @@ export function registerProjectHandlers(): void {
       return null
     })
   })
-  // An address typed in a tab's address field (not the site's own tab).
+  // A page Forge opens in a tab of its own (a phone app's QR code page), shown or behind.
+  ipcMain.handle('preview:tab-open', (_e, url: unknown, behind: unknown) => {
+    const a = z.tuple([z.string().url().max(2048), z.boolean()]).safeParse([url, behind])
+    if (!a.success || !isLocalOrigin(a.data[0]))
+      return err('That page can’t be opened.', 'INVALID_URL')
+    return toResult('PREVIEW_TAB_OPEN_FAILED', async () => openTab(...a.data))
+  })
+  // An address typed in a tab's address field.
   ipcMain.handle('preview:tab-go', (_e, id: unknown, typed: unknown) => {
     const a = z
       .tuple([z.number().int().min(1), z.string().trim().min(1).max(2048)])

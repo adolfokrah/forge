@@ -1,20 +1,17 @@
 import { CaretRight as ChevronRight, DeviceMobile } from '@phosphor-icons/react'
 import { Item } from '@renderer/components/ui/item'
-import { showSite } from '@renderer/features/preview/lib/show-site'
+import { useAppCard } from '../hooks/useAppCard'
 
 /** The phone app changed while its QR code wasn't showing: opens it, to try on the phone. */
 export function AppCard({ projectId }: { projectId: string }): React.JSX.Element {
+  const { open } = useAppCard(projectId)
   return (
     <Item
       asChild
       variant="outline"
       className="mt-[4px] flex w-full items-center gap-[12px] rounded-[12px] border-line bg-ink-2 px-[12px] py-[10px] text-left hover:border-text-faint"
     >
-      <button
-        type="button"
-        title="Show the code to open it on your phone"
-        onClick={() => showSite(projectId)}
-      >
+      <button type="button" title="Show the code to open it on your phone" onClick={open}>
         <span className="grid size-9 flex-none place-items-center rounded-[9px] bg-ink-3 text-paper">
           <DeviceMobile className="size-[18px]" />
         </span>

@@ -78,6 +78,7 @@ import { growDesignProject, hasNoSite } from '../projects/grow'
 import { EXPO_PLUGIN_DIR, EXPO_SKILLS_DIR } from '../mobile/paths'
 import { mobileTurnNote } from '../mobile/mobile-note'
 import { notifyReplyDone } from '../system/notify'
+import { projectApps } from '../mobile/apps'
 
 // Which turns are running lives in active-runs.ts; re-exported for existing importers.
 export { cancelAll, cancelMessage, isBusy } from './active-runs'
@@ -312,7 +313,7 @@ export async function sendMessage({
     : ''
   const sent = /^\//.test(prompt)
     ? prompt
-    : `${prompt}\n\n(${MEDIA_NOTE} ${ARTIFACTS_NOTE}${pagesNote} ${MOTION_NOTE} ${cardsNote(inView, project.kind === 'mobile')}${project.kind === 'mobile' ? ` ${mobileTurnNote(previewLogs(projectId))}` : ''}${target === 'artifacts' ? ` ${ARTIFACTS_TURN}${pageName ? ` It shows the "${pageName}" page: new frames go there unless they name another page.` : ''}` : target === 'motion' ? ` ${motionTurnNote({ video: motionVideo ?? null, skillsDir: MOTION_SKILLS_DIR, previewUrl: status.state === 'running' ? status.url : null })}` : routeNote})\n\n${connectors.reminder}`
+    : `${prompt}\n\n(${MEDIA_NOTE} ${ARTIFACTS_NOTE}${pagesNote} ${MOTION_NOTE} ${cardsNote(inView, await projectApps(project))}${project.kind === 'mobile' ? ` ${mobileTurnNote(previewLogs(projectId))}` : ''}${target === 'artifacts' ? ` ${ARTIFACTS_TURN}${pageName ? ` It shows the "${pageName}" page: new frames go there unless they name another page.` : ''}` : target === 'motion' ? ` ${motionTurnNote({ video: motionVideo ?? null, skillsDir: MOTION_SKILLS_DIR, previewUrl: status.state === 'running' ? status.url : null })}` : routeNote})\n\n${connectors.reminder}`
   // A fresh AI conversation in a chat that already has messages (switched between Claude
   // or another AI, or the saved one is gone) gets a recap of the chat so far. Slash commands
   // must stay first, so they don't.

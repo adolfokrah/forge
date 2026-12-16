@@ -33,6 +33,8 @@ export function approvalLines(approval: RunApproval): string[] {
   return [
     ...(approval.install ? [`Install: ${approval.install}`] : []),
     ...(approval.start ? [`Start: ${approval.start}`] : []),
+    ...(approval.phone ? [`Phone app: ${approval.phone}`] : []),
+    ...Object.entries(approval.also).map(([name, command]) => `${name}: ${command}`),
     ...Object.entries(approval.scripts).map(([name, command]) => `Script "${name}": ${command}`)
   ]
 }

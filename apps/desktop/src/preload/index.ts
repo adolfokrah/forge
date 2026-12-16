@@ -247,7 +247,8 @@ const forge = {
       invoke('changes:base-file', projectId, base, path)
   },
   mobile: {
-    page: (projectId: string) => invoke('mobile:page', projectId)
+    page: (projectId: string) => invoke('mobile:page', projectId),
+    apps: (projectId: string) => invoke('mobile:apps', projectId)
   },
   motion: {
     status: () => invoke('motion:status'),
@@ -348,6 +349,7 @@ const forge = {
       id: number
     ) => invoke('preview:tab', action, id),
     tabGo: (id: number, typed: string) => invoke('preview:tab-go', id, typed),
+    tabOpen: (url: string, behind: boolean) => invoke('preview:tab-open', url, behind),
     tabs: () => invoke('preview:tabs'),
     onTabs: (cb: (p: IpcEventMap['preview:tabs']) => void) => on('preview:tabs', cb),
     pickBar: (state: { visible: boolean; text: string; count: number; dark: boolean }) =>

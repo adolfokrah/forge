@@ -41,16 +41,19 @@ export const ARTIFACTS_TURN = 'The person is looking at the Design board right n
  */
 export function cardsNote(
   inView: 'site' | 'artifacts' | 'motion' | null,
-  phoneApp: boolean
+  apps: { website: boolean; phone: boolean }
 ): string {
-  const site = phoneApp
-    ? '`[app]` when you changed the phone app'
-    : '`[preview:/path]` for each page of the site you changed (at most 4)'
+  const site = [
+    apps.website && '`[preview:/path]` for each page of the website you changed (at most 4)',
+    apps.phone && '`[app]` when you changed the phone app'
+  ]
+    .filter(Boolean)
+    .join(', ')
   const onScreen =
     inView === 'site'
-      ? phoneApp
-        ? 'The phone app’s QR code is on screen now, so no [app] line.'
-        : 'The site is on screen now, so no [preview:] lines.'
+      ? apps.website
+        ? 'The site is on screen now, so no [preview:] lines.'
+        : 'The phone app’s QR code is on screen now, so no [app] line.'
       : inView === 'artifacts'
         ? 'The Design board is on screen now, so no [design:] lines.'
         : inView === 'motion'

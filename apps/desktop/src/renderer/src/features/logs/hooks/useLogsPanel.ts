@@ -1,51 +1,33 @@
 import { useMemo, useState } from 'react'
 import { useProject } from '@renderer/queries/projects'
-import { useProjects } from '@renderer/stores/projects'
+import { useProjectApps } from '@renderer/queries/mobile'
+import { SERVER_TAB, useProjects } from '@renderer/stores/projects'
 import { useUi } from '@renderer/stores/ui'
 import { useHostingStatus } from '@renderer/queries/hosting'
-import { splitPhoneLogs } from '@shared/phone-logs'
+import { logTabs, type LogTab } from '../lib/log-tabs'
 
-const NO_LINES: string[] = []
+const NO_STREAMS: Record<string, string[]> = {}
 
-/** Which log the panel shows: the preview server's, the phone app's, or the live site's. */
-export type LogsTab = 'preview' | 'phone' | 'site'
-
-/** The project's preview log lines, whether the panel is open, and which tab is showing. */
+/** The Logs panel: its tabs (one per log stream, plus the phone and the live site), which shows, and open or closed. */
 export function useLogsPanel(projectId: string): {
-  /** The preview server's lines (for a phone app, without the phone's). */
-  lines: string[]
-  /** What the app on the phone logged (phone apps only). */
-  phoneLines: string[]
+  tabs: LogTab[]
+  tab: LogTab
+  setTab: (id: string) => void
   open: boolean
   toggle: () => void
-  tab: LogsTab
-  setTab: (tab: LogsTab) => void
-  /** The project has a live site, so there is a live log to show. */
-  published: boolean
-  /** A phone app: its log splits into the server's and the phone's. */
-  isPhoneApp: boolean
 } {
-  const all = useProjects((s) => s.logs[projectId] ?? NO_LINES)
+  const streams = useProjects((s) => s.logTabs[projectId] ?? NO_STREAMS)
   const open = useUi((s) => s.logsOpen)
   const toggle = useUi((s) => s.toggleLogs)
   const published = !!useHostingStatus(projectId)?.site
-  const isPhoneApp = useProject(projectId)?.kind === 'mobile'
-  const split = useMemo(
-    () => (isPhoneApp ? splitPhoneLogs(all) : { server: all, phone: NO_LINES }),
-    [all, isPhoneApp]
+  const kind = useProject(projectId)?.kind
+  const phone = useProjectApps(projectId)?.phone ?? kind === 'mobile'
+  const tabs = useMemo(
+    () => logTabs(streams, { phone, published, first: SERVER_TAB }),
+    [streams, phone, published]
   )
-  const [chosen, setTab] = useState<LogsTab>('preview')
-  // A site that was unpublished has nothing live to show any more.
-  const tab =
-    (chosen === 'site' && !published) || (chosen === 'phone' && !isPhoneApp) ? 'preview' : chosen
-  return {
-    lines: split.server,
-    phoneLines: split.phone,
-    open,
-    toggle,
-    tab,
-    setTab,
-    published,
-    isPhoneApp
-  }
+  const [chosen, setTab] = useState(SERVER_TAB)
+  // A tab that went away (the site unpublished) falls back to the first.
+  const tab = tabs.find((t) => t.id === chosen) ?? tabs[0]
+  return { tabs, tab, setTab, open, toggle }
 }

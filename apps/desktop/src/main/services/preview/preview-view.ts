@@ -171,8 +171,12 @@ function closeView(t: Tab): void {
   if (!t.view.webContents.isDestroyed()) t.view.webContents.close()
 }
 
-/** Adds a tab (loading `url`, or a window.open's page) and shows it. */
-function addTab(url: string | null, made?: WebContentsViewConstructorOptions): Tab | null {
+/** Adds a tab (loading `url`, or a window.open's page) and shows it (unless `behind`). */
+function addTab(
+  url: string | null,
+  made?: WebContentsViewConstructorOptions,
+  behind = false
+): Tab | null {
   const tab = openView(url, made)
   if (!tab) return null
   tabs.push(tab)
@@ -181,7 +185,7 @@ function addTab(url: string | null, made?: WebContentsViewConstructorOptions): T
     const i = tabs.findIndex((t) => t.id !== siteId)
     closeView(tabs.splice(i, 1)[0])
   }
-  active = tab.id
+  if (!behind || !activeTab()) active = tab.id
   layout()
   report()
   return tab
@@ -189,16 +193,17 @@ function addTab(url: string | null, made?: WebContentsViewConstructorOptions): T
 
 /**
  * Opens a page in a new tab and shows it, or shows the tab that already has that
- * address (any tab, the site's too). Returns the tab's id.
+ * address (any tab, the site's too). `behind`: opens it without showing it (and leaves
+ * an open one where it is). Returns the tab's id.
  */
-export function openTab(url: string): number | null {
+export function openTab(url: string, behind = false): number | null {
   if (!previewMayOpen(url) || !hookWindow()) return null
   const open = tabs.find((t) => sameAddress(t.view.webContents.getURL(), url))
   if (open) {
-    switchTab(open.id)
+    if (!behind) switchTab(open.id)
     return open.id
   }
-  return addTab(url)?.id ?? null
+  return addTab(url, undefined, behind)?.id ?? null
 }
 
 /** A blank new tab, shown, for the person to type an address into (with or without the site). */

@@ -27,8 +27,10 @@ pressing `w`) is not the person's website or web app:
 
 - Never run, open, offer or publish it as "the web version", and never send the person to a
   `localhost` address to try the app.
-- When they want a website or web app too, say it's made as its own website project in
-  Forge (Home, then Website), built with web tools, not from this app's React Native code.
+- When they want a website or web app too, it's built with web tools (Vite or TanStack),
+  never from this app's React Native code: either next to the app in this project (see
+  "phone app in a website project" in Forge's instructions: `apps/web`, `apps/mobile`, and
+  `start` plus `phone` in `.forge/start.json`), or as its own Forge project.
 
 ## Keep it working in Expo Go
 

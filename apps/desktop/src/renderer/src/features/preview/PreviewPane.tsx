@@ -19,7 +19,8 @@ import { PreviewAttachedBar } from './components/PreviewAttachedBar'
 import { usePreviewServer } from './hooks/usePreviewServer'
 import { useSiteShown } from './hooks/useSiteShown'
 import { NothingOpen } from './components/NothingOpen'
-import { usePhonePage } from '@renderer/queries/mobile'
+import { usePhonePage, useProjectApps } from '@renderer/queries/mobile'
+import { usePhoneTab } from './hooks/usePhoneTab'
 
 /**
  * The Preview tab: the address bar, then the running site in the pane's well, with
@@ -35,10 +36,14 @@ export function PreviewPane({
 }): React.JSX.Element {
   const server = usePreviewServer(projectId, !hidden)
   const { status, autoStartPreview, start, openInBrowser, takeOver } = server
-  const { siteShown, isVideoProject, isPhoneApp, instead, openInstead } = useSiteShown(projectId)
-  // A phone app's tab shows Forge's page with the QR code that opens it in Expo Go.
-  const phonePage = usePhonePage(projectId, isPhoneApp && !!server.url)
-  const url = isPhoneApp ? phonePage : server.url
+  const { siteShown, isVideoProject, instead, openInstead } = useSiteShown(projectId)
+  // A phone app shows Forge's page with the QR code that opens it in Expo Go: in the site's
+  // tab when it's all the project runs, else in a tab of its own beside the website.
+  const apps = useProjectApps(projectId)
+  const phoneOnly = !!apps?.phone && !apps.website
+  const phonePage = usePhonePage(projectId, !!apps?.phone && !!server.url)
+  const url = phoneOnly ? phonePage : server.url
+  usePhoneTab(projectId, phoneOnly ? null : phonePage, !!url && !hidden)
   const { device, setDevice, reloadKey, setReloadKey, slot } = usePreviewPane()
   // On another website (a checkout's payment page): Reload or Back goes to the site's home.
   const outside = usePreviewOutside(reloadKey)

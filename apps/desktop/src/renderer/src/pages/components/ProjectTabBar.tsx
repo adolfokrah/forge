@@ -51,7 +51,6 @@ export function ProjectTabBar({
 }): React.JSX.Element {
   const { logsOpen, toggleLogs, chatHidden, showChat } = usePanelToggles()
   const site = useSiteTabs(show, siteClosed)
-  const isPhoneApp = site.isPhoneApp
   const value = tab === 'preview' ? `site-${site.active}` : tab
   const badges: Partial<Record<ToolTab, number>> = { artifacts: newFrames, history: newCount }
   const siteTabs = site.rowTabs
@@ -171,10 +170,9 @@ export function ProjectTabBar({
           site.hasApp && (
             <>
               <GitHubBar projectId={projectId} />
-              {/* A phone app goes to the App Store and Google Play, not to a web address. */}
-              {isPhoneApp ? (
-                <StoresButton projectId={projectId} />
-              ) : (
+              {/* A phone app goes to the App Store and Google Play, a website to the web. */}
+              {site.hasPhone && <StoresButton projectId={projectId} />}
+              {site.hasWebsite && (
                 <PublishButton projectId={projectId} openAnalytics={() => show('analytics')} />
               )}
             </>

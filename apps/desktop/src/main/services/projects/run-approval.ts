@@ -136,6 +136,8 @@ export async function runApproval(project: Project): Promise<RunApproval | null>
     fingerprint: await runFingerprint(project.path),
     install: config?.install ?? null,
     start: config?.start ?? null,
+    phone: config?.phone ?? null,
+    also: config?.also ?? {},
     scripts: shown,
     files: fresh.pendingRun ?? []
   }

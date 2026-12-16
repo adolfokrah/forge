@@ -2,6 +2,7 @@ import type { PreviewTab } from '@shared/ipc-types'
 import { useCurrentProject } from '@renderer/queries/projects'
 import { previewTab } from '@renderer/queries/preview'
 import { useProjects } from '@renderer/stores/projects'
+import { useProjectApps } from '@renderer/queries/mobile'
 import { usePreviewTabs } from '@renderer/features/preview/hooks/usePreviewTabs'
 import { tabLabel } from '@renderer/features/preview/lib/tab-label'
 import { hasAppKind, siteAvailable, type Tab } from '../lib/project-tabs'
@@ -23,8 +24,10 @@ export function useSiteTabs(
   /** The site's tab can be brought back from "+". */
   siteHidden: boolean
   siteLabel: string
-  /** A phone app (its Publish goes to the stores). */
-  isPhoneApp: boolean
+  /** It runs a phone app (published to the stores). */
+  hasPhone: boolean
+  /** It runs a website (published to the web). */
+  hasWebsite: boolean
   /** A website or app to run, save and publish (not a design or video project). */
   hasApp: boolean
   labelOf: (t: PreviewTab | null) => string
@@ -40,14 +43,19 @@ export function useSiteTabs(
   const others = tabs.filter((t) => !t.site)
   const siteTab = tabs.find((t) => t.site)
   const rowTabs: (PreviewTab | null)[] = [...(showSite ? [siteTab ?? null] : []), ...others]
-  const siteLabel = isPhone(project?.kind) ? 'Open on your phone' : 'Your site'
+  const apps = useProjectApps(project?.id ?? '')
+  const hasPhone = apps?.phone ?? project?.kind === 'mobile'
+  const hasWebsite = apps?.website ?? project?.kind !== 'mobile'
+  // A phone app alone shows its QR code page in the site's tab.
+  const siteLabel = hasWebsite ? 'Your site' : 'Open on your phone'
   return {
     rowTabs,
     active,
     otherTab: others.find((t) => t.id === active)?.id ?? others[0]?.id ?? null,
     siteHidden: hasSite && siteClosed,
     siteLabel,
-    isPhoneApp: isPhone(project?.kind),
+    hasPhone,
+    hasWebsite,
     hasApp: hasAppKind(project?.kind),
     labelOf: (t) => (t ? tabLabel(t) : siteLabel),
     pick: (id) => {
@@ -61,5 +69,3 @@ export function useSiteTabs(
     }
   }
 }
-
-const isPhone = (kind: string | undefined): boolean => kind === 'mobile'

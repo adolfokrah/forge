@@ -12,8 +12,6 @@ import { siteAvailable } from '@renderer/pages/lib/project-tabs'
 export function useSiteShown(projectId: string): {
   siteShown: boolean
   isVideoProject: boolean
-  /** A phone app: the Preview shows the code to open it on a phone, not a browser. */
-  isPhoneApp: boolean
   /** The tab to offer when there's no site: its name and opening it. */
   instead: { label: string; tab: 'motion' | 'artifacts' } | null
   openInstead: () => void
@@ -25,7 +23,6 @@ export function useSiteShown(projectId: string): {
   return {
     siteShown: siteAvailable(project?.kind, state) && !closed,
     isVideoProject: project?.kind === 'motion',
-    isPhoneApp: project?.kind === 'mobile',
     instead:
       project?.kind === 'motion'
         ? { label: 'Open Motion', tab: 'motion' }

@@ -7,6 +7,7 @@ import type { Project } from '@shared/models'
 import { emit } from '../../lib/events'
 import { getUserEnv } from '../agents/shell-env'
 import { onAttachedStopped, startPreview } from '../preview/dev-server'
+import { PHONE_PROCESS, startProcess } from '../preview/processes'
 import { findPackageManager, readStartConfig } from './package-manager'
 import { check } from './run-approval'
 import { getProject } from './store'
@@ -112,6 +113,10 @@ export function prepareProject(project: Project, opts: { attach?: boolean } = {}
     })
     if (status.state === 'running') step('preview', 'done')
     else step('preview', 'failed', status.state === 'failed' ? status.message : undefined)
+    // A phone app next to the website, and the project's other processes, run beside it.
+    if (config?.phone) void startProcess(project.id, PHONE_PROCESS, project.path, config.phone)
+    for (const [name, command] of Object.entries(config?.also ?? {}))
+      void startProcess(project.id, name, project.path, command, false)
   })().finally(() => installing.delete(project.id))
 
   installing.set(project.id, job)

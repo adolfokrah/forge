@@ -32,6 +32,22 @@ describe('starting a project', () => {
     })
   })
 
+  it('reads a phone app and other processes, keeping only sensible ones', async () => {
+    const dir = await temp()
+    await mkdir(join(dir, '.forge'))
+    await writeFile(
+      join(dir, '.forge/start.json'),
+      JSON.stringify({
+        start: 'vite',
+        phone: 'expo start --port $PORT',
+        also: { Worker: 'node worker.js', Server: 'x', 'bad\nname': 'y', Empty: ' ' }
+      })
+    )
+    const config = await readStartConfig(dir)
+    expect(config?.phone).toBe('expo start --port $PORT')
+    expect(config?.also).toEqual({ Worker: 'node worker.js' })
+  })
+
   it('ignores a broken or empty start file', async () => {
     const dir = await temp()
     await mkdir(join(dir, '.forge'))
