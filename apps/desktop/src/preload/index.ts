@@ -42,9 +42,11 @@ const forge = {
     /** "darwin", "win32" or "linux": the title bar is laid out for each. */
     platform: process.platform,
     titlebarTheme: (theme: 'dark' | 'light') => invoke('app:titlebar-theme', theme),
+    chatOnScreen: (chatId: string | null) => invoke('app:chat-on-screen', chatId),
     openLinkIn: (url: string, where: 'forge' | 'external') =>
       invoke('app:open-link-in', url, where),
-    onOpenLink: (cb: (p: IpcEventMap['app:open-link']) => void) => on('app:open-link', cb)
+    onOpenLink: (cb: (p: IpcEventMap['app:open-link']) => void) => on('app:open-link', cb),
+    onOpenChat: (cb: (p: IpcEventMap['app:open-chat']) => void) => on('app:open-chat', cb)
   },
   updates: {
     status: () => invoke('update:status'),
@@ -244,6 +246,10 @@ const forge = {
     baseFile: (projectId: string, base: string, path: string) =>
       invoke('changes:base-file', projectId, base, path)
   },
+  mobile: {
+    page: (projectId: string) => invoke('mobile:page', projectId),
+    apps: (projectId: string) => invoke('mobile:apps', projectId)
+  },
   motion: {
     status: () => invoke('motion:status'),
     install: () => invoke('motion:install'),
@@ -343,6 +349,7 @@ const forge = {
       id: number
     ) => invoke('preview:tab', action, id),
     tabGo: (id: number, typed: string) => invoke('preview:tab-go', id, typed),
+    tabOpen: (url: string, behind: boolean) => invoke('preview:tab-open', url, behind),
     tabs: () => invoke('preview:tabs'),
     onTabs: (cb: (p: IpcEventMap['preview:tabs']) => void) => on('preview:tabs', cb),
     pickBar: (state: { visible: boolean; text: string; count: number; dark: boolean }) =>

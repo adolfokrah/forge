@@ -40,7 +40,7 @@ export const STARTER_CARDS: StarterCard[] = [
   }
 ]
 
-/** Home's starter chips once there are projects: label and the prompt it fills in. */
+/** Starter prompts (label and the prompt it fills in), shown in the tour's Home clip. */
 export const STARTERS: [label: string, prompt: string][] = [
   [
     'Landing page',

@@ -8,6 +8,7 @@ import { devCommand, findPackageManager } from '../projects/package-manager'
 import { forget, remember } from './leftovers'
 import { findRunningServer, stillRunsFrom } from './running-servers'
 import { choosePort, withPort } from './port'
+import { stopAllProcesses, stopProcesses } from './processes'
 
 interface Running {
   stop: () => void
@@ -26,15 +27,19 @@ function setStatus(projectId: string, status: PreviewStatus): void {
   emit('preview:status', { projectId, status })
 }
 
-function log(projectId: string, line: string): void {
+/** The Logs tab of the website's server (other processes have tabs of their own). */
+export const SERVER_STREAM = 'Server'
+
+/** Adds a line to one of the project's Logs tabs (all of them make up its preview log). */
+export function log(projectId: string, line: string, stream = SERVER_STREAM): void {
   const lines = logs.get(projectId) ?? []
   lines.push(line)
   if (lines.length > LOG_LIMIT) lines.splice(0, lines.length - LOG_LIMIT)
   logs.set(projectId, lines)
-  emit('preview:log', { projectId, line })
+  emit('preview:log', { projectId, line, stream })
 }
 
-async function waitUntilUp(
+export async function waitUntilUp(
   url: string,
   isAlive: () => boolean,
   timeoutMs = 60_000
@@ -209,8 +214,9 @@ export async function releaseAttached(projectId: string, dir: string): Promise<b
   return true
 }
 
-/** Stops Forge's own preview server; a server that was already running is only let go of. */
+/** Stops Forge's own preview server (and the project's other processes); a server that was already running is only let go of. */
 export function stopPreview(projectId: string): void {
+  stopProcesses(projectId)
   const running = servers.get(projectId)
   if (!running) return
   servers.delete(projectId)
@@ -219,4 +225,5 @@ export function stopPreview(projectId: string): void {
 
 export function stopAllPreviews(): void {
   for (const id of [...servers.keys()]) stopPreview(id)
+  stopAllProcesses()
 }

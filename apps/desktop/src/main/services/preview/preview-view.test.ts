@@ -139,13 +139,15 @@ describe('the preview’s browser tabs', () => {
     expect(views[0].webContents.openHandler!({ url: 'file:///x' }).action).toBe('deny')
   })
 
-  it('types an address into a tab (not the site’s), and opens a blank new tab', () => {
+  it('types an address into any tab, the site’s too, and opens a blank new tab', () => {
     show()
     const id = pv.newTab()!
     expect(views[1].webContents.loadURL).not.toHaveBeenCalled()
     expect(pv.tabGo(id, 'stripe.com/docs')).toBe(true)
     expect(views[1].webContents.loadURL).toHaveBeenCalledWith('https://stripe.com/docs')
-    expect(pv.tabGo(lastTabs().tabs[0].id, 'stripe.com')).toBe(false)
+    expect(pv.tabGo(lastTabs().tabs[0].id, 'localhost:3000/about')).toBe(true)
+    expect(views[0].webContents.loadURL).toHaveBeenLastCalledWith('http://localhost:3000/about')
+    expect(pv.tabGo(999, 'stripe.com')).toBe(false)
   })
 
   it('says when the site’s tab is outside the site', () => {

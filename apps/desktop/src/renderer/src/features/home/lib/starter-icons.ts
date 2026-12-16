@@ -5,6 +5,7 @@ import {
   FileText,
   FilmSlate,
   Globe,
+  PenNib,
   House,
   RocketLaunch,
   ShoppingCart,
@@ -28,6 +29,7 @@ export const STARTER_ICON: Record<StarterCard['icon'], PhosphorIcon> = {
 
 /** Each "what to create" choice's icon. */
 export const CREATE_KIND_ICON: Record<CreateKindOption['icon'], PhosphorIcon> = {
+  design: PenNib,
   globe: Globe,
   film: FilmSlate,
   phone: DeviceMobileCamera

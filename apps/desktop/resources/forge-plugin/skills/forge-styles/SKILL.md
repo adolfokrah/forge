@@ -1,9 +1,9 @@
 ---
 name: forge-styles
-description: Use in Artifacts when making, matching, updating or changing the site style (style.css and the Site style frame), and before sketching when style.css doesn't exist yet. Copies the project's real look into one stylesheet every frame shares.
+description: Use in Design when making, matching, updating or changing the site style (style.css and the Site style frame), and before sketching when style.css doesn't exist yet. Copies the project's real look into one stylesheet every frame shares.
 ---
 
-# The site style in Artifacts
+# The site style in Design
 
 `.forge/artifacts/frames/style.css` holds the project's look for sketches. Every frame links it in its `<head>` (`<link rel="stylesheet" href="style.css">`) and uses its variables and classes, so sketches look like the real site. It is the one place for the look: changing a colour in it changes every frame.
 
@@ -35,7 +35,7 @@ description: Use in Artifacts when making, matching, updating or changing the si
 
 In a new, empty project: if frames are already sketched, take the look from them (the colours, fonts, radii and spacing they share). Otherwise make style.css from the direction the person chose (follow forge-design). Either way every frame then shares one look.
 
-The style can be asked for from the Preview or the board, before or after components. It always lives in Artifacts until the person applies it to the site.
+The style can be asked for from the Preview or the board, before or after components. It always lives in Design until the person applies it to the site.
 
 ## Changing the style
 

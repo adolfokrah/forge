@@ -48,6 +48,8 @@ export function useProjectTabs(
 
   const show = (t: Tab): void => {
     update(projectId, (p) => paneShowing(p, t))
+    // Opening a tab brings the pane back when the chat had the whole width.
+    if (useUi.getState().paneHidden) useUi.getState().setPaneHidden(false)
     // The chat follows: messages from Artifacts sketch frames, from Motion make videos, from
     // the Preview change the site.
     if (t === 'artifacts' || t === 'motion' || t === 'preview')

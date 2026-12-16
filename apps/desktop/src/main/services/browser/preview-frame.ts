@@ -55,7 +55,7 @@ export async function frameFor(
     await sleep(150)
   }
   throw new ToolError(
-    'The preview is not on screen. The person may have left this project; ask them to open its Preview tab.'
+    'Forge’s browser is not on screen: the person is in another project or another part of Forge. Say so in one sentence and carry on without it.'
   )
 }
 

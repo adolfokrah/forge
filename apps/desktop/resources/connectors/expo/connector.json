@@ -1,0 +1,63 @@
+{
+  "id": "expo",
+  "name": "Expo",
+  "publisher": "Expo",
+  "tagline": "Build your phone app and release it to the stores",
+  "category": "Ship",
+  "description": "Build installable versions of your phone app in the cloud and release them to the App Store and Google Play, without Xcode or Android Studio. The AI uses Expo's build service (EAS) with your Expo access token, and walks you through each step that needs your Apple or Google account.",
+  "canBuild": [
+    "A test version of your app for your own phone",
+    "A release on the App Store and TestFlight",
+    "A release on Google Play",
+    "Updates that reach people's phones without a new store review"
+  ],
+  "tryAsking": [
+    "Build a test version I can install on my iPhone",
+    "Release my app to the App Store",
+    "Put my app on Google Play",
+    "Send this fix to everyone's phones"
+  ],
+  "features": [
+    {
+      "icon": "key",
+      "title": "Your Expo token",
+      "text": "Paste an access token from your Expo account. Forge keeps it in the project's secrets."
+    },
+    {
+      "icon": "rocket",
+      "title": "Built in the cloud",
+      "text": "iPhone and Android builds run on Expo's servers, so nothing extra is installed on this computer."
+    },
+    {
+      "icon": "credit-card",
+      "title": "Free to start",
+      "text": "Expo's free plan includes a number of builds each month. Store accounts are separate: Apple charges $99 a year and Google $25 once."
+    }
+  ],
+  "actions": [
+    {
+      "text": "Build your app and check build status with your Expo token",
+      "mode": "always"
+    },
+    {
+      "text": "Submit a build to the App Store or Google Play, or send an update to people's phones",
+      "mode": "asks"
+    }
+  ],
+  "secrets": [
+    {
+      "name": "EXPO_TOKEN",
+      "label": "Expo access token",
+      "help": "Sign in at expo.dev (it's free), open Account settings, then Access tokens, and create a token. It's kept in this project's secrets and only used to build and release your app.",
+      "url": "https://expo.dev/settings/access-tokens",
+      "placeholder": "Your Expo access token",
+      "pattern": "^[A-Za-z0-9_-]{20,}$",
+      "patternHint": "Paste the whole token from Expo's Access tokens page."
+    }
+  ],
+  "links": [
+    { "label": "Expo", "url": "https://expo.dev" },
+    { "label": "Access tokens", "url": "https://expo.dev/settings/access-tokens" },
+    { "label": "EAS docs", "url": "https://docs.expo.dev/eas/" }
+  ]
+}

@@ -26,16 +26,29 @@ describe('pickCountText', () => {
 })
 
 describe('approvalLines', () => {
-  it('lists install, start and scripts', () => {
+  it('lists install, start, the phone app and scripts', () => {
     expect(
       approvalLines({
         fingerprint: 'f',
         install: 'npm i',
         start: null,
+        phone: null,
+        also: {},
         scripts: { dev: 'vite' },
         files: []
       })
     ).toEqual(['Install: npm i', 'Script "dev": vite'])
+    expect(
+      approvalLines({
+        fingerprint: 'f',
+        install: null,
+        start: 'vite',
+        phone: 'expo start',
+        also: { Worker: 'node worker.js' },
+        scripts: {},
+        files: []
+      })
+    ).toEqual(['Start: vite', 'Phone app: expo start', 'Worker: node worker.js'])
   })
 })
 

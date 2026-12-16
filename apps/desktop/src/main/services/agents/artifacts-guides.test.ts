@@ -58,7 +58,7 @@ describe('the Artifacts guides', () => {
   })
 
   it('sync the style and components both ways, never one when asked for the other', () => {
-    expect(instructions).toContain('Asked to apply the Artifacts components to the site')
+    expect(instructions).toContain('Asked to apply the Design components to the site')
     expect(instructions).toContain("don't delete it from the site")
     expect(instructions).toContain('Never do one when the person asked for the other')
   })

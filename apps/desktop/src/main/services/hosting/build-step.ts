@@ -23,7 +23,7 @@ export async function runIn(
   const env = await getUserEnv()
   const tail: string[] = []
   const log = (line: string): void => {
-    emit('preview:log', { projectId, line })
+    emit('preview:log', { projectId, line, stream: 'Publish' })
     tail.push(line)
     if (tail.length > 40) tail.shift()
   }

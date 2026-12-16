@@ -76,6 +76,11 @@ export function previewTab(
   void window.forge.preview.tab(action, id)
 }
 
+/** Opens one of Forge's own local pages in a tab, shown or behind the one showing. */
+export function previewTabOpen(url: string, behind: boolean): Promise<unknown> {
+  return window.forge.preview.tabOpen(url, behind)
+}
+
 /** The preview's tabs and which one shows, for a renderer that has just mounted. */
 export function currentPreviewTabs(): ReturnType<Preview['tabs']> {
   return window.forge.preview.tabs()

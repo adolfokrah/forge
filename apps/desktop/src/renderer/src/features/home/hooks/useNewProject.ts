@@ -73,10 +73,10 @@ export function useNewProject(): {
 
   const clearSource = (): void => setSource(null)
 
-  // A video starts fresh: a folder or repository only goes with a website or app.
+  // A video or phone app starts fresh: a folder or repository only goes with a website.
   const setKind = (next: CreateKind): void => {
     setKindState(next)
-    if (next === 'motion') setSource(null)
+    if (next !== 'web') setSource(null)
   }
 
   /** The project this prompt starts from: a folder, a cloned repository, or a new one. */
@@ -94,9 +94,7 @@ export function useNewProject(): {
       useProjects.setState({ currentId: res.data.id })
       return res.data
     }
-    return create
-      .mutateAsync({ prompt: text, kind: kind === 'motion' ? 'motion' : 'web' })
-      .catch(() => null)
+    return create.mutateAsync({ prompt: text, kind }).catch(() => null)
   }
 
   const start = async (): Promise<void> => {
@@ -113,12 +111,17 @@ export function useNewProject(): {
     go('project')
     // A video project opens on Motion (useProjectTabs), and the first message asks for the video.
     if (kind === 'motion') setTarget(project.id, 'motion')
+    if (kind === 'design') setTarget(project.id, 'artifacts')
     void send(
       project.id,
       text,
       model.id,
       { inputs, shown },
-      kind === 'motion' ? { target: 'motion' } : undefined
+      kind === 'motion'
+        ? { target: 'motion' }
+        : kind === 'design'
+          ? { target: 'artifacts' }
+          : undefined
     )
   }
 

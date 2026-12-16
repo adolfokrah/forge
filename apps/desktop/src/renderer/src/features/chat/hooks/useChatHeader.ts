@@ -2,10 +2,13 @@ import { useChatList } from '@renderer/queries/chats'
 import { useChat } from '@renderer/stores/chat'
 import { useUi } from '@renderer/stores/ui'
 
-/** The chat column's header: the open chat's title, its menu (new, delete), and hiding the chat. */
+/** The chat column's header: the open chat's title, its menu (new, delete), hiding the chat, and full width. */
 export function useChatHeader(projectId: string): {
   title: string
   hideChat: () => void
+  /** The pane is hidden and the chat takes the whole width. */
+  wide: boolean
+  toggleWide: () => void
   newChat: () => void
   deleteChat: () => void
   canDelete: boolean
@@ -14,9 +17,13 @@ export function useChatHeader(projectId: string): {
   const current = useChat((s) => s.currentChat[projectId])
   const hasMessages = useChat((s) => (s.messages[current ?? '']?.length ?? 0) > 0)
   const toggleChat = useUi((s) => s.toggleChat)
+  const wide = useUi((s) => s.paneHidden)
+  const togglePane = useUi((s) => s.togglePane)
   return {
     title: chats.find((c) => c.id === current)?.title ?? 'New chat',
     hideChat: toggleChat,
+    wide,
+    toggleWide: togglePane,
     newChat: () => void useChat.getState().newChat(projectId),
     deleteChat: () => {
       if (current) void useChat.getState().deleteChat(projectId, current)

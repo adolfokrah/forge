@@ -1,9 +1,9 @@
 ---
 name: forge-components
-description: Use in Artifacts when making or rebuilding components (from the site, from sketched frames, or from scratch), making an element a component, adding or changing a component or its variants, or writing a component file. Covers the component file format, primitives before composites, and matching the site's real components.
+description: Use in Design when making or rebuilding components (from the site, from sketched frames, or from scratch), making an element a component, adding or changing a component or its variants, or writing a component file. Covers the component file format, primitives before composites, and matching the site's real components.
 ---
 
-# Components in Artifacts
+# Components in Design
 
 Components are reusable pieces of a sketch (button, input, badge, card, header, footer, product card…), each in `.forge/artifacts/components/<name>.html` (lower-case name, dashes). Frames use one as a tag: `<c-button variant="secondary" label="Add to cart"></c-button>`. Forge draws it inside the frame (so style.css applies), keeps a sheet of it on the board's Components page, and redraws every use when the file changes.
 

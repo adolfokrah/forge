@@ -14,8 +14,9 @@ export function frameKind(f: ArtifactFrame): FrameKind {
 
 /**
  * A frame's edge on the board, square, in board pixels (k = 1 / zoom, so lines keep their width on
- * screen). Pages: a line, and the design's paper ring when selected. Component sheets: a
- * dashed purple outline. The Site style frame: a purple one. Phones: a device edge.
+ * screen). Pages and phones: a line, and the design's paper ring when selected (no device
+ * edge: the frame is the screen). Component sheets: a dashed purple outline. The Site style
+ * frame: a purple one.
  */
 export function frameOutline(kind: FrameKind, selected: boolean, k: number): CSSProperties {
   if (kind === 'component')
@@ -30,8 +31,6 @@ export function frameOutline(kind: FrameKind, selected: boolean, k: number): CSS
       outline: `${2 * k}px solid var(--component)`,
       outlineOffset: selected ? 2 * k : 0
     }
-  if (kind === 'phone')
-    return { borderRadius: 28, outline: `6px solid ${selected ? 'var(--paper)' : 'var(--ink-3)'}` }
   return {
     outline: selected ? `${1.5 * k}px solid var(--paper)` : `${k}px solid var(--line)`,
     outlineOffset: selected ? 2 * k : 0

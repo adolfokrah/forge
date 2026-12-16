@@ -43,6 +43,7 @@ describe('connectors', () => {
       'datadog',
       'datadog-eu',
       'elevenlabs',
+      'expo',
       'heygen',
       'higgsfield',
       'linear',

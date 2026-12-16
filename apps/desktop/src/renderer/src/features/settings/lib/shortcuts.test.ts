@@ -15,7 +15,7 @@ describe('shortcuts', () => {
 
   it('groups them by where they work, in order, leaving out empty groups', () => {
     const groups = groupShortcuts(SHORTCUTS)
-    expect(groups.map((g) => g.group)).toEqual(['Everywhere', 'Chat', 'Artifacts board'])
+    expect(groups.map((g) => g.group)).toEqual(['Everywhere', 'Chat', 'Design board'])
     expect(groups.reduce((n, g) => n + g.items.length, 0)).toBe(SHORTCUTS.length)
     expect(groupShortcuts([{ group: 'Chat' as const }]).map((g) => g.group)).toEqual(['Chat'])
   })

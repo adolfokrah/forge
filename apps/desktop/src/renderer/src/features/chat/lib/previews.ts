@@ -2,7 +2,7 @@
 
 import type { ReplySegment } from '@renderer/features/connectors/lib/chat-markers'
 
-type Grouped = { text: string } | { connector: string } | { video: string } | { previews: string[] }
+type Grouped = Exclude<ReplySegment, { preview: string }> | { previews: string[] }
 
 /** A reply's pieces with each run of preview cards gathered into one group. */
 export function groupPreviews(segments: ReplySegment[]): Grouped[] {

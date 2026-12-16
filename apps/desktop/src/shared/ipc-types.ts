@@ -1,6 +1,7 @@
 // Single source of truth for IPC channels. Types only: no runtime code.
 import type {
   ProjectKind,
+  ProjectApps,
   MotionRuntimeStatus,
   MotionVideo,
   MotionExport,
@@ -129,12 +130,16 @@ export interface SendMessageArgs {
   target?: ChatTarget
   /** Motion: the video open in the editor (its folder name), when there is one. */
   motionVideo?: string
+  /** The tab on screen as it was sent (null: the pane is closed or shows another tab). */
+  inView?: ChatTarget | null
 }
 
 /** Request/response channels (renderer invokes, main handles). */
 export type IpcChannelMap = {
   'app:get-info': { args: []; return: IpcResult<AppInfo> }
   'app:titlebar-theme': { args: [theme: 'dark' | 'light']; return: IpcResult<null> }
+  /** The chat on screen (null: none), so a finished chat only notifies when it isn't. */
+  'app:chat-on-screen': { args: [chatId: string | null]; return: IpcResult<null> }
   'update:status': { args: []; return: IpcResult<UpdateStatus> }
   /** Opens a link in Forge's browser (false: no preview to hold it) or the person's own. */
   'app:open-link-in': {
@@ -209,6 +214,8 @@ export type IpcChannelMap = {
   }
   /** An address typed in a tab's address field. */
   'preview:tab-go': { args: [id: number, typed: string]; return: IpcResult<null> }
+  /** Opens one of Forge's own local pages in a tab (shown, or behind the one showing). */
+  'preview:tab-open': { args: [url: string, behind: boolean]; return: IpcResult<number | null> }
   /** A still picture of the preview (PNG data URL), shown while something covers it. */
   'preview:snapshot': { args: []; return: IpcResult<string | null> }
   'preview:shot': {
@@ -334,6 +341,11 @@ export type IpcChannelMap = {
     return: IpcResult<ChatSummary>
   }
   'chats:delete': { args: [projectId: string, chatId: string]; return: IpcResult<null> }
+  /** A phone app's Expo Go address and QR code (while its dev server runs). */
+  /** A phone app's page with its QR code: a local address to open in a browser tab. */
+  'mobile:page': { args: [projectId: string]; return: IpcResult<string> }
+  /** Whether the project runs a website, a phone app, or both. */
+  'mobile:apps': { args: [projectId: string]; return: IpcResult<ProjectApps> }
   'motion:status': { args: []; return: IpcResult<MotionRuntimeStatus> }
   'motion:install': { args: []; return: IpcResult<null> }
   'motion:videos': { args: [projectId: string]; return: IpcResult<MotionVideo[]> }
@@ -516,10 +528,13 @@ export type IpcEventMap = {
   'hosting:tail': { projectId: string; status: TailState }
   'project:setup': { projectId: string; step: SetupStep; state: StepState; message?: string }
   'preview:status': { projectId: string; status: PreviewStatus }
-  'preview:log': { projectId: string; line: string }
+  /** A line for one of the project's Logs tabs (`stream` names the tab; new names add tabs). */
+  'preview:log': { projectId: string; line: string; stream?: string }
   'update:status': UpdateStatus
   /** A web link was clicked in Forge: ask where to open it. */
   'app:open-link': { url: string }
+  /** A notification was clicked: show this chat. */
+  'app:open-chat': { projectId: string; chatId: string }
   /** The preview left the site for another website (a checkout), or came back (null). */
   'preview:outside': { url: string | null }
   /** The site loaded but shows an error (null once it's fine again). */

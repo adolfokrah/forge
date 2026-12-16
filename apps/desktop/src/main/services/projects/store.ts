@@ -61,7 +61,7 @@ export async function addProject(
     createdAt: now,
     updatedAt: now,
     sessions: {},
-    ...(opts.kind === 'motion' ? { kind: 'motion' as const } : {}),
+    ...(opts.kind && opts.kind !== 'web' ? { kind: opts.kind } : {}),
     ...(opts.needsSetup ? { needsSetup: true } : { approvedStart: '' })
   }
   data.projects.push(project)
@@ -75,7 +75,13 @@ export async function updateProject(
   patch: Partial<
     Pick<
       Project,
-      'name' | 'sessions' | 'needsSetup' | 'approvedStart' | 'approvalVersion' | 'pendingRun'
+      | 'name'
+      | 'kind'
+      | 'sessions'
+      | 'needsSetup'
+      | 'approvedStart'
+      | 'approvalVersion'
+      | 'pendingRun'
     >
   >
 ): Promise<Project> {

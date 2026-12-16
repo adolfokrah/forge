@@ -11,7 +11,7 @@ import { SettingsRows } from '../layout/SettingsRows'
 import { ShortcutKeys } from './ShortcutKeys'
 
 /** Each group's icon. */
-const GROUP_ICON = { Everywhere: Globe, Chat: MessageSquare, 'Artifacts board': LayoutDashboard }
+const GROUP_ICON = { Everywhere: Globe, Chat: MessageSquare, 'Design board': LayoutDashboard }
 
 /** Keyboard shortcuts, grouped by where they work: what each does and its keys. */
 export function ShortcutsPage(): React.JSX.Element {

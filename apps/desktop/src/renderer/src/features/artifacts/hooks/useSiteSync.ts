@@ -50,7 +50,7 @@ export function useSiteSync({
   /** Board → site: the style changes go into the project's own design tokens. */
   const applyStyle = (): void => {
     syncing.current = { ...syncing.current, style: true }
-    ask('Apply my Artifacts site style to the whole site.')
+    ask('Apply my Design site style to the whole site.')
   }
   /** Board → site: added and changed components go into the project's real components. */
   const applyComponents = (): void => {
@@ -59,7 +59,7 @@ export function useSiteSync({
     syncing.current = { ...syncing.current, components: true }
     const line = (c: (typeof list)[number]): string =>
       `- ${c.title} (\`.forge/artifacts/components/${c.name}.html\`${c.source ? `, the site's \`${c.source}\`` : ''}): ${c.change === 'added' ? 'new on the board' : c.change === 'changed' ? 'changed on the board' : 'removed from the board'}`
-    ask(`Apply my Artifacts components to the site:\n${list.map(line).join('\n')}`)
+    ask(`Apply my Design components to the site:\n${list.map(line).join('\n')}`)
   }
   /** The site's style for frames: created (or refreshed) from the project's real styles. */
   /** Site → board: the site's style for frames, created or refreshed from its real styles. */
@@ -67,8 +67,8 @@ export function useSiteSync({
     syncing.current = { ...syncing.current, style: true }
     ask(
       data?.style
-        ? 'Update the site style in Artifacts from my site.'
-        : "Match my site's style in Artifacts."
+        ? 'Update the site style in Design from my site.'
+        : "Match my site's style in Design."
     )
   }
   /** Rebuild components from the site: its code, and how the preview draws it. */
@@ -80,7 +80,7 @@ export function useSiteSync({
     const text =
       (data?.style
         ? ''
-        : `There's no site style in Artifacts yet: match my site's style first (style.css and the Site style frame), then build the components on it. `) +
+        : `There's no site style in Design yet: match my site's style first (style.css and the Site style frame), then build the components on it. `) +
       `Make components for the board from every reusable piece you can find, however many there are: the small ones first (buttons, links, fields, badges, cards, text styles…), then the bigger ones built from them (header, nav, footer, and every block that repeats or could be reused). No fixed list: look through the site's code and the frames on my board, and when the site has little or nothing yet, take them from the frames. ` +
       `Read how the project defines its components in code (whatever the framework) for their variants and properties` +
       (seen

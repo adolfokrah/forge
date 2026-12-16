@@ -10,8 +10,9 @@ test('a project opens without starting its preview, and has no Neon tab until Ne
   await expect(win.getByText('The preview starts when you’re ready.')).toBeVisible()
   await expect(win.getByRole('button', { name: /Start preview/ })).toBeVisible()
   await expect(win.getByRole('tab', { name: /^Neon/ })).toHaveCount(0)
-  // Only the site's tab: tool tabs join the row when they're opened.
-  await expect(win.getByRole('tab', { name: /Preview$/ })).toBeVisible()
+  // The site's tab, Design and Motion: other tool tabs join the row when they're opened.
+  for (const name of ['Your site', 'Design', 'Motion'])
+    await expect(win.getByRole('tab', { name, exact: true })).toBeVisible()
   for (const name of [/^History/, /^Code/])
     await expect(win.getByRole('tab', { name })).toHaveCount(0)
   await app.close()
@@ -21,7 +22,7 @@ test('History counts versions saved since it was last opened', async () => {
   const { app, win, home } = await launch()
   await openSample(win)
   await openToolTab(win, 'History')
-  await win.getByRole('tab', { name: /Preview$/ }).click()
+  await win.getByRole('tab', { name: 'Your site' }).click()
   const history = win.getByRole('tab', { name: /^History/ })
   await expect(history.getByTestId('tab-badge')).toHaveCount(0)
 

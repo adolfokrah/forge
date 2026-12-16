@@ -6,12 +6,15 @@ import { siteAvailable } from '@renderer/pages/lib/project-tabs'
 
 /**
  * Whether the Preview has the site to show (the project has one and its tab isn't closed),
- * whether this is a video project, and opening Motion instead.
+ * what kind of project it is, and the tab to open instead when it has none (Motion for a
+ * video project, Design for a design project).
  */
 export function useSiteShown(projectId: string): {
   siteShown: boolean
   isVideoProject: boolean
-  openMotion: () => void
+  /** The tab to offer when there's no site: its name and opening it. */
+  instead: { label: string; tab: 'motion' | 'artifacts' } | null
+  openInstead: () => void
 } {
   const project = useProject(projectId)
   const state = useProjects((s) => s.preview[projectId]?.state)
@@ -20,6 +23,12 @@ export function useSiteShown(projectId: string): {
   return {
     siteShown: siteAvailable(project?.kind, state) && !closed,
     isVideoProject: project?.kind === 'motion',
-    openMotion: () => showTab('motion')
+    instead:
+      project?.kind === 'motion'
+        ? { label: 'Open Motion', tab: 'motion' }
+        : project?.kind === 'design'
+          ? { label: 'Open Design', tab: 'artifacts' }
+          : null,
+    openInstead: () => showTab(project?.kind === 'design' ? 'artifacts' : 'motion')
   }
 }

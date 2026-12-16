@@ -48,7 +48,7 @@ async function openBoard(): Promise<{
   const { app, win, home } = await launch()
   const root = await seed(home)
   await openSample(win)
-  await openToolTab(win, 'Artifacts')
+  await openToolTab(win, 'Design')
   await expect(win.locator('[data-frame-id="alpha"]')).toBeVisible({ timeout: 15_000 })
   return { app, win, root }
 }
@@ -183,7 +183,11 @@ test('Move to → New page makes a page and moves the frame there', async () => 
   await head(win, 'charlie').click()
   await moreActions(win)
   await win.getByRole('menuitem', { name: 'Move to' }).click()
-  await win.getByTestId('move-to').getByRole('menuitem', { name: 'New page' }).click()
+  // Chosen with the keyboard: the submenu may still be sliding in, which a click can miss.
+  const newPage = win.getByTestId('move-to').getByRole('menuitem', { name: 'New page' })
+  await expect(newPage).toBeVisible()
+  await newPage.focus()
+  await win.keyboard.press('Enter')
   await expect.poll(async () => (await pageOf(root, 'charlie')) ?? '').toMatch(/^page-3/)
   await app.close()
 })
@@ -334,7 +338,7 @@ test('the style and components sync either way with the site', async () => {
           .getByTestId('chat-input')
           .inputValue()
           .catch(() => '')) + (await win.getByTestId('chat-message').allTextContents()).join(' ')
-      ).includes('Apply my Artifacts components to the site')
+      ).includes('Apply my Design components to the site')
     )
     .toBe(true)
   await app.close()

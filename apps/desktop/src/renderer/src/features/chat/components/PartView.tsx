@@ -7,6 +7,8 @@ import { Markdown } from './Markdown'
 import { groupPreviews } from '../lib/previews'
 import { PreviewCards } from './PreviewCards'
 import { VideoCard } from './VideoCard'
+import { DesignCard } from './DesignCard'
+import { AppCard } from './AppCard'
 import { PromptCard } from './PromptCard'
 import { Steps } from './Steps'
 import { ThinkingView } from './ThinkingView'
@@ -33,7 +35,7 @@ export const PartView = memo(function PartView({
   switch (part.kind) {
     case 'text':
       // [connect:<id>] lines become connector cards, [preview:/path] lines preview cards,
-      // [video:<folder>] lines video cards.
+      // [video:<folder>] video cards, [design:<frame>] Design cards, [app] the phone app's card.
       return (
         <>
           {groupPreviews(splitConnectorMarkers(part.text)).map((seg, i) =>
@@ -41,6 +43,10 @@ export const PartView = memo(function PartView({
               <ConnectorCard key={i} projectId={projectId} id={seg.connector} />
             ) : 'video' in seg ? (
               <VideoCard key={i} projectId={projectId} id={seg.video} ready={!working} />
+            ) : 'design' in seg ? (
+              <DesignCard key={i} projectId={projectId} id={seg.design} />
+            ) : 'app' in seg ? (
+              <AppCard key={i} projectId={projectId} />
             ) : 'previews' in seg ? (
               <PreviewCards
                 key={i}

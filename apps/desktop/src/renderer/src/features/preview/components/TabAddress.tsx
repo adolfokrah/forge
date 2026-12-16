@@ -3,8 +3,17 @@ import { Icon } from '@renderer/components/ui/Icon'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@renderer/components/ui/input-group'
 import { useTabAddress } from '../hooks/useTabAddress'
 
-/** The address field for a tab that isn't the site: type an address or a search. */
-export function TabAddress({ tab }: { tab: PreviewTab }): React.JSX.Element {
+/**
+ * A browser tab's address field (the site's too: its local address): type an address or a
+ * search. `note` stands in for the address for a moment ("Added to your message").
+ */
+export function TabAddress({
+  tab,
+  note = null
+}: {
+  tab: PreviewTab
+  note?: string | null
+}): React.JSX.Element {
   const a = useTabAddress(tab)
   return (
     <InputGroup
@@ -24,7 +33,8 @@ export function TabAddress({ tab }: { tab: PreviewTab }): React.JSX.Element {
         placeholder="Type an address or search"
         spellCheck={false}
         autoFocus={a.blank}
-        value={a.value}
+        value={note ?? a.value}
+        readOnly={!!note}
         onChange={(e) => a.setValue(e.target.value)}
         onFocus={(e) => e.target.select()}
         onKeyDown={(e) => {

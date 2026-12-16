@@ -5,6 +5,7 @@ import { Tabs, TabsList } from '@renderer/components/ui/tabs'
 import { GitHubBar } from '@renderer/features/github/GitHubBar'
 import { PublishButton } from '@renderer/features/hosting/PublishButton'
 import { MotionActions } from '@renderer/features/motion/components/MotionActions'
+import { StoresButton } from '@renderer/features/mobile/components/StoresButton'
 import { cn } from '@renderer/lib/cn'
 import { usePanelToggles } from '../hooks/usePanelToggles'
 import { useSiteTabs } from '../hooks/useSiteTabs'
@@ -102,12 +103,7 @@ export function ProjectTabBar({
                     key={key}
                     value={`site-${t?.id ?? site.active}`}
                     selected={tab === 'preview' && (!t || t.id === site.active)}
-                    icon={
-                      <Icon
-                        name={t?.loading ? 'loading' : !t || t.site ? 'browser' : 'globe'}
-                        spin={t?.loading}
-                      />
-                    }
+                    icon={<Icon name={t?.loading ? 'loading' : 'globe'} spin={t?.loading} />}
                     label={site.labelOf(t)}
                     title={t?.url}
                     sort={{ id: key, index, move: order.move }}
@@ -153,25 +149,34 @@ export function ProjectTabBar({
       />
       <span className="min-w-0 flex-1" />
       <div className="flex flex-none items-center gap-[6px]">
-        <Button
-          variant="ghost"
-          size="icon"
-          title={logsOpen ? 'Hide logs' : 'Show logs'}
-          aria-label={logsOpen ? 'Hide logs' : 'Show logs'}
-          aria-pressed={logsOpen}
-          className={cn(ROW_ICON_BUTTON, logsOpen && 'bg-ink-3 text-paper')}
-          onClick={toggleLogs}
-        >
-          <Icon name="terminal" />
-        </Button>
-        {/* Motion's own buttons take the place of Save and Publish while it shows. */}
+        {site.hasApp && (
+          <Button
+            variant="ghost"
+            size="icon"
+            title={logsOpen ? 'Hide logs' : 'Show logs'}
+            aria-label={logsOpen ? 'Hide logs' : 'Show logs'}
+            aria-pressed={logsOpen}
+            className={cn(ROW_ICON_BUTTON, logsOpen && 'bg-ink-3 text-paper')}
+            onClick={toggleLogs}
+          >
+            <Icon name="terminal" />
+          </Button>
+        )}
+        {/* Motion's own buttons take the place of Save and Publish while it shows; a design
+            or video project has no site or app to save or publish yet. */}
         {tab === 'motion' ? (
           <MotionActions projectId={projectId} />
         ) : (
-          <>
-            <GitHubBar projectId={projectId} />
-            <PublishButton projectId={projectId} openAnalytics={() => show('analytics')} />
-          </>
+          site.hasApp && (
+            <>
+              <GitHubBar projectId={projectId} />
+              {/* A phone app goes to the App Store and Google Play, a website to the web. */}
+              {site.hasPhone && <StoresButton projectId={projectId} />}
+              {site.hasWebsite && (
+                <PublishButton projectId={projectId} openAnalytics={() => show('analytics')} />
+              )}
+            </>
+          )
         )}
       </div>
     </div>

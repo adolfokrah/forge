@@ -12,6 +12,8 @@ interface UiState {
   /** Layout toggles, remembered across launches. */
   sidebarOpen: boolean
   chatHidden: boolean
+  /** The pane (Preview, Code…) is hidden: the chat takes the whole width. */
+  paneHidden: boolean
   logsOpen: boolean
   /** A Settings section to jump to when it opens (e.g. "skills" from the chat). */
   settingsSection: { n: number; id: string } | null
@@ -40,6 +42,8 @@ interface UiState {
   startNewProject: () => void
   setSidebarOpen: (open: boolean) => void
   toggleChat: () => void
+  togglePane: () => void
+  setPaneHidden: (hidden: boolean) => void
   toggleLogs: () => void
   /** Settings for the open project (secrets, skills, notes, permissions), optionally at one section. */
   openSettings: (section?: string) => void
@@ -82,6 +86,7 @@ export const useUi = create<UiState>()(
       historySeen: {},
       sidebarOpen: true,
       chatHidden: false,
+      paneHidden: false,
       logsOpen: false,
       settingsSection: null,
       connectorsRequest: { n: 0, id: null },
@@ -97,7 +102,19 @@ export const useUi = create<UiState>()(
       go: (page) => set({ page }),
       startNewProject: () => set((s) => ({ page: 'home', sourceRequest: s.sourceRequest + 1 })),
       setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
-      toggleChat: () => set((s) => ({ chatHidden: !s.chatHidden })),
+      // The chat and the pane are never both hidden: hiding one brings the other back.
+      toggleChat: () =>
+        set((s) => ({
+          chatHidden: !s.chatHidden,
+          paneHidden: s.chatHidden ? s.paneHidden : false
+        })),
+      setPaneHidden: (paneHidden) =>
+        set((s) => ({ paneHidden, chatHidden: paneHidden ? false : s.chatHidden })),
+      togglePane: () =>
+        set((s) => ({
+          paneHidden: !s.paneHidden,
+          chatHidden: s.paneHidden ? s.chatHidden : false
+        })),
       toggleLogs: () => set((s) => ({ logsOpen: !s.logsOpen })),
       openSettings: (section) => get().openAppSettings(section),
       openConnectors: (id) =>
@@ -148,6 +165,7 @@ export const useUi = create<UiState>()(
       partialize: (s) => ({
         sidebarOpen: s.sidebarOpen,
         chatHidden: s.chatHidden,
+        paneHidden: s.paneHidden,
         logsOpen: s.logsOpen,
         theme: s.theme,
         historySeen: s.historySeen

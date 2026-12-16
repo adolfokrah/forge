@@ -1,8 +1,16 @@
-/** A reply's pieces: text, a connector card, a page preview card or a video card. */
+/** A reply's pieces: text, a connector card, or a card for a page, video, Design frame or the phone app. */
 export type ReplySegment =
-  { text: string } | { connector: string } | { preview: string } | { video: string }
+  | { text: string }
+  | { connector: string }
+  | { preview: string }
+  | { video: string }
+  | { design: string }
+  | { app: true }
 
-/** Splits an AI reply around [connect:<id>], [preview:/path] and [video:<folder>] lines. */
+/**
+ * Splits an AI reply around [connect:<id>], [preview:/path], [video:<folder>],
+ * [design:<frame>] and [app] lines.
+ */
 export function splitConnectorMarkers(text: string): ReplySegment[] {
   const out: ReplySegment[] = []
   let buf: string[] = []
@@ -16,9 +24,18 @@ export function splitConnectorMarkers(text: string): ReplySegment[] {
     const p = line.trim().match(/^\[preview:(\/[\w\-./~%?=&#]{0,200})\]$/)
     // [video:launch-film]: a video made while the person was elsewhere, as a card that opens it.
     const v = line.trim().match(/^\[video:([a-z0-9][a-z0-9-]{0,63})\]$/)
+    // [design:pricing-a]: a Design frame, as a card that opens the board.
+    const d = line.trim().match(/^\[design:([A-Za-z0-9][A-Za-z0-9._-]{0,80})\]$/)
     if (v) {
       flush()
       out.push({ video: v[1] })
+    } else if (d) {
+      flush()
+      out.push({ design: d[1] })
+    } else if (line.trim() === '[app]') {
+      // [app]: the phone app changed, as a card that shows its QR code.
+      flush()
+      out.push({ app: true })
     } else if (m) {
       flush()
       out.push({ connector: m[1] })

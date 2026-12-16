@@ -19,6 +19,8 @@ import { PreviewAttachedBar } from './components/PreviewAttachedBar'
 import { usePreviewServer } from './hooks/usePreviewServer'
 import { useSiteShown } from './hooks/useSiteShown'
 import { NothingOpen } from './components/NothingOpen'
+import { usePhonePage, useProjectApps } from '@renderer/queries/mobile'
+import { usePhoneTab } from './hooks/usePhoneTab'
 
 /**
  * The Preview tab: the address bar, then the running site in the pane's well, with
@@ -32,8 +34,16 @@ export function PreviewPane({
   projectId: string
   hidden?: boolean
 }): React.JSX.Element {
-  const { status, url, autoStartPreview, start, openInBrowser, takeOver } =
-    usePreviewServer(projectId)
+  const server = usePreviewServer(projectId, !hidden)
+  const { status, autoStartPreview, start, openInBrowser, takeOver } = server
+  const { siteShown, isVideoProject, instead, openInstead } = useSiteShown(projectId)
+  // A phone app shows Forge's page with the QR code that opens it in Expo Go: in the site's
+  // tab when it's all the project runs, else in a tab of its own beside the website.
+  const apps = useProjectApps(projectId)
+  const phoneOnly = !!apps?.phone && !apps.website
+  const phonePage = usePhonePage(projectId, !!apps?.phone && !!server.url)
+  const url = phoneOnly ? phonePage : server.url
+  usePhoneTab(projectId, phoneOnly ? null : phonePage, !!url && !hidden)
   const { device, setDevice, reloadKey, setReloadKey, slot } = usePreviewPane()
   // On another website (a checkout's payment page): Reload or Back goes to the site's home.
   const outside = usePreviewOutside(reloadKey)
@@ -67,28 +77,28 @@ export function PreviewPane({
   // While the AI is working, a failed preview is usually about to be fixed.
   const aiWorking = useAiWorking(projectId)
   const { aiBusy, stopAi } = useAiPreviewControl(projectId, setDevice)
-  const { siteShown, isVideoProject, openMotion } = useSiteShown(projectId)
 
   // No site to show (a video project, or its tab closed) and no browser tab: nothing here.
   if (!siteShown && !browsing)
     return (
       <div className="flex min-h-0 flex-1 flex-col" hidden={hidden}>
-        <NothingOpen isVideoProject={isVideoProject} onOpenMotion={openMotion} />
+        <NothingOpen
+          insteadLabel={instead?.label ?? null}
+          isVideoProject={isVideoProject}
+          onOpenInstead={openInstead}
+        />
       </div>
     )
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" hidden={hidden}>
       <PreviewToolbar
-        projectId={projectId}
         tab={tabs.find((t) => t.id === active) ?? null}
         url={url}
-        hidden={hidden}
         annotating={annotating}
         note={note}
         device={device}
         aiDriving={!!url && aiBusy && aiWorking}
-        onReload={backHome}
         onAnnotate={toggleAnnotate}
         onDevice={setDevice}
         onOpenInBrowser={openInBrowser}

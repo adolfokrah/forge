@@ -24,7 +24,10 @@ interface ProjectsState {
   /** Why a setup step failed, per project. */
   setupError: Record<string, string>
   preview: Record<string, PreviewStatus>
+  /** Every line of the project's preview log, all tabs together (for the AI and fixes). */
   logs: Record<string, string[]>
+  /** The same lines by Logs tab: the website's server, the phone app, publishing, others. */
+  logTabs: Record<string, Record<string, string[]>>
   /** The live site's log (while its tail is on), and the tail connection itself. */
   siteLogs: Record<string, SiteLogLine[]>
   tail: Record<string, TailState>
@@ -35,9 +38,13 @@ interface ProjectsState {
   /** A project Forge just made: open it, with its first setup steps still to come. */
   started: (id: string) => void
   open: (id: string) => void
+  /** Asks main for the preview's status again (which also restarts a stopped preview). */
+  refreshPreview: (id: string) => void
 }
 
 const LOG_LIMIT = 500
+/** The Logs tab of lines that don't name one: the website's server. */
+export const SERVER_TAB = 'Server'
 const FIRST_STEPS: Setup = { files: 'done', install: 'pending', preview: 'pending' }
 
 /** Which project is open, plus each project's setup steps, preview status and logs. */
@@ -49,6 +56,7 @@ export const useProjects = create<ProjectsState>()(
       preview: {},
       setupError: {},
       logs: {},
+      logTabs: {},
       siteLogs: {},
       tail: {},
 
@@ -64,12 +72,16 @@ export const useProjects = create<ProjectsState>()(
 
       started: (id) => set((s) => ({ currentId: id, setup: { ...s.setup, [id]: FIRST_STEPS } })),
 
-      open: (id) => {
-        set({ currentId: id })
-        // Asking for the status also restarts the preview if it is not running.
+      refreshPreview: (id) => {
         void window.forge.preview.status(id).then((res) => {
           if (res.success) set((s) => ({ preview: { ...s.preview, [id]: res.data } }))
         })
+      },
+
+      open: (id) => {
+        set({ currentId: id })
+        // Asking for the status also restarts the preview if it is not running.
+        useProjects.getState().refreshPreview(id)
         // No setup steps here: they start when main reports setup work (a new project), so
         // a project that's long set up doesn't show "Setting up".
       }
@@ -108,10 +120,15 @@ export function subscribeProjectEvents(): () => void {
     window.forge.preview.onStatus(({ projectId, status }) =>
       useProjects.setState((s) => ({ preview: { ...s.preview, [projectId]: status } }))
     ),
-    window.forge.preview.onLog(({ projectId, line }) =>
+    window.forge.preview.onLog(({ projectId, line, stream = SERVER_TAB }) =>
       useProjects.setState((s) => {
         const lines = [...(s.logs[projectId] ?? []), line].slice(-LOG_LIMIT)
-        return { logs: { ...s.logs, [projectId]: lines } }
+        const tabs = s.logTabs[projectId] ?? {}
+        const tab = [...(tabs[stream] ?? []), line].slice(-LOG_LIMIT)
+        return {
+          logs: { ...s.logs, [projectId]: lines },
+          logTabs: { ...s.logTabs, [projectId]: { ...tabs, [stream]: tab } }
+        }
       })
     ),
     window.forge.hosting.onSiteLog(({ projectId, line }) =>

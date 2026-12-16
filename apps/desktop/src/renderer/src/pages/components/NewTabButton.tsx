@@ -25,7 +25,7 @@ export function NewTabButton({
 }: {
   closed: ToolTab[]
   openBrowserTab: () => void
-  /** The closed site tab's name ("Shop · Preview"), or null when it's in the row. */
+  /** The closed site tab's name ("Your site"), or null when it's in the row. */
   siteLabel: string | null
   openSite: () => void
   openTool: (t: ToolTab) => void
@@ -66,7 +66,7 @@ export function NewTabButton({
         </DropdownMenuItem>
         {siteLabel && (
           <DropdownMenuItem onSelect={openSite}>
-            <Icon name="browser" /> {siteLabel}
+            <Icon name="globe" /> {siteLabel}
           </DropdownMenuItem>
         )}
         {closed.length > 0 && <DropdownMenuSeparator className="mx-1 my-[6px] bg-line" />}

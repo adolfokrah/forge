@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { unwrap } from '@renderer/lib/query'
-import { useUi } from '@renderer/stores/ui'
+import { showSite } from '@renderer/features/preview/lib/show-site'
 import { openPreviewPage, previewShot } from '@renderer/queries/preview'
 import { shotKey } from '../lib/page-label'
 
@@ -16,7 +16,6 @@ export function usePreviewCard({
   reply: string
   ready: boolean
 }): { shot: { data: string | undefined; isFetching: boolean }; open: () => void } {
-  const showTab = useUi((s) => s.showTab)
   // A screenshot of the page as it was built: taken once when the reply finishes, then
   // saved, so the card keeps showing it (not the site as it is now).
   const key = shotKey(projectId, path, reply)
@@ -29,7 +28,7 @@ export function usePreviewCard({
     retry: 1
   })
   const open = (): void => {
-    showTab('preview')
+    showSite(projectId)
     openPreviewPage(projectId, path)
   }
   return { shot, open }

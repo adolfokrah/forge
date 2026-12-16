@@ -2,9 +2,14 @@ import { useState } from 'react'
 import type { ConnectorInfo } from '@shared/models'
 import { useConnectorToggle } from '@renderer/queries/connectors'
 import { useUi } from '@renderer/stores/ui'
+import { useChat } from '@renderer/stores/chat'
+import { useChatLink } from '@renderer/features/artifacts/hooks/useChatLink'
 import { useConnectors } from '../useConnectors'
 
-/** The chat card's connector, and adding it (then going to set it up if keys are needed). */
+/**
+ * The chat card's connector: adding it (then going to set it up if keys are needed), opening
+ * its page, and telling the AI to carry on once it's ready.
+ */
 export function useConnectorCard(
   projectId: string,
   id: string
@@ -13,11 +18,13 @@ export function useConnectorCard(
   busy: boolean
   add: (c: ConnectorInfo) => Promise<void>
   openConnectors: (id?: string) => void
-  setDraft: (text: string) => void
+  /** Tells the AI to carry on: sent now, or left in the chat box while a reply runs. */
+  carryOn: (text: string) => void
 } {
   const list = useConnectors(projectId)
   const toggle = useConnectorToggle(projectId)
   const { openConnectors, setDraft } = useUi()
+  const { model, replying } = useChatLink(projectId)
   const [busy, setBusy] = useState(false)
   const c = list?.find((x) => x.id === id)
 
@@ -36,5 +43,10 @@ export function useConnectorCard(
       openConnectors(c.id)
   }
 
-  return { c, busy, add, openConnectors, setDraft }
+  const carryOn = (text: string): void => {
+    if (!model || replying) return setDraft(text)
+    void useChat.getState().send(projectId, text, model.id)
+  }
+
+  return { c, busy, add, openConnectors, carryOn }
 }

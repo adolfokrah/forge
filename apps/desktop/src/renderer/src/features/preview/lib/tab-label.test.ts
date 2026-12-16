@@ -25,8 +25,8 @@ describe('preview tab labels', () => {
     expect(tabLabel(tab({ url: 'about:blank' }))).toBe('New tab')
   })
 
-  it('calls tab 1 "Your site" until the site has a title', () => {
-    expect(tabLabel(tab({ site: true, url: 'http://localhost:5173/' }))).toBe('Your site')
+  it('names the site’s tab like any other: its title, else its local address', () => {
+    expect(tabLabel(tab({ site: true, url: 'http://localhost:5173/' }))).toBe('localhost:5173')
     expect(tabLabel(tab({ site: true, title: 'Hill Field Hotel' }))).toBe('Hill Field Hotel')
   })
 })

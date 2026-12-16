@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   FRESH_PANE,
+  hasAppKind,
   paneClosingSite,
   siteAvailable,
   paneShowing,
   closedToolTabs,
   newFrameCount,
   shouldMarkFramesSeen,
-  shouldOpenBoard,
   shownToolTabs,
-  siteTabLabel,
   withToolTab,
   withoutToolTab
 } from './project-tabs'
@@ -33,19 +32,6 @@ describe('shouldMarkFramesSeen', () => {
   })
 })
 
-describe('shouldOpenBoard', () => {
-  const base = { replying: true, before: 2, frameCount: 3, tab: 'preview' as const }
-  it('opens when a reply adds frames off the board', () => {
-    expect(shouldOpenBoard(base)).toBe(true)
-  })
-  it('stays put otherwise', () => {
-    expect(shouldOpenBoard({ ...base, replying: false })).toBe(false)
-    expect(shouldOpenBoard({ ...base, before: undefined })).toBe(false)
-    expect(shouldOpenBoard({ ...base, frameCount: 2 })).toBe(false)
-    expect(shouldOpenBoard({ ...base, tab: 'artifacts' })).toBe(false)
-  })
-})
-
 describe('tool tabs', () => {
   it('opens a tab in the row order, once', () => {
     expect(withToolTab(['code', 'history'], 'artifacts')).toEqual(['code', 'history', 'artifacts'])
@@ -63,9 +49,8 @@ describe('tool tabs', () => {
     expect(shownToolTabs(['code', 'analytics'], false)).toEqual(['code'])
     expect(shownToolTabs(['code', 'analytics'], true)).toEqual(['code', 'analytics'])
   })
-  it('names the site tab after the project', () => {
-    expect(siteTabLabel('Forge')).toBe('Forge · Preview')
-    expect(siteTabLabel(undefined)).toBe('Preview')
+  it('opens a project with Design and Motion in the row', () => {
+    expect(FRESH_PANE.openTools).toEqual(['artifacts', 'motion'])
   })
 })
 
@@ -84,7 +69,7 @@ describe('paneShowing', () => {
 
 describe('the site’s tab', () => {
   it('closes; the Preview gives way to a tool tab unless another browser tab is open', () => {
-    const onPreview = { ...FRESH_PANE, tab: 'preview' as const }
+    const onPreview = { ...FRESH_PANE, tab: 'preview' as const, openTools: [] }
     expect(paneClosingSite(onPreview, false)).toMatchObject({ siteClosed: true, tab: 'preview' })
     expect(paneClosingSite({ ...onPreview, openTools: ['history'] }, false)).toMatchObject({
       tab: 'history'
@@ -98,5 +83,16 @@ describe('the site’s tab', () => {
     expect(siteAvailable('motion', 'stopped')).toBe(false)
     expect(siteAvailable('motion', undefined)).toBe(false)
     expect(siteAvailable('motion', 'running')).toBe(true)
+    expect(siteAvailable('design', 'stopped')).toBe(false)
+    expect(siteAvailable('mobile', 'stopped')).toBe(true)
+  })
+})
+
+describe('hasAppKind', () => {
+  it('is false for design and video projects, true for websites and phone apps', () => {
+    expect(hasAppKind('design')).toBe(false)
+    expect(hasAppKind('motion')).toBe(false)
+    expect(hasAppKind(undefined)).toBe(true)
+    expect(hasAppKind('mobile')).toBe(true)
   })
 })
