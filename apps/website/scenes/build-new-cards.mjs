@@ -233,6 +233,7 @@ const SHOT_CSS = `<style>
 .shot { position: absolute; transform-origin: 0 0; background-repeat: no-repeat; border-radius: 14px; }
 .shot.framed { box-shadow: 0 0 0 1px var(--line-strong), 0 24px 60px rgb(0 0 0 / .55); }
 .shot[data-fade~=bottom] { -webkit-mask-image: linear-gradient(#000 70%, transparent); }
+.shot[data-fade~=sides] { -webkit-mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); }
 .shot[data-fade~=right] { -webkit-mask-image: linear-gradient(90deg, #000 70%, transparent); }
 .site { position: absolute; display: flex; flex-direction: column; }
 .site .page { flex: 1; background: left top / cover no-repeat; }
@@ -247,7 +248,7 @@ const site = (img, { left, top, width, height, url = 'http://localhost:5173/', f
 </div>`
 
 const describe = `${HEAD('Describe card')}${SHOT_CSS}</head><body>${START}
-${shot('describe.jpg', [216, 130, 425, 866], { left: 304, top: 0, scale: 0.92 })}
+${shot('describe.jpg', [222, 130, 414, 866], { left: 310, top: 0, scale: 0.92, fade: 'sides', radius: 1 })}
 ${END}`
 
 const figma = `${HEAD('Figma card')}${SHOT_CSS}</head><body>${START}
