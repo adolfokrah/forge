@@ -4,7 +4,6 @@ import { ImageCard } from './ImageCard'
 export const VisitorsCard = (): React.JSX.Element => (
   <ImageCard
     name="visitors"
-    fade="right bottom"
     label="Forge's Analytics: live visitors, visitor counts and a world map of where they come from"
   />
 )

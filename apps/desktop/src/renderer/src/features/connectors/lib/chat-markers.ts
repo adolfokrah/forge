@@ -1,4 +1,4 @@
-/** A reply's pieces: text, a connector card, or a card for a page, video, Design frame or the phone app. */
+/** A reply's pieces: text, a connector card, or a card for a page, video, Design frame or the mobile app. */
 export type ReplySegment =
   | { text: string }
   | { connector: string }
@@ -33,7 +33,7 @@ export function splitConnectorMarkers(text: string): ReplySegment[] {
       flush()
       out.push({ design: d[1] })
     } else if (line.trim() === '[app]') {
-      // [app]: the phone app changed, as a card that shows its QR code.
+      // [app]: the mobile app changed, as a card that shows its QR code.
       flush()
       out.push({ app: true })
     } else if (m) {

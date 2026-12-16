@@ -7,7 +7,7 @@ describe('grownKind', () => {
     expect(grownKind('not json')).toBe('design')
   })
 
-  it('becomes a phone app with Expo, a website otherwise', () => {
+  it('becomes a mobile app with Expo, a website otherwise', () => {
     expect(grownKind(JSON.stringify({ dependencies: { expo: '~58.1.3' } }))).toBe('mobile')
     expect(grownKind(JSON.stringify({ dependencies: { '@tanstack/react-start': '1' } }))).toBe(
       'web'

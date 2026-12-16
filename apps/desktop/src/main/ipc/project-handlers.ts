@@ -195,7 +195,7 @@ export function registerProjectHandlers(): void {
       return null
     })
   })
-  // A page Forge opens in a tab of its own (a phone app's QR code page), shown or behind.
+  // A page Forge opens in a tab of its own (a mobile app's QR code page), shown or behind.
   ipcMain.handle('preview:tab-open', (_e, url: unknown, behind: unknown) => {
     const a = z.tuple([z.string().url().max(2048), z.boolean()]).safeParse([url, behind])
     if (!a.success || !isLocalOrigin(a.data[0]))

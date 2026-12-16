@@ -2,7 +2,7 @@ import { Monitor } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { PanelHeader } from '@renderer/features/artifacts/components/PanelHeader'
 import { PANEL_LABEL, PANEL_NOTE } from '@renderer/features/artifacts/lib/classes'
-import { NOOP } from '../../lib/demo-connectors'
+import { NOOP } from '../../lib/noop'
 
 /** The inspector for the selected frame, with Build this into my site. */
 export function ArtInspector({ built }: { built: boolean }): React.JSX.Element {

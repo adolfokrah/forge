@@ -1,9 +1,9 @@
 ---
 name: forge-mobile
-description: Use in a phone app project (Expo / React Native): building screens, navigation, native features like the camera or notifications, styling, data, and getting the app ready for the App Store and Google Play.
+description: Use in a mobile app project (Expo / React Native): building screens, navigation, native features like the camera or notifications, styling, data, and getting the app ready for the App Store and Google Play.
 ---
 
-# Phone apps in Forge (Expo)
+# Mobile apps in Forge (Expo)
 
 The project is an Expo app with Expo Router (`src/app/` holds the screens). Read the
 project's `AGENTS.md` and Expo's skills (expo-overview, expo-router, expo-native-ui,
@@ -22,14 +22,14 @@ change files. They don't see it inside Forge, so:
 
 ## Not a website
 
-The phone app is only a phone app. Its web build (`react-native-web`, `expo start --web`,
+The mobile app is only a mobile app. Its web build (`react-native-web`, `expo start --web`,
 pressing `w`) is not the person's website or web app:
 
 - Never run, open, offer or publish it as "the web version", and never send the person to a
   `localhost` address to try the app.
 - When they want a website or web app too, it's built with web tools (Vite or TanStack),
   never from this app's React Native code: either next to the app in this project (see
-  "phone app in a website project" in Forge's instructions: `apps/web`, `apps/mobile`, and
+  "mobile app in a website project" in Forge's instructions: `apps/web`, `apps/mobile`, and
   `start` plus `phone` in `.forge/start.json`), or as its own Forge project.
 
 ## Keep it working in Expo Go
@@ -51,7 +51,7 @@ Expo Go only has Expo's own native modules. Unless the person needs more:
 
 ## Design
 
-Phone apps follow the same quality bar as Forge's sites (forge-design, forge-copy): a real
+Mobile apps follow the same quality bar as Forge's sites (forge-design, forge-copy): a real
 look, not a template. Use safe areas, native-feeling navigation (stack and tabs from Expo
 Router), touch targets of at least 44 points, dark mode when it fits, and the platform's
 fonts unless the brand has its own (load them with `expo-font`).

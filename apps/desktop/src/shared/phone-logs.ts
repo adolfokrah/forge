@@ -1,4 +1,4 @@
-// A phone app's preview log holds two things: the Expo server's own output, and what the
+// A mobile app's preview log holds two things: the Expo server's own output, and what the
 // app on the phone logs (console.log and friends), which Expo prints as " LOG  …",
 // " WARN  …" or " ERROR  …", sometimes after an "iOS " or "Android " tag.
 

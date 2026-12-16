@@ -49,8 +49,9 @@ describe('tool tabs', () => {
     expect(shownToolTabs(['code', 'analytics'], false)).toEqual(['code'])
     expect(shownToolTabs(['code', 'analytics'], true)).toEqual(['code', 'analytics'])
   })
-  it('opens a project with Design and Motion in the row', () => {
-    expect(FRESH_PANE.openTools).toEqual(['artifacts', 'motion'])
+  it('opens a new project with no tabs, not even the site’s', () => {
+    expect(FRESH_PANE.openTools).toEqual([])
+    expect(FRESH_PANE.siteClosed).toBe(true)
   })
 })
 
@@ -89,7 +90,7 @@ describe('the site’s tab', () => {
 })
 
 describe('hasAppKind', () => {
-  it('is false for design and video projects, true for websites and phone apps', () => {
+  it('is false for design and video projects, true for websites and mobile apps', () => {
     expect(hasAppKind('design')).toBe(false)
     expect(hasAppKind('motion')).toBe(false)
     expect(hasAppKind(undefined)).toBe(true)

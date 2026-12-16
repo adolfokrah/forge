@@ -22,6 +22,7 @@ import {
   TEXTAREA
 } from '@renderer/lib/dialog-classes'
 import { useBuildDialog } from '../hooks/useBuildDialog'
+import { BuildAsPicker } from './BuildAsPicker'
 import { KIND } from '../lib/constants'
 
 /** A row of "What the AI gets": ticked and fixed, unless it can be switched (`onChange`). */
@@ -80,6 +81,9 @@ export function BuildDialog({
     subtitle,
     ask,
     setAsk,
+    as,
+    setAs,
+    choices,
     withStyle,
     setWithStyle,
     busy,
@@ -92,6 +96,9 @@ export function BuildDialog({
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
       <DialogContent showCloseButton={false} className={cn(CARD, 'sm:max-w-[560px]')}>
         <DialogHead title="Build this" subtitle={subtitle} closeDisabled={busy} />
+        {choices.length > 1 && (
+          <BuildAsPicker as={as} choices={choices} disabled={busy} onPick={setAs} />
+        )}
         <div>
           <Label className={LABEL}>What the AI gets</Label>
           <ItemGroup className={cn(LIST, 'max-h-[260px] overflow-y-auto')}>
@@ -112,16 +119,18 @@ export function BuildDialog({
                 key={c.name}
                 title={c.title}
                 note={
-                  c.source
-                    ? `Component, built as your site’s ${c.source.split('/').pop()}`
-                    : 'Component, added to your site once and reused'
+                  as === 'video'
+                    ? 'Component, as the frame shows it'
+                    : c.source
+                      ? `Component, built as your site’s ${c.source.split('/').pop()}`
+                      : 'Component, added once and reused'
                 }
               />
             ))}
             {notes.map((n) => (
               <Row key={n.id} title={n.text} note={`${KIND[n.kind].label} on ${n.frame}`} />
             ))}
-            {styleChanges > 0 && (
+            {styleChanges > 0 && as !== 'video' && (
               <Row
                 title="Your new colours, fonts and sizes"
                 note="Your new colours, fonts and sizes go on every page, not just this one."
@@ -143,7 +152,7 @@ export function BuildDialog({
             onChange={(e) => setAsk(e.target.value)}
           />
         </div>
-        {styleChanges > 0 && !withStyle && (
+        {styleChanges > 0 && !withStyle && as === 'site' && (
           <p className="m-0 text-[12.5px] leading-[1.6] text-text-faint">
             This page is built with your site’s current look, so it matches the rest. Your style
             changes stay on the board until you apply them.

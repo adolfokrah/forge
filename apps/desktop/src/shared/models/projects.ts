@@ -5,7 +5,7 @@ import type { AgentId } from './agents'
 
 /**
  * What a project is for: a website or web app (the default), videos made in Motion, a phone
- * app, or designs (Home's "Design"), which become a website or phone app once built.
+ * app, or designs (Home's "Design"), which become a website or mobile app once built.
  */
 export type ProjectKind = 'web' | 'motion' | 'mobile' | 'design'
 
@@ -14,7 +14,7 @@ export interface Project {
   name: string
   path: string
   /**
-   * A video project (Home's "Motion": no site to run, opens on Motion) or a phone app
+   * A video project (Home's "Motion": no site to run, opens on Motion) or a mobile app
    * (Home's "Mobile app": Expo, previewed on the person's phone). Websites have none.
    */
   kind?: ProjectKind
@@ -40,7 +40,7 @@ export interface Project {
   pendingRun?: string[]
 }
 
-/** What a project runs: a website (the site's tab), a phone app (its QR code page), or both. */
+/** What a project runs: a website (the site's tab), a mobile app (its QR code page), or both. */
 export interface ProjectApps {
   website: boolean
   phone: boolean
@@ -52,7 +52,7 @@ export interface RunApproval {
   fingerprint: string
   install: string | null
   start: string | null
-  /** The phone app's command, when the project runs one next to its website. */
+  /** The mobile app's command, when the project runs one next to its website. */
   phone: string | null
   /** Other processes it runs while previewing, by Logs tab name. */
   also: Record<string, string>

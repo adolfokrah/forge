@@ -18,9 +18,9 @@ function measureAnchors(cam: HTMLElement, scale: number, targets: string[]): Rec
   const box = cam.getBoundingClientRect()
   const anchors: Record<string, Point> = {}
   for (const target of targets) {
-    const el =
-      cam.querySelector<HTMLElement>(`[data-tour="${target}"]`) ??
-      (/^[.#[]/.test(target) ? cam.querySelector<HTMLElement>(target) : null)
+    const el = /^[.#[]/.test(target)
+      ? cam.querySelector<HTMLElement>(target)
+      : cam.querySelector<HTMLElement>(`[data-tour="${target}"]`)
     const r = el?.getBoundingClientRect()
     if (!r || (!r.width && !r.height)) continue
     anchors[target] = {

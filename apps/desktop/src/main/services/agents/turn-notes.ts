@@ -45,7 +45,7 @@ export function cardsNote(
 ): string {
   const site = [
     apps.website && '`[preview:/path]` for each page of the website you changed (at most 4)',
-    apps.phone && '`[app]` when you changed the phone app'
+    apps.phone && '`[app]` when you changed the mobile app'
   ]
     .filter(Boolean)
     .join(', ')
@@ -53,7 +53,7 @@ export function cardsNote(
     inView === 'site'
       ? apps.website
         ? 'The site is on screen now, so no [preview:] lines.'
-        : 'The phone app’s QR code is on screen now, so no [app] line.'
+        : 'The mobile app’s QR code is on screen now, so no [app] line.'
       : inView === 'artifacts'
         ? 'The Design board is on screen now, so no [design:] lines.'
         : inView === 'motion'

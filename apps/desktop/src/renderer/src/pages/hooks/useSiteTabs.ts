@@ -24,7 +24,7 @@ export function useSiteTabs(
   /** The site's tab can be brought back from "+". */
   siteHidden: boolean
   siteLabel: string
-  /** It runs a phone app (published to the stores). */
+  /** It runs a mobile app (published to the stores). */
   hasPhone: boolean
   /** It runs a website (published to the web). */
   hasWebsite: boolean
@@ -46,7 +46,7 @@ export function useSiteTabs(
   const apps = useProjectApps(project?.id ?? '')
   const hasPhone = apps?.phone ?? project?.kind === 'mobile'
   const hasWebsite = apps?.website ?? project?.kind !== 'mobile'
-  // A phone app alone shows its QR code page in the site's tab.
+  // A mobile app alone shows its QR code page in the site's tab.
   const siteLabel = hasWebsite ? 'Your site' : 'Open on your phone'
   return {
     rowTabs,

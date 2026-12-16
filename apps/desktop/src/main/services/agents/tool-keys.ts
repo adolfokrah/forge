@@ -1,6 +1,6 @@
 // Keys from the project's .env.local that the AI's command-line tools read from the
 // environment: the video tool's media services (HeyGen, ElevenLabs) and Expo's build service
-// (EAS, for phone apps). They're there when those connectors are on.
+// (EAS, for mobile apps). They're there when those connectors are on.
 
 /** The keys Forge passes to the AI's tools. */
 export const TOOL_KEYS = ['HEYGEN_API_KEY', 'ELEVENLABS_API_KEY', 'EXPO_TOKEN'] as const

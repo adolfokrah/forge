@@ -192,10 +192,61 @@ const design = `${HEAD('Design card')}
 <div class="card designcard"><span class="ic">${icon.layout}</span><span><b>Three hero layouts</b><small>Design · on the board</small></span><span class="go">Open in Design ›</span></div>
 ${END}`
 
+/* ---------- Describe, Figma, Publish, Visitors: pieces of the real app ---------- */
+
+// Screens of the real app (assets/app/*.jpg), taken from Forge's end-to-end build with the
+// Strada shop's data, at 2x for a 1440 x 1000 window. `shot` shows one part of a screen as
+// a piece, by its box in the window's own pixels.
+const APP = `${A}app/`
+const shot = (file, [x, y, w, h], { left, top, scale = 1, fade = '', frame = true }) => `
+<div class="shot${frame ? ' framed' : ''}" data-fade="${fade}" style="left:${left}px;top:${top}px;width:${w}px;height:${h}px;transform:scale(${scale});background-image:url(${APP}${file});background-position:-${x}px -${y}px;background-size:${file === 'figma-picker.jpg' ? '760px 426px' : '1440px 1000px'}"></div>`
+
+const SHOT_CSS = `<style>
+.shot { position: absolute; transform-origin: 0 0; background-repeat: no-repeat; border-radius: 14px; }
+.shot.framed { box-shadow: 0 0 0 1px var(--line-strong), 0 24px 60px rgb(0 0 0 / .55); }
+.shot[data-fade~=bottom] { -webkit-mask-image: linear-gradient(#000 70%, transparent); }
+.shot[data-fade~=right] { -webkit-mask-image: linear-gradient(90deg, #000 70%, transparent); }
+.site { position: absolute; display: flex; flex-direction: column; }
+.site .page { flex: 1; background: left top / cover no-repeat; }
+</style>`
+
+/** A browser tab of Forge's showing the Strada shop at its local address. */
+const site = (img, { left, top, width, height, url = 'http://localhost:5173/', fade = '' }) => `
+<div class="piece site" data-fade="${fade}" style="left:${left}px;top:${top}px;width:${width}px;height:${height}px;${fade ? '-webkit-mask-image:linear-gradient(90deg,#000 72%,transparent)' : ''}">
+  <div class="tabs"><div class="tab on">${icon.globe} Strada</div><div class="tab">${icon.layout} Design</div><div class="tab">${icon.film} Motion</div></div>
+  <div class="addr">${icon.globe}<span class="mono" style="font-size:12.5px">${url}</span></div>
+  <div class="page" style="background-image:url(${APP}${img})"></div>
+</div>`
+
+const describe = `${HEAD('Describe card')}${SHOT_CSS}</head><body>${START}
+${site('strada-sale.jpg', { left: 430, top: 90, width: 620, height: 560, fade: 'right' })}
+${shot('describe.jpg', [216, 76, 425, 920], { left: 60, top: 34, scale: 0.79 })}
+${END}`
+
+const figma = `${HEAD('Figma card')}${SHOT_CSS}</head><body>${START}
+${shot('describe.jpg', [229, 900, 401, 89], { left: 60, top: 580, scale: 1.3 })}
+${shot('figma-picker.jpg', [0, 0, 760, 426], { left: 40, top: 70, scale: 1.2, frame: false })}
+${END}`
+
+const publish = `${HEAD('Publish card')}${SHOT_CSS}</head><body>${START}
+${site('strada-home.jpg', { left: 40, top: 140, width: 700, height: 560, url: 'https://strada.forge-app.site' })}
+${shot('publish.jpg', [1326, 4, 108, 34], { left: 822, top: 60, scale: 1.3, frame: false })}
+${shot('publish.jpg', [1110, 44, 322, 384], { left: 530, top: 118, scale: 1.3, frame: false })}
+${END}`
+
+const visitors = `${HEAD('Visitors card')}${SHOT_CSS}</head><body>${START}
+${shot('visitors.jpg', [652, 43, 760, 160], { left: 63, top: 70, scale: 1.15 })}
+${shot('visitors.jpg', [652, 578, 760, 292], { left: 63, top: 290, scale: 1.15 })}
+${END}`
+
 for (const [name, html] of [
+  ['describe', describe],
+  ['figma', figma],
+  ['publish', publish],
+  ['visitors', visitors],
   ['phone', phone],
   ['motion', motion],
   ['design', design]
 ])
   writeFileSync(new URL(`card-${name}.html`, import.meta.url), html)
-console.log('wrote card-phone.html, card-motion.html, card-design.html')
+console.log('wrote the card-*.html scenes')

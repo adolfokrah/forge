@@ -47,15 +47,15 @@ There is no website or app yet: sketch what the person asks for as frames.
 
 When they ask to build a design for real:
 
-1. If it isn't clear, ask whether it should become a website or web app, or a phone app
+1. If it isn't clear, ask whether it should become a website or web app, or a mobile app
    (a question with those options).
 2. A website or web app: set it up in this folder with Forge's standard stack (TanStack Start
    and Tailwind on Cloudflare Workers, see the forge-server skill), then build the design.
-3. A phone app: set it up in this folder with Expo (\`npx create-expo-app@latest\` with the
+3. A mobile app: set it up in this folder with Expo (\`npx create-expo-app@latest\` with the
    default template, Expo Router; see the forge-mobile skill), then build the design.
 4. Write \`.forge/start.json\` with the command that starts it on $PORT (for Expo:
    \`npx expo start --port $PORT --host lan\`). Forge then shows it in the Preview.
-5. If they want both a website and a phone app: when the two share data, sign-in or a
+5. If they want both a website and a mobile app: when the two share data, sign-in or a
    brand, recommend keeping both in this folder (\`apps/web\` and \`apps/mobile\`, with shared
    code in \`packages/\`); otherwise suggest making the second one a new project from
    Forge's Home. Let them choose.

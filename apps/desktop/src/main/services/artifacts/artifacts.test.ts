@@ -124,6 +124,23 @@ describe('Artifacts frames', () => {
     expect(md).toContain('Hero phone')
     expect(md).toContain('**Rule** at (60, 500): Orders only 7am–2pm')
   })
+
+  it('asks for a Motion video or mobile app screens instead of the site when chosen', async () => {
+    await frame('hero', '<!-- frame name="Hero" group="Hero" -->')
+    const { frames } = await a.listArtifacts('p1', dir)
+    const read = async (as: 'video' | 'app'): Promise<string> =>
+      readFile(join(dir, await a.writeBrief(dir, ['hero'], '', frames, true, as)), 'utf-8')
+    const video = await read('video')
+    expect(video).toContain('Make a short video from this.')
+    expect(video).toContain('.forge/motion/')
+    expect(video).toContain('`[video:<video-folder>]`')
+    expect(video).not.toContain('[preview:')
+    expect(video).toContain('frames/style.css')
+    const app = await read('app')
+    expect(app).toContain('Expo mobile app')
+    expect(app).toContain('`[app]`')
+    expect(app).not.toContain('[preview:')
+  })
 })
 
 describe('delete and undo', () => {

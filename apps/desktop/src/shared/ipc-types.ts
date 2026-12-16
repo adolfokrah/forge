@@ -1,5 +1,6 @@
 // Single source of truth for IPC channels. Types only: no runtime code.
 import type {
+  BuildAs,
   ProjectKind,
   ProjectApps,
   MotionRuntimeStatus,
@@ -341,10 +342,10 @@ export type IpcChannelMap = {
     return: IpcResult<ChatSummary>
   }
   'chats:delete': { args: [projectId: string, chatId: string]; return: IpcResult<null> }
-  /** A phone app's Expo Go address and QR code (while its dev server runs). */
-  /** A phone app's page with its QR code: a local address to open in a browser tab. */
+  /** A mobile app's Expo Go address and QR code (while its dev server runs). */
+  /** A mobile app's page with its QR code: a local address to open in a browser tab. */
   'mobile:page': { args: [projectId: string]; return: IpcResult<string> }
-  /** Whether the project runs a website, a phone app, or both. */
+  /** Whether the project runs a website, a mobile app, or both. */
   'mobile:apps': { args: [projectId: string]; return: IpcResult<ProjectApps> }
   'motion:status': { args: []; return: IpcResult<MotionRuntimeStatus> }
   'motion:install': { args: []; return: IpcResult<null> }
@@ -416,7 +417,7 @@ export type IpcChannelMap = {
     return: IpcResult<string>
   }
   'artifacts:brief': {
-    args: [projectId: string, ids: string[], ask: string, applyStyle?: boolean]
+    args: [projectId: string, ids: string[], ask: string, applyStyle?: boolean, as?: BuildAs]
     return: IpcResult<string>
   }
   'artifacts:style-applied': { args: [projectId: string]; return: IpcResult<null> }

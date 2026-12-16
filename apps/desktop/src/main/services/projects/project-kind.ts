@@ -1,9 +1,9 @@
 import type { ProjectKind } from '@shared/models'
 
-// A design project grows into a website or a phone app once the AI builds one in it.
+// A design project grows into a website or a mobile app once the AI builds one in it.
 
 /**
- * What a design project has become, from its package.json: a phone app when it uses Expo,
+ * What a design project has become, from its package.json: a mobile app when it uses Expo,
  * a website or web app otherwise; still a design project without one.
  */
 export function grownKind(packageJson: string | null): ProjectKind {

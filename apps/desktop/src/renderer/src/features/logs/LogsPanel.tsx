@@ -13,7 +13,7 @@ import { DOCK_ICON, DOCK_TAB } from './lib/classes'
 
 /**
  * The logs dock under the pane's view (frames split-logs: .logs), a tab per log: the
- * website's server, each other process the project runs (the phone app, a worker…),
+ * website's server, each other process the project runs (the mobile app, a worker…),
  * publishing, what the app on the phone logs, and for a published project the live site's
  * log (the kept entries of the last hour, day or week, then each request as it happens).
  * Newest at the bottom. Opened and closed from the pane's tab row.

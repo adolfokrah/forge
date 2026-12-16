@@ -10,10 +10,9 @@ test('a project opens without starting its preview, and has no Neon tab until Ne
   await expect(win.getByText('The preview starts when you’re ready.')).toBeVisible()
   await expect(win.getByRole('button', { name: /Start preview/ })).toBeVisible()
   await expect(win.getByRole('tab', { name: /^Neon/ })).toHaveCount(0)
-  // The site's tab, Design and Motion: other tool tabs join the row when they're opened.
-  for (const name of ['Your site', 'Design', 'Motion'])
-    await expect(win.getByRole('tab', { name, exact: true })).toBeVisible()
-  for (const name of [/^History/, /^Code/])
+  // Only the site's tab: tool tabs join the row when they're opened.
+  await expect(win.getByRole('tab', { name: 'Your site' })).toBeVisible()
+  for (const name of [/^History/, /^Code/, /^Design$/, /^Motion$/])
     await expect(win.getByRole('tab', { name })).toHaveCount(0)
   await app.close()
 })

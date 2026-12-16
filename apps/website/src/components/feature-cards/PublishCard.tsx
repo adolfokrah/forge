@@ -4,7 +4,6 @@ import { ImageCard } from './ImageCard'
 export const PublishCard = (): React.JSX.Element => (
   <ImageCard
     name="publish"
-    fade="left"
-    label="Forge's Publish popover: the site is live at its free address"
+    label="Forge's Publish menu: the Strada shop is live at strada.forge-app.site, with changes ready to publish"
   />
 )

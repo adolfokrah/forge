@@ -12,7 +12,7 @@ import type { Stack } from './stack'
 const TEMPLATES: Record<Stack, string> = {
   'tanstack-start': 'tanstack-start',
   'tanstack-router': 'tanstack-router',
-  // A phone app (Home's "Mobile app"): Expo Router, previewed in Expo Go.
+  // A mobile app (Home's "Mobile app"): Expo Router, previewed in Expo Go.
   expo: 'expo'
 }
 

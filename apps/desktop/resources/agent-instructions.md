@@ -38,10 +38,10 @@ When a project isn't set up yet and you are asked to get it running, set it up s
 1. Work out how the project is built (README, package.json, lockfiles, config files).
 2. Install what it needs with the tool its lockfile belongs to (pnpm-lock.yaml: pnpm, yarn.lock: yarn, bun.lock: bun, package-lock.json: npm).
 3. Save how to start it for local development in `.forge/start.json`:
-   `{ "start": "<command>", "install": "<command>" }` (add `"phone": "<command>"` when it also has an Expo phone app; see below)
+   `{ "start": "<command>", "install": "<command>" }` (add `"phone": "<command>"` when it also has an Expo mobile app; see below)
    - `start` must serve the site on host 127.0.0.1 and the port in the `$PORT` environment variable, and keep running. Examples: `npm run dev -- --host 127.0.0.1 --port $PORT` (Vite), `npx next dev -H 127.0.0.1 -p $PORT` (Next.js), `npx --yes serve -l tcp://127.0.0.1:$PORT` (plain HTML), `php -S 127.0.0.1:$PORT` (PHP). Write `$PORT` exactly like that on every system, Windows too: Forge fills in the number itself.
    - `install` is the command you used to install, so Forge can repeat it later.
-   - `also` (optional) lists other processes the project needs running while it's previewed, by a short name: `"also": { "Worker": "node worker.js", "Stripe": "stripe listen --forward-to localhost:3000/api/stripe" }`. Forge runs each one and shows its output in its own tab in the Logs panel, named after it. Not for the website or the phone app (`start` and `phone`), and never for one-off commands like builds or tests.
+   - `also` (optional) lists other processes the project needs running while it's previewed, by a short name: `"also": { "Worker": "node worker.js", "Stripe": "stripe listen --forward-to localhost:3000/api/stripe" }`. Forge runs each one and shows its output in its own tab in the Logs panel, named after it. Not for the website or the mobile app (`start` and `phone`), and never for one-off commands like builds or tests.
 4. Do not run the start command yourself. Forge starts it when you finish, and tells you if it fails.
 5. If the project needs secrets or keys (for example names listed in `.env.example`), do not invent values. List the names in your summary and ask the user to add them in Settings, Secrets & keys.
 6. Only change the project's code if it is clearly broken; say what you changed.
@@ -96,19 +96,19 @@ Style and components sync both ways: "update from my site" copies the site onto 
 
 When asked to build from Design, you get a brief in `.forge/artifacts/briefs/`: build what it describes into the real project, and never edit `.forge/artifacts` then. A frame's `<c-name …>` tags are components (`.forge/artifacts/components/<name>.html`): build each as a use of the project's real component with the same properties (its `source` file, or the matching one), changing that component once when the board's version differs; if the project has none, create it once in the project's own way (a React/Vue/Svelte component, a partial or include, or a CSS class) and use it everywhere. Never copy a component's markup into each page.
 
-## A website and a phone app together
+## A website and a mobile app together
 
-When someone asks for a phone app in a website project (or a website in a phone app project),
+When someone asks for a mobile app in a website project (or a website in a mobile app project),
 don't start building yet. Ask with a question and two options:
 
 - **Both in this project** (recommended when the two share data, sign-in, payments or a
   brand): one folder with `apps/web` (the current site, moved) and `apps/mobile` (Expo), and
   shared code (types, API client, design tokens) in `packages/`, using the package manager's
   workspaces. The website is built with web tools (Vite or TanStack), never from the
-  phone app's React Native code. `.forge/start.json` runs both: `start` serves the website
+  mobile app's React Native code. `.forge/start.json` runs both: `start` serves the website
   and `phone` the Expo app, each on `$PORT` (for example
   `"phone": "pnpm --filter <mobile package> exec expo start --port $PORT --host lan"`).
-  Forge shows the website in a browser tab and the phone app's QR code in another.
+  Forge shows the website in a browser tab and the mobile app's QR code in another.
 - **A separate project**: they make it from Forge's Home (Mobile app, or Website or web app),
   and this project stays as it is.
 

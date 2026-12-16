@@ -1,63 +1,40 @@
-import { CaretDown as ChevronDown, Globe, Plus, X } from '@phosphor-icons/react'
-import { Icon } from '@renderer/components/ui/Icon'
-import { cn } from '@renderer/lib/cn'
-import { shownTabs } from '../../lib/demo-tabs'
+import { WELL } from '@renderer/pages/lib/pane-classes'
+import { rowTabs, type DemoTabId } from '../../lib/demo-tabs'
+import { DemoTabBar } from './DemoTabBar'
 
-/** A project: the chat column, and the pane with its browser-style tabs and the open tab. */
+/**
+ * A project, laid out like the app: the chat, and (once something is opened) the pane beside
+ * it with its tab row and the open tab: a browser tab's own toolbar and page, or a tool in
+ * the pane's well.
+ */
 export function ProjectLayout({
   chat,
+  paneOpen,
   tab,
-  connectorsTab,
+  tabs,
+  siteTitle,
   children
 }: {
+  /** The site tab's name (its page title). */
+  siteTitle?: string
   chat: React.ReactNode
-  tab: 'preview' | 'artifacts' | 'connectors'
-  /** The Connectors tab is open (it's closable, so it only shows when opened). */
-  connectorsTab?: boolean
-  children: React.ReactNode
+  /** The pane shows; closed, the chat has the whole width. */
+  paneOpen: boolean
+  tab: DemoTabId
+  /** The tabs opened so far in this story, in order (a new project opens with none). */
+  tabs: DemoTabId[]
+  children?: React.ReactNode
 }): React.JSX.Element {
-  const tabs = shownTabs(tab, !!connectorsTab)
+  const browser = rowTabs(tabs).find((t) => t.id === tab)?.browser ?? false
   return (
     <div className="flex min-w-0 flex-1">
-      <div className="flex w-[424px] shrink-0">{chat}</div>
-      <main className="flex min-w-0 flex-1 flex-col border-l border-line bg-ink-2">
-        <div className="flex h-[42px] items-center gap-2 px-2.5">
-          <div className="flex min-w-0 items-center gap-0.5 overflow-hidden">
-            {tabs.map(({ id, label, Glyph }) => (
-              <span
-                key={id}
-                data-tour={`tab-${id}`}
-                className={cn(
-                  'inline-flex h-[30px] max-w-[150px] shrink items-center gap-[7px] rounded-[8px] pr-2 pl-2.5 text-[13.5px] whitespace-nowrap text-text-muted',
-                  tab === id && 'bg-ink-3 text-paper'
-                )}
-              >
-                <Glyph className="size-3.5 shrink-0" />
-                <span className="truncate">{label}</span>
-                {tab === id && <X className="size-3 shrink-0 text-text-faint" />}
-              </span>
-            ))}
-            <span className="ml-0.5 grid size-7 place-items-center text-text-faint">
-              <Plus className="size-3.5" />
-            </span>
-          </div>
-          <span className="flex-1" />
-          <span className="inline-flex h-7 items-center gap-1.5 rounded-[8px] border border-line px-2.5 text-[13.5px]">
-            <Icon name="github" size={14} /> Save
-          </span>
-          <span className="inline-flex h-7 items-center gap-1.5 rounded-[8px] bg-paper px-2.5 text-[13.5px] font-medium text-ink">
-            <Globe className="size-3.5" /> Publish
-            <ChevronDown className="size-2.5" />
-          </span>
-        </div>
-        {tab === 'preview' ? (
-          children
-        ) : (
-          <div className="relative mx-2 mb-2 flex min-h-0 flex-1 overflow-hidden rounded-[10px] border border-line bg-ink">
-            {children}
-          </div>
-        )}
-      </main>
+      <div className={paneOpen ? 'flex w-[424px] shrink-0' : 'flex min-w-0 flex-1'}>{chat}</div>
+      {paneOpen && (
+        <main className="tour-in on flex h-full min-h-0 min-w-0 flex-1 flex-col border-l border-line bg-ink-2">
+          <DemoTabBar tab={tab} tabs={tabs} siteTitle={siteTitle} />
+          {browser ? children : <div className={WELL}>{children}</div>}
+        </main>
+      )}
     </div>
   )
 }

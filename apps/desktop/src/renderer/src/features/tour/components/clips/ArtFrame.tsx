@@ -3,6 +3,7 @@ import { frameOutline } from '@renderer/features/artifacts/lib/frame-look'
 import { cn } from '@renderer/lib/cn'
 import { FRAME_AT, FRAME_H, FRAME_W } from '../../lib/artifacts-scene'
 import { BakeryHero } from '../site/BakeryHero'
+import { BoldFrame } from './BoldFrame'
 
 /** One frame on the board, drawn like the app's: its title row (name, state) and the sketch. */
 export function ArtFrame({
@@ -12,7 +13,7 @@ export function ArtFrame({
   shown,
   sketching,
   selected,
-  headline,
+  t,
   retyping,
   build
 }: {
@@ -22,7 +23,8 @@ export function ArtFrame({
   shown: boolean
   sketching: boolean
   selected: boolean
-  headline?: string
+  /** The clip's time (the bold frame's headline is retyped). */
+  t: number
   retyping: boolean
   build: 'building' | 'built' | null
 }): React.JSX.Element {
@@ -66,13 +68,15 @@ export function ArtFrame({
           } as React.CSSProperties
         }
       >
-        <BakeryHero
-          variant={id as 'bold' | 'editorial' | 'split'}
-          rounded={false}
-          headline={headline}
-          headlineAnchor={selected ? 'frame-headline' : undefined}
-          retyping={retyping}
-        />
+        {id === 'bold' ? (
+          <BoldFrame
+            t={t}
+            headlineAnchor={selected ? 'frame-headline' : undefined}
+            retyping={retyping}
+          />
+        ) : (
+          <BakeryHero variant={id as 'editorial' | 'split'} rounded={false} />
+        )}
       </div>
     </div>
   )

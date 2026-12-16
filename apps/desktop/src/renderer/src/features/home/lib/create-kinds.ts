@@ -1,8 +1,8 @@
 import type { ProjectKind } from '@shared/models'
 import { STARTER_CARDS, type StarterCard } from './starters'
 
-// What Home can start: a design (sketched first, built into a website or phone app later),
-// a website or web app, a video project (Motion), or a phone app. The choice changes the
+// What Home can start: a design (sketched first, built into a website or mobile app later),
+// a website or web app, a video project (Motion), or a mobile app. The choice changes the
 // starters, the box's example and what Forge makes.
 
 export type CreateKind = ProjectKind
@@ -55,7 +55,7 @@ export const MOTION_CARDS: StarterCard[] = [
   }
 ]
 
-/** Phone app starters before the first project. */
+/** Mobile app starters before the first project. */
 export const MOBILE_CARDS: StarterCard[] = [
   {
     icon: 'cart',

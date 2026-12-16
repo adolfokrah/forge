@@ -8,7 +8,7 @@ describe('create kinds', () => {
     expect(CREATE_KINDS.some((k) => k.comingSoon)).toBe(false)
   })
 
-  it('has phone app starters', () => {
+  it('has mobile app starters', () => {
     expect(cardsFor('mobile')).toBe(MOBILE_CARDS)
     expect(placeholderFor('mobile', false)).toMatch(/app/)
   })

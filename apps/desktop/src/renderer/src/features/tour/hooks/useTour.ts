@@ -11,6 +11,7 @@ export function useTour(): {
   index: number
   isLast: boolean
   next: () => void
+  back: () => void
   goTo: (index: number) => void
   finish: () => void
 } {
@@ -46,5 +47,10 @@ export function useTour(): {
     return () => window.removeEventListener('keydown', onKey)
   }, [open, steps.length])
 
-  return { open, steps, step: steps[index], index, isLast, next, goTo: setIndex, finish }
+  const back = useCallback(
+    (): void => setIndex((i) => moveStep(i, -1, steps.length)),
+    [steps.length]
+  )
+
+  return { open, steps, step: steps[index], index, isLast, next, back, goTo: setIndex, finish }
 }

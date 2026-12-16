@@ -92,3 +92,6 @@ export interface ArtifactPatch {
   notes?: ArtifactNote[]
   build?: ArtifactFrame['build']
 }
+
+/** What "Build this" makes from frames: the website, a Motion video, or mobile app screens. */
+export type BuildAs = 'site' | 'video' | 'app'

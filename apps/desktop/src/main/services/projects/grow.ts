@@ -5,7 +5,7 @@ import { grownKind } from './project-kind'
 import { updateProject } from './store'
 
 /**
- * After a reply in a design project: when the AI set up a website or a phone app in it, the
+ * After a reply in a design project: when the AI set up a website or a mobile app in it, the
  * project becomes that kind (so its Preview, Publish and notes follow). Returns the project.
  */
 export async function growDesignProject(project: Project): Promise<Project> {

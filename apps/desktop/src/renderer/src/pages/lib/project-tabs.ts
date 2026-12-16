@@ -19,10 +19,10 @@ export const TOOL_TABS: { id: ToolTab; icon: IconName; label: string }[] = [
 ]
 
 /**
- * The tool tabs a project opens with: Design and Motion. The others join the row from "+"
- * or the palette; the site and other pages are browser tabs beside them.
+ * The tool tabs a new project opens with: none. Tabs join the row when the person opens
+ * them ("+", the palette, a card in the chat); each project remembers its own.
  */
-export const DEFAULT_TOOL_TABS: ToolTab[] = ['artifacts', 'motion']
+export const DEFAULT_TOOL_TABS: ToolTab[] = []
 
 /** A project's pane: the tab showing, the tool tabs in the row, and the lazy tabs mounted so far. */
 export interface PaneTabs {
@@ -35,14 +35,17 @@ export interface PaneTabs {
   siteClosed: boolean
 }
 
-/** A project's pane before anything was opened. */
+/**
+ * A project's pane before anything was opened: no tabs, not even the site's (showing the
+ * pane, a card or the AI opens it).
+ */
 export const FRESH_PANE: PaneTabs = {
   tab: 'preview',
   openTools: DEFAULT_TOOL_TABS,
   codeOpened: false,
   artifactsOpened: false,
   motionOpened: false,
-  siteClosed: false
+  siteClosed: true
 }
 
 /** The pane after showing a tab: it joins the row and, if lazy, stays mounted from now on. */

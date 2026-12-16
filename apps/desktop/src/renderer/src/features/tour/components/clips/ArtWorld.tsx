@@ -1,4 +1,4 @@
-import { ART, headlineAt } from '../../lib/artifacts-scene'
+import { ART } from '../../lib/artifacts-scene'
 import { ArtFrame } from './ArtFrame'
 
 /** The board's frames, laid out and zoomed like the app's board. */
@@ -26,7 +26,7 @@ export function ArtWorld({
             shown={t >= f.at}
             sketching={t < f.drawn}
             selected={picked && t >= ART.selected}
-            headline={picked ? headlineAt(t) : undefined}
+            t={t}
             retyping={picked && t >= ART.retypeClick && t < ART.editsBar}
             build={!picked || t < ART.started ? null : t < ART.built ? 'building' : 'built'}
           />

@@ -1,4 +1,4 @@
-// Releasing a phone app: the store accounts it needs and what to ask the AI.
+// Releasing a mobile app: the store accounts it needs and what to ask the AI.
 
 /** The store accounts, with where to sign up and what they cost. */
 export const STORE_ACCOUNTS: {
