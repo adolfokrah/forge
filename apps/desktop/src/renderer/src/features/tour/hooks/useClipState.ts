@@ -7,7 +7,8 @@ export function useClipState(
   t: number
 ): { opacity: number; clicking: boolean; chapter: number } {
   return {
-    opacity: loopOpacity(t, CLIP_SECONDS),
+    // A recording that ends on its last frame only fades in.
+    opacity: script.holdEnd ? Math.min(1, t / 0.5) : loopOpacity(t, script.length ?? CLIP_SECONDS),
     clicking: isClicking(script.clicks, t),
     chapter: chapterAt(script.chapters, t)
   }

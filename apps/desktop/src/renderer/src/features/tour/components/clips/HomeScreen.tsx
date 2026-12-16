@@ -7,10 +7,13 @@ import { RecentList } from './RecentList'
 /** Home, as the app shows it: "Good to see you", what to create, the prompt being typed, recent projects. */
 export function HomeScreen({
   text,
-  focused
+  focused,
+  kind = 'web'
 }: {
   text: string
   focused: boolean
+  /** What to create, as chosen above the box: a website, or a design. */
+  kind?: 'web' | 'design'
 }): React.JSX.Element {
   return (
     <main className="relative flex min-h-0 flex-1 flex-col items-center justify-center bg-ink px-12 pb-10 text-[14px] text-paper">
@@ -22,7 +25,7 @@ export function HomeScreen({
         Good to see you, <span className="text-text-dim">what do you want to build today?</span>
       </h1>
       <div className="flex w-full max-w-[640px] flex-col items-start">
-        <CreateKindPicker kind="web" onPick={NOOP} />
+        <CreateKindPicker kind={kind} onPick={NOOP} />
         <HomePromptDemo text={text} focused={focused} />
       </div>
       <RecentList />

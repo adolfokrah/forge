@@ -13,6 +13,7 @@ import { DemoTodos } from '../app/DemoTodos'
 import { PreviewPane } from '../app/PreviewPane'
 import { PhonePage } from '../phone/PhonePage'
 import { PhoneMock } from '../phone/PhoneMock'
+import { PhoneAppScreen } from '../phone/PhoneAppScreen'
 import { StoresPopover } from '../phone/StoresPopover'
 
 /**
@@ -71,7 +72,16 @@ export function PhoneClip({ t }: { t: number }): React.JSX.Element {
           site={false}
           scroll={0}
           anchor="phone-page"
-          overlay={<PhoneMock screen={screen} />}
+          overlay={
+            <PhoneMock shown={screen !== 'off'}>
+              {screen !== 'off' && (
+                // The bakery's app is drawn about 180 wide; the phone lays apps out 402 wide.
+                <div className="h-[350px]" style={{ zoom: 2.24 }}>
+                  <PhoneAppScreen screen={screen} />
+                </div>
+              )}
+            </PhoneMock>
+          }
         >
           <PhonePage roomForPhone={screen !== 'off'} />
         </PreviewPane>

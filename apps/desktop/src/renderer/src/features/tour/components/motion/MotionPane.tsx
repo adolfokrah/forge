@@ -1,6 +1,7 @@
 import { MotionBar } from '@renderer/features/motion/components/MotionBar'
 import { DEMO_VIDEO } from '../../lib/motion-demo'
-import { motionVideoAt } from '../../lib/motion-scene'
+import { MOTION, VIDEO_SCENES, motionVideoAt } from '../../lib/motion-scene'
+import { MotionFrame } from './MotionFrame'
 import { NOOP } from '../../lib/noop'
 import { StudioCompositions } from './StudioCompositions'
 import { StudioPreview } from './StudioPreview'
@@ -24,10 +25,12 @@ export function MotionPane({ t, picked }: { t: number; picked: boolean }): React
       />
       <div className="flex min-h-0 flex-1 flex-col gap-1 bg-ink p-1">
         <div className="flex min-h-0 flex-1 gap-1">
-          <StudioCompositions />
-          <StudioPreview v={video.v} playing={video.playing} gold={video.gold} picked={picked} />
+          <StudioCompositions thumb={<MotionFrame v={1} width={64} />} />
+          <StudioPreview v={video.v} length={MOTION.length} playing={video.playing}>
+            <MotionFrame v={video.v} width={390} gold={video.gold} picked={picked} />
+          </StudioPreview>
         </div>
-        <StudioTimeline v={video.v} />
+        <StudioTimeline v={video.v} scenes={VIDEO_SCENES} length={MOTION.length} />
       </div>
     </div>
   )

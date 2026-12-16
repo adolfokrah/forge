@@ -12,6 +12,13 @@ describe('recording a tour clip', () => {
     expect(recordRoute('')).toBeNull()
   })
 
+  it('reads the website’s hero video', () => {
+    expect(recordRoute('#record-tour/hero?brand=strada')).toMatchObject({
+      clip: 'hero',
+      brand: 'strada'
+    })
+  })
+
   it('reads the brand and its assets folder', () => {
     const assets = 'file:///Users/me/forge/apps/website/scenes/assets/'
     expect(

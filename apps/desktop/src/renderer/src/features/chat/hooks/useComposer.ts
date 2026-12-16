@@ -95,9 +95,11 @@ export function useComposer(projectId: string): {
     queued,
     sendNow,
     clearQueue: () => queue.clear(projectId),
+    // The words and the attachments go back in the box, to change and send again.
     editQueued: (q) => {
       queue.remove(projectId, q.id)
       setText(q.text)
+      att.restore(q.drafts)
     },
     removeQueued: (q) => queue.remove(projectId, q.id)
   }

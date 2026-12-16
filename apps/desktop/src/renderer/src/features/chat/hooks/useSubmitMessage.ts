@@ -47,6 +47,7 @@ export function useSubmitMessage({
         text: t,
         modelId: model.id,
         attachments: { inputs, shown },
+        drafts: att.drafts,
         options: { effort, planFirst, target, motionVideo }
       })
     else

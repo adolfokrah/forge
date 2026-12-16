@@ -1,11 +1,15 @@
 import { DownloadSimple, Layout } from '@phosphor-icons/react'
 import { cn } from '@renderer/lib/cn'
 import { STUDIO_SELECTED } from '../../lib/studio-classes'
-import { MotionFrame } from './MotionFrame'
 import { StudioPanel } from './StudioPanel'
 
 /** The editor's Compositions panel: the video's one composition, selected. */
-export function StudioCompositions(): React.JSX.Element {
+export function StudioCompositions({
+  thumb
+}: {
+  /** The composition's first frame, drawn 64 wide. */
+  thumb: React.ReactNode
+}): React.JSX.Element {
   return (
     <StudioPanel
       Glyph={Layout}
@@ -19,9 +23,7 @@ export function StudioCompositions(): React.JSX.Element {
           STUDIO_SELECTED
         )}
       >
-        <span className="overflow-hidden rounded-[3px]">
-          <MotionFrame v={1} width={64} />
-        </span>
+        <span className="overflow-hidden rounded-[3px]">{thumb}</span>
         <span className="min-w-0 flex-1 text-[11.5px] leading-[1.35]">
           <span className="flex items-center gap-1">
             <b className="font-medium text-paper">index</b>

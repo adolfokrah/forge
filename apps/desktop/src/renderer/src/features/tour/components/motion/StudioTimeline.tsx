@@ -12,7 +12,6 @@ import {
   TextT
 } from '@phosphor-icons/react'
 import { cn } from '@renderer/lib/cn'
-import { MOTION, VIDEO_SCENES } from '../../lib/motion-scene'
 import {
   STUDIO_CLIP,
   STUDIO_CLIP_HEAD,
@@ -24,11 +23,20 @@ import {
 import { studioTime } from '../../lib/studio-time'
 import { StudioPanel } from './StudioPanel'
 
-const TICKS = [0, 5, 10, 15, 20]
-
 /** The editor's Timeline panel: its tools, the ruler, the title track's clips and the playhead. */
-export function StudioTimeline({ v }: { v: number }): React.JSX.Element {
-  const at = (s: number): string => `${(s / MOTION.length) * 100}%`
+export function StudioTimeline({
+  v,
+  scenes,
+  length
+}: {
+  v: number
+  /** The video's scenes: when each starts, and its title. */
+  scenes: readonly { at: number; title: string }[]
+  /** The video's length (seconds). */
+  length: number
+}): React.JSX.Element {
+  const at = (s: number): string => `${(s / length) * 100}%`
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((k) => Math.round(k * length))
   return (
     <StudioPanel Glyph={Rows} title="Timeline" className="h-[236px] shrink-0">
       <div className="flex h-8 shrink-0 items-center gap-1 px-2 text-text-faint">
@@ -68,15 +76,15 @@ export function StudioTimeline({ v }: { v: number }): React.JSX.Element {
         </div>
         <div className="relative min-w-0 flex-1">
           <div className="relative h-6 font-mono text-[9.5px] text-text-faint">
-            {TICKS.map((s) => (
+            {ticks.map((s) => (
               <span key={s} className="absolute top-1.5" style={{ left: at(s) }}>
                 {studioTime(s)}
               </span>
             ))}
           </div>
           <div className={cn('relative h-[74px]', STUDIO_LANE)}>
-            {VIDEO_SCENES.map((s, i) => {
-              const end = VIDEO_SCENES[i + 1]?.at ?? MOTION.length
+            {scenes.map((s, i) => {
+              const end = scenes[i + 1]?.at ?? length
               return (
                 <span
                   key={s.title}
@@ -97,7 +105,7 @@ export function StudioTimeline({ v }: { v: number }): React.JSX.Element {
                 </span>
               )
             })}
-            {VIDEO_SCENES.map((s) => (
+            {scenes.map((s) => (
               <span
                 key={s.at}
                 className={cn('absolute bottom-3 size-2 rotate-45', STUDIO_KEYFRAME)}

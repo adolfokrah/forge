@@ -1,20 +1,26 @@
-import { SCRIPTS } from './lib/scenes'
+import { recordedScript } from './lib/scenes'
 import type { RecordRoute } from './lib/record-route'
 import { TourStage } from './components/TourStage'
 import { TourClip } from './components/TourClip'
+import { HeroClip } from './components/hero/HeroClip'
 import { useRecordedClip } from './hooks/useRecordedClip'
 
 /**
- * One tour clip alone, filling the window, for recording the website's videos
- * (index.html#record-tour/<step>?brand=…&assets=…). Played once, the same as in the tour.
+ * One clip alone, filling the window, for recording the website's videos
+ * (index.html#record-tour/<step or hero>?brand=…&assets=…). Played once.
  */
 export function TourRecorder({ route }: { route: RecordRoute }): React.JSX.Element {
   const { clip, brand, assets } = route
-  const t = useRecordedClip(clip)
+  const script = recordedScript(clip)
+  const t = useRecordedClip(clip, script)
   return (
     <div className="grid h-screen w-screen place-items-center bg-ink">
-      <TourStage script={SCRIPTS[clip]} t={t}>
-        <TourClip id={clip} t={t} brand={brand} assets={assets} />
+      <TourStage script={script} t={t}>
+        {clip === 'hero' ? (
+          <HeroClip t={t} assets={assets} />
+        ) : (
+          <TourClip id={clip} t={t} brand={brand} assets={assets} />
+        )}
       </TourStage>
     </div>
   )

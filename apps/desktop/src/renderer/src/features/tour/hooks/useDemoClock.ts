@@ -5,13 +5,14 @@ import { CLIP_SECONDS, PACE } from '../lib/stage'
 const STILL_AT = 27
 
 /**
- * Plays a demo clip: seconds into its script (played `PACE` times slower than the script
- * says), and jumping to a moment. Restarts on `clip`. At the end it calls `onEnd` (the
+ * Plays a demo clip: seconds into its script (played `pace` times slower than the script
+ * says, `length` seconds long), and jumping to a moment. Restarts on `clip`. At the end it calls `onEnd` (the
  * tour moves to the next step), or loops when there is none.
  */
 export function useDemoClock(
   clip: string,
-  onEnd?: () => void
+  onEnd?: () => void,
+  { length = CLIP_SECONDS, pace = PACE }: { length?: number; pace?: number } = {}
 ): { t: number; seek: (at: number) => void } {
   const [t, setT] = useState(0)
   const start = useRef(0)
@@ -23,25 +24,28 @@ export function useDemoClock(
   useEffect(() => {
     if (!clip) return
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      setT(STILL_AT)
+      setT(Math.min(STILL_AT, length - 1))
       return
     }
     start.current = performance.now()
     let frame = requestAnimationFrame(function tick(now) {
-      const elapsed = (now - start.current) / 1000 / PACE
-      if (elapsed >= CLIP_SECONDS && end.current) {
+      const elapsed = (now - start.current) / 1000 / pace
+      if (elapsed >= length && end.current) {
         end.current()
         return
       }
-      setT(elapsed % CLIP_SECONDS)
+      setT(elapsed % length)
       frame = requestAnimationFrame(tick)
     })
     return () => cancelAnimationFrame(frame)
-  }, [clip])
+  }, [clip, length, pace])
 
-  const seek = useCallback((at: number) => {
-    start.current = performance.now() - at * 1000 * PACE
-    setT(at)
-  }, [])
+  const seek = useCallback(
+    (at: number) => {
+      start.current = performance.now() - at * 1000 * pace
+      setT(at)
+    },
+    [pace]
+  )
   return { t, seek }
 }

@@ -10,10 +10,10 @@ import {
 import { cn } from '@renderer/lib/cn'
 
 /** The selected frame's bar at the board's bottom: its name, ask about it, Build this. */
-export function ArtFrameActions(): React.JSX.Element {
+export function ArtFrameActions({ name = 'Hero · Bold' }: { name?: string }): React.JSX.Element {
   return (
     <div className={cn(FLOAT_BAR, 'bottom-[66px] left-1/2 -translate-x-1/2')}>
-      <span className="font-medium">Hero · Bold</span>
+      <span className="font-medium">{name}</span>
       <Separator orientation="vertical" className={BAR_DIVIDER} />
       <Button variant="ghost" tabIndex={-1} className={BAR_ACTION}>
         Ask about it

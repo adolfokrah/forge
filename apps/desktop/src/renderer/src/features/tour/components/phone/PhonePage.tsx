@@ -15,7 +15,7 @@ export function PhonePage({ roomForPhone }: { roomForPhone: boolean }): React.JS
       tabIndex={-1}
       className={cn(
         'pointer-events-none block h-[680px] w-full border-0 transition-transform duration-500',
-        roomForPhone && '-translate-x-[110px]'
+        roomForPhone && '-translate-x-[150px]'
       )}
     />
   )

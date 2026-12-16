@@ -5,10 +5,16 @@ import { PANEL_LABEL, PANEL_NOTE } from '@renderer/features/artifacts/lib/classe
 import { NOOP } from '../../lib/noop'
 
 /** The inspector for the selected frame, with Build this into my site. */
-export function ArtInspector({ built }: { built: boolean }): React.JSX.Element {
+export function ArtInspector({
+  built,
+  name = 'Hero · Bold'
+}: {
+  built: boolean
+  name?: string
+}): React.JSX.Element {
   return (
     <aside className="flex w-[230px] flex-none flex-col gap-3 overflow-hidden border-l border-line bg-ink-2 px-3 py-3 text-paper">
-      <PanelHeader icon={<Monitor />} title="Hero · Bold" onClose={NOOP} />
+      <PanelHeader icon={<Monitor />} title={name} onClose={NOOP} />
       <div className="text-[13px] leading-[1.5] text-text-muted">
         Desktop · Hero
         <br />
