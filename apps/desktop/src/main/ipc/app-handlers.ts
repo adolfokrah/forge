@@ -1,5 +1,6 @@
 import { app, ipcMain } from 'electron'
 import { z } from 'zod'
+import { setChatOnScreen } from '../services/system/notify'
 import { err, toResult } from '../lib/result'
 import { openLinkIn } from '../services/system/open-link'
 import { setTitleBarTheme } from '../services/system/title-bar'
@@ -16,6 +17,12 @@ export function registerAppHandlers(): void {
   ipcMain.handle('app:titlebar-theme', (e, theme: unknown) =>
     toResult('APP_THEME_FAILED', async () => setTitleBarTheme(e.sender, theme))
   )
+
+  ipcMain.handle('app:chat-on-screen', (_e, chatId: unknown) => {
+    const id = z.string().uuid().nullable().safeParse(chatId)
+    if (!id.success) return err('Unknown chat.', 'INVALID_ID')
+    return toResult('APP_CHAT_ON_SCREEN_FAILED', async () => (setChatOnScreen(id.data), null))
+  })
 
   // A link the person chose to open in Forge's browser (a preview tab) or their own.
   ipcMain.handle('app:open-link-in', (_e, url: unknown, where: unknown) => {

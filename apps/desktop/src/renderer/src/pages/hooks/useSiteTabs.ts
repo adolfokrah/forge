@@ -4,12 +4,12 @@ import { previewTab } from '@renderer/queries/preview'
 import { useProjects } from '@renderer/stores/projects'
 import { usePreviewTabs } from '@renderer/features/preview/hooks/usePreviewTabs'
 import { tabLabel } from '@renderer/features/preview/lib/tab-label'
-import { hasAppKind, siteAvailable, siteTabLabel, type Tab } from '../lib/project-tabs'
+import { hasAppKind, siteAvailable, type Tab } from '../lib/project-tabs'
 
 /**
- * The pane row's browser tabs: the site's own tab (named after the project; only while the
- * project has a site and the person hasn't closed it) and the pages opened in other tabs.
- * Picking one shows the Preview at that tab.
+ * The pane row's browser tabs: the site's (its local address, while the project has a site
+ * and the person hasn't closed it) and the pages opened in other tabs. Each is named after
+ * its page; picking one shows it.
  */
 export function useSiteTabs(
   show: (t: Tab) => void,
@@ -40,16 +40,16 @@ export function useSiteTabs(
   const others = tabs.filter((t) => !t.site)
   const siteTab = tabs.find((t) => t.site)
   const rowTabs: (PreviewTab | null)[] = [...(showSite ? [siteTab ?? null] : []), ...others]
-  const siteLabel = siteTabLabel(project?.name)
+  const siteLabel = isPhone(project?.kind) ? 'Open on your phone' : 'Your site'
   return {
     rowTabs,
     active,
     otherTab: others.find((t) => t.id === active)?.id ?? others[0]?.id ?? null,
     siteHidden: hasSite && siteClosed,
     siteLabel,
-    isPhoneApp: project?.kind === 'mobile',
+    isPhoneApp: isPhone(project?.kind),
     hasApp: hasAppKind(project?.kind),
-    labelOf: (t) => (!t || t.site ? siteLabel : tabLabel(t)),
+    labelOf: (t) => (t ? tabLabel(t) : siteLabel),
     pick: (id) => {
       show('preview')
       if (id !== active) previewTab('switch', id)
@@ -61,3 +61,5 @@ export function useSiteTabs(
     }
   }
 }
+
+const isPhone = (kind: string | undefined): boolean => kind === 'mobile'

@@ -13,7 +13,7 @@ import { useProjectPage } from './hooks/useProjectPage'
 import { useOptionalTabs } from './hooks/useOptionalTabs'
 import { useHistoryBadge } from './hooks/useHistoryBadge'
 import { useArtifactsBadge } from './hooks/useArtifactsBadge'
-import { useOpenBoardOnSketch } from './hooks/useOpenBoardOnSketch'
+import { usePaneClosedOnOpen } from './hooks/usePaneClosedOnOpen'
 import { useWorkspacePanels } from './hooks/useWorkspacePanels'
 import { closedToolTabs, shownToolTabs } from './lib/project-tabs'
 import { SASH } from './lib/pane-classes'
@@ -22,12 +22,13 @@ import { ProjectTabViews } from './components/ProjectTabViews'
 import { ProjectFullPage } from './components/ProjectFullPage'
 
 /**
- * An open project: the chat on the left, the pane on the right (its tabs: Preview, Code,
- * History…). Connectors and Neon, opened from the sidebar, take the whole page instead;
+ * An open project: the chat, and beside it the pane (closed at first) with its tabs: Design,
+ * Motion, the site and other pages, Code, History… Connectors and Neon, opened from the sidebar, take the whole page instead;
  * the chat and pane stay mounted underneath so the preview and the chat keep their state.
  */
 export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Element {
   const { layout, chatPanel, groupRef, chatHidden, paneHidden } = useWorkspacePanels()
+  usePaneClosedOnOpen(projectId)
   const { isLive, hasNeon } = useOptionalTabs(projectId)
   const opensOn = useOpensOn(projectId)
   const tabs = useProjectTabs(projectId, opensOn)
@@ -42,8 +43,7 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
   const { page } = useProjectPage(projectId)
   const fullPage = page === 'neon' && !hasNeon ? null : page
   const { newCount } = useHistoryBadge(projectId, tab)
-  const { frameCount, newFrames } = useArtifactsBadge(projectId, tab)
-  useOpenBoardOnSketch(projectId, frameCount, tab, show)
+  const { newFrames } = useArtifactsBadge(projectId, tab)
 
   return (
     <>

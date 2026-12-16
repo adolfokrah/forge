@@ -15,7 +15,7 @@ export interface DemoTab {
 }
 
 const TABS: DemoTab[] = [
-  { id: 'preview', label: 'Crumb & Co. · Preview', Glyph: Globe },
+  { id: 'preview', label: 'Crumb & Co.', Glyph: Globe },
   { id: 'artifacts', label: 'Design', Glyph: LayoutGrid },
   { id: 'connectors', label: 'Connectors', Glyph: Unplug },
   { id: 'code', label: 'Code', Glyph: Code },

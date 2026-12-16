@@ -59,4 +59,6 @@ export interface AppSettings {
   autoStartPreview: boolean
   /** Send one anonymous heartbeat a day (install id, version, OS, AI set up). */
   usageStats: boolean
+  /** A desktop notification when a chat finishes while the person isn't looking at it. */
+  notifyWhenDone: boolean
 }

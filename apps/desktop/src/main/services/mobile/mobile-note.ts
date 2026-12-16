@@ -8,7 +8,7 @@ const PHONE_CHARS = 4000
 
 /** With every message in a mobile app project (Home's "Mobile app"). */
 export const MOBILE_NOTE =
-  'This project is a phone app made with Expo (React Native): follow the forge-mobile skill and Expo’s skills. The person tries it on their own phone through Expo Go, from the code in Forge’s Preview tab, so there are no [preview:] lines in your replies. Forge’s browser tools don’t show a phone app; what the app on the phone logs comes with each message.'
+  'This project is a phone app made with Expo (React Native): follow the forge-mobile skill and Expo’s skills. The person tries it on their own phone through Expo Go, from the QR code Forge shows, so a change to the app gets an [app] line, never [preview:] lines. Forge’s browser tools don’t show a phone app; what the app on the phone logs comes with each message. Its web build is not a website: never run, open or offer it as the web version; a website or web app is its own Forge project, built with web tools.'
 
 /** MOBILE_NOTE, then the newest lines the app on the phone logged (console logs, errors). */
 export function mobileTurnNote(previewLog: readonly string[]): string {

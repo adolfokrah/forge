@@ -19,7 +19,7 @@ import { PreviewAttachedBar } from './components/PreviewAttachedBar'
 import { usePreviewServer } from './hooks/usePreviewServer'
 import { useSiteShown } from './hooks/useSiteShown'
 import { NothingOpen } from './components/NothingOpen'
-import { MobilePreview } from '@renderer/features/mobile/MobilePreview'
+import { usePhonePage } from '@renderer/queries/mobile'
 
 /**
  * The Preview tab: the address bar, then the running site in the pane's well, with
@@ -33,10 +33,12 @@ export function PreviewPane({
   projectId: string
   hidden?: boolean
 }): React.JSX.Element {
-  const { status, url, autoStartPreview, start, openInBrowser, takeOver } = usePreviewServer(
-    projectId,
-    !hidden
-  )
+  const server = usePreviewServer(projectId, !hidden)
+  const { status, autoStartPreview, start, openInBrowser, takeOver } = server
+  const { siteShown, isVideoProject, isPhoneApp, instead, openInstead } = useSiteShown(projectId)
+  // A phone app's tab shows Forge's page with the QR code that opens it in Expo Go.
+  const phonePage = usePhonePage(projectId, isPhoneApp && !!server.url)
+  const url = isPhoneApp ? phonePage : server.url
   const { device, setDevice, reloadKey, setReloadKey, slot } = usePreviewPane()
   // On another website (a checkout's payment page): Reload or Back goes to the site's home.
   const outside = usePreviewOutside(reloadKey)
@@ -58,11 +60,9 @@ export function PreviewPane({
   // or while Forge's own menus cover it.
   // A browser tab (not the site's) showing: the view shows even with no site running.
   const browsing = tabs.some((t) => !t.site && t.id === active)
-  const { siteShown, isVideoProject, isPhoneApp, instead, openInstead } = useSiteShown(projectId)
   const still = usePreviewView({
     slot,
-    // A phone app's server isn't a page to show: the phone frame shows its QR code instead.
-    url: isPhoneApp ? null : url,
+    url,
     browsing,
     scope: projectId,
     hidden,
@@ -85,38 +85,15 @@ export function PreviewPane({
       </div>
     )
 
-  // A phone app: the code to open it on a phone once it runs; until then, the usual start.
-  if (isPhoneApp && !browsing)
-    return (
-      <div className="flex min-h-0 flex-1 flex-col" hidden={hidden}>
-        <div className="mx-2 mb-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-line bg-ink">
-          {url ? (
-            <MobilePreview projectId={projectId} />
-          ) : (
-            <PreviewEmptyState
-              projectId={projectId}
-              status={status}
-              aiWorking={aiWorking}
-              autoStartPreview={autoStartPreview}
-              start={start}
-            />
-          )}
-        </div>
-      </div>
-    )
-
   return (
     <div className="flex min-h-0 flex-1 flex-col" hidden={hidden}>
       <PreviewToolbar
-        projectId={projectId}
         tab={tabs.find((t) => t.id === active) ?? null}
         url={url}
-        hidden={hidden}
         annotating={annotating}
         note={note}
         device={device}
         aiDriving={!!url && aiBusy && aiWorking}
-        onReload={backHome}
         onAnnotate={toggleAnnotate}
         onDevice={setDevice}
         onOpenInBrowser={openInBrowser}

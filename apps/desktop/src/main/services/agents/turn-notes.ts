@@ -34,3 +34,27 @@ export const MEDIA_NOTE =
   "Forge's chat shows images and plays videos and sound. Ones you save in the project show by themselves; to show one already in the project, write ![what it shows](its/path/in/the/project) in your reply; to play a video or sound from the web (YouTube, Vimeo, an .mp4 or .mp3 link), write ![what it shows](its link). Never say the chat can't show them."
 /** Added while the Design board is open: a hint, not an order. */
 export const ARTIFACTS_TURN = 'The person is looking at the Design board right now.'
+
+/**
+ * With every message: the cards that open what the AI made, and which tab is on screen
+ * (what's on screen needs no card: the person sees it change).
+ */
+export function cardsNote(
+  inView: 'site' | 'artifacts' | 'motion' | null,
+  phoneApp: boolean
+): string {
+  const site = phoneApp
+    ? '`[app]` when you changed the phone app'
+    : '`[preview:/path]` for each page of the site you changed (at most 4)'
+  const onScreen =
+    inView === 'site'
+      ? phoneApp
+        ? 'The phone app’s QR code is on screen now, so no [app] line.'
+        : 'The site is on screen now, so no [preview:] lines.'
+      : inView === 'artifacts'
+        ? 'The Design board is on screen now, so no [design:] lines.'
+        : inView === 'motion'
+          ? 'Motion is on screen now, so no [video:] lines.'
+          : 'None of them is on screen now.'
+  return `Cards: when you made or changed something the person can look at, end your reply with a line for it, alone on its own line, and Forge shows a card that opens it: ${site}, \`[design:<frame>]\` for a Design frame (its file name without .html), \`[video:<folder>]\` for a video. Only for what isn't on screen. ${onScreen}`
+}

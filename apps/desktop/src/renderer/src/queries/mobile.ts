@@ -1,19 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { unwrap } from '@renderer/lib/query'
 
-/** A phone app's Expo Go address and QR code, while its dev server runs. */
-export function useMobileConnect(
-  projectId: string,
-  running: boolean
-): { data: { url: string; qr: string } | undefined; error: string | null } {
+/** The local address of a phone app's page with its QR code, while its dev server runs. */
+export function usePhonePage(projectId: string, running: boolean): string | null {
   const q = useQuery({
-    queryKey: ['mobile-connect', projectId, running],
-    queryFn: () => unwrap(window.forge.mobile.connect(projectId)),
+    queryKey: ['mobile-page', projectId],
+    queryFn: () => unwrap(window.forge.mobile.page(projectId)),
     enabled: running,
-    staleTime: 60_000,
-    retry: 1
+    staleTime: Infinity
   })
-  return { data: q.data, error: q.error ? q.error.message : null }
+  return running ? (q.data ?? null) : null
 }
 
 /** Opens a page (a store's sign-up) in the person's own browser. */

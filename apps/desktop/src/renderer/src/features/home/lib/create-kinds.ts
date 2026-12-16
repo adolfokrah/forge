@@ -1,5 +1,5 @@
 import type { ProjectKind } from '@shared/models'
-import { STARTER_CARDS, STARTERS, type StarterCard } from './starters'
+import { STARTER_CARDS, type StarterCard } from './starters'
 
 // What Home can start: a design (sketched first, built into a website or phone app later),
 // a website or web app, a video project (Motion), or a phone app. The choice changes the
@@ -55,16 +55,6 @@ export const MOTION_CARDS: StarterCard[] = [
   }
 ]
 
-/** Video starter chips once there are projects. */
-export const MOTION_STARTERS: [label: string, prompt: string][] = [
-  ['Launch film', MOTION_CARDS[0].prompt],
-  ['Social clip', MOTION_CARDS[1].prompt],
-  ['Explainer', MOTION_CARDS[2].prompt],
-  ['Logo reveal', MOTION_CARDS[3].prompt],
-  ['Product demo', 'A 45-second product demo video that shows my app’s main screens in action.'],
-  ['Event promo', 'A 20-second promo video for my event with the date, place and a countdown.']
-]
-
 /** Phone app starters before the first project. */
 export const MOBILE_CARDS: StarterCard[] = [
   {
@@ -94,16 +84,6 @@ export const MOBILE_CARDS: StarterCard[] = [
     detail: 'Entries, photos and moods',
     prompt: 'A journal app with daily entries, photos from my camera roll and a mood for each day.'
   }
-]
-
-/** Phone app starter chips once there are projects. */
-export const MOBILE_STARTERS: [label: string, prompt: string][] = [
-  ['Ordering app', MOBILE_CARDS[0].prompt],
-  ['Habit tracker', MOBILE_CARDS[1].prompt],
-  ['Bookings', MOBILE_CARDS[2].prompt],
-  ['Journal', MOBILE_CARDS[3].prompt],
-  ['Workout log', 'A workout log app to track exercises, sets and weights, with progress charts.'],
-  ['Event app', 'An app for my event with the schedule, speakers, a map and announcements.']
 ]
 
 /** Design starters before the first project. */
@@ -138,29 +118,10 @@ export const DESIGN_CARDS: StarterCard[] = [
   }
 ]
 
-/** Design starter chips once there are projects. */
-export const DESIGN_STARTERS: [label: string, prompt: string][] = [
-  ['App screens', DESIGN_CARDS[0].prompt],
-  ['Homepage options', DESIGN_CARDS[1].prompt],
-  ['Checkout flow', DESIGN_CARDS[2].prompt],
-  ['Brand style', DESIGN_CARDS[3].prompt],
-  [
-    'Dashboard',
-    'Design a dashboard for a small gym: members, classes today and revenue this month.'
-  ],
-  ['Onboarding', 'Design a three-step onboarding for a language learning app.']
-]
-
 /** The starter cards for what's chosen. */
 export function cardsFor(kind: CreateKind): StarterCard[] {
   if (kind === 'design') return DESIGN_CARDS
   return kind === 'motion' ? MOTION_CARDS : kind === 'mobile' ? MOBILE_CARDS : STARTER_CARDS
-}
-
-/** The starter chips for what's chosen. */
-export function startersFor(kind: CreateKind): [string, string][] {
-  if (kind === 'design') return DESIGN_STARTERS
-  return kind === 'motion' ? MOTION_STARTERS : kind === 'mobile' ? MOBILE_STARTERS : STARTERS
 }
 
 /** The prompt box's example for what's chosen (and whether a folder or repository is attached). */

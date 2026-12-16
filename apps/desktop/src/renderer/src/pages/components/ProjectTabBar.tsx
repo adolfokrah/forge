@@ -104,12 +104,7 @@ export function ProjectTabBar({
                     key={key}
                     value={`site-${t?.id ?? site.active}`}
                     selected={tab === 'preview' && (!t || t.id === site.active)}
-                    icon={
-                      <Icon
-                        name={t?.loading ? 'loading' : !t || t.site ? 'browser' : 'globe'}
-                        spin={t?.loading}
-                      />
-                    }
+                    icon={<Icon name={t?.loading ? 'loading' : 'globe'} spin={t?.loading} />}
                     label={site.labelOf(t)}
                     title={t?.url}
                     sort={{ id: key, index, move: order.move }}

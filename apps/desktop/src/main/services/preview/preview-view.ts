@@ -207,11 +207,11 @@ export function newTab(): number | null {
   return addTab(null)?.id ?? null
 }
 
-/** Goes to what the person typed in a tab's address field (not the site's own tab). */
+/** Goes to what the person typed in a tab's address field (the site's tab too). */
 export function tabGo(id: number, typed: string): boolean {
   const i = tabs.findIndex((t) => t.id === id)
   const url = addressToUrl(typed)
-  if (i < 0 || tabs[i].id === siteId || !previewMayOpen(url)) return false
+  if (i < 0 || !previewMayOpen(url)) return false
   void tabs[i].view.webContents.loadURL(url)
   return true
 }

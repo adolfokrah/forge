@@ -1,4 +1,4 @@
-import { FolderOpen, ClockCounterClockwise as History, Play } from '@phosphor-icons/react'
+import { Bell, FolderOpen, ClockCounterClockwise as History, Play } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { Switch } from '@renderer/components/ui/switch'
 import { COMPUTER, FILE_MANAGER } from '@renderer/lib/osWords'
@@ -13,7 +13,7 @@ import { SettingsTable } from '../layout/SettingsTable'
 import { SubHeading } from '../layout/SubHeading'
 import { ProjectTableRow } from './ProjectTableRow'
 
-/** Projects: where they're saved, saving versions, starting the preview, and the list of them. */
+/** Projects: where they're saved, saving versions, starting the preview, notifications, and the list of them. */
 export function ProjectsPage(): React.JSX.Element {
   const { folder, projects, revealProjectsFolder, revealProject } = useProjectsLocation()
   const { settings, save } = useAppSettingsForm()
@@ -66,6 +66,18 @@ export function ProjectsPage(): React.JSX.Element {
             className={SWITCH}
             checked={settings.autoStartPreview}
             onCheckedChange={(on) => save({ autoStartPreview: on })}
+          />
+        </SettingRow>
+        <SettingRow
+          icon={Bell}
+          title="Tell me when Forge is done"
+          description="A notification when Forge finishes in a chat you aren't looking at."
+        >
+          <Switch
+            aria-label="Tell me when Forge is done"
+            className={SWITCH}
+            checked={settings.notifyWhenDone}
+            onCheckedChange={(on) => save({ notifyWhenDone: on })}
           />
         </SettingRow>
       </SettingsRows>

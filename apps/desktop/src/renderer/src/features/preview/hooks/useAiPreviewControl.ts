@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { useUi } from '@renderer/stores/ui'
 import { onPreviewControl } from '@renderer/queries/preview'
+import { showSite } from '../lib/show-site'
 import { stopAgent } from '@renderer/queries/agents'
 import type { PreviewDevice } from '../types'
 
@@ -18,7 +18,7 @@ export function useAiPreviewControl(
     () =>
       onPreviewControl((c) => {
         if (c.projectId !== projectId) return
-        if (c.action === 'show') useUi.getState().showTab('preview')
+        if (c.action === 'show') showSite(projectId)
         else if (c.action === 'device') setDevice(c.device)
         else if (c.busy) {
           aiUsedAt.current = Date.now()

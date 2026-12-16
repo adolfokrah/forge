@@ -72,6 +72,7 @@ export const Send = z.object({
   effort: z.enum(['low', 'medium', 'high']).optional(),
   planFirst: z.boolean().optional(),
   target: z.enum(['site', 'artifacts', 'motion']).optional(),
+  inView: z.enum(['site', 'artifacts', 'motion']).nullable().optional(),
   motionVideo: z
     .string()
     .regex(/^[a-z0-9][a-z0-9-]{0,63}$/)

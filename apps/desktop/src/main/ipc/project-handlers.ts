@@ -47,7 +47,7 @@ import {
   startPreviewByHand,
   takeOverPreview
 } from '../services/preview/control'
-import { mobileConnect } from '../services/mobile/connect'
+import { phonePageUrl } from '../services/mobile/phone-page'
 
 const Id = z.string().uuid()
 const Prompt = z.string().trim().min(1).max(20_000)
@@ -135,10 +135,10 @@ export function registerProjectHandlers(): void {
     return toResult('PREVIEW_STATUS_FAILED', () => previewStatusAndResume(id.data))
   })
 
-  ipcMain.handle('mobile:connect', async (_e, raw: unknown) => {
+  ipcMain.handle('mobile:page', async (_e, raw: unknown) => {
     const id = Id.safeParse(raw)
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
-    return toResult('MOBILE_CONNECT_FAILED', () => mobileConnect(id.data))
+    return toResult('MOBILE_PAGE_FAILED', () => phonePageUrl(id.data))
   })
 
   ipcMain.handle('preview:start', async (_e, raw: unknown) => {

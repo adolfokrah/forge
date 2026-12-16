@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useChatLists } from '@renderer/queries/chats'
 import { useCurrentProject } from '@renderer/queries/projects'
 import { useChat } from '@renderer/stores/chat'
-import { useProjects } from '@renderer/stores/projects'
+import { showChat } from '@renderer/features/chat/lib/show-chat'
 import { useUi } from '@renderer/stores/ui'
 import { RECENTS_SHOWN } from '../lib/constants'
 import { recentChats, type RecentChat } from '../lib/recent-chats'
@@ -20,15 +20,14 @@ export function useRecentChats(): {
   openChat: (r: RecentChat) => void
   deleteChat: (r: RecentChat) => void
 } {
-  const { page, go, chatHidden, toggleChat, setProjectPage } = useUi()
+  const page = useUi((s) => s.page)
   // The last project opened: its chats stay listed on Projects, Home and Settings too.
   const project = useCurrentProject()
   const lists = useChatLists(project ? [project.id] : [])
   const currentProject = project?.id ?? null
-  const open = useProjects((s) => s.open)
   const currentChat = useChat((s) => s.currentChat)
   const messages = useChat((s) => s.messages)
-  const { openChat, deleteChat } = useChat()
+  const deleteChat = useChat((s) => s.deleteChat)
   const [showAll, setShowAll] = useState(false)
 
   // Highlighted only while the project is on screen.
@@ -46,15 +45,7 @@ export function useRecentChats(): {
       const last = messages[r.chat.id]?.at(-1)
       return last?.role === 'assistant' && last.status === 'working'
     },
-    openChat: (r) => {
-      // The chat is chosen first, so the project opens on it rather than its latest.
-      void openChat(r.projectId, r.chat.id).then(() => {
-        open(r.projectId)
-        go('project')
-        setProjectPage(null)
-        if (chatHidden) toggleChat()
-      })
-    },
+    openChat: (r) => void showChat(r.projectId, r.chat.id),
     deleteChat: (r) => void deleteChat(r.projectId, r.chat.id)
   }
 }

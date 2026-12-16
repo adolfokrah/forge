@@ -1,4 +1,4 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+This is an Expo/React Native mobile application for iOS and Android only. It has no web build: never add `react-native-web` or run `expo start --web`; a website is its own project. Prioritize mobile-first patterns and performance.
 
 ## Expo has changed — do not trust your training data
 

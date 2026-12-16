@@ -12,13 +12,23 @@ every SDK release, so check the versioned docs for the `expo` version in `packag
 
 ## How the person sees it
 
-Forge runs the dev server (`npx expo start --host lan`) and shows a QR code in the Preview
-tab. The person opens the app on their own phone in **Expo Go**, and it reloads as you
+Forge runs the dev server (`npx expo start --host lan`) and shows a page with a QR code in
+a browser tab. The person opens the app on their own phone in **Expo Go**, and it reloads as you
 change files. They don't see it inside Forge, so:
 
 - Never start, stop or restart the dev server yourself.
 - Never write `[preview:]` lines.
 - Say in plain words what changed and what to tap on the phone to see it.
+
+## Not a website
+
+The phone app is only a phone app. Its web build (`react-native-web`, `expo start --web`,
+pressing `w`) is not the person's website or web app:
+
+- Never run, open, offer or publish it as "the web version", and never send the person to a
+  `localhost` address to try the app.
+- When they want a website or web app too, say it's made as its own website project in
+  Forge (Home, then Website), built with web tools, not from this app's React Native code.
 
 ## Keep it working in Expo Go
 

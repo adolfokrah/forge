@@ -42,9 +42,11 @@ const forge = {
     /** "darwin", "win32" or "linux": the title bar is laid out for each. */
     platform: process.platform,
     titlebarTheme: (theme: 'dark' | 'light') => invoke('app:titlebar-theme', theme),
+    chatOnScreen: (chatId: string | null) => invoke('app:chat-on-screen', chatId),
     openLinkIn: (url: string, where: 'forge' | 'external') =>
       invoke('app:open-link-in', url, where),
-    onOpenLink: (cb: (p: IpcEventMap['app:open-link']) => void) => on('app:open-link', cb)
+    onOpenLink: (cb: (p: IpcEventMap['app:open-link']) => void) => on('app:open-link', cb),
+    onOpenChat: (cb: (p: IpcEventMap['app:open-chat']) => void) => on('app:open-chat', cb)
   },
   updates: {
     status: () => invoke('update:status'),
@@ -245,7 +247,7 @@ const forge = {
       invoke('changes:base-file', projectId, base, path)
   },
   mobile: {
-    connect: (projectId: string) => invoke('mobile:connect', projectId)
+    page: (projectId: string) => invoke('mobile:page', projectId)
   },
   motion: {
     status: () => invoke('motion:status'),

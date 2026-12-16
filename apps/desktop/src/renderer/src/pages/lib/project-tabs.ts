@@ -19,11 +19,10 @@ export const TOOL_TABS: { id: ToolTab; icon: IconName; label: string }[] = [
 ]
 
 /**
- * The tool tabs a project opens with: none. Tabs join the row when the person opens them
- * ("+", the palette) or when the AI's work calls for one (the board for sketches, Motion
- * for a video).
+ * The tool tabs a project opens with: Design and Motion. The others join the row from "+"
+ * or the palette; the site and other pages are browser tabs beside them.
  */
-export const DEFAULT_TOOL_TABS: ToolTab[] = []
+export const DEFAULT_TOOL_TABS: ToolTab[] = ['artifacts', 'motion']
 
 /** A project's pane: the tab showing, the tool tabs in the row, and the lazy tabs mounted so far. */
 export interface PaneTabs {
@@ -109,11 +108,6 @@ export function shownToolTabs(open: ToolTab[], isLive: boolean): ToolTab[] {
   return open.filter((id) => id !== 'analytics' || isLive)
 }
 
-/** The site's own tab: the project's name, then Preview ("Forge · Preview"). */
-export function siteTabLabel(projectName: string | undefined): string {
-  return projectName ? `${projectName} · Preview` : 'Preview'
-}
-
 /** Frames the AI sketched since the person last looked at the board. */
 export function newFrameCount(frameCount: number | undefined, framesSeen: number | null): number {
   return framesSeen === null || frameCount === undefined ? 0 : frameCount - framesSeen
@@ -126,25 +120,4 @@ export function shouldMarkFramesSeen(
   tab: Tab
 ): boolean {
   return framesSeen === null || tab === 'artifacts' || frameCount < framesSeen
-}
-
-/** Whether a reply just sketched new frames while the board isn't showing. */
-export function shouldOpenBoard({
-  replying,
-  before,
-  frameCount,
-  tab
-}: {
-  replying: boolean
-  before: number | undefined
-  frameCount: number | undefined
-  tab: Tab
-}): boolean {
-  return (
-    replying &&
-    before !== undefined &&
-    frameCount !== undefined &&
-    frameCount > before &&
-    tab !== 'artifacts'
-  )
 }

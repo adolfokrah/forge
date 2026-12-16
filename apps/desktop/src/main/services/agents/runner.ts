@@ -61,7 +61,14 @@ import { active } from './active-runs'
 import { snapshotFrames } from '../artifacts/history'
 import { LIMIT_WORDS, limitMessage } from './limit-message'
 import { projectNotes, withSkill } from './project-prompt'
-import { ARTIFACTS_NOTE, ARTIFACTS_TURN, BROWSER_NOTE, MEDIA_NOTE, SETUP_NOTE } from './turn-notes'
+import {
+  ARTIFACTS_NOTE,
+  ARTIFACTS_TURN,
+  BROWSER_NOTE,
+  cardsNote,
+  MEDIA_NOTE,
+  SETUP_NOTE
+} from './turn-notes'
 import { ensureMotionRuntime } from '../motion/runtime'
 import { withMotionTools } from '../motion/agent-env'
 import { MOTION_NOTE, motionTurnNote } from '../motion/motion-note'
@@ -70,6 +77,7 @@ import { watchVideos } from '../motion/watch'
 import { growDesignProject, hasNoSite } from '../projects/grow'
 import { EXPO_PLUGIN_DIR, EXPO_SKILLS_DIR } from '../mobile/paths'
 import { mobileTurnNote } from '../mobile/mobile-note'
+import { notifyReplyDone } from '../system/notify'
 
 // Which turns are running lives in active-runs.ts; re-exported for existing importers.
 export { cancelAll, cancelMessage, isBusy } from './active-runs'
@@ -84,7 +92,8 @@ export async function sendMessage({
   effort,
   planFirst,
   target: sentFrom,
-  motionVideo
+  motionVideo,
+  inView = null
 }: SendMessageArgs): Promise<void> {
   const busy = active.get(projectId)
   if (busy)
@@ -206,6 +215,7 @@ export async function sendMessage({
   const prompt = promptWithAttachments(asked, saved)
   // Whether the reply finished on its own (not stopped, not failed).
   let finished = false
+  const chatRef = { projectId, chatId, projectName: project.name }
   // Images and videos the AI saves (anywhere in the project) show in the chat as they
   // appear: checked after each step, and once more before the reply ends so it's saved
   // with them.
@@ -302,7 +312,7 @@ export async function sendMessage({
     : ''
   const sent = /^\//.test(prompt)
     ? prompt
-    : `${prompt}\n\n(${MEDIA_NOTE} ${ARTIFACTS_NOTE}${pagesNote} ${MOTION_NOTE}${project.kind === 'mobile' ? ` ${mobileTurnNote(previewLogs(projectId))}` : ''}${target === 'artifacts' ? ` ${ARTIFACTS_TURN}${pageName ? ` It shows the "${pageName}" page: new frames go there unless they name another page.` : ''}` : target === 'motion' ? ` ${motionTurnNote({ video: motionVideo ?? null, skillsDir: MOTION_SKILLS_DIR, previewUrl: status.state === 'running' ? status.url : null })}` : routeNote})\n\n${connectors.reminder}`
+    : `${prompt}\n\n(${MEDIA_NOTE} ${ARTIFACTS_NOTE}${pagesNote} ${MOTION_NOTE} ${cardsNote(inView, project.kind === 'mobile')}${project.kind === 'mobile' ? ` ${mobileTurnNote(previewLogs(projectId))}` : ''}${target === 'artifacts' ? ` ${ARTIFACTS_TURN}${pageName ? ` It shows the "${pageName}" page: new frames go there unless they name another page.` : ''}` : target === 'motion' ? ` ${motionTurnNote({ video: motionVideo ?? null, skillsDir: MOTION_SKILLS_DIR, previewUrl: status.state === 'running' ? status.url : null })}` : routeNote})\n\n${connectors.reminder}`
   // A fresh AI conversation in a chat that already has messages (switched between Claude
   // or another AI, or the saved one is gone) gets a recap of the chat so far. Slash commands
   // must stay first, so they don't.
@@ -459,6 +469,7 @@ export async function sendMessage({
     media.stop()
     clearInterval(watchdog)
     active.delete(projectId)
+    if (finished) notifyReplyDone(chatRef, lastText)
     // One version per frame for the whole reply, however many steps it took.
     void snapshotFrames(project.path)
       .then(() => emit('artifacts:changed', { projectId }))

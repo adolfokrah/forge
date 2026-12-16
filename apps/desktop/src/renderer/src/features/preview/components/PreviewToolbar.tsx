@@ -6,7 +6,7 @@ import type { PreviewTab } from '@shared/ipc-types'
 import type { PreviewDevice } from '../types'
 import { NAV_BUTTON } from '../lib/address-classes'
 import { TabAddress } from './TabAddress'
-import { SiteAddress } from './SiteAddress'
+import { EmptyAddress } from './EmptyAddress'
 import { DeviceToggle } from './DeviceToggle'
 
 /**
@@ -14,29 +14,23 @@ import { DeviceToggle } from './DeviceToggle'
  * Annotate, Phone/Desktop, Stop while the AI drives it, and open in your browser.
  */
 export function PreviewToolbar({
-  projectId,
   url,
-  hidden,
   annotating,
   note,
   device,
   aiDriving,
-  onReload,
   onAnnotate,
   onDevice,
   onOpenInBrowser,
   onStopAi,
   tab
 }: {
-  projectId: string
   url: string | null
-  hidden: boolean
   annotating: boolean
   note: string | null
   device: PreviewDevice
   /** The AI is using the preview right now: Stop shows. */
   aiDriving: boolean
-  onReload: () => void
   onAnnotate: () => void
   onDevice: (device: PreviewDevice) => void
   onOpenInBrowser: () => void
@@ -52,7 +46,7 @@ export function PreviewToolbar({
           size="icon"
           title="Back"
           className={NAV_BUTTON}
-          disabled={!url || !tab}
+          disabled={!tab}
           onClick={() => tab && previewTab('back', tab.id)}
         >
           <Icon name="arrow-left" />
@@ -62,28 +56,23 @@ export function PreviewToolbar({
           size="icon"
           title="Forward"
           className={NAV_BUTTON}
-          disabled={!url || !tab}
+          disabled={!tab}
           onClick={() => tab && previewTab('forward', tab.id)}
         >
           <Icon name="arrow-right" />
         </Button>
-        {/* The site's tab reloads to its home page; other tabs reload where they are. */}
         <Button
           variant="ghost"
           size="icon"
           title="Reload"
           className={NAV_BUTTON}
-          disabled={!url}
-          onClick={() => (tab && !tab.site ? previewTab('reload', tab.id) : onReload())}
+          disabled={!tab}
+          onClick={() => tab && previewTab('reload', tab.id)}
         >
           <Icon name="refresh" />
         </Button>
       </div>
-      {tab && !tab.site ? (
-        <TabAddress tab={tab} />
-      ) : (
-        <SiteAddress projectId={projectId} url={url} active={!!url && !hidden} note={note} />
-      )}
+      {tab ? <TabAddress tab={tab} note={note} /> : <EmptyAddress />}
       {aiDriving && (
         <Button
           size="xs"

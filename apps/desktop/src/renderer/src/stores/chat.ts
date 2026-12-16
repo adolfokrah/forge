@@ -2,7 +2,9 @@ import { create } from 'zustand'
 import { queryClient } from '@renderer/lib/query'
 import { chatsKey, fetchChat, fetchChatList, setChatList } from '@renderer/queries/chats'
 import type { AgentEvent, AttachmentInput, ChatSummary } from '@shared/models'
-import type { MessageOptions } from '@shared/ipc-types'
+import type { ChatTarget, MessageOptions } from '@shared/ipc-types'
+import { useUi } from './ui'
+import { useProjectTabsStore } from './project-tabs'
 import {
   applyEvent,
   forStorage,
@@ -102,7 +104,8 @@ export const useChat = create<ChatState>((set, get) => ({
       text,
       modelId,
       attachments: attachments?.inputs ?? [],
-      ...options
+      ...options,
+      inView: tabInView(projectId)
     })
     if (!res.success) {
       set((s) => ({
@@ -197,4 +200,11 @@ export function subscribeChatEvents(): () => void {
     if (frame) cancelAnimationFrame(frame)
     flush()
   }
+}
+
+/** The tab on screen in the project's pane, as the AI is told (its cards are for the others). */
+function tabInView(projectId: string): ChatTarget | null {
+  if (useUi.getState().paneHidden) return null
+  const tab = useProjectTabsStore.getState().byProject[projectId]?.tab
+  return tab === 'preview' ? 'site' : tab === 'artifacts' || tab === 'motion' ? tab : null
 }

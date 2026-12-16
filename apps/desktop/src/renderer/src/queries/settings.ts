@@ -12,7 +12,8 @@ export const APP_SETTINGS_FALLBACK: AppSettings = {
   codeFontSize: 13,
   saveVersions: true,
   autoStartPreview: true,
-  usageStats: true
+  usageStats: true,
+  notifyWhenDone: true
 }
 
 /** Forge-wide settings (the Settings screen). They only change from that screen. */
