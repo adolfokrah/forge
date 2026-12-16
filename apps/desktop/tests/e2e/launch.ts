@@ -47,18 +47,26 @@ export async function openProject(win: Page, name: string): Promise<void> {
   await win.getByTestId('project-card').filter({ hasText: name }).first().click()
 }
 
-/** Opens the sample project from the Projects page. */
+/** Opens the sample project from the Projects page, and its pane (a project opens with the chat alone). */
 export async function openSample(win: Page): Promise<void> {
   await toHome(win)
   await openProject(win, SAMPLE)
-  await expect(win.getByRole('tab', { name: /Preview$/ })).toBeVisible({ timeout: 15_000 })
+  await showTabs(win)
+  await expect(win.getByRole('tab', { name: 'Your site' })).toBeVisible({ timeout: 15_000 })
+}
+
+/** Opens the project's pane (its tabs) from the chat's header. */
+export async function showTabs(win: Page): Promise<void> {
+  await win.getByRole('button', { name: 'Show tabs' }).click()
 }
 
 /** The sample project's folder (the starter is named after the project). */
 export const sampleDir = (home: string): string => join(home, 'projects', 'sample-shop')
 
-/** Opens a tool tab (Design, Motion…) from the pane's "+" menu. */
+/** Shows a tool tab (Design, Motion…): from the row when it's open, else from the "+" menu. */
 export async function openToolTab(win: Page, label: string): Promise<void> {
+  const open = win.getByRole('tab', { name: label, exact: true })
+  if (await open.count()) return open.click()
   // The row's "+" (a browser tab can be called "New tab" too).
   await win.locator('[aria-label="New tab"][data-slot="dropdown-menu-trigger"]').click()
   await win.getByRole('menuitem', { name: label }).click()

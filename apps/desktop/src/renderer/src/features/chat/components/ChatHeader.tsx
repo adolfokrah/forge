@@ -43,8 +43,8 @@ export function ChatHeader({ projectId }: { projectId: string }): React.JSX.Elem
         <Button
           variant="ghost"
           size="icon-xs"
-          title={wide ? 'Show the preview again' : 'Chat full width'}
-          aria-label={wide ? 'Show the preview again' : 'Chat full width'}
+          title={wide ? 'Show tabs' : 'Chat full width'}
+          aria-label={wide ? 'Show tabs' : 'Chat full width'}
           aria-pressed={wide}
           className="text-text-faint"
           onClick={toggleWide}

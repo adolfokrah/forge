@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { launch, openSample } from './launch'
+import { launch, openProject, openSample, SAMPLE, showTabs, toHome } from './launch'
 
 test('the sidebar, chat and pane are each resizable, and the sidebar hides and comes back', async () => {
   const { app, win } = await launch()
@@ -38,8 +38,23 @@ test('the chat can take the whole width, and the pane comes back', async () => {
   const before = (await composer.boundingBox())!.width
   await win.getByRole('button', { name: 'Chat full width' }).click()
   await expect.poll(async () => (await composer.boundingBox())!.width).toBeGreaterThan(before + 200)
-  await win.getByRole('button', { name: 'Show the preview again' }).click()
+  await win.getByRole('button', { name: 'Show tabs' }).click()
   await expect.poll(async () => (await composer.boundingBox())!.width).toBeLessThan(before + 50)
+  await app.close()
+})
+
+test('a project opens with the chat alone; its tabs are Design, Motion and the site', async () => {
+  const { app, win } = await launch()
+  await toHome(win)
+  await openProject(win, SAMPLE)
+  await expect(win.getByRole('button', { name: 'Show tabs' })).toBeVisible({ timeout: 15_000 })
+  // The chat has the whole width until the tabs are shown.
+  const composer = win.getByRole('textbox').first()
+  const wide = (await composer.boundingBox())!.width
+  await showTabs(win)
+  for (const name of ['Your site', 'Design', 'Motion'])
+    await expect(win.getByRole('tab', { name, exact: true })).toBeVisible()
+  await expect.poll(async () => (await composer.boundingBox())!.width).toBeLessThan(wide - 200)
   await app.close()
 })
 
@@ -48,10 +63,12 @@ test('closing the last tab hides the pane, and bringing it back opens the site',
   await openSample(win)
   const composer = win.getByRole('textbox').first()
   const before = (await composer.boundingBox())!.width
-  await win.getByRole('tab', { name: /Preview$/ }).hover()
-  await win.getByRole('button', { name: /^Close .*Preview$/ }).click()
+  for (const name of ['Design', 'Motion', 'Your site']) {
+    await win.getByRole('tab', { name, exact: true }).hover()
+    await win.getByRole('button', { name: `Close ${name}` }).click()
+  }
   await expect.poll(async () => (await composer.boundingBox())!.width).toBeGreaterThan(before + 200)
-  await win.getByRole('button', { name: 'Show the preview again' }).click()
-  await expect(win.getByRole('tab', { name: /Preview$/ })).toBeVisible()
+  await showTabs(win)
+  await expect(win.getByRole('tab', { name: 'Your site' })).toBeVisible()
   await app.close()
 })
