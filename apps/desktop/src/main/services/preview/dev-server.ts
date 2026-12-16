@@ -4,7 +4,7 @@ import { createInterface } from 'readline'
 import type { PreviewStatus } from '@shared/models'
 import { emit } from '../../lib/events'
 import { getUserEnv } from '../agents/shell-env'
-import { devCommand, findPackageManager } from '../projects/package-manager'
+import { devCommand, findPackageManager, type DevCommand } from '../projects/package-manager'
 import { forget, remember } from './leftovers'
 import { findRunningServer, stillRunsFrom } from './running-servers'
 import { choosePort, withPort } from './port'
@@ -18,6 +18,8 @@ interface Running {
 }
 
 const servers = new Map<string, Running>()
+/** The command the AI ran each project's website with (run_server), reused on restarts. */
+const commands = new Map<string, string>()
 const LOG_LIMIT = 500
 const logs = new Map<string, string[]>()
 
@@ -85,8 +87,14 @@ function ownPorts(): Set<number> {
  */
 async function attach(projectId: string, dir: string): Promise<PreviewStatus | null> {
   const found = await findRunningServer(dir, ownPorts())
-  if (!found) return null
-  const { pid, port, url } = found
+  return found ? attachTo(projectId, found) : null
+}
+
+/** Shows a server Forge didn't start (its process, port and address). */
+function attachTo(
+  projectId: string,
+  { pid, port, url }: { pid: number; port: number; url: string }
+): PreviewStatus {
   const watch = setInterval(() => {
     try {
       process.kill(pid, 0)
@@ -117,8 +125,11 @@ export async function startPreview(
   dir: string,
   /** Where .forge/start.json lives (a version preview uses its project's). */
   configDir = dir,
-  /** Show a server already running from `dir` if there is one (never for version previews). */
-  opts: { attach?: boolean } = {}
+  /**
+   * `attach`: show a server already running from `dir` if there is one (never for version
+   * previews). `command`: what to run (the AI's run_server), instead of the start file.
+   */
+  opts: { attach?: boolean; command?: string } = {}
 ): Promise<PreviewStatus> {
   const existing = servers.get(projectId)
   if (existing && existing.status.state !== 'failed') return existing.status
@@ -135,7 +146,9 @@ export async function startPreview(
   // the browser falls back to 127.0.0.1 when localhost's IPv6 address doesn't answer.
   const url = `http://127.0.0.1:${port}/`
   const shown = `http://localhost:${port}/`
-  const cmd = await devCommand(configDir, port)
+  if (opts.command) commands.set(projectId, opts.command)
+  const command = opts.command ?? commands.get(projectId)
+  const cmd: DevCommand = command ? { kind: 'shell', command } : await devCommand(configDir, port)
   const pm = cmd.kind === 'vite' ? await findPackageManager(env, dir) : null
   const [bin, args] = pm
     ? [pm.bin, pm.run('dev', cmd.kind === 'vite' ? cmd.args : [])]
@@ -157,8 +170,19 @@ export async function startPreview(
   setStatus(projectId, { state: 'starting' })
   log(projectId, pm ? `$ ${pm.name} ${args.join(' ')}` : `$ ${args[1]}`)
 
+  // Vite refuses to start a second server for the same project and names the one running
+  // (a leftover from an earlier Forge, or one the person started): Forge shows that one.
+  let holder: { pid: number; port: number; url: string } | null = null
+  // The address the server prints ("Local: http://localhost:5173/"): a command that ignores
+  // $PORT still shows.
+  let heard: string | null = null
   for (const stream of [proc.stdout, proc.stderr]) {
-    if (stream) createInterface({ input: stream }).on('line', (line) => log(projectId, line))
+    if (stream)
+      createInterface({ input: stream }).on('line', (line) => {
+        log(projectId, line)
+        holder ??= viteLockHolder(line)
+        heard ??= localAddressIn(line)
+      })
   }
   let alive = true
   proc.on('exit', (code) => {
@@ -166,6 +190,11 @@ export async function startPreview(
     if (proc.pid) forget(proc.pid)
     if (servers.get(projectId)?.stop !== stop) return
     servers.delete(projectId)
+    if (holder) {
+      log(projectId, `Another server for this project is already running (PID ${holder.pid}).`)
+      attachTo(projectId, holder)
+      return
+    }
     const s =
       code === 0 || code === null
         ? { state: 'stopped' as const }
@@ -174,9 +203,18 @@ export async function startPreview(
   })
 
   // Next.js and friends compile on first visit, so give them longer.
-  const up = await waitUntilUp(url, () => alive, 120_000)
-  const status: PreviewStatus = up
-    ? { state: 'running', url: shown }
+  const found = await waitForAddress(
+    [url],
+    () => heard,
+    () => alive,
+    120_000
+  )
+  // It gave way to a server already running for the project: that one shows.
+  const taken = servers.get(projectId)?.status
+  if (!found && taken?.state === 'running' && taken.attached) return taken
+  const up = !!found
+  const status: PreviewStatus = found
+    ? { state: 'running', url: found === url ? shown : found }
     : { state: 'failed', message: 'The preview did not start.' }
   if (alive || !up) setStatus(projectId, status)
   return status
@@ -214,6 +252,14 @@ export async function releaseAttached(projectId: string, dir: string): Promise<b
   return true
 }
 
+/** Stops only the project's website server (its other processes keep running). */
+export function stopSite(projectId: string): void {
+  const running = servers.get(projectId)
+  if (!running) return
+  servers.delete(projectId)
+  running.stop()
+}
+
 /** Stops Forge's own preview server (and the project's other processes); a server that was already running is only let go of. */
 export function stopPreview(projectId: string): void {
   stopProcesses(projectId)
@@ -226,4 +272,61 @@ export function stopPreview(projectId: string): void {
 export function stopAllPreviews(): void {
   for (const id of [...servers.keys()]) stopPreview(id)
   stopAllProcesses()
+}
+
+/**
+ * The server Vite says already runs this project ("Found another Vite dev process for
+ * this project at http://localhost:5173/ (PID 1234)"), or null for any other line.
+ */
+export function viteLockHolder(line: string): { pid: number; port: number; url: string } | null {
+  // eslint-disable-next-line no-control-regex
+  const plain = line.replace(/\u001b\[[0-9;]*m/g, '')
+  const m =
+    /Found another Vite dev process for this project at (http:\/\/(?:localhost|127\.0\.0\.1):(\d+)\/?)\S*\s*\(PID (\d+)\)/.exec(
+      plain
+    )
+  if (!m) return null
+  return { url: `http://localhost:${m[2]}/`, port: Number(m[2]), pid: Number(m[3]) }
+}
+
+/**
+ * A local address a server printed ("➜  Local:   http://localhost:5173/"), as Forge shows
+ * it (localhost), or null. Network addresses (192.168…) aren't the preview's.
+ */
+export function localAddressIn(line: string): string | null {
+  // eslint-disable-next-line no-control-regex
+  const plain = line.replace(/\u001b\[[0-9;]*m/g, '')
+  const m = /\bhttps?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\]):(\d{2,5})/.exec(plain)
+  return m ? `http://localhost:${m[1]}/` : null
+}
+
+/** Any HTTP answer from the address (a 404 still means a server is listening there). */
+async function answers(address: string): Promise<boolean> {
+  try {
+    await fetch(address.replace('//localhost:', '//127.0.0.1:'), {
+      signal: AbortSignal.timeout(2000)
+    })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Waits for the server to answer at one of `addresses`, or at the address it prints
+ * (`heard`). Returns the address that answered, or null when it stopped or took too long.
+ */
+export async function waitForAddress(
+  addresses: string[],
+  heard: () => string | null,
+  isAlive: () => boolean,
+  timeoutMs: number
+): Promise<string | null> {
+  const end = Date.now() + timeoutMs
+  while (Date.now() < end && isAlive()) {
+    for (const a of [...addresses, heard()].filter((x): x is string => !!x))
+      if (await answers(a)) return a
+    await new Promise((r) => setTimeout(r, 300))
+  }
+  return null
 }

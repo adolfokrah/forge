@@ -13,13 +13,11 @@ export function PreviewEmptyState({
   projectId,
   status,
   aiWorking,
-  autoStartPreview,
   start
 }: {
   projectId: string
   status: PreviewStatus | undefined
   aiWorking: boolean
-  autoStartPreview: boolean
   start: UseMutationResult<unknown, Error, void>
 }): React.JSX.Element {
   if (status?.state === 'failed' && status.approve && !aiWorking)
@@ -30,16 +28,17 @@ export function PreviewEmptyState({
         <PreviewNote icon={<Spinner />} text="Forge is getting this project ready…" />
       ) : status?.state === 'failed' ? (
         <PreviewFailed projectId={projectId} message={status.message} start={start} />
-      ) : (status === undefined || status.state === 'stopped') &&
-        !autoStartPreview &&
-        !aiWorking ? (
-        <PreviewNote icon={<Icon name="browser" />} text="The preview starts when you’re ready.">
+      ) : (status === undefined || status.state === 'stopped') && !aiWorking ? (
+        <PreviewNote
+          icon={<Icon name="browser" />}
+          text="Nothing is running yet. Forge starts your app as it builds it, or start it now."
+        >
           <Button
             size="sm"
             className="h-[34px] font-medium"
             disabled={start.isPending}
             onClick={() => start.mutate()}
-            title="Start this project's preview (Settings > Projects)"
+            title="Start this project's app"
           >
             <Icon name="play" className="size-[14px]" /> Start preview
           </Button>

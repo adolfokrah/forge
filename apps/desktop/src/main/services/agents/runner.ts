@@ -8,7 +8,7 @@ import { isBlocked } from '../usage/usage'
 import { saveVersionFiles, unsavedFiles } from '../history/git'
 import { getAppSettings } from '../settings/app-settings'
 import { autoBackup } from '../github/projects'
-import { afterReply, prepareProject, runApprovedNow } from '../projects/setup'
+import { afterReply, runApprovedNow } from '../projects/setup'
 import { snapshotChanges, snapshotRunInputs } from '../projects/run-snapshot'
 import { agentInstructions, FORGE_PLUGIN_DIR } from './instructions'
 import { browserServerUrl, CLAUDE_TOOL_NAMES, grant, SERVER_NAME } from '../browser/mcp-server'
@@ -74,7 +74,7 @@ import { withMotionTools } from '../motion/agent-env'
 import { MOTION_NOTE, motionTurnNote } from '../motion/motion-note'
 import { MOTION_SKILLS_DIR } from '../motion/paths'
 import { watchVideos } from '../motion/watch'
-import { growDesignProject, hasNoSite } from '../projects/grow'
+import { growDesignProject } from '../projects/grow'
 import { EXPO_PLUGIN_DIR, EXPO_SKILLS_DIR } from '../mobile/paths'
 import { mobileTurnNote } from '../mobile/mobile-note'
 import { notifyReplyDone } from '../system/notify'
@@ -496,11 +496,10 @@ export async function sendMessage({
       hidden = before && after ? snapshotChanges(before, after) : null
     }
     if (await afterReply(latest, permissions, changed, finished, { hidden, approvedBefore })) return
+    // Forge doesn't start the app itself: the AI does (run_server). What it changed shows
+    // in a running preview without a refresh by hand.
     const status = previewStatus(projectId)
-    if (hasNoSite(latest)) return
-    if (status.state !== 'running') void prepareProject(latest)
-    // What it changed shows in the preview without a refresh by hand.
-    else if (changed?.length) refreshSite(status.url)
+    if (status.state === 'running' && changed?.length) refreshSite(status.url)
   })
 }
 

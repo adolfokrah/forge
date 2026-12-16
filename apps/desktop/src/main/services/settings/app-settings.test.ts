@@ -28,7 +28,7 @@ describe('parseAppSettings', () => {
 
 describe('AppSettingsPatch', () => {
   it('accepts a partial change', () => {
-    expect(AppSettingsPatch.safeParse({ autoStartPreview: false }).success).toBe(true)
+    expect(AppSettingsPatch.safeParse({ saveVersions: false }).success).toBe(true)
   })
   it('refuses unknown settings and values out of range', () => {
     expect(AppSettingsPatch.safeParse({ projectsFolder: '/tmp' }).success).toBe(false)

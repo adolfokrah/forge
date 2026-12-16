@@ -21,11 +21,6 @@
   --ink-3: #1f1f24; /* selected rows, hovers, chips */
   --line: #1f1f24; /* borders and dividers */
   --card: #15151a; /* cards, menus, dialogs, the composer */
-  --glass: color-mix(
-    in srgb,
-    #111114 28%,
-    transparent
-  ); /* the sidebar: mostly the blurred desktop, lightly tinted */
   --field: #111112; /* text fields */
   --line-soft: color-mix(
     in srgb,
@@ -102,7 +97,6 @@
   --ink-3: #e2e2e6; /* selected tab, row, chip: clearly darker than the panels */
   --ink-hover: #eaeaed;
   --card: #ffffff;
-  --glass: color-mix(in srgb, #f2f2f2 38%, transparent);
   --field: #ffffff;
   --line: #e3e3e3;
   --line-strong: #c7c7c7;

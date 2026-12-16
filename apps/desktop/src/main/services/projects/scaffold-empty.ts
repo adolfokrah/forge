@@ -53,8 +53,8 @@ When they ask to build a design for real:
    and Tailwind on Cloudflare Workers, see the forge-server skill), then build the design.
 3. A mobile app: set it up in this folder with Expo (\`npx create-expo-app@latest\` with the
    default template, Expo Router; see the forge-mobile skill), then build the design.
-4. Write \`.forge/start.json\` with the command that starts it on $PORT (for Expo:
-   \`npx expo start --port $PORT --host lan\`). Forge then shows it in the Preview.
+4. Start it with Forge's \`run_server\` tool, on $PORT (for Expo, named "Mobile app":
+   \`npx expo start --port $PORT --host lan\`), then open it with \`browser_navigate\`.
 5. If they want both a website and a mobile app: when the two share data, sign-in or a
    brand, recommend keeping both in this folder (\`apps/web\` and \`apps/mobile\`, with shared
    code in \`packages/\`); otherwise suggest making the second one a new project from

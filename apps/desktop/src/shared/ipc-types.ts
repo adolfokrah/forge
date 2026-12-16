@@ -529,6 +529,8 @@ export type IpcEventMap = {
   'hosting:tail': { projectId: string; status: TailState }
   'project:setup': { projectId: string; step: SetupStep; state: StepState; message?: string }
   'preview:status': { projectId: string; status: PreviewStatus }
+  /** One of the project's other processes (the mobile app, a worker) started or stopped. */
+  'preview:processes': { projectId: string }
   /** A line for one of the project's Logs tabs (`stream` names the tab; new names add tabs). */
   'preview:log': { projectId: string; line: string; stream?: string }
   'update:status': UpdateStatus

@@ -5,7 +5,6 @@ import type { PreviewStatus } from '@shared/models'
 import { getProject } from '../projects/store'
 import { prepareProject } from '../projects/setup'
 import { hasNoSite } from '../projects/grow'
-import { getAppSettings } from '../settings/app-settings'
 import { previewStatus, releaseAttached } from './dev-server'
 import { capture, pageInfo, type PageInfo, type Rect } from './inspect'
 import { pageShot, savedShot } from './page-shot'
@@ -33,12 +32,13 @@ export function runningUrl(projectId: string): string {
   return status.url
 }
 
-/** The preview's state, bringing a stopped preview back when it should be running. */
+/**
+ * The preview's state. Forge doesn't start apps on its own (the AI does, with
+ * run_server); a preview the person started with Start comes back if it stops.
+ */
 export async function previewStatusAndResume(projectId: string): Promise<PreviewStatus> {
   const status = previewStatus(projectId)
-  // Reopening a project (or restarting Forge) brings its preview back, unless the
-  // person turned that off in Settings: then it waits for the Start button.
-  if (status.state === 'stopped' && (getAppSettings().autoStartPreview || started.has(projectId))) {
+  if (status.state === 'stopped' && started.has(projectId)) {
     const project = await getProject(projectId)
     // A video project has no site to start until the person asks the AI for one.
     if (!hasNoSite(project) || (await hasSite(project.path))) void prepareProject(project)

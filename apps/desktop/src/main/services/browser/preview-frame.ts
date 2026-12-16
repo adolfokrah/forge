@@ -7,6 +7,7 @@ import * as page from './page-scripts'
 import * as more from './page-scripts-more'
 import { watchNetwork } from './network-log'
 import { ToolError } from './tool-error'
+import { ensurePreview } from './ensure-preview'
 
 // Finding the live preview's active tab and running page scripts in it. Tab 1 is the
 // project's own site; other tabs hold pages it opened, or the AI did (open_tab).
@@ -40,7 +41,8 @@ export function previewUrl(projectId: string): string {
 export async function frameFor(
   projectId: string
 ): Promise<{ contents: WebContents; frame: WebFrameMain; rect: Rect }> {
-  previewUrl(projectId)
+  // Not running: Forge starts it, as the person's Start button would.
+  await ensurePreview(projectId)
   emit('preview:control', { projectId, action: 'show' })
   for (let i = 0; i < 20; i++) {
     const contents = previewContents()

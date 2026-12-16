@@ -43,7 +43,9 @@ describe('forge-browser MCP server', () => {
     }
     const names = list.result.tools.map((t) => t.name)
     // Named like Playwright MCP's tools.
-    expect(names.every((n) => n.startsWith('browser_'))).toBe(true)
+    expect(names.filter((n) => n !== 'run_server').every((n) => n.startsWith('browser_'))).toBe(
+      true
+    )
     for (const n of ['browser_snapshot', 'browser_click', 'browser_type', 'browser_tabs'])
       expect(names).toContain(n)
   })

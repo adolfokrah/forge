@@ -1,7 +1,6 @@
 import { addProject, listProjects } from './store'
 import { scaffoldProject } from './scaffold'
 import { getUserEnv } from '../agents/shell-env'
-import { setAppSettings } from '../settings/app-settings'
 import { saveVersion } from '../history/git'
 
 /**
@@ -10,7 +9,6 @@ import { saveVersion } from '../history/git'
  * save a version the way an AI reply does.
  */
 export async function seedForE2E(): Promise<void> {
-  setAppSettings({ autoStartPreview: false })
   if (!(await listProjects()).length) {
     const dir = await scaffoldProject('Sample Shop', await getUserEnv())
     await addProject('Sample Shop', dir)

@@ -55,8 +55,6 @@ export interface AppSettings {
   codeFontSize: number
   /** Save a version after every AI reply. Off: the person saves from History. */
   saveVersions: boolean
-  /** Start a project's preview as soon as it opens. Off: it waits for a Start button. */
-  autoStartPreview: boolean
   /** Send one anonymous heartbeat a day (install id, version, OS, AI set up). */
   usageStats: boolean
   /** A desktop notification when a chat finishes while the person isn't looking at it. */

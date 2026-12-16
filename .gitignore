@@ -5,6 +5,10 @@ dist
 node_modules
 out
 out-e2e
+out-win
+dist-win
+out-hero
+out-tour
 playwright-report
 test-results
 .env

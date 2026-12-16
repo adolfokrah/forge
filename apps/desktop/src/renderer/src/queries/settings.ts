@@ -11,7 +11,6 @@ export const APP_SETTINGS_FALLBACK: AppSettings = {
   newReposPrivate: true,
   codeFontSize: 13,
   saveVersions: true,
-  autoStartPreview: true,
   usageStats: true,
   notifyWhenDone: true
 }

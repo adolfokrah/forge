@@ -4,7 +4,8 @@ import { spawnTool as spawn } from '../../lib/spawn'
 import { groupOptions, killTree, shellCommand } from '../../lib/platform'
 import { getUserEnv } from '../agents/shell-env'
 import { forget, remember } from './leftovers'
-import { log, waitUntilUp } from './dev-server'
+import { emit } from '../../lib/events'
+import { localAddressIn, log, waitForAddress } from './dev-server'
 import { freePort, withPort } from './port'
 
 // The project's other processes, beside its website's server: a mobile app (`phone` in
@@ -28,8 +29,9 @@ export function processStatus(projectId: string, name: string): PreviewStatus | 
 }
 
 /**
- * Starts one of the project's processes (once). `waitForPort`: it serves on $PORT, so it
- * counts as running once that answers; otherwise as soon as it starts.
+ * Starts one of the project's processes (once). It counts as running once it answers on
+ * $PORT or at the address it prints; `waitForPort` false: a process that may serve nothing
+ * (a worker) counts as running after a short wait even without an address.
  */
 export async function startProcess(
   projectId: string,
@@ -59,8 +61,13 @@ export async function startProcess(
   const me: Running = { stop, status: { state: 'starting' } }
   mine.set(name, me)
   log(projectId, `$ ${args[1]}`, name)
+  let heard: string | null = null
   for (const stream of [proc.stdout, proc.stderr]) {
-    if (stream) createInterface({ input: stream }).on('line', (line) => log(projectId, line, name))
+    if (stream)
+      createInterface({ input: stream }).on('line', (line) => {
+        log(projectId, line, name)
+        heard ??= localAddressIn(line)
+      })
   }
   let alive = true
   proc.on('exit', (code) => {
@@ -73,14 +80,30 @@ export async function startProcess(
         ? { state: 'stopped' }
         : { state: 'failed', message: `${name} stopped.` }
   })
-  const up = waitForPort
-    ? await waitUntilUp(`http://127.0.0.1:${port}/`, () => alive, 120_000)
-    : alive
+  const own = `http://127.0.0.1:${port}/`
+  const found = await waitForAddress(
+    [own],
+    () => heard,
+    () => alive,
+    waitForPort ? 120_000 : 15_000
+  )
+  emit('preview:processes', { projectId })
   if (mine.get(name) === me)
-    me.status = up
-      ? { state: 'running', url: `http://localhost:${port}/` }
-      : { state: 'failed', message: `${name} did not start.` }
+    me.status = found
+      ? { state: 'running', url: found === own ? `http://localhost:${port}/` : found }
+      : alive && !waitForPort
+        ? { state: 'running', url: '' }
+        : { state: 'failed', message: `${name} did not start.` }
   return me.status
+}
+
+/** Stops one of the project's processes by name, if it runs. */
+export function stopProcess(projectId: string, name: string): void {
+  const p = running.get(projectId)?.get(name)
+  if (!p) return
+  running.get(projectId)?.delete(name)
+  p.stop()
+  emit('preview:processes', { projectId })
 }
 
 /** Stops every process the project runs beside its website. */

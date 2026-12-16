@@ -12,11 +12,13 @@ every SDK release, so check the versioned docs for the `expo` version in `packag
 
 ## How the person sees it
 
-Forge runs the dev server (`npx expo start --host lan`) and shows a page with a QR code in
-a browser tab. The person opens the app on their own phone in **Expo Go**, and it reloads as you
-change files. They don't see it inside Forge, so:
+Start the dev server with Forge's `run_server` tool, named "Mobile app":
+`npx expo start --port $PORT --host lan`. Forge keeps it running and shows a page with a QR
+code in a browser tab. The person opens the app on their own phone in **Expo Go**, and it
+reloads as you change files. They don't see it inside Forge, so:
 
-- Never start, stop or restart the dev server yourself.
+- Never run the dev server in your own terminal (it stops when your reply ends); restart it
+  with `run_server` and `restart: true` after changing `app.json` or packages.
 - Never write `[preview:]` lines.
 - Say in plain words what changed and what to tap on the phone to see it.
 
@@ -30,7 +32,7 @@ pressing `w`) is not the person's website or web app:
 - When they want a website or web app too, it's built with web tools (Vite or TanStack),
   never from this app's React Native code: either next to the app in this project (see
   "mobile app in a website project" in Forge's instructions: `apps/web`, `apps/mobile`, and
-  `start` plus `phone` in `.forge/start.json`), or as its own Forge project.
+  each started with `run_server`: "Website" and "Mobile app"), or as its own Forge project.
 
 ## Keep it working in Expo Go
 

@@ -14,6 +14,7 @@ import { useOptionalTabs } from './hooks/useOptionalTabs'
 import { useHistoryBadge } from './hooks/useHistoryBadge'
 import { useArtifactsBadge } from './hooks/useArtifactsBadge'
 import { usePaneClosedOnOpen } from './hooks/usePaneClosedOnOpen'
+import { useShowRunApproval } from './hooks/useShowRunApproval'
 import { useWorkspacePanels } from './hooks/useWorkspacePanels'
 import { closedToolTabs, shownToolTabs } from './lib/project-tabs'
 import { SASH } from './lib/pane-classes'
@@ -29,6 +30,7 @@ import { ProjectFullPage } from './components/ProjectFullPage'
 export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Element {
   const { layout, chatPanel, groupRef, chatHidden, paneHidden } = useWorkspacePanels()
   usePaneClosedOnOpen(projectId)
+  useShowRunApproval(projectId)
   const { isLive, hasNeon } = useOptionalTabs(projectId)
   const opensOn = useOpensOn(projectId)
   const tabs = useProjectTabs(projectId, opensOn)

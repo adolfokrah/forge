@@ -4,7 +4,7 @@ import { BrowserWindow, nativeTheme, type WebContents } from 'electron'
 export function setTitleBarTheme(sender: WebContents, theme: unknown): null {
   const win = BrowserWindow.fromWebContents(sender)
   const dark = theme !== 'light'
-  // The sidebar's blur (macOS vibrancy, Windows acrylic) follows the app's theme.
+  // The system's own colours (menus, the window buttons) follow the app's theme.
   nativeTheme.themeSource = dark ? 'dark' : 'light'
   if (!win || process.platform === 'darwin') return null
   win.setTitleBarOverlay({
