@@ -21,7 +21,9 @@ app.whenReady().then(async () => {
   win.webContents.setFrameRate(FPS)
   let latest = null
   win.webContents.on('paint', (_e, _dirty, image) => (latest = image))
-  await win.loadURL(pathToFileURL(resolve(scene)).href)
+  // A scene can carry a #part (the desktop app's tour clips: index.html#record-tour/chat).
+  const [file, part] = scene.split('#')
+  await win.loadURL(pathToFileURL(resolve(file)).href + (part ? `#${part}` : ''))
 
   // Wait until the scene has drawn its first real frame.
   for (let i = 0; i < 200; i++) {
