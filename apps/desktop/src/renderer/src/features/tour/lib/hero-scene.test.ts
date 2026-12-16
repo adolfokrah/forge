@@ -101,3 +101,23 @@ describe('the hero video story', () => {
     expect(s.camera.at(-1)!.at).toBeLessThanOrEqual(settled)
   })
 })
+
+describe('the close look at the board', () => {
+  it('fills the stage with the row of pages without cropping it, while the AI is idle', async () => {
+    const { HERO_BOARD_LOOKS, HERO_ROW, heroBoardAt } = await import('./hero-scene')
+    const { STAGE_WIDTH } = await import('./stage')
+    for (const [from, to] of HERO_BOARD_LOOKS) {
+      const keys = s.camera.filter((k) => k.at >= from && k.at <= to)
+      expect(keys.length).toBeGreaterThanOrEqual(2)
+      for (const k of keys) {
+        expect(k.to).toBe('board-row')
+        // The row, zoomed, still fits across the stage with a margin.
+        const rowOnScreen = HERO_ROW.width * heroBoardAt(from).z * k.zoom
+        expect(rowOnScreen).toBeLessThanOrEqual(STAGE_WIDTH * 0.95)
+        expect(rowOnScreen).toBeGreaterThanOrEqual(STAGE_WIDTH * 0.75)
+      }
+      expect(to - from).toBeGreaterThanOrEqual(1.5)
+      for (const [a, b] of s.streaming) expect(to <= a || from >= b).toBe(true)
+    }
+  })
+})

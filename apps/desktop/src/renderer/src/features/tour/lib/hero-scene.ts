@@ -28,62 +28,62 @@ export const HERO = {
   /** Act 2: the pages built as the website. */
   website: {
     /** Every page selected, then Build this, Website, Start building. */
-    selected: 14.6,
-    buildOpen: 15.8,
-    pickAs: 16.9,
-    started: 18.4,
+    selected: 17,
+    buildOpen: 18.2,
+    pickAs: 19.3,
+    started: 20.8,
     ask: `Build these as the website’s pages: ${PAGES}.`,
     todos: [
-      { at: 18.7, text: 'Home page' },
-      { at: 19.6, text: 'Shop and product pages' },
-      { at: 20.5, text: 'Bag and checkout' },
-      { at: 21.4, text: 'Check it in the browser' }
+      { at: 21.1, text: 'Home page' },
+      { at: 22, text: 'Shop and product pages' },
+      { at: 22.9, text: 'Bag and checkout' },
+      { at: 23.8, text: 'Check it in the browser' }
     ],
-    done: 22.4,
-    reply: 22.6,
-    card: 22.9,
-    opened: 24.3
+    done: 24.8,
+    reply: 25,
+    card: 25.3,
+    opened: 26.7
   },
   /** Act 3: the same pages built as the mobile app. */
   mobile: {
     /** Back to the Design tab, then Build this, Mobile app, Start building. */
-    designTab: 29.4,
-    buildOpen: 30.6,
-    pickAs: 31.8,
-    started: 33.2,
+    designTab: 31.8,
+    buildOpen: 35.4,
+    pickAs: 36.6,
+    started: 38,
     ask: `Build these as screens of the mobile app: ${PAGES}.`,
     todos: [
-      { at: 33.5, text: 'Set up the app' },
-      { at: 34.4, text: 'Shop and product screens' },
-      { at: 35.3, text: 'Bag' },
-      { at: 36.2, text: 'Check that it runs' }
+      { at: 38.3, text: 'Set up the app' },
+      { at: 39.2, text: 'Shop and product screens' },
+      { at: 40.1, text: 'Bag' },
+      { at: 41, text: 'Check that it runs' }
     ],
-    done: 37.2,
-    reply: 37.4,
-    card: 37.7,
-    opened: 39.1,
+    done: 42,
+    reply: 42.2,
+    card: 42.5,
+    opened: 43.9,
     /** The code is scanned; a pair is opened, then added to the bag. */
-    scanned: 40.6,
-    product: 42.2,
-    added: 44
+    scanned: 45.4,
+    product: 47,
+    added: 48.8
   },
   /** Act 4: the promo ad in Motion. */
   video: {
     prompt: 'Make a 15-second promo ad for the Strada 02 drop',
-    typing: [46.7, 50],
-    sent: 50.4,
+    typing: [51.5, 54.8],
+    sent: 55.2,
     todos: [
-      { at: 50.7, text: 'Write the ad' },
-      { at: 51.6, text: 'Pick the shots' },
-      { at: 52.5, text: 'Cut to the beat' },
-      { at: 53.4, text: 'Render a preview' }
+      { at: 55.5, text: 'Write the ad' },
+      { at: 56.4, text: 'Pick the shots' },
+      { at: 57.3, text: 'Cut to the beat' },
+      { at: 58.2, text: 'Render a preview' }
     ],
-    done: 54.4,
-    reply: 54.6,
-    card: 54.9,
-    opened: 56.3,
+    done: 59.2,
+    reply: 59.4,
+    card: 59.7,
+    opened: 61.1,
     /** The ad starts playing in Motion. */
-    plays: 56.6
+    plays: 61.4
   },
   replies: {
     sketched: 'The whole Strada site is on the board: home, shop, product page and bag.',
@@ -92,17 +92,19 @@ export const HERO = {
     video: 'Your Strada 02 promo is ready: 15 seconds, with music.'
   },
   /** The video's whole length; it holds its last full shot for the end. */
-  length: 70
+  length: 75
 } as const
 
-/** The board's pages and where they sit (the frame's own pixels, 1280 wide), two by two. */
+/**
+ * The board's pages and where they sit (the frame's own pixels, 1280 wide), in one row like
+ * the real board. Each frame is as tall as its whole page.
+ */
 export const HERO_FRAMES = [
   { id: 'home', name: 'Home', x: 0, y: 0 },
   { id: 'shop', name: 'Shop', x: 1400, y: 0 },
-  { id: 'product', name: 'Product', x: 0, y: 850 },
-  { id: 'bag', name: 'Bag', x: 1400, y: 850 }
+  { id: 'product', name: 'Product', x: 2800, y: 0 },
+  { id: 'bag', name: 'Bag', x: 4200, y: 0 }
 ] as const
-export const HERO_FRAME_H = 700
 
 /** What the AI gets in Build this: every page. */
 export const HERO_BUILD_ROWS = HERO_FRAMES.map((f) => ({ title: f.name, note: 'The frame itself' }))
@@ -110,24 +112,32 @@ export const HERO_BUILD_ROWS = HERO_FRAMES.map((f) => ({ title: f.name, note: 'T
 /** The site tab's scroll (pixels) over time: down to the best sellers and back. */
 export const HERO_SCROLL: Key[] = [
   { at: 0, value: [0] },
-  { at: 25.4, value: [0] },
-  { at: 26.8, value: [420] },
-  { at: 27.6, value: [420] },
-  { at: 28.4, value: [0] }
+  { at: 27.8, value: [0] },
+  { at: 29.2, value: [420] },
+  { at: 30, value: [420] },
+  { at: 30.8, value: [0] }
 ]
 
-/** The board's view over time: the four pages, a little closer once they're all selected. */
-const BOARD_VIEW: Key[] = [
-  { at: 0, value: [30, 64, 0.2] },
-  { at: HERO.website.selected - 0.4, value: [30, 64, 0.2] },
-  { at: HERO.website.selected + 0.4, value: [26, 56, 0.21] }
-]
+/**
+ * The board's view: the whole row of pages fitted in, below the board's top pills (the
+ * world's corner, then its zoom).
+ */
+const BOARD_VIEW: Key[] = [{ at: 0, value: [14, 76, 0.106] }]
 
 /** The board's view at `t`: where the world's corner sits, and its zoom. */
 export function heroBoardAt(t: number): { x: number; y: number; z: number } {
   const [x, y, z] = valueAt(BOARD_VIEW, t)
   return { x, y, z }
 }
+
+/** The row of pages on the board, in the board world's pixels (for the camera's close look). */
+export const HERO_ROW = { width: 4200 + 1280, height: 1560, labelAbove: 60 }
+
+/** When the camera looks close at the row of pages, from and to. */
+export const HERO_BOARD_LOOKS: [number, number][] = [
+  [14, 16.4],
+  [32.9, 34.4]
+]
 
 export type HeroTab = 'artifacts' | 'site' | 'phone' | 'motion'
 
@@ -186,42 +196,50 @@ export const HERO_SCRIPT: SceneScript = {
     { at: 11.5, to: 'design-card', zoom: 1.6 },
     { at: 12.4, to: 'design-card', zoom: 1.6 },
     { at: 12.8, to: null, zoom: 1 },
-    { at: 13.3, to: 'art-board', zoom: 1.15 },
-    { at: 15.4, to: 'art-board', zoom: 1.15 },
-    { at: 16, to: 'build-dialog', zoom: 1.1 },
+    { at: 13.3, to: null, zoom: 1 },
+    // A close look at the whole row of pages, then back out before Build this.
+    { at: 14, to: 'board-row', zoom: 1.9 },
+    { at: 16.4, to: 'board-row', zoom: 1.9 },
+    { at: 17, to: null, zoom: 1 },
+    { at: 17.8, to: null, zoom: 1 },
     { at: 18.4, to: 'build-dialog', zoom: 1.1 },
-    { at: 18.9, to: null, zoom: 1 },
-    { at: 22.9, to: null, zoom: 1 },
-    { at: 23.4, to: 'page-card', zoom: 1.6 },
-    { at: 24.3, to: 'page-card', zoom: 1.6 },
-    { at: 24.7, to: null, zoom: 1 },
-    { at: 25.2, to: 'preview', zoom: 1.2 },
-    { at: 28.4, to: 'preview', zoom: 1.2 },
-    { at: 28.9, to: null, zoom: 1 },
-    { at: 30.2, to: null, zoom: 1 },
-    { at: 30.8, to: 'build-dialog', zoom: 1.1 },
-    { at: 33.2, to: 'build-dialog', zoom: 1.1 },
-    { at: 33.7, to: null, zoom: 1 },
-    { at: 37.7, to: null, zoom: 1 },
-    { at: 38.2, to: 'app-card', zoom: 1.6 },
-    { at: 39.1, to: 'app-card', zoom: 1.6 },
-    { at: 39.5, to: null, zoom: 1 },
-    { at: 40, to: 'phone-page', zoom: 1.2 },
-    { at: 40.6, to: 'phone-page', zoom: 1.2 },
-    { at: 41.2, to: 'phone-mock', zoom: 1.4 },
-    { at: 45, to: 'phone-mock', zoom: 1.4 },
-    { at: 45.5, to: null, zoom: 1 },
-    { at: 45.9, to: null, zoom: 1 },
-    { at: 46.6, to: 'composer', zoom: 1.6 },
-    { at: 50.4, to: 'composer', zoom: 1.6 },
-    { at: 50.9, to: null, zoom: 1 },
-    { at: 54.9, to: null, zoom: 1 },
-    { at: 55.4, to: 'video-card', zoom: 1.6 },
-    { at: 56.3, to: 'video-card', zoom: 1.6 },
-    { at: 56.7, to: null, zoom: 1 },
-    { at: 57.3, to: 'motion-player', zoom: 1.35 },
-    { at: 63.4, to: 'motion-player', zoom: 1.35 },
-    { at: 64.2, to: null, zoom: 1 }
+    { at: 20.8, to: 'build-dialog', zoom: 1.1 },
+    { at: 21.3, to: null, zoom: 1 },
+    { at: 25.3, to: null, zoom: 1 },
+    { at: 25.8, to: 'page-card', zoom: 1.6 },
+    { at: 26.7, to: 'page-card', zoom: 1.6 },
+    { at: 27.1, to: null, zoom: 1 },
+    { at: 27.6, to: 'preview', zoom: 1.2 },
+    { at: 30.8, to: 'preview', zoom: 1.2 },
+    { at: 31.3, to: null, zoom: 1 },
+    { at: 32.2, to: null, zoom: 1 },
+    // The same pages again, before they're built as the app.
+    { at: 32.9, to: 'board-row', zoom: 1.9 },
+    { at: 34.4, to: 'board-row', zoom: 1.9 },
+    { at: 35, to: null, zoom: 1 },
+    { at: 35.6, to: 'build-dialog', zoom: 1.1 },
+    { at: 38, to: 'build-dialog', zoom: 1.1 },
+    { at: 38.5, to: null, zoom: 1 },
+    { at: 42.5, to: null, zoom: 1 },
+    { at: 43, to: 'app-card', zoom: 1.6 },
+    { at: 43.9, to: 'app-card', zoom: 1.6 },
+    { at: 44.3, to: null, zoom: 1 },
+    { at: 44.8, to: 'phone-page', zoom: 1.2 },
+    { at: 45.4, to: 'phone-page', zoom: 1.2 },
+    { at: 46, to: 'phone-mock', zoom: 1.4 },
+    { at: 49.8, to: 'phone-mock', zoom: 1.4 },
+    { at: 50.3, to: null, zoom: 1 },
+    { at: 50.7, to: null, zoom: 1 },
+    { at: 51.4, to: 'composer', zoom: 1.6 },
+    { at: 55.2, to: 'composer', zoom: 1.6 },
+    { at: 55.7, to: null, zoom: 1 },
+    { at: 59.7, to: null, zoom: 1 },
+    { at: 60.2, to: 'video-card', zoom: 1.6 },
+    { at: 61.1, to: 'video-card', zoom: 1.6 },
+    { at: 61.5, to: null, zoom: 1 },
+    { at: 62.1, to: 'motion-player', zoom: 1.35 },
+    { at: 68.2, to: 'motion-player', zoom: 1.35 },
+    { at: 69, to: null, zoom: 1 }
   ],
   cursor: [
     { at: 0, to: { x: 900, y: 560 } },
@@ -234,62 +252,64 @@ export const HERO_SCRIPT: SceneScript = {
     { at: 11.7, to: 'design-card' },
     { at: 12.5, to: 'design-card' },
     { at: 13.6, to: 'frame-home' },
-    { at: 14.7, to: 'frame-home' },
-    { at: 15.4, to: 'build-this' },
-    { at: 15.9, to: 'build-this' },
-    { at: 16.6, to: 'build-as' },
-    { at: 17.1, to: 'build-as' },
-    { at: 18, to: 'start-building' },
-    { at: 18.5, to: 'start-building' },
-    { at: 19.2, to: { x: 600, y: 420 } },
-    { at: 22.9, to: { x: 600, y: 420 } },
-    { at: 23.6, to: 'page-card' },
-    { at: 24.4, to: 'page-card' },
-    { at: 25.4, to: { x: 900, y: 420 } },
-    { at: 28.7, to: 'tab-artifacts' },
-    { at: 29.5, to: 'tab-artifacts' },
-    { at: 30.2, to: 'build-this' },
-    { at: 30.7, to: 'build-this' },
-    { at: 31.5, to: 'build-as' },
-    { at: 32, to: 'build-as' },
-    { at: 32.8, to: 'start-building' },
-    { at: 33.3, to: 'start-building' },
-    { at: 34, to: { x: 600, y: 420 } },
-    { at: 37.7, to: { x: 600, y: 420 } },
-    { at: 38.4, to: 'app-card' },
-    { at: 39.2, to: 'app-card' },
-    { at: 40.3, to: { x: 900, y: 420 } },
-    { at: 41.6, to: 'phone-product' },
-    { at: 42.3, to: 'phone-product' },
-    { at: 43.4, to: 'phone-add' },
-    { at: 44.1, to: 'phone-add' },
-    { at: 45.9, to: { x: 900, y: 420 } },
-    { at: 46.6, to: 'composer' },
-    { at: 50, to: 'composer' },
-    { at: 50.3, to: 'send' },
-    { at: 51, to: { x: 600, y: 420 } },
-    { at: 54.9, to: { x: 600, y: 420 } },
-    { at: 55.6, to: 'video-card' },
-    { at: 56.4, to: 'video-card' },
-    { at: 57.5, to: { x: 1180, y: 300 } },
-    { at: 63.4, to: { x: 1180, y: 300 } },
-    { at: 64.6, to: { x: 1240, y: 470 } }
+    { at: 17.1, to: 'frame-home' },
+    { at: 17.8, to: 'build-this' },
+    { at: 18.3, to: 'build-this' },
+    { at: 19, to: 'build-as' },
+    { at: 19.5, to: 'build-as' },
+    { at: 20.4, to: 'start-building' },
+    { at: 20.9, to: 'start-building' },
+    { at: 21.6, to: { x: 600, y: 420 } },
+    { at: 25.3, to: { x: 600, y: 420 } },
+    { at: 26, to: 'page-card' },
+    { at: 26.8, to: 'page-card' },
+    { at: 27.8, to: { x: 900, y: 420 } },
+    { at: 31.1, to: 'tab-artifacts' },
+    { at: 31.9, to: 'tab-artifacts' },
+    { at: 32.6, to: 'frame-shop' },
+    { at: 34.6, to: 'frame-shop' },
+    { at: 35.1, to: 'build-this' },
+    { at: 35.5, to: 'build-this' },
+    { at: 36.3, to: 'build-as' },
+    { at: 36.8, to: 'build-as' },
+    { at: 37.6, to: 'start-building' },
+    { at: 38.1, to: 'start-building' },
+    { at: 38.8, to: { x: 600, y: 420 } },
+    { at: 42.5, to: { x: 600, y: 420 } },
+    { at: 43.2, to: 'app-card' },
+    { at: 44, to: 'app-card' },
+    { at: 45.1, to: { x: 900, y: 420 } },
+    { at: 46.4, to: 'phone-product' },
+    { at: 47.1, to: 'phone-product' },
+    { at: 48.2, to: 'phone-add' },
+    { at: 48.9, to: 'phone-add' },
+    { at: 50.7, to: { x: 900, y: 420 } },
+    { at: 51.4, to: 'composer' },
+    { at: 54.8, to: 'composer' },
+    { at: 55.1, to: 'send' },
+    { at: 55.8, to: { x: 600, y: 420 } },
+    { at: 59.7, to: { x: 600, y: 420 } },
+    { at: 60.4, to: 'video-card' },
+    { at: 61.2, to: 'video-card' },
+    { at: 62.3, to: { x: 1180, y: 300 } },
+    { at: 68.2, to: { x: 1180, y: 300 } },
+    { at: 69.4, to: { x: 1240, y: 470 } }
   ],
   clicks: [
-    1.6, 6.5, 12.4, 14.6, 15.8, 16.9, 18.4, 24.3, 29.4, 30.6, 31.8, 33.2, 39.1, 42.2, 44, 46.6,
-    50.4, 56.3
+    1.6, 6.5, 12.4, 17, 18.2, 19.3, 20.8, 26.7, 31.8, 35.4, 36.6, 38, 43.9, 47, 48.8, 51.4, 55.2,
+    61.1
   ],
   chapters: [
     { at: 0, label: 'Design' },
-    { at: 14.6, label: 'Website' },
-    { at: 29.4, label: 'Mobile app' },
-    { at: 45.9, label: 'Launch video' }
+    { at: 17, label: 'Website' },
+    { at: 31.8, label: 'Mobile app' },
+    { at: 50.7, label: 'Launch video' }
   ],
   // From when the camera has eased out after each request until its reply's card shows.
   streaming: [
     [7, 11],
-    [18.9, 22.9],
-    [33.7, 37.7],
-    [50.9, 54.9]
+    [21.3, 25.3],
+    [38.5, 42.5],
+    [55.7, 59.7]
   ]
 }

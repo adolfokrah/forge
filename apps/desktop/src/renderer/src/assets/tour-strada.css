@@ -331,6 +331,22 @@
   font-size: 14px;
   line-height: 1.55;
 }
+.sd-details {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid #ececec;
+}
+.sd-details div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 0;
+  border-bottom: 1px solid #ececec;
+  font-size: 14px;
+}
+.sd-details span {
+  color: var(--sd-soft);
+}
 .sd-sizes {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

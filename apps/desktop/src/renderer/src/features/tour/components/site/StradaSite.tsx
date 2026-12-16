@@ -4,6 +4,7 @@ import { StradaFonts } from './StradaFonts'
 import { StradaNav } from './StradaNav'
 import { StradaHero } from './StradaHero'
 import { StradaGrid } from './StradaGrid'
+import { StradaFooter } from './StradaFooter'
 
 /**
  * Strada, the running and sneaker shop the website's hero video builds, part by part. Its
@@ -29,10 +30,7 @@ export function StradaSite({
       <div className={cn('tour-in', s.grid && 'on')}>
         <StradaGrid assets={assets} added={s.added} />
       </div>
-      <footer className={cn('sd-foot tour-in', s.footer && 'on')}>
-        <span>Strada · Running and lifestyle footwear</span>
-        <span>Shipping · Returns · Contact</span>
-      </footer>
+      <StradaFooter shown={s.footer} />
     </div>
   )
 }

@@ -1,4 +1,11 @@
-import { HERO, HERO_BUILD_ROWS, HERO_FRAMES, heroBoardAt, heroBuildAt } from '../../lib/hero-scene'
+import {
+  HERO,
+  HERO_BUILD_ROWS,
+  HERO_FRAMES,
+  HERO_ROW,
+  heroBoardAt,
+  heroBuildAt
+} from '../../lib/hero-scene'
 import { ArtTopPills } from '../clips/ArtTopPills'
 import { ArtDock } from '../clips/ArtDock'
 import { ArtFrameActions } from '../clips/ArtFrameActions'
@@ -36,6 +43,17 @@ export function HeroBoard({ t, assets }: { t: number; assets: string | null }): 
             </HeroFrame>
           ))}
         </div>
+        {/* Where the row of pages sits, for the camera's close look (it draws nothing). */}
+        <div
+          className="pointer-events-none absolute"
+          data-tour="board-row"
+          style={{
+            left: view.x,
+            top: view.y - HERO_ROW.labelAbove * view.z,
+            width: HERO_ROW.width * view.z,
+            height: (HERO_ROW.height + HERO_ROW.labelAbove) * view.z
+          }}
+        />
         <ArtTopPills />
         {selected && !build.open && <ArtFrameActions name="4 frames" />}
         <ArtDock zoom={view.z} />

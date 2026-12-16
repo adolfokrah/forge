@@ -80,3 +80,11 @@ export const STRADA_VIDEO: MotionVideo = {
   updatedAt: '2026-12-16T09:00:00.000Z',
   renders: []
 }
+
+/** The product page's details, under Add to bag. */
+export const STRADA_DETAILS: [string, string][] = [
+  ['Cushioning', 'Responsive foam that gives back on every stride.'],
+  ['Upper', 'Engineered knit that breathes and holds the foot.'],
+  ['Outsole', 'Rubber that grips wet streets and lasts the miles.'],
+  ['Delivery', 'Free next-day delivery and 30-day returns.']
+]

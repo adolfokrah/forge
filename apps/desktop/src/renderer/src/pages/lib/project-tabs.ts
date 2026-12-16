@@ -60,6 +60,11 @@ export function paneShowing(pane: PaneTabs, t: Tab): PaneTabs {
   }
 }
 
+/** Whether the pane has any tab open: a tool tab, or the site's. */
+export function hasOpenTabs(pane: PaneTabs): boolean {
+  return pane.openTools.length > 0 || !pane.siteClosed
+}
+
 /**
  * The pane after closing the site's tab: if it was showing and no other browser tab is
  * there to show instead, the first tool tab shows (or nothing, when none is open).

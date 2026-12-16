@@ -4,6 +4,7 @@ import { StradaSite } from './StradaSite'
 import { StradaShopPage } from './StradaShopPage'
 import { StradaProductPage } from './StradaProductPage'
 import { StradaBagPage } from './StradaBagPage'
+import { StradaFooter } from './StradaFooter'
 
 /** One of Strada's pages as a frame on the Design board: the home page, or the header and a page. */
 export function StradaFrameBody({
@@ -24,6 +25,7 @@ export function StradaFrameBody({
       ) : (
         <StradaBagPage assets={assets} />
       )}
+      <StradaFooter />
     </div>
   )
 }

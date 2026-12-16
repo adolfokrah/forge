@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test'
-import { launch, openProject, openSample, openToolTab, SAMPLE, showTabs, toHome } from './launch'
+import {
+  launch,
+  openProject,
+  openSample,
+  openSettings,
+  openToolTab,
+  SAMPLE,
+  showTabs,
+  toHome
+} from './launch'
 
 test('the sidebar, chat and pane are each resizable, and the sidebar hides and comes back', async () => {
   const { app, win } = await launch()
@@ -78,7 +87,17 @@ test('a project reopens with the tabs that were open in it', async () => {
   await openToolTab(win, 'History')
   await win.reload()
   await openProject(win, SAMPLE)
-  await showTabs(win)
+  // It had tabs open, so its pane opens with them.
   await expect(win.getByRole('tab', { name: /^History/ })).toBeVisible()
+  await app.close()
+})
+
+test('the pane stays open after a visit to Settings', async () => {
+  const { app, win } = await launch()
+  await openSample(win)
+  await openSettings(win)
+  await openProject(win, SAMPLE)
+  await expect(win.getByRole('tab', { name: 'Your site' })).toBeVisible()
+  await expect(win.getByRole('button', { name: 'Show tabs' })).toHaveCount(0)
   await app.close()
 })

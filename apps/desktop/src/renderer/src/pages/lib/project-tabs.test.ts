@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   FRESH_PANE,
+  hasOpenTabs,
   hasAppKind,
   paneClosingSite,
   siteAvailable,
@@ -95,5 +96,13 @@ describe('hasAppKind', () => {
     expect(hasAppKind('motion')).toBe(false)
     expect(hasAppKind(undefined)).toBe(true)
     expect(hasAppKind('mobile')).toBe(true)
+  })
+})
+
+describe('hasOpenTabs', () => {
+  it('is false for a new project, true once a tab or the site is open', () => {
+    expect(hasOpenTabs(FRESH_PANE)).toBe(false)
+    expect(hasOpenTabs({ ...FRESH_PANE, openTools: ['code'] })).toBe(true)
+    expect(hasOpenTabs({ ...FRESH_PANE, siteClosed: false })).toBe(true)
   })
 })

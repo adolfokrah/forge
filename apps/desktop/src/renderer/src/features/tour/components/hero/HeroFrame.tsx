@@ -2,7 +2,6 @@ import { Badge } from '@renderer/components/ui/badge'
 import { frameOutline } from '@renderer/features/artifacts/lib/frame-look'
 import { cn } from '@renderer/lib/cn'
 import { FRAME_W } from '../../lib/artifacts-scene'
-import { HERO_FRAME_H } from '../../lib/hero-scene'
 
 /** One Strada page on the hero video's board, drawn like the app's: its name, state and the page. */
 export function HeroFrame({
@@ -41,10 +40,7 @@ export function HeroFrame({
           </Badge>
         )}
       </div>
-      <div
-        className="relative overflow-hidden bg-white"
-        style={{ height: HERO_FRAME_H, ...frameOutline('page', selected, k) }}
-      >
+      <div className="relative overflow-hidden bg-white" style={frameOutline('page', selected, k)}>
         {children}
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { stradaPhoto } from '../../lib/strada'
+import { STRADA_DETAILS as DETAILS, stradaPhoto } from '../../lib/strada'
 
 /** Strada's product page: the Strada 02, its sizes and Add to bag. */
 export function StradaProductPage({ assets }: { assets: string | null }): React.JSX.Element {
@@ -22,6 +22,14 @@ export function StradaProductPage({ assets }: { assets: string | null }): React.
             ))}
           </div>
           <span className="sd-btn">Add to bag</span>
+          <div className="sd-details">
+            {DETAILS.map(([title, text]) => (
+              <div key={title}>
+                <b>{title}</b>
+                <span>{text}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>
