@@ -1,5 +1,6 @@
 import * as tools from './tools'
 import * as actions from './actions'
+import { runServer } from './run-server'
 
 // The preview tools the forge-browser MCP server offers the AI, with the words the
 // person sees in chat when the AI uses one.
@@ -47,6 +48,30 @@ const KEYS = [
 // Named and shaped like Playwright MCP's tools, which models already know. They act on
 // the preview tab that shows (tab 1 is the person's site).
 export const TOOLS: Tool[] = [
+  {
+    name: 'run_server',
+    title: 'Started the app',
+    description:
+      'Start (or restart) the project\u2019s app with the command that fits its framework, e.g. "npm run dev -- --port $PORT", "npx next dev -p $PORT", "php -S 127.0.0.1:$PORT", "npx expo start --port $PORT --host lan". Forge runs it in the project folder, keeps it running after your reply (servers you start in your own terminal stop when your reply ends), streams its output to a Logs tab, and returns its address; then open it with browser_navigate. $PORT is a free port Forge picks (also in the PORT environment variable). name: "Website" (default), "Mobile app" for the Expo app, or a short name for anything else (e.g. "Worker"). restart: true after changing config or packages. A server already running for the project is reused.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        command: { type: 'string', description: 'One shell command, run in the project folder.' },
+        name: {
+          type: 'string',
+          description: '"Website" (default), "Mobile app", or a short name.'
+        },
+        restart: { type: 'boolean', description: 'Stop it first and start it again.' }
+      },
+      required: ['command']
+    },
+    run: (p, a) =>
+      runServer(p, {
+        command: String(a.command ?? ''),
+        name: str(a.name),
+        restart: a.restart === true
+      })
+  },
   {
     name: 'browser_snapshot',
     title: 'Read the preview',

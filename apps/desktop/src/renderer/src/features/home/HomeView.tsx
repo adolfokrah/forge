@@ -33,7 +33,7 @@ export function HomeView(): React.JSX.Element {
           }}
         />
       )}
-      <div className="app-drag absolute inset-x-0 top-0 flex h-[42px] items-center justify-end px-[14px] text-[13px] text-text-faint">
+      <div className="app-drag absolute inset-x-0 top-0 flex h-[42px] items-center justify-end pr-[calc(14px+var(--window-controls))] pl-[14px] text-[13px] text-text-faint">
         <span>{plan}</span>
       </div>
       <img src={logo} alt="Forge" width={56} height={56} className="mb-[22px] size-14 shrink-0" />

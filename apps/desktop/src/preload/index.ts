@@ -375,6 +375,8 @@ const forge = {
     shot: (projectId: string, path: string, key: string) =>
       invoke('preview:shot', projectId, path, key),
     onStatus: (cb: (p: IpcEventMap['preview:status']) => void) => on('preview:status', cb),
+    onProcesses: (cb: (p: IpcEventMap['preview:processes']) => void) =>
+      on('preview:processes', cb),
     onControl: (cb: (p: IpcEventMap['preview:control']) => void) => on('preview:control', cb),
     onOutside: (cb: (p: IpcEventMap['preview:outside']) => void) => on('preview:outside', cb),
     onPageError: (cb: (p: IpcEventMap['preview:page-error']) => void) =>

@@ -41,10 +41,13 @@ describe('the standard browser tools', () => {
     calls.length = 0
   })
 
-  it('are named like Playwright MCP’s, each once', () => {
+  it('are named like Playwright MCP’s, each once, beside run_server', () => {
     const names = TOOLS.map((t) => t.name)
     expect(new Set(names).size).toBe(names.length)
-    expect(names.every((n) => /^browser_[a-z_]+$/.test(n))).toBe(true)
+    expect(names.filter((n) => n !== 'run_server').every((n) => /^browser_[a-z_]+$/.test(n))).toBe(
+      true
+    )
+    expect(names).toContain('run_server')
   })
 
   it('takes element numbers as 12, "12" or "e12"', async () => {

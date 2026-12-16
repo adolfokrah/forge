@@ -29,6 +29,8 @@ export function useQueryEvents(): void {
       window.forge.github.onProjectChanged(({ projectId }) =>
         now(keysFor({ type: 'github-project', projectId }))
       ),
+      // The mobile app (or another process) started or stopped: what the project runs changed.
+      window.forge.preview.onProcesses(({ projectId }) => soon(['project-apps', projectId])),
       window.forge.agents.onEvent(({ projectId, event }) => {
         if (event.type === 'done') now(keysFor({ type: 'reply-done', projectId }))
       })

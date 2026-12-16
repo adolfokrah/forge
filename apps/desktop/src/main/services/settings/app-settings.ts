@@ -14,7 +14,6 @@ export const APP_SETTINGS_DEFAULTS: AppSettings = {
   newReposPrivate: true,
   codeFontSize: 13,
   saveVersions: true,
-  autoStartPreview: true,
   usageStats: true,
   notifyWhenDone: true
 }
@@ -26,7 +25,6 @@ export const AppSettingsPatch = z
     newReposPrivate: z.boolean(),
     codeFontSize: z.number().int().min(10).max(24),
     saveVersions: z.boolean(),
-    autoStartPreview: z.boolean(),
     usageStats: z.boolean(),
     notifyWhenDone: z.boolean()
   })

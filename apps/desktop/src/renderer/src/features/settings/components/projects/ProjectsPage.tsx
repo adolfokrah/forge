@@ -1,4 +1,4 @@
-import { Bell, FolderOpen, ClockCounterClockwise as History, Play } from '@phosphor-icons/react'
+import { Bell, FolderOpen, ClockCounterClockwise as History } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { Switch } from '@renderer/components/ui/switch'
 import { COMPUTER, FILE_MANAGER } from '@renderer/lib/osWords'
@@ -13,7 +13,7 @@ import { SettingsTable } from '../layout/SettingsTable'
 import { SubHeading } from '../layout/SubHeading'
 import { ProjectTableRow } from './ProjectTableRow'
 
-/** Projects: where they're saved, saving versions, starting the preview, notifications, and the list of them. */
+/** Projects: where they're saved, saving versions, notifications, and the list of them. */
 export function ProjectsPage(): React.JSX.Element {
   const { folder, projects, revealProjectsFolder, revealProject } = useProjectsLocation()
   const { settings, save } = useAppSettingsForm()
@@ -54,18 +54,6 @@ export function ProjectsPage(): React.JSX.Element {
             className={SWITCH}
             checked={settings.saveVersions}
             onCheckedChange={(on) => save({ saveVersions: on })}
-          />
-        </SettingRow>
-        <SettingRow
-          icon={Play}
-          title="Start the preview automatically"
-          description="Opens the live preview as soon as you open a project."
-        >
-          <Switch
-            aria-label="Start the preview automatically"
-            className={SWITCH}
-            checked={settings.autoStartPreview}
-            onCheckedChange={(on) => save({ autoStartPreview: on })}
           />
         </SettingRow>
         <SettingRow

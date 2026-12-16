@@ -35,13 +35,14 @@ export function PreviewPane({
   hidden?: boolean
 }): React.JSX.Element {
   const server = usePreviewServer(projectId, !hidden)
-  const { status, autoStartPreview, start, openInBrowser, takeOver } = server
+  const { status, start, openInBrowser, takeOver } = server
   const { siteShown, isVideoProject, instead, openInstead } = useSiteShown(projectId)
   // A mobile app shows Forge's page with the QR code that opens it in Expo Go: in the site's
   // tab when it's all the project runs, else in a tab of its own beside the website.
   const apps = useProjectApps(projectId)
   const phoneOnly = !!apps?.phone && !apps.website
-  const phonePage = usePhonePage(projectId, !!apps?.phone && !!server.url)
+  // (The page itself says when the app is still starting.)
+  const phonePage = usePhonePage(projectId, !!apps?.phone)
   const url = phoneOnly ? phonePage : server.url
   usePhoneTab(projectId, phoneOnly ? null : phonePage, !!url && !hidden)
   const { device, setDevice, reloadKey, setReloadKey, slot } = usePreviewPane()
@@ -153,7 +154,6 @@ export function PreviewPane({
             projectId={projectId}
             status={status}
             aiWorking={aiWorking}
-            autoStartPreview={autoStartPreview}
             start={start}
           />
         )}

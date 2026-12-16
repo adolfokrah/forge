@@ -23,18 +23,14 @@ export function createWindow(): void {
       ? {
           titleBarStyle: 'hiddenInset' as const,
           trafficLightPosition: { x: 14, y: 14 },
-          // The sidebar shows the desktop through a blur (the page leaves it see-through).
-          vibrancy: 'sidebar' as const,
-          visualEffectState: 'active' as const,
-          backgroundColor: '#00000000'
+          // Solid, like Antigravity: no blur of the desktop behind the sidebar.
+          backgroundColor: '#070708'
         }
       : {
           titleBarStyle: 'hidden' as const,
           titleBarOverlay: { color: '#111114', symbolColor: '#888889', height: 35 },
-          // Windows 11: the same blur through Mica's acrylic (older Windows ignores it).
-          ...(process.platform === 'win32'
-            ? { backgroundMaterial: 'acrylic' as const, backgroundColor: '#00000000' }
-            : { backgroundColor: '#070708' })
+          // Solid, like Antigravity (no acrylic showing the wallpaper through the sidebar).
+          backgroundColor: '#070708'
         }),
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {

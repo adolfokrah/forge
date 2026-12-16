@@ -12,6 +12,32 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.3.1',
+    date: '2026-12-16',
+    title: 'The AI starts your app',
+    summary:
+      'The AI now starts your website or mobile app itself, with whatever your project uses, and shows it in Forge\u2019s browser. Plus a calmer, solid sidebar and fixes for Windows.',
+    sections: [
+      {
+        heading: 'Improved',
+        items: [
+          'The AI starts your app itself, for any kind of project (a website, a mobile app, or both), keeps it running and opens it in Forge\u2019s browser. Its output shows in Logs.',
+          'If a server for your project is already running, Forge simply opens it.',
+          'The sidebar is a solid, calm shade everywhere, with no desktop showing through.',
+          'Lots of tabs? The tab row scrolls sideways.'
+        ]
+      },
+      {
+        heading: 'Fixed',
+        items: [
+          'On Windows, the button to show your tabs is no longer hidden under the window’s close buttons.',
+          'A project whose preview kept reloading with “Found another Vite dev process” now opens the server that’s already running.',
+          'When Forge needs your OK before running a project, the card that asks is no longer hidden.'
+        ]
+      }
+    ]
+  },
+  {
     version: '0.3.0',
     date: '2026-12-16',
     title: 'Mobile apps, videos, and a new look',

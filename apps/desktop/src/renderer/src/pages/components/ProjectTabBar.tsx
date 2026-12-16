@@ -10,6 +10,7 @@ import { cn } from '@renderer/lib/cn'
 import { usePanelToggles } from '../hooks/usePanelToggles'
 import { useSiteTabs } from '../hooks/useSiteTabs'
 import { useTabOrder } from '../hooks/useTabOrder'
+import { useTabRowScroll } from '../hooks/useTabRowScroll'
 import { TOOL_TABS, type Tab, type ToolTab } from '../lib/project-tabs'
 import { ROW_ICON_BUTTON } from '../lib/pane-classes'
 import { PaneTab } from './PaneTab'
@@ -60,6 +61,8 @@ export function ProjectTabBar({
   const keyOf = (t: (typeof siteTabs)[number]): string =>
     !t || t.site ? 'site-main' : `site-${t.id}`
   const order = useTabOrder([...siteTabs.map(keyOf), ...toolKeys])
+  // Too many tabs to fit: the row scrolls sideways, keeping the one showing in view.
+  const rowRef = useTabRowScroll(value)
 
   return (
     <div
@@ -90,9 +93,10 @@ export function ProjectTabBar({
           className="min-w-0 flex-[0_1_auto] flex-row gap-0 overflow-hidden"
         >
           <TabsList
+            ref={rowRef}
             variant="line"
             aria-label="Project tabs"
-            className="h-auto min-w-0 justify-start gap-[2px] overflow-hidden rounded-none p-0 group-data-[orientation=horizontal]/tabs:h-[30px]"
+            className="h-auto min-w-0 justify-start gap-[2px] overflow-x-auto overflow-y-hidden rounded-none p-0 [scrollbar-width:none] group-data-[orientation=horizontal]/tabs:h-[30px] [&::-webkit-scrollbar]:hidden"
           >
             {/* Before the preview starts there are no browser tabs yet: the site's tab stands in. */}
             {order.ordered.map((key, index) => {

@@ -7,6 +7,7 @@ import {
   Trash as Trash2
 } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
+import { cn } from '@renderer/lib/cn'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,7 +35,14 @@ export function ChatHeaderView({
   canDelete: boolean
 }): React.JSX.Element {
   return (
-    <header className="app-drag flex h-[42px] flex-none items-center gap-[10px] pr-[14px] pl-[calc(14px+var(--shell-inset))]">
+    <header
+      className={cn(
+        'app-drag flex h-[42px] flex-none items-center gap-[10px] pl-[calc(14px+var(--shell-inset))]',
+        // With the pane closed the chat reaches the window's right edge: Windows' and
+        // Linux's window buttons sit there, so the header's own buttons stay clear of them.
+        wide ? 'pr-[calc(14px+var(--window-controls))]' : 'pr-[14px]'
+      )}
+    >
       <b className="min-w-0 flex-1 truncate font-medium">{title}</b>
       <span className="flex items-center gap-[2px] text-text-faint">
         <DropdownMenu>
