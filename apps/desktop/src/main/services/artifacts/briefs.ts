@@ -1,4 +1,4 @@
-import type { ArtifactFrame } from '@shared/models'
+import type { ArtifactFrame, BuildAs } from '@shared/models'
 import { readProjectFile, writeProjectFile } from '../files/safe-write'
 import { componentsSection, keepSection, styleSection, type UsedComponent } from './brief-text'
 import { componentsIn, opens } from './component-model'
@@ -18,7 +18,8 @@ export async function writeBrief(
   ids: string[],
   ask: string,
   frames: ArtifactFrame[],
-  applyStyle = false
+  applyStyle = false,
+  as: BuildAs = 'site'
 ): Promise<string> {
   const changes = await styleChanges(dir)
   const chosen = frames.filter((f) => ids.includes(f.id))
@@ -72,7 +73,7 @@ export async function writeBrief(
     '',
     `## What the person wants`,
     '',
-    ask.trim() || 'Build this into the site.',
+    ask.trim() || DEFAULT_ASK[as],
     '',
     `## Frames to build`,
     '',
@@ -85,19 +86,61 @@ export async function writeBrief(
           ...linked.map(describe)
         ]
       : []),
-    ...componentsSection(used),
-    ...(applyStyle ? styleSection(changes) : keepSection(changes)),
+    ...componentsSection(used, as === 'video'),
+    // A video takes the frames' own look; the site's style choices are about the site.
+    ...(as === 'video' ? [] : applyStyle ? styleSection(changes) : keepSection(changes)),
     '',
     `## How`,
     '',
-    '- Read each frame file. It is a sketch: rebuild it properly in the real project (its framework, components, routes and data), matching the look closely. Do not copy the file into the site.',
-    '- Do every note: animations, rules (validation, opening hours, conditions) and comments.',
-    '- Images in a frame: `__site/<path>` is the project’s `public/<path>` (use `/<path>` in the site); `assets/<name>` is in `.forge/artifacts/frames/assets/` (copy it into the project’s public folder).',
-    '- Keep the frame’s colors, fonts and spacing; add them to the project’s design notes (AGENTS.md) so later pages match. Frames link `.forge/artifacts/frames/style.css`, a copy of the site’s style for sketches: use the project’s own styles and components, not that file.',
-    '- Only change what the person asked for. Do not edit anything in .forge/artifacts.',
-    '- When it’s built, end your reply with the page it shows on, alone on its own line, like `[preview:/]`, or `[preview:/#pricing]` for one section (the section needs that id); one line for each page or section you built, at most 4.'
+    ...HOW[as]
   ].join('\n')
   const name = `${chosen[0].id}-${Date.now()}`
   await writeProjectFile(dir, `${BRIEFS_DIR}/${name}.md`, md + '\n')
   return `${BRIEFS_DIR}/${name}.md`
+}
+
+/** What the AI is asked when the person clears the box. */
+const DEFAULT_ASK: Record<BuildAs, string> = {
+  site: 'Build this into the site.',
+  video: 'Make a short video from this.',
+  app: 'Build this as screens of the mobile app.'
+}
+
+const IMAGES =
+  '- Images in a frame: `__site/<path>` is the project’s `public/<path>`; `assets/<name>` is in `.forge/artifacts/frames/assets/`.'
+const NOTES =
+  '- Do every note: animations, rules (validation, opening hours, conditions) and comments.'
+const HANDS_OFF =
+  '- Only change what the person asked for. Do not edit anything in .forge/artifacts.'
+
+/** How to build, for each thing Build this can make. */
+const HOW: Record<BuildAs, string[]> = {
+  site: [
+    '- Read each frame file. It is a sketch: rebuild it properly in the real project (its framework, components, routes and data), matching the look closely. Do not copy the file into the site.',
+    NOTES,
+    `${IMAGES} In the site use \`/<path>\`, and copy assets into the project’s public folder.`,
+    '- Keep the frame’s colors, fonts and spacing; add them to the project’s design notes (AGENTS.md) so later pages match. Frames link `.forge/artifacts/frames/style.css`, a copy of the site’s style for sketches: use the project’s own styles and components, not that file.',
+    HANDS_OFF,
+    '- When it’s built, end your reply with the page it shows on, alone on its own line, like `[preview:/]`, or `[preview:/#pricing]` for one section (the section needs that id); one line for each page or section you built, at most 4.'
+  ],
+  video: [
+    '- Make a Forge Motion video from these frames, following the forge-motion skill: a new folder in `.forge/motion/<short-name>/` (or the video the person has open, if they ask to change it).',
+    '- The frames are plain HTML and CSS: use them as the scenes’ starting point, so the video has exactly their look (colors, fonts, spacing, images). Several frames are the video’s scenes, in the order listed, unless the person says otherwise. A frame’s other sizes (its phone version) are there for a vertical cut, if one is asked for.',
+    '- Frames link `.forge/artifacts/frames/style.css` (the colors, fonts and sizes they use as variables): copy what the scenes need into the video, with any font imports, so it looks the same on its own.',
+    '- Bring it to life: animate what each frame shows (headlines, cards, buttons, numbers) and move between scenes; animation notes say how.',
+    NOTES,
+    `${IMAGES} Copy the images the video uses into its folder.`,
+    '- Do not change the website or the mobile app.',
+    HANDS_OFF,
+    '- When it’s made, end your reply with `[video:<video-folder>]` alone on its own line.'
+  ],
+  app: [
+    '- Build these frames as screens of the project’s Expo mobile app, following the forge-mobile skill and Expo’s skills: real screens in `src/app/` (Expo Router) with React Native components, not the frame’s HTML.',
+    '- Match the look closely (colors, fonts, spacing), adapted to a phone: safe areas, touch-sized buttons, native navigation (tabs or a stack) between the screens.',
+    NOTES,
+    `${IMAGES} Copy the images into the app’s assets.`,
+    '- Do not change the website.',
+    HANDS_OFF,
+    '- When it’s built, end your reply with `[app]` alone on its own line.'
+  ]
 }

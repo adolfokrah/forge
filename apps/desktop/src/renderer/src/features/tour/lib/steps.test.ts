@@ -2,16 +2,22 @@ import { describe, expect, it } from 'vitest'
 import { clipTime, moveStep, TOUR_STEPS } from './steps'
 
 describe('TOUR_STEPS', () => {
-  it('shows chat, Artifacts, then Connectors', () => {
-    expect(TOUR_STEPS.map((s) => s.id)).toEqual(['chat', 'artifacts', 'connectors'])
+  it('shows websites, Design, Motion, then mobile apps', () => {
+    expect(TOUR_STEPS.map((s) => s.id)).toEqual(['chat', 'artifacts', 'motion', 'phone'])
+    expect(TOUR_STEPS.map((s) => s.label)).toEqual([
+      'Websites and web apps',
+      'Design',
+      'Motion',
+      'Mobile apps'
+    ])
   })
 })
 
 describe('moveStep', () => {
   it('moves forward and back inside the tour', () => {
-    expect(moveStep(0, 1, 3)).toBe(1)
-    expect(moveStep(2, 1, 3)).toBe(2)
-    expect(moveStep(0, -1, 3)).toBe(0)
+    expect(moveStep(0, 1, 4)).toBe(1)
+    expect(moveStep(3, 1, 4)).toBe(3)
+    expect(moveStep(0, -1, 4)).toBe(0)
   })
 })
 

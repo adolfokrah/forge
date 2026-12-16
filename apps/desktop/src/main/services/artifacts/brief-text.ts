@@ -50,7 +50,7 @@ export interface UsedComponent {
  * The brief's section about the board components the frames use (<c-name variant="…">):
  * build each as the project's real component, never paste the frame's markup for it.
  */
-export function componentsSection(used: UsedComponent[]): string[] {
+export function componentsSection(used: UsedComponent[], forVideo = false): string[] {
   if (!used.length) return []
   return [
     '',
@@ -63,6 +63,8 @@ export function componentsSection(used: UsedComponent[]): string[] {
         `- **${c.title}** (\`c-${c.name}\`): \`.forge/artifacts/components/${c.name}.html\`${c.source ? `; in the site: \`${c.source}\`` : '; not in the site yet'}${c.variants.length ? `; variants used: ${c.variants.join(', ')}` : ''}`
     ),
     '',
-    'Use the project’s real component for each (its file in the site, or the matching one), with the same variant and properties as in the frame. One that isn’t in the site yet: create it once in the project’s components folder, matching its board file (variants, properties, look), and use it here. Never paste a component’s markup from the frame.'
+    forVideo
+      ? 'A video can’t load the board’s components: read each one’s file and draw it in the video exactly as the frame shows it (the same variant and properties), with its markup and styles copied into the video.'
+      : 'Use the project’s real component for each (its file in the site, or the matching one), with the same variant and properties as in the frame. One that isn’t in the site yet: create it once in the project’s components folder, matching its board file (variants, properties, look), and use it here. Never paste a component’s markup from the frame.'
   ]
 }

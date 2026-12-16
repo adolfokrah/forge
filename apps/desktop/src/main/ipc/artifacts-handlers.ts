@@ -289,15 +289,28 @@ export function registerArtifactsHandlers(): void {
   })
   ipcMain.handle(
     'artifacts:brief',
-    (_e, projectId: unknown, ids: unknown, ask: unknown, applyStyle: unknown) => {
+    (_e, projectId: unknown, ids: unknown, ask: unknown, applyStyle: unknown, as: unknown) => {
       const a = z
-        .tuple([Id, z.array(Frame).min(1).max(20), z.string().max(4000), z.boolean().optional()])
-        .safeParse([projectId, ids, ask, applyStyle])
+        .tuple([
+          Id,
+          z.array(Frame).min(1).max(20),
+          z.string().max(4000),
+          z.boolean().optional(),
+          z.enum(['site', 'video', 'app']).optional()
+        ])
+        .safeParse([projectId, ids, ask, applyStyle, as])
       if (!a.success) return err('Pick a frame to build.', 'INVALID_ARTIFACT')
       return toResult('ARTIFACTS_BRIEF_FAILED', async () => {
         const project = await getProject(a.data[0])
         const { frames } = await listArtifacts(project.id, project.path)
-        return writeBrief(project.path, a.data[1], a.data[2], frames, a.data[3] ?? false)
+        return writeBrief(
+          project.path,
+          a.data[1],
+          a.data[2],
+          frames,
+          a.data[3] ?? false,
+          a.data[4] ?? 'site'
+        )
       })
     }
   )

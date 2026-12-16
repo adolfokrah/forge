@@ -4,7 +4,7 @@ import { CREATE_KIND_ICON } from '../lib/starter-icons'
 
 /**
  * What to create, as a small tab docked on top of Home's prompt box (like the chat's queue):
- * a website or app, a video (Motion), or a phone app (soon). The tab spans the box; the
+ * a website or app, a video (Motion), or a mobile app (soon). The tab spans the box; the
  * choices sit on the left, the chosen one in white.
  */
 export function CreateKindPicker({

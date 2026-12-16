@@ -12,14 +12,14 @@ describe('the cards note', () => {
     expect(cardsNote(null, WEB)).toContain('None of them is on screen now.')
   })
 
-  it('gives a phone app an [app] card instead of page cards', () => {
+  it('gives a mobile app an [app] card instead of page cards', () => {
     const note = cardsNote(null, PHONE)
     expect(note).toContain('`[app]`')
     expect(note).not.toContain('[preview:')
     expect(cardsNote('site', PHONE)).toContain('so no [app] line')
   })
 
-  it('offers both cards when the project runs a website and a phone app', () => {
+  it('offers both cards when the project runs a website and a mobile app', () => {
     const note = cardsNote(null, { website: true, phone: true })
     expect(note).toContain('`[preview:/path]`')
     expect(note).toContain('`[app]`')

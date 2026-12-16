@@ -21,7 +21,9 @@ app.whenReady().then(async () => {
   win.webContents.setFrameRate(FPS)
   let latest = null
   win.webContents.on('paint', (_e, _dirty, image) => (latest = image))
-  await win.loadURL(pathToFileURL(resolve(scene)).href)
+  // A scene can carry a #part (the desktop app's tour clips: index.html#record-tour/chat).
+  const [file, part] = scene.split('#')
+  await win.loadURL(pathToFileURL(resolve(file)).href + (part ? `#${part}` : ''))
 
   // Wait until the scene has drawn its first real frame.
   for (let i = 0; i < 200; i++) {
@@ -35,7 +37,7 @@ app.whenReady().then(async () => {
     if (latest) writeFileSync(`${out}/f${String(n++).padStart(5, '0')}.jpg`, latest.toJPEG(93))
     if (n % 15) return
     const done = await win.webContents.executeJavaScript('window.__scene && window.__scene.done').catch(() => false)
-    if (done || Date.now() - started > 70_000) {
+    if (done || Date.now() - started > 150_000) {
       clearInterval(timer)
       console.log(`frames ${n} seconds ${((Date.now() - started) / 1000).toFixed(1)}`)
       app.quit()

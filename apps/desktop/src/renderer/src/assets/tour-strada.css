@@ -1,0 +1,686 @@
+/*
+ * Strada, the running and sneaker shop the websites clip builds in the website's hero video
+ * (features/tour/components/site/Strada*). From the old hero scene (apps/website/scenes/
+ * build-hero.py). Archivo for text, its fonts loaded from the recording's assets folder.
+ */
+.sd {
+  --sd-ink: #0d0d0d;
+  --sd-soft: #6c6c6c;
+  --sd-grey: #f1f1ef;
+  font-family: Archivo, system-ui, sans-serif;
+  color: var(--sd-ink);
+  background: #fff;
+  width: 100%;
+}
+.sd h1,
+.sd h2 {
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+}
+.sd-kb {
+  animation: sd-kb 16s ease-in-out infinite alternate;
+}
+@keyframes sd-kb {
+  from {
+    transform: scale(1.01);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+.sd-note {
+  background: var(--sd-ink);
+  color: #fff;
+  text-align: center;
+  font-size: 11px;
+  padding: 7px;
+  letter-spacing: 0.02em;
+}
+.sd-nav {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 58px;
+  padding: 0 28px;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.sd-links,
+.sd-icons {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  white-space: nowrap;
+}
+.sd-icons {
+  justify-content: flex-end;
+}
+.sd-logo {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  text-transform: none;
+}
+.sd-bag {
+  background: var(--sd-ink);
+  color: #fff;
+  padding: 7px 12px;
+  border-radius: 999px;
+}
+.sd-btn {
+  display: inline-block;
+  background: var(--sd-ink);
+  color: #fff;
+  padding: 14px 30px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  width: max-content;
+  transition: border-radius 0.4s;
+}
+.sd-round .sd-btn,
+.sd-round .sd-promo,
+.sd-round .sd-add {
+  border-radius: 999px;
+}
+.sd-hero {
+  position: relative;
+  margin: 0 28px;
+  height: 560px;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.sd-hero-photo {
+  position: absolute;
+  inset: 0;
+  background-color: #d8d4cc;
+  background-size: cover;
+  background-position: center 45%;
+}
+.sd-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.45), transparent 55%);
+}
+.sd-hero-copy {
+  position: absolute;
+  z-index: 1;
+  left: 36px;
+  bottom: 36px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sd-hero h1 {
+  font-size: 64px;
+}
+.sd-hero p {
+  margin: 0 0 8px;
+  font-size: 14px;
+  opacity: 0.85;
+}
+.sd-promo {
+  position: absolute;
+  z-index: 1;
+  right: 24px;
+  bottom: 24px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  background: #fff;
+  padding: 10px 18px 10px 10px;
+  font-size: 13px;
+  transition: border-radius 0.4s;
+}
+.sd-promo > div {
+  width: 76px;
+  height: 76px;
+  background-color: var(--sd-grey);
+  background-size: cover;
+  background-position: center 20%;
+}
+.sd-round .sd-promo > div {
+  border-radius: 999px;
+}
+.sd-promo span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+.sd-promo small {
+  color: var(--sd-soft);
+  font-weight: 500;
+}
+.sd-promo b {
+  margin-top: 6px;
+}
+.sd-returns {
+  margin: 28px 28px 0;
+  padding: 12px 16px;
+  background: #f2f58c;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  text-align: center;
+}
+.sd-round .sd-returns {
+  border-radius: 999px;
+}
+.sd-best {
+  padding: 40px 28px 56px;
+}
+.sd-best-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.sd-best h2 {
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.sd-more {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  border-bottom: 1.5px solid;
+}
+.sd-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.sd-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+}
+.sd-ph {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  background-size: cover;
+  background-position: center;
+  background-color: var(--sd-grey);
+  margin-bottom: 8px;
+}
+.sd-tag {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  background: #fff;
+  padding: 4px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.sd-heart {
+  position: absolute;
+  right: 12px;
+  top: 8px;
+  font-size: 18px;
+}
+.sd-add {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  background: var(--sd-ink);
+  color: #fff;
+  padding: 10px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  transition: border-radius 0.4s;
+}
+.sd-add.done {
+  background: #2f8a4c;
+}
+.sd-card-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sd-card b {
+  font-weight: 500;
+}
+.sd-card i {
+  font-style: normal;
+  font-weight: 600;
+}
+.sd-card > span {
+  color: var(--sd-soft);
+  font-size: 12px;
+}
+.sd-foot {
+  padding: 22px 28px;
+  border-top: 1px solid #ececec;
+  color: var(--sd-soft);
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+}
+/* The pages sketched on the Design board in the hero video: shop, product and bag. */
+.sd-page {
+  padding: 26px 28px 40px;
+}
+.sd-page h1 {
+  font-size: 44px;
+}
+.sd-crumbs {
+  font-size: 12px;
+  color: var(--sd-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 14px;
+}
+.sd-filters {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0 22px;
+}
+.sd-filters i {
+  font-style: normal;
+  border: 1px solid #d9d9d9;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.sd-filters i.on {
+  background: var(--sd-ink);
+  border-color: var(--sd-ink);
+  color: #fff;
+}
+.sd-product {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 40px;
+}
+.sd-product-photo {
+  aspect-ratio: 4 / 5;
+  background: var(--sd-grey) center / cover;
+}
+.sd-product-info {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 10px;
+}
+.sd-product-info .sd-price {
+  font-size: 24px;
+  font-weight: 600;
+}
+.sd-product-info p {
+  margin: 0;
+  color: var(--sd-soft);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.sd-details {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid #ececec;
+}
+.sd-details div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 0;
+  border-bottom: 1px solid #ececec;
+  font-size: 14px;
+}
+.sd-details span {
+  color: var(--sd-soft);
+}
+.sd-sizes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.sd-sizes i {
+  font-style: normal;
+  border: 1px solid #d9d9d9;
+  padding: 12px 0;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 500;
+}
+.sd-sizes i.on {
+  border-color: var(--sd-ink);
+  box-shadow: inset 0 0 0 1px var(--sd-ink);
+}
+.sd-product-info .sd-btn {
+  width: 100%;
+  text-align: center;
+}
+.sd-bagpage {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 40px;
+}
+.sd-bag-line {
+  display: flex;
+  gap: 18px;
+  padding: 16px 0;
+  border-bottom: 1px solid #ececec;
+  font-size: 14px;
+}
+.sd-bag-line > i {
+  width: 110px;
+  height: 136px;
+  flex: none;
+  background: var(--sd-grey) center / cover;
+}
+.sd-bag-line small {
+  display: block;
+  margin-top: 4px;
+  color: var(--sd-soft);
+  font-size: 12.5px;
+}
+.sd-bag-sum {
+  background: var(--sd-grey);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 14px;
+  height: max-content;
+}
+.sd-bag-sum div {
+  display: flex;
+  justify-content: space-between;
+}
+.sd-bag-sum b {
+  font-size: 18px;
+}
+.sd-bag-sum .sd-btn {
+  width: 100%;
+  text-align: center;
+}
+/* The Strada app on the phone, in iOS points (the phone frame scales it): a large title,
+   17pt rows and a 50pt button, inside the safe areas. */
+.sd-ios {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  background: #fff;
+  color: #0d0d0d;
+  font-family: Archivo, system-ui, sans-serif;
+  padding: 4px 16px 0;
+}
+.sd-ios-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  font-size: 17px;
+  color: #0d0d0d;
+}
+.sd-ios-bag {
+  background: #0d0d0d;
+  color: #fff;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.sd-ios-title {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin: 2px 0 12px;
+}
+.sd-ios-row {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 0.5px solid #d8d8dc;
+}
+.sd-ios-row > i {
+  width: 76px;
+  height: 92px;
+  flex: none;
+  border-radius: 10px;
+  background: #f1f1ef center / cover;
+}
+.sd-ios-row b {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.sd-ios-row small {
+  display: block;
+  margin-top: 3px;
+  font-size: 15px;
+  color: #6c6c70;
+}
+.sd-ios-photo {
+  aspect-ratio: 1;
+  border-radius: 16px;
+  background: #f1f1ef center / cover;
+}
+.sd-ios-name {
+  margin-top: 16px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.sd-ios-price {
+  margin-top: 4px;
+  font-size: 17px;
+  color: #6c6c70;
+}
+.sd-ios-sizes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+.sd-ios-sizes i {
+  font-style: normal;
+  border: 1px solid #d8d8dc;
+  border-radius: 10px;
+  padding: 11px 0;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 500;
+}
+.sd-ios-sizes i.on {
+  border-color: #0d0d0d;
+  box-shadow: inset 0 0 0 1px #0d0d0d;
+}
+.sd-ios-add {
+  margin-top: auto;
+  margin-bottom: 8px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #0d0d0d;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+}
+.sd-ios-add.done {
+  background: #2f8a4c;
+}
+/* The Strada 02 promo ad in Motion: sizes in em of the frame's width / 22. */
+.sd-ad {
+  position: relative;
+  overflow: hidden;
+  background: #0b0b0b;
+  color: #fff;
+  font-family: Anton, Impact, sans-serif;
+}
+.sd-ad-shot {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.sd-ad-photo {
+  position: absolute;
+  inset: 0;
+  background: #222 center / cover;
+}
+.sd-ad-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgb(0 0 0 / 0.62), transparent 62%);
+}
+.sd-ad-line {
+  display: block;
+  white-space: nowrap;
+}
+.sd-ad-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.04em;
+  margin-right: 0.22em;
+}
+.sd-ad-mask:last-child {
+  margin-right: 0;
+}
+.sd-ad-mask > span {
+  display: inline-block;
+}
+.sd-ad-big {
+  font-size: 3.4em;
+  line-height: 0.88;
+}
+.sd-ad-mid {
+  font-size: 2.1em;
+  line-height: 0.95;
+}
+.sd-ad-bl {
+  position: absolute;
+  left: 5%;
+  bottom: 8%;
+}
+.sd-ad-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-shadow: 0 0.06em 0.3em rgb(0 0 0 / 0.45);
+}
+.sd-ad-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.sd-ad-half {
+  position: relative;
+  overflow: hidden;
+}
+.sd-ad-studio {
+  background: radial-gradient(circle at 50% 42%, #d6d6d6, #8e8e8e 78%);
+}
+.sd-ad-ghost {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 9em;
+  line-height: 1;
+  color: #000;
+}
+.sd-ad-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 16%;
+  width: 54%;
+  height: 7%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.45), transparent);
+}
+.sd-ad-shoe {
+  position: absolute;
+  left: 18%;
+  top: 6%;
+  width: 64%;
+  height: 80%;
+  background: center / contain no-repeat;
+  filter: drop-shadow(0 1em 0.8em rgb(0 0 0 / 0.3));
+}
+.sd-ad-sticker {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #f2f58c;
+  color: #0d0d0d;
+  line-height: 1;
+}
+.sd-ad-price {
+  right: 7%;
+  top: 9%;
+  width: 3.6em;
+  height: 3.6em;
+  font-size: 1.15em;
+}
+.sd-ad-price small {
+  font-family: Archivo, system-ui, sans-serif;
+  font-size: 0.32em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 0.2em;
+}
+.sd-ad-kinetic {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 4em;
+  line-height: 1;
+  text-shadow: 0 0.05em 0.3em rgb(0 0 0 / 0.4);
+}
+.sd-ad-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  background: #0d0d0d;
+}
+.sd-ad-logo {
+  font-family: Archivo, system-ui, sans-serif;
+  font-size: 2.6em;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.sd-ad-offer {
+  position: absolute;
+  right: 6%;
+  top: 8%;
+  padding: 0.5em 0.9em;
+  font-size: 0.95em;
+  border-radius: 0.3em;
+}
+.sd-ad-wipe {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+}

@@ -5,7 +5,7 @@ import { previewTabOpen } from '@renderer/queries/preview'
 const opened = new Set<string>()
 
 /**
- * A project with a website and a phone app: the phone app's QR code page opens in a tab of
+ * A project with a website and a mobile app: the mobile app's QR code page opens in a tab of
  * its own beside the website's, once (the [app] card or "+" brings it back after closing).
  */
 export function usePhoneTab(projectId: string, page: string | null, siteUp: boolean): void {

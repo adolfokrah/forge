@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import type { ArtifactComponent, ArtifactFrame } from '@shared/models'
+import type { ArtifactComponent, ArtifactFrame, BuildAs } from '@shared/models'
 import { queryClient, unwrap } from '@renderer/lib/query'
 import { artifactsApi, useArtifacts } from '@renderer/queries/artifacts'
 import { useCurrentModel } from '@renderer/queries/models'
+import { useProject } from '@renderer/queries/projects'
+import { useProjectApps } from '@renderer/queries/mobile'
 import { useChat } from '@renderer/stores/chat'
 import {
   thumbnail,
@@ -11,6 +13,7 @@ import {
   type Draft
 } from '@renderer/features/attachments/useAttachments'
 import { companions, componentsUsedBy } from '../lib/frames'
+import { buildChoices, defaultAsk, defaultBuildAs } from '../lib/build-as'
 
 /** The Build this dialog: what the AI is asked, the style changes it carries, and starting it. */
 export function useBuildDialog({
@@ -39,6 +42,10 @@ export function useBuildDialog({
   subtitle: string
   ask: string
   setAsk: (text: string) => void
+  /** What it's built as: the website, the mobile app or a video, and the choices offered. */
+  as: BuildAs
+  setAs: (as: BuildAs) => void
+  choices: BuildAs[]
   withStyle: boolean
   setWithStyle: (on: boolean) => void
   busy: boolean
@@ -54,15 +61,13 @@ export function useBuildDialog({
   const page = useArtifacts(projectId)?.pages.find((p) => p.id === first?.page)?.name
   const what = chosen.length === 1 ? (first?.name ?? '') : `${chosen.length} frames`
   const subtitle = page ? `${page} · ${what}` : what
-  // Several frames (not just one with its phone version): one page, top to bottom.
-  const inOrder = [...chosen].sort((a, b) => a.y - b.y || a.x - b.x)
-  const [ask, setAsk] = useState(
-    chosen.length > 1
-      ? `Build these as one page, top to bottom in this order: ${inOrder.map((f) => f.name).join(', ')}.`
-      : first?.size === 'section'
-        ? 'Add this section to the Home page, with our real content.'
-        : 'Build this into the site, replacing what it replaces, and use its colors and fonts across the site.'
-  )
+  const kind = useProject(projectId)?.kind
+  const choices = buildChoices(kind, useProjectApps(projectId))
+  const [picked, setPicked] = useState<BuildAs | null>(null)
+  const as = picked && choices.includes(picked) ? picked : defaultBuildAs(kind, choices)
+  // The box follows the choice until the person writes their own words.
+  const [typed, setAsk] = useState<string | null>(null)
+  const ask = typed ?? defaultAsk(as, chosen)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const model = useCurrentModel()
@@ -78,7 +83,9 @@ export function useBuildDialog({
     if (working) return setError('Wait for the current reply to finish first.')
     setBusy(true)
     try {
-      const brief = await unwrap(artifactsApi().brief(projectId, ids, ask, withStyle))
+      const brief = await unwrap(
+        artifactsApi().brief(projectId, ids, ask, as !== 'video' && withStyle, as)
+      )
       await Promise.all(
         ids.map((id) =>
           artifactsApi().update(projectId, id, {
@@ -87,7 +94,7 @@ export function useBuildDialog({
         )
       )
       void queryClient.invalidateQueries({ queryKey: ['artifacts', projectId] })
-      onStarted(ids, withStyle)
+      onStarted(ids, as !== 'video' && withStyle)
       // The message is the person's words with the frame as a chip; the brief rides in
       // the chip's details for the AI.
       const bytes = image ?? new Uint8Array()
@@ -105,15 +112,14 @@ export function useBuildDialog({
         frame: first.id,
         brief
       }
-      await useChat
-        .getState()
-        .send(
-          projectId,
-          ask.trim(),
-          model.id,
-          { inputs: toInputs([draft]), shown: toSent([draft]) },
-          { target: 'site' }
-        )
+      await useChat.getState().send(
+        projectId,
+        ask.trim(),
+        model.id,
+        { inputs: toInputs([draft]), shown: toSent([draft]) },
+        // A video is a Motion message, so the AI gets Motion's own notes.
+        { target: as === 'video' ? 'motion' : 'site' }
+      )
     } catch (e) {
       setError((e as Error).message)
       setBusy(false)
@@ -127,6 +133,9 @@ export function useBuildDialog({
     subtitle,
     ask,
     setAsk,
+    as,
+    setAs: setPicked,
+    choices,
     withStyle,
     setWithStyle,
     busy,

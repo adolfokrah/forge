@@ -7,7 +7,7 @@ import { useStoreRelease } from '../hooks/useStoreRelease'
 import { RELEASE_ASKS, STORE_ACCOUNTS } from '../lib/release'
 
 /**
- * Publish to stores, in a phone app's tab row (in place of Publish): connect Expo, the store
+ * Publish to stores, in a mobile app's tab row (in place of Publish): connect Expo, the store
  * accounts, then ask the AI to build a test version or release to the App Store or Google Play.
  */
 export function StoresButton({ projectId }: { projectId: string }): React.JSX.Element {

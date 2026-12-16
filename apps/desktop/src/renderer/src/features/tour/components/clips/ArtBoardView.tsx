@@ -9,7 +9,7 @@ import { ArtDock } from './ArtDock'
 import { ArtInspector } from './ArtInspector'
 import { ArtBuildDialog } from './ArtBuildDialog'
 
-/** The Artifacts tab as the app lays it out: the board, its bars and dock, and the inspector. */
+/** The Design tab as the app lays it out: the board, its bars and dock, and the inspector. */
 export function ArtBoardView({ t }: { t: number }): React.JSX.Element {
   const view = boardViewAt(t)
   const selected = t >= ART.selected

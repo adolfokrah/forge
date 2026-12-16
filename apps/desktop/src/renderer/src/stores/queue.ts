@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { AttachmentInput } from '@shared/models'
 import type { MessageOptions } from '@shared/ipc-types'
 import type { SentAttachment } from './chat'
+import type { Draft } from '@renderer/features/attachments/types'
 
 /** A message written while Forge was still working, waiting its turn. */
 export interface Queued {
@@ -9,6 +10,8 @@ export interface Queued {
   text: string
   modelId: string
   attachments: { inputs: AttachmentInput[]; shown: SentAttachment[] }
+  /** The attachments as they were in the chat box, so Edit can put them back. */
+  drafts: Draft[]
   options: MessageOptions
 }
 

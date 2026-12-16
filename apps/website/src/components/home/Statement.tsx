@@ -8,7 +8,7 @@ export function Statement(): React.JSX.Element {
         </p>
         <h2 className="mt-5 text-5xl leading-[1] font-light tracking-[-0.045em] sm:text-7xl lg:text-[112px]">
           <span data-reveal className="block">
-            Your site.
+            Your idea.
           </span>
           <span
             data-reveal
@@ -30,8 +30,8 @@ export function Statement(): React.JSX.Element {
           style={{ '--d': '400ms' } as React.CSSProperties}
           className="mt-10 max-w-[48ch] text-lg leading-relaxed text-muted text-pretty"
         >
-          There’s no mockup to hand over and rebuild later. The page in the preview is the page that
-          goes live.
+          There’s no mockup to hand over and rebuild later. What you see in Forge is what goes live,
+          and it’s yours to keep.
         </p>
       </div>
     </section>

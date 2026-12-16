@@ -41,6 +41,22 @@ export interface SceneScript {
   cursor: MoveKey[]
   clicks: number[]
   chapters: Chapter[]
+  /** When the AI is working or streaming: the camera shows the whole window then. */
+  streaming: [number, number][]
+  /** How long the script is (seconds); the tour's clips are CLIP_SECONDS long. */
+  length?: number
+  /** How much slower than its script it plays; the tour's clips use PACE. */
+  pace?: number
+  /** It ends on its last frame instead of fading out (a recording that doesn't loop). */
+  holdEnd?: boolean
+}
+
+/** How far the camera is zoomed in at `t`, from its keys alone (1: the whole window). */
+export function zoomAt(camera: CameraKey[], t: number): number {
+  return valueAt(
+    camera.map((k) => ({ at: k.at, value: [k.to === null ? 1 : k.zoom] })),
+    t
+  )[0]
 }
 
 /** The camera as a transform from the stage's top-left corner. */

@@ -7,12 +7,12 @@ import { forget, remember } from './leftovers'
 import { log, waitUntilUp } from './dev-server'
 import { freePort, withPort } from './port'
 
-// The project's other processes, beside its website's server: a phone app (`phone` in
+// The project's other processes, beside its website's server: a mobile app (`phone` in
 // .forge/start.json) and anything listed under `also` (a worker, a webhook listener).
 // Each runs on a port of its own and streams its output to a Logs tab named after it.
 
-/** The Logs tab (and process name) of a phone app that runs beside a website. */
-export const PHONE_PROCESS = 'Phone app'
+/** The Logs tab (and process name) of a mobile app that runs beside a website. */
+export const PHONE_PROCESS = 'Mobile app'
 
 interface Running {
   stop: () => void

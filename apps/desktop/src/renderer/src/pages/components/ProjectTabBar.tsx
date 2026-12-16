@@ -170,7 +170,7 @@ export function ProjectTabBar({
           site.hasApp && (
             <>
               <GitHubBar projectId={projectId} />
-              {/* A phone app goes to the App Store and Google Play, a website to the web. */}
+              {/* A mobile app goes to the App Store and Google Play, a website to the web. */}
               {site.hasPhone && <StoresButton projectId={projectId} />}
               {site.hasWebsite && (
                 <PublishButton projectId={projectId} openAnalytics={() => show('analytics')} />

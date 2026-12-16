@@ -37,7 +37,7 @@ export function PreviewPane({
   const server = usePreviewServer(projectId, !hidden)
   const { status, autoStartPreview, start, openInBrowser, takeOver } = server
   const { siteShown, isVideoProject, instead, openInstead } = useSiteShown(projectId)
-  // A phone app shows Forge's page with the QR code that opens it in Expo Go: in the site's
+  // A mobile app shows Forge's page with the QR code that opens it in Expo Go: in the site's
   // tab when it's all the project runs, else in a tab of its own beside the website.
   const apps = useProjectApps(projectId)
   const phoneOnly = !!apps?.phone && !apps.website

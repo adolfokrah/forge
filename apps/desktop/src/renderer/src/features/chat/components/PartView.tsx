@@ -35,7 +35,7 @@ export const PartView = memo(function PartView({
   switch (part.kind) {
     case 'text':
       // [connect:<id>] lines become connector cards, [preview:/path] lines preview cards,
-      // [video:<folder>] video cards, [design:<frame>] Design cards, [app] the phone app's card.
+      // [video:<folder>] video cards, [design:<frame>] Design cards, [app] the mobile app's card.
       return (
         <>
           {groupPreviews(splitConnectorMarkers(part.text)).map((seg, i) =>

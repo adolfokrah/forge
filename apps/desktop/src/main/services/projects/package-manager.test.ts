@@ -32,7 +32,7 @@ describe('starting a project', () => {
     })
   })
 
-  it('reads a phone app and other processes, keeping only sensible ones', async () => {
+  it('reads a mobile app and other processes, keeping only sensible ones', async () => {
     const dir = await temp()
     await mkdir(join(dir, '.forge'))
     await writeFile(

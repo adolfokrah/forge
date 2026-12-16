@@ -328,8 +328,11 @@ test('the style and components sync either way with the site', async () => {
   )
   await expect(comps.getByTestId('sync-count')).toHaveText('1', { timeout: 10_000 })
   await comps.click()
-  await expect(menu.getByRole('menuitem', { name: /Apply to my site/ })).toBeEnabled()
-  await menu.getByRole('menuitem', { name: /Apply to my site/ }).click()
+  const apply = menu.getByRole('menuitem', { name: /Apply to my site/ })
+  await expect(apply).toBeEnabled()
+  // Chosen with the keyboard: the menu may still be opening, which a click can miss.
+  await apply.focus()
+  await win.keyboard.press('Enter')
   // The request goes to the chat (sent, or waiting in the box), naming the component.
   await expect
     .poll(async () =>

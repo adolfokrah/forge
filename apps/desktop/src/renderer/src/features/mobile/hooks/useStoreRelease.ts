@@ -5,7 +5,7 @@ import { useChatLink } from '@renderer/features/artifacts/hooks/useChatLink'
 import { useUi } from '@renderer/stores/ui'
 
 /**
- * Publish to stores for a phone app: whether the Expo connector is ready, adding it, the
+ * Publish to stores for a mobile app: whether the Expo connector is ready, adding it, the
  * store sign-up pages, and asking the AI to build or release.
  */
 export function useStoreRelease(projectId: string): {

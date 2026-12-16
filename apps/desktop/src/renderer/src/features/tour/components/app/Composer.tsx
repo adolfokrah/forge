@@ -1,78 +1,67 @@
-import {
-  ArrowUp,
-  CaretDown as ChevronDown,
-  Microphone as Mic,
-  Plus,
-  ShieldCheck
-} from '@phosphor-icons/react'
-import claudeTile from '@renderer/assets/tiles/claude-code-tile.svg?url'
+import { Plus } from '@phosphor-icons/react'
+import { Button } from '@renderer/components/ui/button'
+import { InputGroup, InputGroupAddon } from '@renderer/components/ui/input-group'
+import { Separator } from '@renderer/components/ui/separator'
+import { AttachmentTray } from '@renderer/features/attachments/Attachments'
+import type { Draft } from '@renderer/features/attachments/types'
+import { SELECT_ICON } from '@renderer/features/chat/lib/classes'
 import { cn } from '@renderer/lib/cn'
-import { HERO_THUMB } from '../../lib/hero-thumb'
+import { DemoModelButton } from './DemoModelButton'
+import { DemoPermissionsButton } from './DemoPermissionsButton'
+import { DemoSendButton } from './DemoSendButton'
 import { TypedText } from './TypedText'
 
-/** The project's chat box, drawn like the app's: attach, model, permissions, talk and send. */
+/** The project's chat box, drawn with the app's own parts: attach, model, permissions and send. */
 export function Composer({
   text,
   focused,
-  attachment
+  attachment,
+  wide
 }: {
   text: string
   focused: boolean
-  /** A picked part of the page, shown as the attachment chip. */
-  attachment: string | null
+  /** A picked part of the page or player, as the app's attachment chip. */
+  attachment: Draft | null
+  /** The chat has the whole width: the box is centred like the app's. */
+  wide: boolean
 }): React.JSX.Element {
   return (
-    <div className="shrink-0 px-3 pb-3">
-      <div
+    <div className={cn('flex-none px-[12px] pb-[12px]', wide && 'mx-auto w-full max-w-[820px]')}>
+      <InputGroup
         className={cn(
-          'rounded-[16px] border border-line-strong bg-ink-2 px-3 pt-3 pb-2 shadow-[0_-20px_40px_-20px_var(--shade)]',
-          focused && 'border-text-faint'
+          'relative h-auto flex-col items-stretch gap-0 rounded-[16px] border-line-strong bg-ink-2 px-[12px] pt-[12px] pb-[8px] shadow-[0_-20px_40px_-20px_var(--shade)] dark:bg-ink-2',
+          focused && 'border-[color-mix(in_srgb,var(--paper)_30%,transparent)]'
         )}
         data-tour="composer"
       >
         {attachment && (
-          <div className="mb-2 flex">
-            <span className="inline-flex items-center gap-2 rounded-[8px] border border-line bg-ink-3 py-1 pr-2.5 pl-1 text-[13px]">
-              <img src={HERO_THUMB} alt="" className="h-6 w-8 rounded-[5px] object-cover" />
-              {attachment}
-            </span>
-          </div>
+          <InputGroupAddon align="block-start" className="cursor-default p-0">
+            <AttachmentTray drafts={[attachment]} error={null} />
+          </InputGroupAddon>
         )}
         <TypedText
-          className="min-h-[38px] px-0.5 pb-4 leading-[1.6] whitespace-pre-wrap text-paper"
+          className="min-h-[36px] w-full px-[2px] pt-0 pb-[16px] text-[14px] leading-[1.5] whitespace-pre-wrap text-paper"
           text={text}
           focused={focused}
-          placeholder="Ask for a change, @ a frame, / for actions"
+          placeholder="Ask for a change, / for actions"
         />
-        <div className="flex items-center gap-1 text-[13.5px] text-text-muted">
-          <span className="grid size-7 place-items-center text-text-faint">
-            <Plus className="size-3.5" />
-          </span>
-          <span className="inline-flex h-7 items-center gap-1.5 px-2">
-            <img src={claudeTile} alt="" className="size-3.5 rounded-[4px]" />
-            Opus 5.5 <span className="text-text-faint">· High</span>
-            <ChevronDown className="size-2.5 text-text-faint" />
-          </span>
+        <InputGroupAddon
+          align="block-end"
+          className="cursor-default gap-[4px] p-0 text-[13px] font-normal text-text-faint"
+        >
+          <Button variant="ghost" size="icon" tabIndex={-1} className={SELECT_ICON}>
+            <Plus className="size-[15px]" />
+          </Button>
+          <DemoModelButton />
           <span className="flex-1" />
-          <span className="inline-flex h-7 items-center gap-1.5 px-2">
-            <ShieldCheck className="size-3.5" /> Auto
-            <ChevronDown className="size-2.5 text-text-faint" />
-          </span>
-          <span className="mx-0.5 h-4 w-px bg-line" />
-          <span className="grid size-7 place-items-center">
-            <Mic className="size-3.5" />
-          </span>
-          <span
-            className={cn(
-              'grid size-7 place-items-center rounded-full bg-paper text-ink',
-              !text && 'opacity-40'
-            )}
-            data-tour="send"
-          >
-            <ArrowUp className="size-[15px]" />
-          </span>
-        </div>
-      </div>
+          <DemoPermissionsButton />
+          <Separator
+            orientation="vertical"
+            className="mx-[2px] h-4 bg-line data-[orientation=vertical]:h-4"
+          />
+          <DemoSendButton ready={!!text} />
+        </InputGroupAddon>
+      </InputGroup>
     </div>
   )
 }

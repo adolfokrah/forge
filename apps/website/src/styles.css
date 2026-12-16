@@ -215,6 +215,15 @@ details > summary::-webkit-details-marker {
 .feature-card__media[data-fade~='right'] { --r: transparent; }
 .feature-card__media[data-fade~='top'] { --t: transparent; }
 .feature-card__media[data-fade~='bottom'] { --b: transparent; }
+/* Zoomed cards: the piece grows toward its faded edge, and about a third of it fades out. */
+.feature-card__media[data-zoom][data-fade] {
+  -webkit-mask-image:
+    linear-gradient(to right, var(--l) 0, var(--l) 25%, #000 55%, #000 45%, var(--r) 75%, var(--r) 100%),
+    linear-gradient(to bottom, var(--t) 0, var(--t) 25%, #000 55%, #000 45%, var(--b) 75%, var(--b) 100%);
+  mask-image:
+    linear-gradient(to right, var(--l) 0, var(--l) 25%, #000 55%, #000 45%, var(--r) 75%, var(--r) 100%),
+    linear-gradient(to bottom, var(--t) 0, var(--t) 25%, #000 55%, #000 45%, var(--b) 75%, var(--b) 100%);
+}
 
 /* Hero product video frame */
 .hero-video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; background: #181818; }

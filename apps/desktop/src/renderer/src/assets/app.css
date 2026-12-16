@@ -14,6 +14,7 @@
 @import './workbench.css' layer(legacy);
 @import './tour.css' layer(legacy);
 @import './tour-site.css' layer(legacy);
+@import './tour-strada.css' layer(legacy);
 
 /* `dark:` follows Forge's theme switch, not the system setting. */
 @custom-variant dark (&:is([data-theme='dark'] *));

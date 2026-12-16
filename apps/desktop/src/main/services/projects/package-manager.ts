@@ -117,7 +117,7 @@ export interface StartConfig {
   /** Shell command that installs what the project needs. */
   install?: string
   /**
-   * A phone app next to the website: the shell command that serves it (Expo, on $PORT).
+   * A mobile app next to the website: the shell command that serves it (Expo, on $PORT).
    * With it, `start` is the website and both run.
    */
   phone?: string
@@ -151,7 +151,7 @@ function alsoProcesses(raw: unknown): Record<string, string> | undefined {
     .filter(
       (e): e is [string, string] =>
         /^[\w][\w .:-]{0,29}$/.test(e[0]) &&
-        !['Server', 'Phone app', 'Publish', 'On the phone', 'Live site'].includes(e[0]) &&
+        !['Server', 'Mobile app', 'Publish', 'On the phone', 'Live site'].includes(e[0]) &&
         typeof e[1] === 'string' &&
         !!e[1].trim()
     )

@@ -55,7 +55,8 @@ export function useZoomPan(): {
       }
     },
     onPointerDown: (e) => {
-      if (e.button !== 0) return
+      // The Previous / Next buttons sit over the image: their clicks aren't drags.
+      if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return
       e.currentTarget.setPointerCapture(e.pointerId)
       setDrag({ x: e.clientX, y: e.clientY, vx: view.x, vy: view.y })
     },

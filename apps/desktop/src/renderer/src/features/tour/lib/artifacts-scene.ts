@@ -1,5 +1,5 @@
-// Artifacts clip, like the website's hero video: pick the hero in the preview, ask for three
-// layouts, retype one on the board, build it, and see it live.
+// Design clip, like the website's hero video: pick the hero in the preview, ask for three
+// layouts, open the board from the design card, retype one, build it, and see it live.
 import type { BakeryState } from './bakery'
 import { BUILT } from './bakery'
 import { valueAt, type SceneScript } from './timeline'
@@ -7,49 +7,50 @@ import { valueAt, type SceneScript } from './timeline'
 export const OLD_HEADLINE = 'Bread worth waking up for.'
 export const NEW_HEADLINE = 'Fresh every single morning.'
 
-/** When things happen in the Artifacts clip (seconds). */
+/** When things happen in the Design clip (script seconds; it plays slower, see PACE). */
 export const ART = {
   pickTool: 1.6,
   hovering: 2.4,
   picked: 3.1,
   attached: 4.2,
   prompt: 'Explore 3 different layouts for this hero',
-  typing: [4.8, 7],
-  sent: 7.6,
-  /** Forge opens the board when it starts sketching. */
-  board: 8,
+  typing: [5.7, 8.2],
+  sent: 8.6,
   sketchSteps: [
-    { at: 7.9, label: 'Reading the hero section', added: 0 },
-    { at: 8.6, label: 'Sketching “Bold”', added: 0 },
-    { at: 9.4, label: 'Sketching “Split”', added: 0 },
-    { at: 10.2, label: 'Sketching “Editorial”', added: 0 }
+    { at: 8.9, label: 'Reading the hero section', added: 0 },
+    { at: 9.6, label: 'Sketching “Bold”', added: 0 },
+    { at: 10.4, label: 'Sketching “Split”', added: 0 },
+    { at: 11.2, label: 'Sketching “Editorial”', added: 0 }
   ],
-  sketchDone: 12,
+  sketchDone: 13,
   frames: [
-    { id: 'bold', name: 'Hero · Bold', at: 8.8, drawn: 10.4 },
-    { id: 'split', name: 'Hero · Split', at: 9.6, drawn: 11.2 },
-    { id: 'editorial', name: 'Hero · Editorial', at: 10.4, drawn: 12 }
+    { id: 'bold', name: 'Hero · Bold', at: 9.8, drawn: 11.4 },
+    { id: 'split', name: 'Hero · Split', at: 10.6, drawn: 12.2 },
+    { id: 'editorial', name: 'Hero · Editorial', at: 11.4, drawn: 13 }
   ],
-  sketchReply: 12.2,
-  selected: 13.2,
-  retypeClick: 14.6,
-  retyping: [15, 16.6],
-  editsBar: 16.8,
-  editsSent: 17.6,
-  editSteps: [{ at: 17.9, label: 'Updating the frame', added: 2 }],
-  editDone: 18.8,
-  editReply: 19,
-  buildOpen: 19.9,
-  started: 21.6,
+  sketchReply: 13.2,
+  /** The design card under the reply, and the click that opens the board. */
+  designCard: 13.6,
+  board: 14.6,
+  selected: 15.6,
+  retypeClick: 17,
+  retyping: [17.4, 18.8],
+  editsBar: 19,
+  editsSent: 19.6,
+  editSteps: [{ at: 19.9, label: 'Updating the frame', added: 2 }],
+  editDone: 20.6,
+  editReply: 20.8,
+  buildOpen: 21.6,
+  started: 23,
   buildSteps: [
-    { at: 21.9, label: 'Home page hero', added: 58 },
-    { at: 23, label: 'Checking it in the browser', added: 0 }
+    { at: 23.3, label: 'Home page hero', added: 58 },
+    { at: 24.2, label: 'Checking it in the browser', added: 0 }
   ],
-  built: 24.2,
-  builtReply: 24.4,
-  /** The "Open in the Preview" card under the reply, and the click that opens it. */
-  card: 25.7,
-  previewTab: 26.6,
+  built: 25.2,
+  builtReply: 25.4,
+  /** The page card under the reply, and the click that opens the site's tab. */
+  card: 26.2,
+  previewTab: 27.4,
   replies: {
     sketched:
       'Three layouts are on the board. Your site hasn’t changed: pick one and I’ll build it.',
@@ -69,6 +70,8 @@ export const FRAME_AT: Record<string, { x: number; y: number }> = {
 }
 export const FRAME_W = 1280
 export const FRAME_H = 460
+/** The design card draws a frame scaled to 520px wide, like the app's card. */
+export const DESIGN_CARD_SCALE = 520 / FRAME_W
 
 /** The board's zoom over time: all three frames, then in close on the one picked. */
 const BOARD_VIEW = [
@@ -104,73 +107,90 @@ export const ART_SCRIPT: SceneScript = {
   camera: [
     { at: 0, to: null, zoom: 1 },
     { at: 0.8, to: null, zoom: 1 },
-    { at: 1.3, to: 'pick-tool', zoom: 2.2 },
-    { at: 1.9, to: 'pick-tool', zoom: 2.2 },
-    { at: 2.5, to: 'preview', zoom: 1.35 },
-    { at: 3.4, to: 'preview', zoom: 1.35 },
+    { at: 1.3, to: '[title="Annotate the page"]', zoom: 2.2 },
+    { at: 1.9, to: '[title="Annotate the page"]', zoom: 2.2 },
+    { at: 2.5, to: 'preview', zoom: 1.25 },
+    { at: 3.4, to: 'preview', zoom: 1.25 },
     { at: 3.9, to: 'pick-attach', zoom: 2 },
     { at: 4.3, to: 'pick-attach', zoom: 2 },
-    { at: 4.8, to: 'composer', zoom: 2.3 },
-    { at: 7.6, to: 'composer', zoom: 2.3 },
-    { at: 8.2, to: null, zoom: 1 },
-    { at: 8.8, to: 'art-board', zoom: 1.3 },
-    { at: 12.6, to: 'art-board', zoom: 1.3 },
-    { at: 13.6, to: 'frame-bold', zoom: 1.5 },
-    { at: 14.2, to: 'frame-bold', zoom: 1.5 },
-    { at: 14.8, to: 'frame-headline', zoom: 2 },
-    { at: 16.6, to: 'frame-headline', zoom: 2 },
-    { at: 17, to: 'art-edits', zoom: 2 },
-    { at: 17.7, to: 'art-edits', zoom: 2 },
-    { at: 18.2, to: 'chat-last', zoom: 2 },
-    { at: 19.1, to: 'chat-last', zoom: 2 },
-    { at: 19.6, to: 'frame-bold', zoom: 1.5 },
-    { at: 20.2, to: 'build-dialog', zoom: 1.6 },
-    { at: 21.6, to: 'build-dialog', zoom: 1.6 },
-    { at: 22.2, to: 'chat-last', zoom: 2 },
-    { at: 26.6, to: 'chat-last', zoom: 2 },
-    { at: 27.2, to: 'preview', zoom: 1.3 },
-    { at: 28.8, to: 'preview', zoom: 1.3 },
-    { at: 29.4, to: null, zoom: 1 }
+    { at: 4.8, to: null, zoom: 1 },
+    { at: 5.5, to: 'composer', zoom: 2 },
+    { at: 8.6, to: 'composer', zoom: 2 },
+    { at: 9.1, to: null, zoom: 1 },
+    { at: 13.6, to: null, zoom: 1 },
+    { at: 14, to: 'design-card', zoom: 1.8 },
+    { at: 14.6, to: 'design-card', zoom: 1.8 },
+    { at: 15, to: null, zoom: 1 },
+    { at: 15.2, to: 'art-board', zoom: 1.3 },
+    { at: 15.4, to: 'art-board', zoom: 1.3 },
+    { at: 16, to: 'frame-bold', zoom: 1.5 },
+    { at: 16.6, to: 'frame-bold', zoom: 1.5 },
+    { at: 17.2, to: 'frame-headline', zoom: 2 },
+    { at: 18.8, to: 'frame-headline', zoom: 2 },
+    { at: 19.1, to: 'art-edits', zoom: 2 },
+    { at: 19.6, to: 'art-edits', zoom: 2 },
+    { at: 20.1, to: null, zoom: 1 },
+    { at: 20.8, to: null, zoom: 1 },
+    { at: 21.3, to: 'frame-bold', zoom: 1.5 },
+    { at: 21.8, to: 'build-dialog', zoom: 1.6 },
+    { at: 23, to: 'build-dialog', zoom: 1.6 },
+    { at: 23.5, to: null, zoom: 1 },
+    { at: 26.2, to: null, zoom: 1 },
+    { at: 26.8, to: 'page-card', zoom: 1.8 },
+    { at: 27.4, to: 'page-card', zoom: 1.8 },
+    { at: 28, to: 'preview', zoom: 1.2 },
+    { at: 29, to: 'preview', zoom: 1.2 },
+    { at: 29.6, to: null, zoom: 1 }
   ],
   cursor: [
     { at: 0, to: { x: 980, y: 560 } },
-    { at: 1.2, to: 'pick-tool' },
-    { at: 1.8, to: 'pick-tool' },
+    { at: 1.2, to: '[title="Annotate the page"]' },
+    { at: 1.8, to: '[title="Annotate the page"]' },
     { at: 2.4, to: { x: 760, y: 300 } },
     { at: 2.9, to: 'hero-pick' },
     { at: 3.3, to: 'hero-pick' },
     { at: 3.9, to: 'pick-attach' },
-    { at: 4.3, to: 'pick-attach' },
-    { at: 4.7, to: 'composer' },
-    { at: 7, to: 'composer' },
-    { at: 7.4, to: 'send' },
-    { at: 7.9, to: 'send' },
-    { at: 8.8, to: { x: 640, y: 330 } },
-    { at: 12.6, to: 'frame-bold' },
-    { at: 13.4, to: 'frame-bold' },
-    { at: 14.4, to: 'frame-headline' },
+    { at: 4.7, to: 'pick-attach' },
+    { at: 5.5, to: 'composer' },
+    { at: 8, to: 'composer' },
+    { at: 8.4, to: 'send' },
+    { at: 8.9, to: 'send' },
+    { at: 9.6, to: { x: 600, y: 420 } },
+    { at: 13.6, to: { x: 600, y: 420 } },
+    { at: 14.3, to: 'design-card' },
+    { at: 14.8, to: 'design-card' },
+    { at: 15.5, to: 'frame-bold' },
+    { at: 15.8, to: 'frame-bold' },
     { at: 16.8, to: 'frame-headline' },
-    { at: 17.3, to: 'send-edits' },
-    { at: 17.8, to: 'send-edits' },
-    { at: 18.4, to: { x: 260, y: 420 } },
-    { at: 19, to: { x: 260, y: 420 } },
-    { at: 19.6, to: 'build-this' },
-    { at: 20, to: 'build-this' },
-    { at: 21.3, to: 'start-building' },
-    { at: 21.8, to: 'start-building' },
-    { at: 22.4, to: { x: 260, y: 420 } },
-    { at: 25.8, to: { x: 260, y: 420 } },
-    { at: 26.2, to: 'page-card' },
-    { at: 26.8, to: 'page-card' },
-    { at: 27.8, to: { x: 820, y: 420 } },
+    { at: 18.8, to: 'frame-headline' },
+    { at: 19.3, to: 'send-edits' },
+    { at: 19.8, to: 'send-edits' },
+    { at: 20.4, to: { x: 600, y: 420 } },
+    { at: 21, to: { x: 600, y: 420 } },
+    { at: 21.4, to: 'build-this' },
+    { at: 21.8, to: 'build-this' },
+    { at: 22.7, to: 'start-building' },
+    { at: 23.2, to: 'start-building' },
+    { at: 23.7, to: { x: 600, y: 420 } },
+    { at: 26.2, to: { x: 600, y: 420 } },
+    { at: 26.9, to: 'page-card' },
+    { at: 27.5, to: 'page-card' },
+    { at: 28.4, to: { x: 820, y: 420 } },
     { at: 29.6, to: { x: 980, y: 560 } }
   ],
-  clicks: [1.6, 3.1, 4.2, 4.7, 7.6, 13.2, 14.6, 17.6, 19.9, 21.6, 26.6],
+  clicks: [1.6, 3.1, 4.2, 5.5, 8.6, 14.6, 15.6, 17, 19.6, 21.6, 23, 27.4],
   chapters: [
     { at: 0, label: 'Pick a section' },
-    { at: 7.6, label: 'Explore layouts' },
-    { at: 13, label: 'Edit one' },
-    { at: 19.4, label: 'Build it' },
-    { at: 25.6, label: 'See it live' }
+    { at: 8.6, label: 'Explore layouts' },
+    { at: 13.6, label: 'Open the board' },
+    { at: 15.4, label: 'Edit one' },
+    { at: 21.2, label: 'Build it' },
+    { at: 26.2, label: 'See it live' }
+  ],
+  // From when the camera has eased out after each request until its reply is done.
+  streaming: [
+    [9.1, 13.6],
+    [20.1, 20.8],
+    [23.5, 26.2]
   ]
 }

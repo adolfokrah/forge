@@ -18,12 +18,12 @@ describe('the Logs panel tabs', () => {
 
   it('moves what the phone logs into its own tab', () => {
     const tabs = logTabs(
-      { Server: ['ready'], 'Phone app': ['Metro waiting', ' LOG  hello'] },
+      { Server: ['ready'], 'Mobile app': ['Metro waiting', ' LOG  hello'] },
       { phone: true, published: false, first: 'Server' }
     )
     expect(tabs).toEqual([
       { id: 'Server', kind: 'plain', lines: ['ready'] },
-      { id: 'Phone app', kind: 'plain', lines: ['Metro waiting'] },
+      { id: 'Mobile app', kind: 'plain', lines: ['Metro waiting'] },
       { id: 'On the phone', kind: 'phone', lines: [' LOG  hello'] }
     ])
   })

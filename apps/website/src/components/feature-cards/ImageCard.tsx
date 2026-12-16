@@ -5,12 +5,19 @@
 export function ImageCard({
   name,
   label,
-  fade
+  fade,
+  zoom,
+  origin
 }: {
   name: string
   label: string
   /** Edges the piece runs off, which fade out instead of looking cut (e.g. "left bottom"). */
   fade?: string
+  /** Zooms the piece in (e.g. 1.3) from `origin`, so about a third of it runs off the faded
+   *  edge and fades away. */
+  zoom?: number
+  /** The point the zoom grows from (CSS transform-origin), on the side opposite the fade. */
+  origin?: string
 }): React.JSX.Element {
   return (
     <div
@@ -26,6 +33,8 @@ export function ImageCard({
         decoding="async"
         className="feature-card__media"
         data-fade={fade}
+        data-zoom={zoom ? '' : undefined}
+        style={zoom ? { transform: `scale(${zoom})`, transformOrigin: origin } : undefined}
       />
     </div>
   )

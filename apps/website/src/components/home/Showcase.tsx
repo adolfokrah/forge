@@ -3,7 +3,7 @@ import { Placeholder } from '../Placeholder'
 import { PointIcon } from './PointIcon'
 import { CARDS } from './showcase-cards'
 
-/** From one sentence to a live website: each step with its picture and points. */
+/** From one sentence to something real: each thing Forge makes, with its picture and points. */
 export function Showcase(): React.JSX.Element {
   return (
     <section className="px-5 pt-32 sm:px-8 sm:pt-44">
@@ -13,15 +13,15 @@ export function Showcase(): React.JSX.Element {
             data-reveal
             className="text-4xl leading-[1.1] font-light tracking-[-0.03em] text-balance sm:text-5xl"
           >
-            From one sentence to a live website
+            From one sentence to something real
           </h2>
           <p
             data-reveal
             style={{ '--d': '120ms' } as React.CSSProperties}
             className="mt-5 max-w-[56ch] text-lg leading-relaxed text-muted text-pretty"
           >
-            Everything happens inside Forge. No code editor, no hosting dashboard, no domain
-            settings to copy from one site to another.
+            Websites, mobile apps, designs and videos, all made by asking. Everything happens inside
+            Forge: no code editor, no hosting dashboard, no settings to copy around.
           </p>
         </div>
 

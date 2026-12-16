@@ -4,7 +4,7 @@ import { previewStatus } from '../preview/dev-server'
 import { PHONE_PROCESS, processStatus } from '../preview/processes'
 import { expoUrl, lanAddress } from './lan-address'
 
-/** How the person opens their phone app: the Expo Go address and a QR code of it. */
+/** How the person opens their mobile app: the Expo Go address and a QR code of it. */
 export interface MobileConnect {
   url: string
   /** The QR code, as an SVG data URL. */

@@ -35,7 +35,7 @@ export const FORGE_SKILLS = [
   },
   {
     name: 'forge-mobile',
-    when: 'in a phone app project (Expo / React Native): screens, navigation, native features and getting ready for the stores'
+    when: 'in a mobile app project (Expo / React Native): screens, navigation, native features and getting ready for the stores'
   },
   {
     name: 'forge-motion',

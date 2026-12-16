@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Motion card</title>
+<style>
+@font-face { font-family: 'Google Sans Flex'; src: url('../../desktop/node_modules/@fontsource-variable/google-sans-flex/files/google-sans-flex-latin-wght-normal.woff2') format('woff2'); font-weight: 100 1000; }
+@font-face { font-family: 'Google Sans Code'; src: url('../../desktop/node_modules/@fontsource-variable/google-sans-code/files/google-sans-code-latin-wght-normal.woff2') format('woff2'); font-weight: 300 800; }
+:root { --ink: #070708; --ink-2: #111114; --ink-3: #1f1f24; --line: #1f1f24; --line-strong: #2a2a30;
+  --paper: #fff; --muted: #bcbdc6; --faint: #888889; --dim: #5d5d63; --brand: #2f71e3; }
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+/* The card's own background, so the still blends into the card on the page. */
+body { background: #0a0a0a; color: var(--paper); font: 450 14px/1.45 'Google Sans Flex', system-ui, sans-serif; position: relative; }
+.piece { position: absolute; background: var(--ink-2); border: 1px solid var(--line-strong); border-radius: 14px; overflow: hidden; }
+.mono { font-family: 'Google Sans Code', ui-monospace, monospace; }
+.you { align-self: flex-end; max-width: 78%; padding: 10px 14px; border-radius: 16px; background: var(--ink-3); color: var(--paper); }
+.forge { color: var(--muted); }
+.chat { display: flex; flex-direction: column; gap: 14px; padding: 22px; }
+.card { display: flex; align-items: center; gap: 12px; padding: 11px 13px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--ink); }
+.card .ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: var(--ink-3); }
+.card b { display: block; font-weight: 560; }
+.card small { display: block; color: var(--faint); font-size: 12.5px; }
+.card .go { margin-left: auto; color: var(--muted); font-size: 13px; }
+.tabs { display: flex; align-items: center; gap: 2px; height: 42px; padding: 0 10px; border-bottom: 1px solid var(--line); }
+.tab { display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 8px; color: var(--faint); font-size: 13px; }
+.tab.on { background: var(--ink-3); color: var(--paper); }
+.addr { display: flex; align-items: center; gap: 8px; height: 30px; margin: 8px 10px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--ink); color: var(--muted); font-size: 13px; }
+.btn { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 8px; background: var(--paper); color: var(--ink); font-weight: 560; font-size: 13px; }
+svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+<style>
+.editor { left: 150px; top: 80px; width: 700px; height: 470px; background: none; border: 0; }
+.stage { position: relative; margin: 20px auto 0; width: 640px; height: 360px; border-radius: 10px; overflow: hidden; background: url(assets/run-bridge.jpg) center/cover; }
+.stage::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .72), rgb(0 0 0 / .1) 70%); }
+.title { position: absolute; z-index: 1; left: 40px; bottom: 54px; }
+.title small { display: block; color: #f4c95d; font: 600 12px 'Google Sans Flex'; letter-spacing: .3em; }
+.title h2 { margin: 8px 0 0; font: 400 54px/0.95 'Google Sans Flex'; letter-spacing: -0.04em; }
+.title p { margin: 12px 0 0; color: #e6e6e6; font-size: 15px; }
+.controls { display: flex; align-items: center; gap: 12px; width: 640px; margin: 12px auto 0; color: var(--muted); font-size: 12.5px; }
+.controls .pl { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--paper); color: var(--ink); }
+.scrub { flex: 1; height: 4px; border-radius: 4px; background: var(--ink-3); }
+.scrub i { display: block; width: 42%; height: 100%; border-radius: 4px; background: var(--brand); }
+.chatbit { left: 370px; top: 580px; width: 480px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 50px rgb(0 0 0 / .55); }
+</style></head><body><div style="position:absolute;left:0;top:0;width:1000px;height:800px;transform:scale(2);transform-origin:0 0">
+<div class="piece editor">
+  <div class="stage"><div class="title"><small>STRADA AIR</small><h2>Run further.</h2><p>The lightest shoe we've ever made.</p></div></div>
+  <div class="controls"><span class="pl"><svg class="i" viewBox="0 0 16 16" style="fill:currentColor;stroke:none"><path d="M5 3.5v9l7-4.5z"/></svg></span><span class="mono">0:08 / 0:20</span><span class="scrub"><i></i></span></div>
+</div>
+<div class="piece chatbit">
+  <div class="you" style="max-width:100%">Make a 20-second launch film for the new Strada Air</div>
+  <div class="card"><span class="ic"><svg class="i" viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M1.5 6h13M5 3v3M9 3v3M12.5 3v3"/></svg></span><span><b>Strada Air launch</b><small>Video · 20 seconds</small></span><span class="go">Open in Motion ›</span></div>
+</div>
+</div><script>window.__scene = { done: true }</script></body></html>

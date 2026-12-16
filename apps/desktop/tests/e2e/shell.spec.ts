@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test'
-import { launch, openProject, openSample, SAMPLE, showTabs, toHome } from './launch'
+import {
+  launch,
+  openProject,
+  openSample,
+  openSettings,
+  openToolTab,
+  SAMPLE,
+  showTabs,
+  toHome
+} from './launch'
 
 test('the sidebar, chat and pane are each resizable, and the sidebar hides and comes back', async () => {
   const { app, win } = await launch()
@@ -43,7 +52,7 @@ test('the chat can take the whole width, and the pane comes back', async () => {
   await app.close()
 })
 
-test('a project opens with the chat alone; its tabs are Design, Motion and the site', async () => {
+test('a new project opens with the chat alone, and showing its pane opens the site', async () => {
   const { app, win } = await launch()
   await toHome(win)
   await openProject(win, SAMPLE)
@@ -52,8 +61,9 @@ test('a project opens with the chat alone; its tabs are Design, Motion and the s
   const composer = win.getByRole('textbox').first()
   const wide = (await composer.boundingBox())!.width
   await showTabs(win)
-  for (const name of ['Your site', 'Design', 'Motion'])
-    await expect(win.getByRole('tab', { name, exact: true })).toBeVisible()
+  await expect(win.getByRole('tab', { name: 'Your site' })).toBeVisible()
+  for (const name of ['Design', 'Motion'])
+    await expect(win.getByRole('tab', { name, exact: true })).toHaveCount(0)
   await expect.poll(async () => (await composer.boundingBox())!.width).toBeLessThan(wide - 200)
   await app.close()
 })
@@ -63,12 +73,31 @@ test('closing the last tab hides the pane, and bringing it back opens the site',
   await openSample(win)
   const composer = win.getByRole('textbox').first()
   const before = (await composer.boundingBox())!.width
-  for (const name of ['Design', 'Motion', 'Your site']) {
-    await win.getByRole('tab', { name, exact: true }).hover()
-    await win.getByRole('button', { name: `Close ${name}` }).click()
-  }
+  await win.getByRole('tab', { name: 'Your site' }).hover()
+  await win.getByRole('button', { name: 'Close Your site' }).click()
   await expect.poll(async () => (await composer.boundingBox())!.width).toBeGreaterThan(before + 200)
   await showTabs(win)
   await expect(win.getByRole('tab', { name: 'Your site' })).toBeVisible()
+  await app.close()
+})
+
+test('a project reopens with the tabs that were open in it', async () => {
+  const { app, win } = await launch()
+  await openSample(win)
+  await openToolTab(win, 'History')
+  await win.reload()
+  await openProject(win, SAMPLE)
+  // It had tabs open, so its pane opens with them.
+  await expect(win.getByRole('tab', { name: /^History/ })).toBeVisible()
+  await app.close()
+})
+
+test('the pane stays open after a visit to Settings', async () => {
+  const { app, win } = await launch()
+  await openSample(win)
+  await openSettings(win)
+  await openProject(win, SAMPLE)
+  await expect(win.getByRole('tab', { name: 'Your site' })).toBeVisible()
+  await expect(win.getByRole('button', { name: 'Show tabs' })).toHaveCount(0)
   await app.close()
 })

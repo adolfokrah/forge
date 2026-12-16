@@ -14,7 +14,7 @@ const NO_LINES: string[] = []
 /**
  * The tabs for a project's log streams (the website's server first, then the others in the
  * order they started), what the app on the phone logs (split out of them, for a project
- * with a phone app), and the live site's log once published.
+ * with a mobile app), and the live site's log once published.
  */
 export function logTabs(
   streams: Record<string, string[]>,

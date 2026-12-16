@@ -274,7 +274,7 @@ export async function sendMessage({
     connectors.pluginDirs.push(ownSkills.dir)
     connectors.skillRoots.push(ownSkills.skillsRoot)
   }
-  // A phone app gets Expo's own skills too.
+  // A mobile app gets Expo's own skills too.
   if (project.kind === 'mobile') {
     connectors.pluginDirs.push(EXPO_PLUGIN_DIR)
     connectors.skillRoots.push(EXPO_SKILLS_DIR)
@@ -484,7 +484,7 @@ export async function sendMessage({
     if (changed?.length && getAppSettings().saveVersions) void autoBackup(projectId, project.path)
     const fetched = await getProject(projectId).catch(() => null)
     if (!fetched) return
-    // A design project the AI just set a website or phone app up in becomes that kind.
+    // A design project the AI just set a website or mobile app up in becomes that kind.
     const latest = await growDesignProject(fetched)
     if (latest.kind !== fetched.kind) emit('projects:changed', null)
     // The AI may have just set the project up, changed how it starts, or fixed what

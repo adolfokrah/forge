@@ -20,11 +20,16 @@ test('setup checks the computer, shows the tour once, then later launches go str
   await cont.click()
   const tour = win.getByRole('dialog')
   await expect(tour.getByRole('heading', { name: 'A quick look at Forge' })).toBeVisible()
-  await expect(tour.getByRole('tab', { name: /AI chat/ })).toHaveAttribute('aria-selected', 'true')
+  await expect(tour.getByRole('tab', { name: /Websites and web apps/ })).toHaveAttribute(
+    'aria-selected',
+    'true'
+  )
   await tour.getByRole('tab', { name: /Design/ }).click()
   await expect(tour.getByRole('tab', { name: /Design/ })).toHaveAttribute('aria-selected', 'true')
-  await tour.getByRole('tab', { name: /Connectors/ }).click()
-  await expect(tour.getByRole('tab', { name: /Connectors/ })).toHaveAttribute(
+  await tour.getByRole('button', { name: 'Next' }).click()
+  await expect(tour.getByRole('tab', { name: /Motion/ })).toHaveAttribute('aria-selected', 'true')
+  await tour.getByRole('tab', { name: /Mobile apps/ }).click()
+  await expect(tour.getByRole('tab', { name: /Mobile apps/ })).toHaveAttribute(
     'aria-selected',
     'true'
   )
@@ -45,7 +50,8 @@ test('someone set up before the tour sees it once at their next launch', async (
   await expect(tour.getByRole('heading', { name: 'A quick look at Forge' })).toBeVisible({
     timeout: 15_000
   })
-  await tour.getByRole('button', { name: 'Skip' }).click()
+  // Closing it (the × or Esc) counts as seen, like finishing it.
+  await win.keyboard.press('Escape')
   await expect(tour).toBeHidden()
   await win.reload()
   await expect(win.getByRole('heading', { name: /what do you want to build/i })).toBeVisible({

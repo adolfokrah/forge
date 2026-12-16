@@ -10,7 +10,7 @@ export function ImageViewer(): React.JSX.Element {
       <DialogContent
         showCloseButton={false}
         overlayClassName="bg-black/85 backdrop-blur-[2px]"
-        className="h-[calc(100vh-32px)] w-[calc(100vw-32px)] max-w-none gap-0 overflow-hidden rounded-[14px] border-white/10 bg-black/60 p-0 sm:max-w-none"
+        className="app-no-drag h-[calc(100vh-32px)] w-[calc(100vw-32px)] max-w-none gap-0 overflow-hidden rounded-[14px] border-white/10 bg-black/60 p-0 sm:max-w-none"
       >
         <DialogDescription className="sr-only">
           Zoom with the wheel or a pinch, drag to move, and use the arrow keys for the others.

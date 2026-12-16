@@ -73,7 +73,7 @@ export function useNewProject(): {
 
   const clearSource = (): void => setSource(null)
 
-  // A video or phone app starts fresh: a folder or repository only goes with a website.
+  // A video or mobile app starts fresh: a folder or repository only goes with a website.
   const setKind = (next: CreateKind): void => {
     setKindState(next)
     if (next !== 'web') setSource(null)

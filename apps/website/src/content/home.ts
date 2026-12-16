@@ -2,6 +2,12 @@
 
 // Small line icons for the showcase lists, picked by what each point is about.
 export const POINT_ICONS: [RegExp, string][] = [
+  [
+    /phone|qr code|app store/i,
+    'M6.5 2.5h7a1 1 0 011 1v13a1 1 0 01-1 1h-7a1 1 0 01-1-1v-13a1 1 0 011-1z M9 15h2'
+  ],
+  [/video|film|clip/i, 'M3 4.5h14v11H3z M3 8h14 M7 4.5V8 M11 4.5V8 M15 4.5V8'],
+  [/card|side by side/i, 'M3 4h14v12H3z M3 8h14 M8 8v8'],
   [/photo|screenshot|pdf/i, 'M3.5 4.5h13v11h-13z M3.5 12.5l3.5-3.5 3 3 2-2 4.5 4.5 M12.5 7.5h.01'],
   [
     /link/i,
@@ -38,13 +44,48 @@ export const showcase: {
   {
     id: 'describe',
     title: 'Describe it, and watch it get built',
-    body: 'Type what you want in the chat box, the way you’d explain it to a friend. Add a photo, a screenshot or a link to a site you like. Forge writes the code and the preview fills in as each part lands.',
+    body: 'Type what you want in the chat box, the way you’d explain it to a friend. Add a photo, a screenshot or a link to a site you like. Forge builds it while you watch, and when it’s done a card in the chat opens what it made.',
     image:
       'Chat box with a typed request and an attached screenshot, the preview updating beside it',
     points: [
       'Attach photos, screenshots and PDFs',
       'Paste a link to a site you like as a starting point',
+      'A card in the chat opens whatever Forge just made',
       'Switch between Claude, ChatGPT, DeepSeek and Gemini models whenever you like'
+    ]
+  },
+  {
+    id: 'design',
+    title: 'Try ideas side by side',
+    body: 'Not sure what you want yet? Ask for a few options. Forge sketches them on the Design board, next to each other, without touching your site. Change any of them by pointing and asking, then build the one you like.',
+    image: 'The Design board with three layouts side by side, one picked',
+    points: [
+      'Several options side by side, in your own style',
+      'Point at any part and say what to change',
+      'Build the one you like into your site'
+    ]
+  },
+  {
+    id: 'phone',
+    title: 'Make a mobile app, and try it on your phone',
+    body: 'Describe an app for iPhone and Android. Forge builds it and shows a QR code: scan it and the app opens on your own phone, then updates by itself as Forge works. Need a website for it too? Both can live in one project.',
+    image: 'A QR code that opens the app, beside a phone showing it',
+    points: [
+      'Scan a QR code to try it on your own phone',
+      'It updates by itself while Forge works',
+      'Get it ready for the App Store and Google Play',
+      'A website and a mobile app in one project'
+    ]
+  },
+  {
+    id: 'motion',
+    title: 'Make videos by asking',
+    body: 'A launch film for your product, a promo for your shop, a clip for social media. Ask for it in the chat and Forge makes it in Motion. Point at a scene and say what to change, then export the video to share anywhere.',
+    image: 'Motion playing a launch film, with the request and its video card',
+    points: [
+      'Launch films, promos, explainers and social clips',
+      'Change a scene by pointing at it and asking',
+      'Export a video file to share anywhere'
     ]
   },
   {
@@ -85,23 +126,39 @@ export const features = [
   ],
   [
     'Your own AI plan',
-    'Forge works with Claude, ChatGPT (Codex), DeepSeek and Gemini through your own setup or API key. No second AI subscription.'
+    'Forge uses the AI you already have: Claude, ChatGPT (Codex), DeepSeek or Gemini, through your own plan or API key. No second AI subscription.'
   ],
   [
     'Real code you own',
-    'Each site is an ordinary project folder on your computer. Move it, copy it, host it anywhere.'
+    'Every website and app is an ordinary project folder on your computer. Move it, copy it, host it anywhere.'
   ],
   [
     'Point at it',
     'Click any part of the preview, or draw on it, and say what to change. “Make this bigger” is enough.'
   ],
   [
+    'Big jobs, step by step',
+    'For a big request, Forge writes a short to-do list first, then works through it one step at a time so you can follow along.'
+  ],
+  [
+    'Tells you when it’s done',
+    'Working in another app or another chat? Forge sends a notification when a reply finishes. Click it to go straight back.'
+  ],
+  [
     'Every change is kept',
     'Each request is saved as a version in your own words. Try an older one, and restore it if you prefer it.'
   ],
   [
+    'Pick up where you left off',
+    'Your recent projects wait under the chat box on Home, and each one opens on the chat you were in.'
+  ],
+  [
     'Connect your tools',
     'Take payments with Stripe or Paystack, build from Jira, Linear and Notion, watch errors in Datadog and Sentry, save data with Neon.'
+  ],
+  [
+    'See what’s running',
+    'The Logs panel has a tab for each thing your project runs: the website, the mobile app, publishing and anything else it needs.'
   ],
   [
     'Save to GitHub',
@@ -110,10 +167,6 @@ export const features = [
   [
     'Keys stay private',
     'Passwords and API keys live in a private file on your computer and are never published into the page.'
-  ],
-  [
-    'Notes for the AI',
-    'Write down your brand, tone and house rules once. Forge reads them before every request.'
   ]
 ]
 
@@ -175,11 +228,11 @@ export const hostingPlans = [
 export const faqs = [
   [
     'Is Forge really free?',
-    'Yes. Forge is free for Mac, Windows and Linux, and its source is on GitHub. The AI runs on the Claude, ChatGPT, DeepSeek or Gemini plan you already have. Forge hosting is an optional extra for when you want your site online without setting it up yourself.'
+    'Yes. Forge is free for Mac, Windows and Linux, and its source is on GitHub. It uses the AI you already have: your Claude, ChatGPT, DeepSeek or Gemini plan. Forge hosting is an optional extra for when you want your site online without setting it up yourself.'
   ],
   [
     'Do I need to know how to code?',
-    'No. You describe changes in plain words and Forge does the rest. The code is there if you’re curious, but you never have to touch it.'
+    'No. Forge is made for people with ideas, not code. You describe what you want in plain words and Forge picks sensible choices for you. The code is there if you’re curious, and you can steer the details if you know them, but you never have to.'
   ],
   [
     'What do I need to run Forge?',
@@ -190,7 +243,15 @@ export const faqs = [
     'No. The AI runs on your own Claude, ChatGPT, DeepSeek or Gemini plan, so your limits are that plan’s limits. Forge shows how much you have left.'
   ],
   [
-    'Who owns the website?',
+    'What can I make with Forge?',
+    'Websites and web apps, mobile apps for iPhone and Android, designs to compare before you build, and videos like launch films and promos. A website and a mobile app can share one project.'
+  ],
+  [
+    'How do I try a mobile app?',
+    'Forge shows a QR code. Install the free Expo Go app on your phone, scan the code, and your app opens on the phone. It updates by itself as Forge works. When it’s ready, Forge helps you get it onto the App Store and Google Play.'
+  ],
+  [
+    'Who owns what I make?',
     'You do. Every project is a folder of ordinary code on your computer. Save it to GitHub, host it with Forge, or host it anywhere else.'
   ],
   [

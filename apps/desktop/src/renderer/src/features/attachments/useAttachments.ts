@@ -29,6 +29,8 @@ export function useAttachments(scope: string): {
   addLink: (raw: string) => boolean
   remove: (id: string) => void
   clear: () => void
+  /** Puts attachments back in the box (a queued message being edited), after any already there. */
+  restore: (drafts: Draft[]) => void
   toInputs: () => AttachmentInput[]
 } {
   const drafts = useDrafts((s) => s.drafts[scope] ?? NO_DRAFTS)
@@ -46,6 +48,10 @@ export function useAttachments(scope: string): {
       useDrafts.setState((s) => ({
         drafts: { ...s.drafts, [scope]: [] },
         errors: { ...s.errors, [scope]: null }
+      })),
+    restore: (back) =>
+      useDrafts.setState((s) => ({
+        drafts: { ...s.drafts, [scope]: [...(s.drafts[scope] ?? []), ...back] }
       })),
     toInputs: () => toInputs(drafts)
   }

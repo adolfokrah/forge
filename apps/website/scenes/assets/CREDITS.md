@@ -19,3 +19,8 @@ Running and sneaker photos (the Strada shop in the hero video), from Pexels (fre
 - `pair-red.jpg`: Hurrah Suhail, https://www.pexels.com/photo/11324546/
 
 - `sneaker-flex.png`: supplied by the Forge team for the hero video.
+
+Fonts in `fonts/` (Latin subsets, from Google Fonts), used by the Strada site in the recorded tour clip. Both are under the SIL Open Font License 1.1 (https://openfontlicense.org):
+
+- `archivo.woff2`: Archivo, by Omnibus-Type (variable: width 62–125, weight 100–900)
+- `anton.woff2`: Anton, by Vernon Adams

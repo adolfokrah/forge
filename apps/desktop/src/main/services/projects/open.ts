@@ -24,7 +24,7 @@ export async function createProjectFromPrompt(
     return addProject(name, await scaffoldMotionProject(name, await getUserEnv()), { kind })
   if (kind === 'design')
     return addProject(name, await scaffoldDesignProject(name, await getUserEnv()), { kind })
-  // A phone app: the Expo starter, started the way its start file says (Forge wrote it).
+  // A mobile app: the Expo starter, started the way its start file says (Forge wrote it).
   if (kind === 'mobile') {
     const project = await addProject(
       name,

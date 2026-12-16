@@ -40,30 +40,5 @@ export const STARTER_CARDS: StarterCard[] = [
   }
 ]
 
-/** Starter prompts (label and the prompt it fills in), shown in the tour's Home clip. */
-export const STARTERS: [label: string, prompt: string][] = [
-  [
-    'Landing page',
-    'A landing page for my new app, with a hero, three features, pricing and a signup form.'
-  ],
-  [
-    'Portfolio',
-    'A portfolio site for a photographer, with a gallery, an about page and a contact form.'
-  ],
-  [
-    'Online store',
-    'An online store for my handmade candles, with a product grid, product pages and a cart.'
-  ],
-  [
-    'Food ordering',
-    'A food ordering site for my restaurant, with a menu by category and an order basket.'
-  ],
-  [
-    'Dashboard',
-    'A dashboard that shows sales, orders and visitors for this month with simple charts.'
-  ],
-  ['Blog', 'A personal blog with a home page listing posts and a clean reading page.']
-]
-
 /** Recent projects listed on Home before "All projects". */
 export const RECENT_SHOWN = 5

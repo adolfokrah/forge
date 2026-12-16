@@ -18,9 +18,10 @@ export function TourStage({
 
   return (
     <div
-      className="relative h-[300px] w-full shrink-0 overflow-hidden rounded-[12px] border border-line bg-ink"
+      className="relative aspect-[16/10] w-full shrink-0 overflow-hidden rounded-[12px] border border-line bg-ink"
       ref={stageRef}
       aria-hidden
+      data-testid="tour-stage"
     >
       <div className="absolute inset-0" style={{ opacity }}>
         <div

@@ -1,22 +1,30 @@
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowSquareOut as ExternalLink,
-  Monitor,
-  PencilSimple as Pencil,
-  ArrowClockwise as RotateCw,
-  DeviceMobile as Smartphone
-} from '@phosphor-icons/react'
-import { cn } from '@renderer/lib/cn'
+import { PreviewToolbar } from '@renderer/features/preview/components/PreviewToolbar'
+import { NOOP } from '../../lib/noop'
 
-/** A site tab: its address bar and the site, scrolled down by `scroll` pixels. */
+/**
+ * A browser tab as the app draws it: its own toolbar (back, forward, reload, the page's
+ * local address, Annotate on the site's tab, phone or desktop width), then the page in the
+ * pane's well, scrolled down by `scroll` pixels.
+ */
 export function PreviewPane({
+  url,
+  title,
+  site = true,
   scroll,
+  anchor = 'preview',
   picking = false,
   overlay,
   children
 }: {
+  /** The address in the bar, like http://localhost:5173/. */
+  url: string
+  /** The page's title (the tab's name). */
+  title: string
+  /** The site's own tab (Annotate works on it). */
+  site?: boolean
   scroll: number
+  /** The page's `data-tour` name, for the camera. */
+  anchor?: string
   /** Annotate is on. */
   picking?: boolean
   /** Drawn over the page, like Annotate's bar. */
@@ -24,44 +32,25 @@ export function PreviewPane({
   children: React.ReactNode
 }): React.JSX.Element {
   return (
-    <>
-      <div className="flex items-center gap-2.5 px-2.5 pb-2 text-text-faint">
-        <ArrowLeft className="size-[15px]" />
-        <ArrowRight className="size-[15px]" />
-        <RotateCw className="size-[15px]" />
-        <div className="flex h-7 flex-1 items-center gap-2 rounded-[7px] border border-line bg-ink px-2.5 text-text-muted">
-          <b className="font-normal text-paper">localhost</b> /
-        </div>
-        <span
-          data-tour="pick-tool"
-          className={cn(
-            'inline-flex h-[26px] items-center gap-1.5 rounded-[7px] border border-line px-[9px] text-[13px] text-paper',
-            picking && 'border-transparent bg-paper text-ink'
-          )}
-        >
-          <Pencil className="size-[13px]" /> Annotate
-        </span>
-        <span className="inline-flex gap-0.5 rounded-[7px] border border-line bg-ink p-0.5">
-          <span className="grid h-[22px] w-6 place-items-center rounded-[5px]">
-            <Smartphone className="size-3.5" />
-          </span>
-          <span className="grid h-[22px] w-6 place-items-center rounded-[5px] bg-ink-3 text-paper">
-            <Monitor className="size-3.5" />
-          </span>
-        </span>
-        <span className="grid size-7 place-items-center rounded-[7px] border border-line">
-          <ExternalLink className="size-3.5" />
-        </span>
-      </div>
-      <div
-        className="relative mx-2 mb-2 flex min-h-0 flex-1 overflow-hidden rounded-[10px] border border-line bg-ink"
-        data-tour="preview"
-      >
-        <div className="h-full w-full overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <PreviewToolbar
+        tab={{ id: site ? 1 : 2, site, title, url, loading: false }}
+        url={url}
+        annotating={picking}
+        note={null}
+        device="desktop"
+        aiDriving={false}
+        onAnnotate={NOOP}
+        onDevice={NOOP}
+        onOpenInBrowser={NOOP}
+        onStopAi={NOOP}
+      />
+      <div className="mx-2 mb-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-line bg-ink">
+        <div className="relative min-h-0 flex-1 overflow-hidden" data-tour={anchor}>
           <div style={{ transform: `translateY(${-scroll}px)` }}>{children}</div>
+          {overlay}
         </div>
-        {overlay}
       </div>
-    </>
+    </div>
   )
 }

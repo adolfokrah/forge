@@ -1,6 +1,6 @@
-// The tour's three steps, in order, and moving between them.
+// The tour's four steps, in order, and moving between them.
 
-export type TourStepId = 'chat' | 'artifacts' | 'connectors'
+export type TourStepId = 'chat' | 'artifacts' | 'motion' | 'phone'
 
 /** One step: its name and the line under it in the step list. */
 export interface TourStep {
@@ -13,8 +13,8 @@ export interface TourStep {
 export const TOUR_STEPS: TourStep[] = [
   {
     id: 'chat',
-    label: 'AI chat',
-    summary: 'Say what you want. Forge builds it and shows it as it goes.'
+    label: 'Websites and web apps',
+    summary: 'Describe it, and Forge builds it while you watch.'
   },
   {
     id: 'artifacts',
@@ -22,9 +22,14 @@ export const TOUR_STEPS: TourStep[] = [
     summary: 'Sketch ideas side by side, then build the one you like.'
   },
   {
-    id: 'connectors',
-    label: 'Connectors',
-    summary: 'Add a database, payments or email, then just ask.'
+    id: 'motion',
+    label: 'Motion',
+    summary: 'Ask for a launch video, then change it by pointing at it.'
+  },
+  {
+    id: 'phone',
+    label: 'Mobile apps',
+    summary: 'Make a mobile app and try it on your own phone.'
   }
 ]
 

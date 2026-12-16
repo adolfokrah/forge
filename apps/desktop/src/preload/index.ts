@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import type {
+  BuildAs,
   ExportQuality,
   ProjectKind,
   AppSettings,
@@ -312,8 +313,8 @@ const forge = {
     /** Where the board is looking (its centre), for placing the AI's new frames. */
     looking: (projectId: string, at: { x: number; y: number }, page?: string) =>
       ipcRenderer.send('artifacts:looking', projectId, at, page),
-    brief: (projectId: string, ids: string[], ask: string, applyStyle?: boolean) =>
-      invoke('artifacts:brief', projectId, ids, ask, applyStyle),
+    brief: (projectId: string, ids: string[], ask: string, applyStyle?: boolean, as?: BuildAs) =>
+      invoke('artifacts:brief', projectId, ids, ask, applyStyle, as),
     /** The style changes are on the site now: they become the new starting point. */
     styleApplied: (projectId: string) => invoke('artifacts:style-applied', projectId),
     componentsSynced: (projectId: string) => invoke('artifacts:components-synced', projectId),

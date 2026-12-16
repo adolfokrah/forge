@@ -26,7 +26,7 @@ interface ProjectsState {
   preview: Record<string, PreviewStatus>
   /** Every line of the project's preview log, all tabs together (for the AI and fixes). */
   logs: Record<string, string[]>
-  /** The same lines by Logs tab: the website's server, the phone app, publishing, others. */
+  /** The same lines by Logs tab: the website's server, the mobile app, publishing, others. */
   logTabs: Record<string, Record<string, string[]>>
   /** The live site's log (while its tail is on), and the tail connection itself. */
   siteLogs: Record<string, SiteLogLine[]>

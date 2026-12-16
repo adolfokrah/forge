@@ -46,10 +46,10 @@ export function useProjectTabs(
   const [connectorFocus, setConnectorFocus] = useState<string | null>(connectorsRequest.id)
   const seenConnectors = useRef(connectorsRequest.n)
 
-  const show = (t: Tab): void => {
+  const show = (t: Tab, reveal = true): void => {
     update(projectId, (p) => paneShowing(p, t))
     // Opening a tab brings the pane back when the chat had the whole width.
-    if (useUi.getState().paneHidden) useUi.getState().setPaneHidden(false)
+    if (reveal && useUi.getState().paneHidden) useUi.getState().setPaneHidden(false)
     // The chat follows: messages from Artifacts sketch frames, from Motion make videos, from
     // the Preview change the site.
     if (t === 'artifacts' || t === 'motion' || t === 'preview')
@@ -80,12 +80,13 @@ export function useProjectTabs(
     return () => clearTimeout(t)
   }, [connectorsRequest])
 
-  // A video project opens on Motion the first time (also right after Home makes it); after
-  // that it keeps the tabs it had.
+  // A video project's pane shows Motion the first time (also right after Home makes it), a
+  // design project's Design; after that it keeps the tabs it had. The pane itself stays
+  // closed until the person opens it (a project opens with the chat alone).
   useEffect(() => {
     // (A video project left on its empty Preview goes back to Motion too.)
     if (opensOn === 'preview' || (saved && saved.tab !== 'preview')) return
-    const t = setTimeout(() => show(opensOn), 0)
+    const t = setTimeout(() => show(opensOn, false), 0)
     return () => clearTimeout(t)
   }, [projectId, opensOn]) // eslint-disable-line react-hooks/exhaustive-deps
 

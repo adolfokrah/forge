@@ -1,9 +1,9 @@
 import { createServer } from 'http'
 import type { AddressInfo } from 'net'
 import { mobileConnect } from './connect'
-import { phonePageHtml } from './phone-page-html'
+import { phonePageHtml } from '@shared/phone-page-html'
 
-// The page a phone app shows in Forge: a browser tab at a local address (127.0.0.1 only)
+// The page a mobile app shows in Forge: a browser tab at a local address (127.0.0.1 only)
 // with the QR code that opens the app in Expo Go. Like any tab, the AI's browser tools and
 // "Open in your browser" see the same page.
 
