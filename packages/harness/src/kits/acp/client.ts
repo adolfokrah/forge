@@ -170,6 +170,15 @@ export class AcpClient<
     await this.request('session/close', { sessionId }, 10_000)
   }
 
+  /**
+   * Asks the agent to end the session's turn (ACP's `session/cancel`): it stops working
+   * and the turn ends with stopReason "cancelled", so the session is clean to resume.
+   */
+  cancel(sessionId: string): void {
+    if (!this.exited)
+      this.write({ jsonrpc: '2.0', method: 'session/cancel', params: { sessionId } })
+  }
+
   /** Stops the agent; the caller owns the chat's cancellation. */
   stop(): void {
     if (!this.exited) this.proc.kill()

@@ -9,6 +9,7 @@ import {
 import { useChatMessages } from '../hooks/useChatMessages'
 import { LimitNotice } from '../LimitNotice'
 import { MessageView } from './MessageView'
+import { ModelSwitchLine } from './ModelSwitchLine'
 import { PreviewStoppedCard } from './PreviewStoppedCard'
 import { SetupCard } from './SetupCard'
 
@@ -17,7 +18,7 @@ import { SetupCard } from './SetupCard'
 // it, and messages off screen aren't drawn.
 /** The open chat's messages (the design's .log), with the notices that belong at its end. */
 export function MessageList({ projectId }: { projectId: string }): React.JSX.Element {
-  const { chatId, messages, model } = useChatMessages(projectId)
+  const { chatId, messages, model, switchedTo } = useChatMessages(projectId)
   return (
     <MessageScrollerProvider key={chatId} autoScroll defaultScrollPosition="end">
       <MessageScroller className="min-h-0 flex-1">
@@ -34,6 +35,7 @@ export function MessageList({ projectId }: { projectId: string }): React.JSX.Ele
                 messageId={`${chatId}-${i}`}
                 scrollAnchor={m.role === 'user'}
               >
+                {switchedTo(i) && <ModelSwitchLine label={switchedTo(i)!} />}
                 <MessageView msg={m} index={i} projectId={projectId} />
               </MessageScrollerItem>
             ))}

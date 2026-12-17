@@ -31,6 +31,8 @@ export type AssistantMessage = {
   error: string | null
   /** No word from the AI for a while; it may still be working. */
   quiet?: boolean
+  /** The model that wrote it (its id), for the "Switched to …" line when the next reply uses another. */
+  model?: string
   /** When the message was sent and when the reply finished (ms), for the working line and "5m ago". */
   startedAt?: number
   finishedAt?: number
@@ -155,4 +157,20 @@ export function updateLastAssistant(
   const last = list[i]
   if (last?.role !== 'assistant') return list
   return [...list.slice(0, i), fn(last)]
+}
+
+/**
+ * The replies written by a different model than the reply before them, by index, with
+ * the model they switched to. The first reply, and replies saved before models were
+ * recorded, never count as a switch.
+ */
+export function modelSwitches(messages: Message[]): Map<number, string> {
+  const switches = new Map<number, string>()
+  let previous: string | undefined
+  messages.forEach((m, i) => {
+    if (m.role !== 'assistant' || !m.model) return
+    if (previous && m.model !== previous) switches.set(i, m.model)
+    previous = m.model
+  })
+  return switches
 }

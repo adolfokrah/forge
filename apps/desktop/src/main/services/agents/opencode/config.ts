@@ -73,6 +73,11 @@ export async function opencodeEnv(
     OPENCODE_CONFIG_CONTENT: JSON.stringify(config),
     OPENCODE_DISABLE_PROJECT_CONFIG: '1',
     OPENCODE_DISABLE_AUTOUPDATE: '1',
+    // No automatic compaction: it summarises a long conversation and carries on by itself
+    // ("Continue if you have next steps"), so an old task comes back and its summary shows
+    // as the reply. A conversation too long for the model fails instead, and Forge starts a
+    // fresh one with its own recap of the chat.
+    OPENCODE_DISABLE_AUTOCOMPACT: '1',
     OPENCODE_DISABLE_CLAUDE_CODE: '1',
     OPENCODE_PURE: '1'
   }

@@ -93,7 +93,14 @@ export const useChat = create<ChatState>((set, get) => ({
         [chatId]: [
           ...(s.messages[chatId] ?? []),
           { role: 'user', text, attachments: attachments?.shown ?? [] },
-          { role: 'assistant', parts: [], status: 'working', error: null, startedAt: Date.now() }
+          {
+            role: 'assistant',
+            parts: [],
+            status: 'working',
+            error: null,
+            startedAt: Date.now(),
+            model: modelId
+          }
         ]
       }
     }))

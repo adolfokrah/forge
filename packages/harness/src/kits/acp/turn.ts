@@ -17,6 +17,9 @@ import { mcpServersFor } from './mcp'
 import { answerPermission } from './permission'
 import { blocksText, contentText, stepFor, tail, todosFor } from './updates'
 
+/** How long a cancelled turn may take to end before the agent is stopped. */
+const CANCEL_GRACE_MS = 3000
+
 /** The agent, started for one turn. */
 export interface AcpLaunch<S extends AcpSessionBase> {
   client: AcpClient<S, unknown>
@@ -60,6 +63,8 @@ export function runAcpTurn<S extends AcpSessionBase>(opts: AcpTurnOptions<S>): R
   const started = new Set<string>()
   const closed = new Set<string>()
   let cleanup: (() => Promise<void>) | undefined
+  // The session the turn runs in, once open (Stop cancels its turn).
+  let current: string | null = null
   let resolveDone!: () => void
   const done = new Promise<void>((resolve) => (resolveDone = resolve))
 
@@ -158,6 +163,7 @@ export function runAcpTurn<S extends AcpSessionBase>(opts: AcpTurnOptions<S>): R
       const applyOptions = (session: S): Promise<void> => opts.applyOptions(acp!, session)
       let session = resumed
       if (!session) session = await openSession()
+      current = session.sessionId
       opts.onEvent({ type: 'session', sessionId: session.sessionId })
       await applyOptions(session)
 
@@ -174,6 +180,7 @@ export function runAcpTurn<S extends AcpSessionBase>(opts: AcpTurnOptions<S>): R
           // dropping the message.
           console.warn(`[${opts.log}] message on the resumed session failed:`, (e as Error).message)
           session = await openSession()
+          current = session.sessionId
           opts.onEvent({ type: 'session', sessionId: session.sessionId })
           await applyOptions(session)
           afterPrompt(
@@ -224,7 +231,13 @@ export function runAcpTurn<S extends AcpSessionBase>(opts: AcpTurnOptions<S>): R
     cancel: () => {
       cancelled = true
       finish(false, 'Stopped.')
-      acp?.stop()
+      // End the turn the agent's own way, so its saved conversation stays clean for the
+      // next message; stop the program if it hasn't ended in a few seconds.
+      if (acp && current) {
+        acp.cancel(current)
+        const agent = acp
+        setTimeout(() => agent.stop(), CANCEL_GRACE_MS)
+      } else acp?.stop()
     }
   }
 }
