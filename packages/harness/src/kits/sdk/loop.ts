@@ -77,13 +77,16 @@ export function runSdkTurn(opts: SdkTurnOptions): Run {
     resolveDone()
   }
 
+  // The permission level now: the person may change it mid-reply (setPermissions).
+  let permissions = turn.permissions
+
   /** Whether a tool may run: the person's permission level, or their answer. */
   const allowed = async (call: {
     name: string
     title: string
     detail: string | null
   }): Promise<boolean> => {
-    if (turn.permissions !== 'ask') return true
+    if (permissions !== 'ask') return true
     // Looking and editing inside the project never asks; commands and other tools do,
     // unless they're marked safe (read-only connector tools).
     if (READ_ONLY_TOOLS.has(call.name) || call.name === 'write_file' || call.name === 'edit_file')
@@ -228,6 +231,9 @@ export function runSdkTurn(opts: SdkTurnOptions): Run {
 
   return {
     done,
+    setPermissions: (level) => {
+      permissions = level
+    },
     cancel: () => {
       abort.abort()
       finish(false, 'Stopped.')

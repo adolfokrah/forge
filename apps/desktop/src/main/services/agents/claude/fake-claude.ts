@@ -42,7 +42,8 @@ rl.on('line', async (line) => {
     if (answer.behavior !== 'allow') return send({ type: 'result', subtype: 'success', is_error: false, result: '' })
   }
   if (text.includes('WAIT')) return say('Working…')
-  if (text.includes('USE_TOOL')) {
+  if (text.includes('SLOW_TOOL')) await new Promise((r) => setTimeout(r, 1000))
+  if (text.includes('USE_TOOL') || text.includes('SLOW_TOOL')) {
     send({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'echo hi' } }] } })
     const allowed = mode === 'bypassPermissions' || (await ask('Bash', { command: 'echo hi' })).behavior === 'allow'
     send({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', is_error: !allowed, content: allowed ? 'hi' : 'denied' }] } })

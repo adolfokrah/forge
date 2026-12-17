@@ -18,4 +18,17 @@ export function setPermissionLevel(projectId: string, level: PermissionLevel): v
       'INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value'
     )
     .run(key(projectId), level)
+  for (const listener of listeners) if (listener.projectId === projectId) listener.cb(level)
+}
+
+const listeners = new Set<{ projectId: string; cb: (level: PermissionLevel) => void }>()
+
+/** Calls `cb` when the project's level changes (a reply in progress follows it); returns the unsubscribe. */
+export function onPermissionChange(
+  projectId: string,
+  cb: (level: PermissionLevel) => void
+): () => void {
+  const listener = { projectId, cb }
+  listeners.add(listener)
+  return () => void listeners.delete(listener)
 }

@@ -14,7 +14,8 @@ export const fakeModel: SdkStream = async function* (req: SdkRequest): AsyncIter
       req.signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true })
     )
   }
-  if (!answered && text.includes('USE_TOOL')) {
+  if (!answered && text.includes('SLOW_TOOL')) await new Promise((r) => setTimeout(r, 1000))
+  if (!answered && (text.includes('USE_TOOL') || text.includes('SLOW_TOOL'))) {
     yield { type: 'tool-call', id: 't1', name: 'run_command', input: { command: 'echo hi' } }
     yield { type: 'end', reason: 'tool' }
     return

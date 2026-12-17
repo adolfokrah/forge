@@ -81,6 +81,17 @@ export function describeHarness(harness: Harness, setup: ConformanceSetup): void
       expect(asked.filter((p) => p.kind === 'permission')).toEqual([])
     })
 
+    it('follows a permission level changed mid-reply', { timeout }, async () => {
+      const { run, events, asked } = await start({ prompt: 'SLOW_TOOL', permissions: 'ask' })
+      // A harness that can't change course mid-reply follows it from the next message.
+      if (!run.setPermissions) return void (await run.done)
+      run.setPermissions('skip')
+      await run.done
+      expect(checkTurnEvents(events)).toEqual([])
+      expect(asked.filter((p) => p.kind === 'permission')).toEqual([])
+      expect(events).toContainEqual(expect.objectContaining({ type: 'step-end', ok: true }))
+    })
+
     it('stops when cancelled', { timeout }, async () => {
       const { run, events } = await start({ prompt: 'WAIT' })
       await new Promise((r) => setTimeout(r, 500))

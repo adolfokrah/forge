@@ -104,9 +104,12 @@ export function runAcpTurn<S extends AcpSessionBase>(opts: AcpTurnOptions<S>): R
     }
   }
 
+  // The permission level now: the person may change it mid-reply (setPermissions).
+  let permissions = opts.permissions
+
   /** A tool needs the person's approval; answer with the matching ACP option. */
   const onPermission = (request: AcpPermissionRequest): Promise<string | null> =>
-    answerPermission(request, opts.permissions, opts.ask, opts.name)
+    answerPermission(request, permissions, opts.ask, opts.name)
 
   /** What a turn's stop reason means for the reply. */
   const outcome = (stopReason: string | undefined): { ok: boolean; message: string | null } => {
@@ -215,6 +218,9 @@ export function runAcpTurn<S extends AcpSessionBase>(opts: AcpTurnOptions<S>): R
 
   return {
     done,
+    setPermissions: (level) => {
+      permissions = level
+    },
     cancel: () => {
       cancelled = true
       finish(false, 'Stopped.')

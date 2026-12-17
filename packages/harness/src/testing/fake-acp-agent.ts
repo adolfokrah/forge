@@ -2,6 +2,7 @@
 // handshake, opens and resumes sessions, and answers each message by what it says:
 //   USE_TOOL  runs a tool, asking permission first
 //   WAIT      never ends the turn (to test stopping)
+//   SLOW_TOOL like USE_TOOL, after a second (to change permissions meanwhile)
 // Any session id but "gone" resumes. Every request is logged to FAKE_ACP_LOG, if set.
 
 export const FAKE_ACP_AGENT = `
@@ -35,7 +36,9 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
       update(sid, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Done.' } })
       reply({ stopReason: 'end_turn' })
     }
-    if (!text.includes('USE_TOOL')) return finish()
+    if (!text.includes('USE_TOOL') && !text.includes('SLOW_TOOL')) return finish()
+    const delay = text.includes('SLOW_TOOL') ? 1000 : 0
+    setTimeout(() => {
     update(sid, { sessionUpdate: 'plan', entries: [{ content: 'Change the file', status: 'in_progress' }] })
     update(sid, { sessionUpdate: 'tool_call', toolCallId: 't1', title: 'Change index.html', kind: 'edit', status: 'pending', locations: [{ path: 'index.html' }] })
     const id = ++asks
@@ -45,6 +48,7 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
       finish()
     })
     send({ jsonrpc: '2.0', id, method: 'session/request_permission', params: { sessionId: sid, toolCall: { toolCallId: 't1', title: 'Change index.html', kind: 'edit' }, options: [{ optionId: 'allow', name: 'Allow', kind: 'allow_once' }, { optionId: 'always', name: 'Always', kind: 'allow_always' }, { optionId: 'reject', name: 'No', kind: 'reject_once' }] } })
+    }, delay)
   }
   else if (m.id !== undefined) send({ jsonrpc: '2.0', id: m.id, error: { code: -32601, message: 'not found' } })
 })

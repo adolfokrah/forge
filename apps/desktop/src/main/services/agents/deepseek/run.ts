@@ -1,5 +1,6 @@
 import type { AgentEvent, Effort, PermissionLevel } from '@shared/models'
 import type { TurnTools } from '@forge/harness'
+import type { Run } from '@forge/harness'
 import { runAcpTurn } from '@forge/harness/kits/acp'
 import type { AskUser } from '../ask-user'
 import { DeepSeekAcp, type AcpSession } from './acp'
@@ -7,10 +8,8 @@ import { DeepSeekAcp, type AcpSession } from './acp'
 // One chat turn with DeepSeek Harness over ACP, on the harness standard's ACP kit. Only
 // DeepSeek's own part lives here: matching its grouped model choices and effort levels.
 
-export interface DeepSeekRun {
-  done: Promise<void>
-  cancel: () => void
-}
+/** A running turn (the standard's Run: done, cancel, setPermissions). */
+export type DeepSeekRun = Run
 
 /** Forge's three efforts, on the levels DeepSeek advertises (off, low, high, max). */
 const EFFORT: Record<Effort, string> = { low: 'low', medium: 'high', high: 'max' }

@@ -1,6 +1,7 @@
 import { rm } from 'fs/promises'
 import type { TurnTools } from '@forge/harness'
 import type { AgentEvent, Effort, PermissionLevel } from '@shared/models'
+import type { Run } from '@forge/harness'
 import { runAcpTurn } from '@forge/harness/kits/acp'
 import type { AskUser } from '../ask-user'
 import { AntigravityAcp, type AcpSession } from './acp'
@@ -9,10 +10,8 @@ import { skillsNote, stageSkills } from './skills'
 // One chat turn with Antigravity over ACP, on the harness standard's ACP kit. Only
 // Antigravity's own parts live here: its staged skills and its model and thinking options.
 
-export interface AntigravityRun {
-  done: Promise<void>
-  cancel: () => void
-}
+/** A running turn (the standard's Run: done, cancel, setPermissions). */
+export type AntigravityRun = Run
 
 /** Forge's three efforts, on the thinking levels Antigravity advertises. */
 const EFFORT: Record<Effort, string> = { low: 'low', medium: 'medium', high: 'high' }

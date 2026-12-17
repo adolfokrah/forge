@@ -98,4 +98,9 @@ export interface Turn {
 export interface Run {
   done: Promise<void>
   cancel: () => void
+  /**
+   * The person changed the permission level while the reply runs: follow it from the next
+   * action on. Forge already answers waiting cards when they switch to `skip`.
+   */
+  setPermissions?: (level: PermissionLevel) => void
 }

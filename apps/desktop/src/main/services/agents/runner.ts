@@ -13,7 +13,7 @@ import { afterReply, runApprovedNow } from '../projects/setup'
 import { snapshotChanges, snapshotRunInputs } from '../projects/run-snapshot'
 import { agentInstructions, FORGE_PLUGIN_DIR } from './instructions'
 import { browserServerUrl, CLAUDE_TOOL_NAMES, grant, SERVER_NAME } from '../browser/mcp-server'
-import { getPermissionLevel } from '../settings/permissions'
+import { getPermissionLevel, onPermissionChange } from '../settings/permissions'
 import { runConnectors } from '../connectors/run-config'
 import { copyProjectSkills } from './project-skills'
 import { ensureStorage } from '../connectors/storage'
@@ -358,6 +358,10 @@ export async function sendMessage({
     dataDir: join(RUNTIME_DIR, 'harnesses', harness.id)
   })
   active.set(projectId, { ...handle, chatId })
+  // The person may change the permission level mid-reply: the AI follows it straight away.
+  const unwatchPermissions = onPermissionChange(projectId, (level) =>
+    handle.setPermissions?.(level)
+  )
   const watchdog = setInterval(() => {
     const busyElsewhere = openSteps.size > 0 || openPrompts.size > 0
     if (busyElsewhere) lastHeard = Date.now()
@@ -370,6 +374,7 @@ export async function sendMessage({
   void handle.done.then(async () => {
     await ended
     media.stop()
+    unwatchPermissions()
     clearInterval(watchdog)
     active.delete(projectId)
     if (finished) notifyReplyDone(chatRef, lastText)
