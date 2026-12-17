@@ -1,7 +1,9 @@
 import type { Effort, ModelOption } from '@shared/models'
 import { Button } from '@renderer/components/ui/button'
+import { MagnifyingGlass } from '@phosphor-icons/react'
+import { Input } from '@renderer/components/ui/input'
 import { Progress } from '@renderer/components/ui/progress'
-import type { PlanRow } from '@renderer/lib/model-picker'
+import { SEARCH_FROM, type PlanRow } from '@renderer/lib/model-picker'
 import { ModelRow } from './ModelRow'
 import { ThinkingLevel } from './ThinkingLevel'
 
@@ -9,6 +11,9 @@ import { ThinkingLevel } from './ThinkingLevel'
 export function ModelList({
   plan,
   models,
+  total,
+  query,
+  onQuery,
   currentId,
   usage,
   effort,
@@ -17,7 +22,12 @@ export function ModelList({
   onSetUp
 }: {
   plan: PlanRow | null
+  /** The models to show (already searched). */
   models: ModelOption[]
+  /** How many usable models the plan has before searching (a long list gets a search box). */
+  total: number
+  query: string
+  onQuery: (query: string) => void
   currentId: string | null
   usage: { percent: number; text: string } | null
   effort: Effort
@@ -37,7 +47,24 @@ export function ModelList({
           </>
         )}
       </div>
-      {usable.length ? (
+      {total >= SEARCH_FROM && (
+        <label className="relative mx-[4px] mb-[6px] block">
+          <MagnifyingGlass className="pointer-events-none absolute top-1/2 left-[9px] size-[14px] -translate-y-1/2 text-text-faint" />
+          <Input
+            autoFocus
+            value={query}
+            onChange={(e) => onQuery(e.target.value)}
+            placeholder={`Search ${total} models`}
+            aria-label="Search models"
+            className="h-8 border-line bg-ink pl-[30px] text-[13.5px]"
+          />
+        </label>
+      )}
+      {query && !usable.length ? (
+        <p className="px-[8px] py-[10px] text-[13.5px] text-text-muted">
+          No models match “{query}”.
+        </p>
+      ) : usable.length ? (
         <div className="-mx-[4px] flex min-h-0 flex-1 flex-col gap-[2px] overflow-y-auto px-[4px]">
           {usable.map((m) => (
             <ModelRow

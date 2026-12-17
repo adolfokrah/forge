@@ -55,3 +55,16 @@ export function planUsage(u: AgentUsage | undefined): { percent: number; text: s
   const what = /^weekly limit$/i.test(w.label) ? 'this week' : `the ${w.label.toLowerCase()}`
   return { percent, text: `${percent}% of ${what}` }
 }
+
+/** A plan with more models than this gets a search box. */
+export const SEARCH_FROM = 7
+
+/** The models whose name or id has every word typed (case doesn't matter). */
+export function filterModels(models: ModelOption[], query: string): ModelOption[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) return models
+  return models.filter((m) => {
+    const text = `${m.label} ${m.id}`.toLowerCase()
+    return words.every((w) => text.includes(w))
+  })
+}

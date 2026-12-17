@@ -57,6 +57,9 @@ export function ModelPicker(): React.JSX.Element {
         <ModelList
           plan={p.plans.find((r) => r.agent === p.shownAgent) ?? null}
           models={p.models}
+          total={p.total}
+          query={p.query}
+          onQuery={p.setQuery}
           currentId={p.current?.id ?? null}
           usage={p.usage}
           effort={p.effort}

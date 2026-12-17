@@ -15,6 +15,7 @@ describe('OpenCode’s models', () => {
   it('names them for the picker', () => {
     expect(opencodeLabel('opencode/big-pickle')).toBe('Big Pickle')
     expect(opencodeLabel('opencode/hy4-flash-free')).toBe('Hy4 Flash (free)')
-    expect(opencodeLabel('anthropic/claude-sonnet-4-5')).toBe('Anthropic · Claude Sonnet 4 5')
+    expect(opencodeLabel('anthropic/claude-sonnet-4-5')).toBe('Anthropic API · Claude Sonnet 4 5')
+    expect(opencodeLabel('openrouter/moonshotai/kimi-k2')).toBe('OpenRouter · Kimi K2')
   })
 })

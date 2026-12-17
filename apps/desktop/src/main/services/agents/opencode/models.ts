@@ -1,5 +1,6 @@
 import type { AgentStatus, ModelOption } from '@shared/models'
 import { run } from '../../../lib/process'
+import { providerNames } from './providers'
 
 // OpenCode's models, as `opencode models` lists them for this person: its own free
 // models (no account needed) and those of any provider they connected. The list
@@ -18,18 +19,16 @@ export function clearOpencodeModels(): void {
 /** OpenCode's own default model, listed first. */
 const DEFAULT = 'opencode/big-pickle'
 
-/** A model's name for the picker: "Big Pickle", or "Anthropic · Claude Sonnet 4.5". */
+/** A model's name for the picker: "Big Pickle", or "OpenRouter · Kimi K2" (its provider first). */
 export function opencodeLabel(id: string): string {
   const [provider, ...rest] = id.split('/')
-  const name = rest
-    .join('/')
+  // The model's own name: the last part of its id ("moonshotai/kimi-k2" is "Kimi K2").
+  const name = (rest.at(-1) ?? id)
     .replace(/-free$/, ' (free)')
     .split('-')
     .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w))
     .join(' ')
-  return provider === 'opencode'
-    ? name
-    : `${provider[0].toUpperCase()}${provider.slice(1)} · ${name}`
+  return provider === 'opencode' ? name : `${providerNames([provider])} · ${name}`
 }
 
 /** The model ids in `opencode models` output, OpenCode's default first. */
