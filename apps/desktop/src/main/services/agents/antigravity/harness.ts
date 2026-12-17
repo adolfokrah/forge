@@ -43,7 +43,7 @@ export const antigravityHarness: Harness<AgentId, ModelOption> = {
   models: async (status) => antigravityOptions(status, await antigravityModels(status)),
   readyText: (agent) =>
     `Ready · signed in with Google${agent.account ? ` (${agent.account})` : ''}`,
-  can: { slashCommands: true, projectNotes: true },
+  can: { slashCommands: true, projectNotes: true, usage: true },
   run: (turn, program) =>
     runAntigravity({
       command: program.bin,

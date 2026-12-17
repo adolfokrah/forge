@@ -34,7 +34,7 @@ export const deepseekHarness: Harness<AgentId, ModelOption> = {
   detect: () => detectDeepSeek(),
   models: async (status) => deepseekOptions(status),
   readyText: () => 'Ready · uses your DeepSeek account',
-  can: { slashCommands: true, projectNotes: true },
+  can: { slashCommands: true, projectNotes: true, usage: true },
   // Node runs DeepSeek's launcher script, so the program must come with one.
   checkProgram: (program) =>
     program.launcher

@@ -22,6 +22,7 @@ const access: AgentAccess = {
   name: 'An AI',
   optional: false,
   badge: null,
+  reportsUsage: true,
   progress: undefined,
   installing: false,
   waiting: false,

@@ -15,11 +15,11 @@ export function AiHelpersPage(): React.JSX.Element {
   return (
     <>
       <PageHeader title="AI helpers">
-        The AI apps Forge builds with. Each one uses the plan you already pay for; Forge never
-        charges for AI.
+        The AI apps Forge builds with. Each one uses the plan you already pay for, or OpenCode’s
+        free models; Forge never charges for AI.
       </PageHeader>
       {agents ? (
-        <div className="mb-[14px] grid grid-cols-2 items-start gap-2">
+        <div className="mb-[14px] flex flex-col gap-2">
           {agents.map((a) => (
             <AgentCard
               key={a.id}

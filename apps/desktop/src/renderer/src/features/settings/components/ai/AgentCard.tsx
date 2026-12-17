@@ -81,7 +81,7 @@ export function AgentCard({
           onSignOut={() => void signOutNow()}
         />
       )}
-      {access.ready && (
+      {access.ready && access.reportsUsage && (
         <ItemFooter className="mt-1 border-t border-line pt-3">
           <AgentUsageMeters usage={usage} />
         </ItemFooter>

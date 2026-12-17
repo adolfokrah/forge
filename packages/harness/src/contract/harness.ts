@@ -48,6 +48,8 @@ export interface HarnessHost {
 export interface Capabilities {
   /** Takes any model name, listed or not (Claude Code does); it then runs ids nobody else owns. */
   anyModelName?: boolean
+  /** Reports how much of the person's plan is used (or money left), for the usage meters. */
+  usage?: boolean
   /** Runs `/name` skill commands itself; otherwise Forge rewords them as a request. */
   slashCommands: boolean
   /** Reads the project's own notes (AGENTS.md); otherwise Forge adds them to the instructions. */
@@ -158,6 +160,8 @@ export interface HarnessInfo {
   apiKey: ApiKeyInfo | null
   /** Model providers it can connect ("Connect a provider"), or null. */
   providers: ProviderOption[] | null
+  /** It reports plan usage, so its card has room for the meters. */
+  usage: boolean
 }
 
 export interface Harness<Id extends string = string, Model extends ModelChoice = ModelChoice> {
@@ -204,6 +208,7 @@ export function harnessInfo(harness: Harness): HarnessInfo {
     apiKey: harness.account?.apiKey
       ? { label: harness.account.apiKey.label, placeholder: harness.account.apiKey.placeholder }
       : null,
-    providers: harness.account?.connectProvider ? (harness.account.providers ?? []) : null
+    providers: harness.account?.connectProvider ? (harness.account.providers ?? []) : null,
+    usage: !!harness.can.usage
   }
 }

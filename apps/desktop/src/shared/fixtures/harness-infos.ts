@@ -13,7 +13,9 @@ const info = (
   meta: { ...meta, tile: '<svg xmlns="http://www.w3.org/2000/svg"/>' },
   terminalSignIn,
   apiKey,
-  providers
+  providers,
+  // Every AI but OpenCode reports plan usage.
+  usage: id !== 'opencode'
 })
 
 export const HARNESS_INFOS: HarnessInfo[] = [

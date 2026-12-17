@@ -14,7 +14,7 @@ export function AgentUsageMeters({ usage }: { usage: AgentUsage | undefined }): 
       </p>
     )
   return (
-    <ul className="grid w-full gap-[10px]">
+    <ul className="grid w-full grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-x-6 gap-y-[10px]">
       {cells.map((c) => (
         <li key={c.label} className="grid gap-[5px]">
           <span className="flex items-baseline justify-between gap-2 text-[12.5px]">

@@ -12,6 +12,8 @@ export interface AgentAccess {
   optional: boolean
   /** Its own tag in Setup instead of "Optional" ("Free, no account"), if it has one. */
   badge: string | null
+  /** It reports plan usage (OpenCode doesn't), so its card shows the meters. */
+  reportsUsage: boolean
   /** What to show under the AI while an install or sign-in is on its way. */
   progress: SetupProgress | undefined
   installing: boolean
@@ -60,6 +62,7 @@ export function useAgentAccess(agent: AgentStatus): AgentAccess {
     name: info?.meta.name ?? agent.id,
     optional: !info?.meta.required,
     badge: info?.meta.badge ?? null,
+    reportsUsage: !!info?.usage,
     progress,
     installing,
     waiting,
