@@ -256,7 +256,9 @@ export async function sendMessage({
     name: SERVER_NAME,
     url: await browserServerUrl(),
     token: browser.token,
-    envVar: 'FORGE_BROWSER_TOKEN'
+    envVar: 'FORGE_BROWSER_TOKEN',
+    // The AI uses the preview every turn: its tools' arguments must never be guessed.
+    alwaysLoad: true
   })
   connectors.alwaysTools.push(...CLAUDE_TOOL_NAMES)
   const instructions =

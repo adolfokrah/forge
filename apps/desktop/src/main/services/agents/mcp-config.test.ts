@@ -38,4 +38,14 @@ describe('a private run file', () => {
     f.remove()
     expect(existsSync(f.path)).toBe(false)
   })
+
+  it('load the preview’s tools up front, never behind a tool search', () => {
+    const f = writeMcpConfig([
+      { name: 'forge-browser', url: 'http://127.0.0.1:1/mcp', token: 't', alwaysLoad: true }
+    ])
+    expect(JSON.parse(readFileSync(f.path, 'utf-8')).mcpServers['forge-browser']).toMatchObject({
+      alwaysLoad: true
+    })
+    f.remove()
+  })
 })

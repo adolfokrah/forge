@@ -21,11 +21,14 @@ export const PartView = memo(function PartView({
   last,
   projectId,
   linked,
-  mentioned
+  mentioned,
+  replyFailed
 }: {
   part: Part
   working: boolean
   last: boolean
+  /** The reply ended with a failure (its last failed action shows red). */
+  replyFailed: boolean
   projectId: string
   /** Files the reply's text already shows; their media tiles are left out. */
   linked: Set<string>
@@ -68,7 +71,7 @@ export const PartView = memo(function PartView({
     case 'prompt':
       return <PromptCard projectId={projectId} prompt={part.prompt} answer={part.answer} />
     case 'steps':
-      return <Steps steps={part.steps} open={working} />
+      return <Steps steps={part.steps} open={working} lastPart={last} replyFailed={replyFailed} />
     case 'media':
       return (
         <GeneratedMediaList

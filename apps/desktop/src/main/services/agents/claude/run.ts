@@ -103,7 +103,13 @@ export function runClaude(opts: {
   const files = {
     mcp: opts.connectors.mcp.length
       ? writeMcpConfig(
-          opts.connectors.mcp.map(({ name, url, token, header }) => ({ name, url, token, header }))
+          opts.connectors.mcp.map(({ name, url, token, header, alwaysLoad }) => ({
+            name,
+            url,
+            token,
+            header,
+            alwaysLoad
+          }))
         )
       : null,
     instructions: writeRunFile('instructions.md', opts.instructions),

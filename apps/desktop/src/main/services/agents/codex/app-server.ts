@@ -19,8 +19,8 @@ export class CodexAppServer {
   private notificationHandlers: NotificationHandler[] = []
   private requestHandler: RequestHandler = () => null
 
-  private constructor(binary: string, env: NodeJS.ProcessEnv) {
-    this.proc = spawn(binary, ['app-server'], { env, stdio: 'pipe' })
+  private constructor(binary: string, env: NodeJS.ProcessEnv, args: string[]) {
+    this.proc = spawn(binary, ['app-server', ...args], { env, stdio: 'pipe' })
     createInterface({ input: this.proc.stdout }).on('line', (line) => this.onLine(line))
     this.proc.on('exit', () => this.failAll(new Error('Codex stopped unexpectedly')))
     this.proc.on('error', (e) => this.failAll(e))
@@ -28,8 +28,13 @@ export class CodexAppServer {
     this.proc.stdin.on('error', (e) => this.failAll(e))
   }
 
-  static async start(binary: string, env: NodeJS.ProcessEnv): Promise<CodexAppServer> {
-    const server = new CodexAppServer(binary, env)
+  /** Starts `codex app-server`; `args` are extra config flags (see isolation.ts). */
+  static async start(
+    binary: string,
+    env: NodeJS.ProcessEnv,
+    args: string[] = []
+  ): Promise<CodexAppServer> {
+    const server = new CodexAppServer(binary, env, args)
     await server.request('initialize', {
       clientInfo: { name: 'forge', title: 'Forge', version: app.getVersion() },
       // Codex's newer fields (e.g. approvalsReviewer) are only sent to clients that ask.

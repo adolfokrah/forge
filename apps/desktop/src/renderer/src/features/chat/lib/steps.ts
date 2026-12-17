@@ -63,3 +63,17 @@ const KINDS: [RegExp, IconName][] = [
 export function stepIcon(label: string): IconName {
   return KINDS.find(([re]) => re.test(label))?.[1] ?? 'sparkle'
 }
+
+/**
+ * Whether a failed action shows as a failure (red) or quietly: AIs try things, see them
+ * fail and carry on another way. Red only for the reply's last action when the reply
+ * itself failed; every other failed action is a dead end it moved past.
+ */
+export function failureIsLoud(
+  steps: AgentStep[],
+  index: number,
+  lastPart: boolean,
+  replyFailed: boolean
+): boolean {
+  return steps[index]?.state === 'failed' && replyFailed && lastPart && index === steps.length - 1
+}

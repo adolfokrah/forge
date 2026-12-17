@@ -26,6 +26,11 @@ export interface McpServer {
   envVar: string
   /** Send the key in this header as is, instead of `Authorization: Bearer <key>`. */
   header?: string
+  /**
+   * Give the AI these tools' full descriptions up front, never behind a tool search
+   * (Forge's browser: the AI uses it every turn, and guessed arguments fail).
+   */
+  alwaysLoad?: boolean
 }
 
 /** The tools and skills a turn gets on top of the harness's own. */

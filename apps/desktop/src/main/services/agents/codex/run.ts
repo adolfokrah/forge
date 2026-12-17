@@ -4,6 +4,7 @@ import { BUILD_PLAN, PLAN_ONLY } from '@forge/harness/kits/plan'
 import type { AgentEvent, Effort, PermissionLevel } from '@shared/models'
 import type { AskUser } from '../ask-user'
 import { FORGE_PLUGIN_DIR } from '../instructions'
+import { isolationArgs } from './isolation'
 import { CodexAppServer } from './app-server'
 import { describeCommand, itemOk, stepsForItem, tail, type Item } from './items'
 import { answerElicitation, mcpApproval } from './approvals'
@@ -68,7 +69,12 @@ export function runCodex(opts: {
       const keys = Object.fromEntries(
         opts.connectors.mcp.filter((m) => m.token).map((m) => [m.envVar, m.token])
       )
-      server = await CodexAppServer.start(opts.binary, { ...opts.env, ...keys })
+      // Forge's tools only: the person's own Codex MCP servers and plugins stay out.
+      server = await CodexAppServer.start(
+        opts.binary,
+        { ...opts.env, ...keys },
+        await isolationArgs(opts.env)
+      )
       {
         server.onNotification((method, params) => {
           const p = params as Record<string, unknown>

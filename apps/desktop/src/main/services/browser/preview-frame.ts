@@ -2,7 +2,8 @@ import type { WebContents, WebFrameMain } from 'electron'
 import { emit } from '../../lib/events'
 import { previewStatus } from '../preview/dev-server'
 import type { Rect } from '../preview/inspect'
-import { previewContents, previewRect, previewShowing } from '../preview/preview-view'
+import { previewContents, previewRect, previewScope, previewShowing } from '../preview/preview-view'
+import { backgroundContents, backgroundPage, hasBackgroundPage } from './background-page'
 import * as page from './page-scripts'
 import * as more from './page-scripts-more'
 import { watchNetwork } from './network-log'
@@ -15,9 +16,9 @@ import { ensurePreview } from './ensure-preview'
 /** Waits the given time. */
 export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
-/** The preview's page (its own browser view), or an error the AI can act on. */
-export function appContents(): WebContents {
-  const wc = previewContents()
+/** The page the AI works on (the preview, or its hidden page), or an error it can act on. */
+export function appContents(projectId: string): WebContents {
+  const wc = backgroundContents(projectId) ?? previewContents()
   if (!wc) throw new ToolError('The preview is not showing yet. Ask the person to open it.')
   return wc
 }
@@ -36,19 +37,25 @@ export function previewUrl(projectId: string): string {
 
 /**
  * The preview's page, after asking Forge to show it (it may be on another tab). The
- * preview is its own browser view, so `rect` is its whole box from (0, 0).
+ * preview is its own browser view, so `rect` is its whole box from (0, 0). When the person
+ * is elsewhere in Forge, the project's site in a hidden window of its own instead.
  */
 export async function frameFor(
   projectId: string
 ): Promise<{ contents: WebContents; frame: WebFrameMain; rect: Rect }> {
   // Not running: Forge starts it, as the person's Start button would.
   await ensurePreview(projectId)
-  emit('preview:control', { projectId, action: 'show' })
-  for (let i = 0; i < 20; i++) {
+  // The person is in another project (its preview is the one in Forge), or this reply
+  // already works out of sight: no need to wait for this project's preview to show.
+  const elsewhere =
+    (previewScope() !== '' && previewScope() !== projectId) || hasBackgroundPage(projectId)
+  if (!elsewhere) emit('preview:control', { projectId, action: 'show' })
+  for (let i = 0; i < (elsewhere ? 0 : 20); i++) {
     const contents = previewContents()
     const frame = contents && !contents.isDestroyed() ? contents.mainFrame : null
     const rect = previewRect()
-    if (contents && frame && previewShowing() && rect.width > 0) {
+    // Only this project's preview: another project's site may be the one on screen.
+    if (contents && frame && previewScope() === projectId && previewShowing() && rect.width > 0) {
       // Dialogs never freeze the page while the AI works; its requests are kept.
       await frame.executeJavaScript(more.DIALOG_GUARD).catch(() => null)
       void watchNetwork(contents)
@@ -56,9 +63,11 @@ export async function frameFor(
     }
     await sleep(150)
   }
-  throw new ToolError(
-    'Forge’s browser is not on screen: the person is in another project or another part of Forge. Say so in one sentence and carry on without it.'
-  )
+  // The person is in another project or another part of Forge: check the site out of sight.
+  const hidden = await backgroundPage(projectId, previewUrl(projectId))
+  await hidden.frame.executeJavaScript(more.DIALOG_GUARD).catch(() => null)
+  void watchNetwork(hidden.contents)
+  return hidden
 }
 
 /** The active tab's page right now (its frame is replaced when the page changes). */
@@ -83,7 +92,7 @@ export async function settle(
   before?: string
 ): Promise<{ path: string; title: string }> {
   previewUrl(projectId)
-  const contents = appContents()
+  const contents = appContents(projectId)
   let last = { path: '', title: '' }
   for (let i = 0; i < 40; i++) {
     await sleep(i === 0 ? 350 : 200)
