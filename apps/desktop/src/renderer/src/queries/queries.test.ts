@@ -30,12 +30,16 @@ describe('AI plan usage pushed by main', () => {
 })
 
 describe('default agent', () => {
-  it('prefers Claude when it is ready', () => {
+  it('takes the first ready AI, in the harnesses’ order (Claude first)', () => {
     const agents = [
+      { id: 'claude', installed: true, loggedIn: false },
       { id: 'codex', installed: true, loggedIn: true },
-      { id: 'claude', installed: true, loggedIn: true }
+      { id: 'deepseek', installed: true, loggedIn: true }
     ] as AgentStatus[]
-    expect(defaultAgent(agents)?.id).toBe('claude')
+    expect(defaultAgent(agents)?.id).toBe('codex')
+    expect(
+      defaultAgent([{ id: 'claude', installed: true, loggedIn: true }] as AgentStatus[])?.id
+    ).toBe('claude')
     expect(
       defaultAgent([{ id: 'claude', installed: true, loggedIn: false }] as AgentStatus[])
     ).toBe(null)

@@ -62,6 +62,10 @@ export function defineAcpHarness<Id extends string, S extends AcpSessionBase = A
           : { id: spec.id, installed: false }
       }),
     models: spec.models,
+    locate: async (env) => {
+      const bin = await findOnPath(spec.binary, env)
+      return bin ? { bin, env } : null
+    },
     run: (turn, program, host) =>
       runAcpTurn<S>({
         name: spec.agent.name,

@@ -22,18 +22,9 @@ import { readEnv } from '../settings/project-settings'
 import { ask } from './prompts'
 import type { PromptAnswer } from '@shared/models'
 import { getUserEnv } from './shell-env'
-import { agentProgram } from './locations'
-import {
-  antigravityModels,
-  claudeModels,
-  claudeOptions,
-  isAntigravityModel,
-  isGptModel,
-  listModels
-} from './models'
-import { antigravityOptions } from './model-options'
+import { listModels } from './models'
 import { detectAgents } from './registry'
-import { harnessFor } from './harnesses'
+import { harnessFor, harnessForModel } from './harnesses'
 import { spawnTool } from '../../lib/spawn'
 import { catchUp, chatRecap, seenAfterReply } from './recap'
 import { otherFolders } from './sandbox-paths'
@@ -113,26 +104,14 @@ export async function sendMessage({
   const agents = await detectAgents()
   // Detection may have noticed a different Claude account and cleared its saved sessions.
   const chat = getChat(projectId, chatId)
-  // A Claude model: Claude Code takes any of its names (aliases or full IDs), so one saved
-  // before its list changed still works. A GPT model: it must be in Codex's list.
-  const claude = agents.find((a) => a.id === 'claude')
-  const anti = agents.find((a) => a.id === 'antigravity')
   const all = await listModels(agents)
   let model = all.find((m) => m.id === modelId)
   if (!model) {
-    // A Claude name saved before the list changed still works; a missing GPT one doesn't.
-    if (!isGptModel(modelId)) {
-      if (isAntigravityModel(modelId)) {
-        const options = antigravityOptions(anti, await antigravityModels(anti))
-        if (options[0]) model = { ...options[0], id: modelId, label: modelId }
-      } else {
-        model = {
-          ...claudeOptions(claude, await claudeModels(claude))[0],
-          id: modelId,
-          label: modelId
-        }
-      }
-    }
+    // An id no longer listed: its harness may still take it (Claude Code takes any of its
+    // names; a GPT model must be in Codex's list).
+    const owner = harnessForModel(modelId)
+    const status = agents.find((a) => a.id === owner.id) ?? { id: owner.id, installed: false }
+    model = (await owner.adoptModel?.(modelId, status)) ?? undefined
   }
   if (!model?.available) throw new Error(model?.note ?? 'That model is not available right now.')
 
@@ -146,7 +125,7 @@ export async function sendMessage({
   if (target === 'motion') await ensureMotionRuntime()
   // Videos the AI makes or changes show up in Motion (and open it) from any tab.
   watchVideos(projectId, project.path)
-  const prog = await agentProgram(agent, await withMotionTools(await getUserEnv(), project.path))
+  const prog = await harness.locate(await withMotionTools(await getUserEnv(), project.path))
   if (!prog)
     throw new Error(`${harness.meta.product} isn’t set up yet. Open Settings › AI to set it up.`)
   const notReady = harness.checkProgram?.(prog)

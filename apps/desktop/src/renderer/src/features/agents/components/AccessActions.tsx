@@ -20,6 +20,8 @@ export function AccessActions({
   access: AgentAccess
 }): React.JSX.Element {
   const {
+    apiKey,
+    terminalSignIn,
     signInInTerminal,
     command,
     setCommand,
@@ -42,12 +44,10 @@ export function AccessActions({
       disabled={access.installing}
     />
   )
-  // Antigravity signs in through Google in its own CLI; no API key.
-  if (id === 'antigravity') return signIn
-  // DeepSeek signs in through its own Web UI in the browser; no key, no terminal login.
-  if (id === 'deepseek') return signIn
+  // An AI that only signs in through its own account (DeepSeek, Gemini): no key, no terminal.
+  if (!apiKey && !terminalSignIn) return signIn
 
-  if (open)
+  if (open && apiKey)
     return (
       <form className="flex flex-wrap items-center gap-2" onSubmit={submitKey}>
         <Input
@@ -55,8 +55,8 @@ export function AccessActions({
           type="password"
           autoComplete="off"
           autoFocus
-          aria-label={agent.id === 'claude' ? 'Anthropic API key' : 'OpenAI API key'}
-          placeholder={agent.id === 'claude' ? 'sk-ant-…' : 'sk-…'}
+          aria-label={apiKey.label}
+          placeholder={apiKey.placeholder}
           value={key}
           onChange={(e) => setKey(e.target.value)}
         />
@@ -72,26 +72,30 @@ export function AccessActions({
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      <Button
-        variant="ghost"
-        size="sm"
-        disabled={access.installing || access.waiting}
-        onClick={() => setOpen(true)}
-      >
-        Use an API key
-      </Button>
+      {apiKey && (
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={access.installing || access.waiting}
+          onClick={() => setOpen(true)}
+        >
+          Use an API key
+        </Button>
+      )}
       {signIn}
       {/* When the browser can't hand the sign-in back: the program's own login in a
           terminal, typed straight into Claude Code or Codex, never through Forge. */}
-      <Button
-        variant="ghost"
-        size="sm"
-        disabled={access.installing}
-        title="For when the browser sign-in doesn’t come back to Forge"
-        onClick={() => void signInInTerminal(id).then(setCommand)}
-      >
-        Sign in in a terminal
-      </Button>
+      {terminalSignIn && (
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={access.installing}
+          title="For when the browser sign-in doesn’t come back to Forge"
+          onClick={() => void signInInTerminal(id).then(setCommand)}
+        >
+          Sign in in a terminal
+        </Button>
+      )}
       {command && (
         <div className="flex basis-full flex-wrap items-center gap-2 text-[13px]">
           <small className="text-text-faint">

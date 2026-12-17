@@ -47,7 +47,10 @@ beforeEach(() => {
 describe('detecting every AI', () => {
   it('notes the Claude account so a switch made outside Forge is noticed', async () => {
     const agents = await detectAgents()
-    expect(agents).toContainEqual(CLAUDE)
+    expect(agents).toContainEqual({
+      ...CLAUDE,
+      readyText: 'Ready · signed in with Claude (a@example.com)'
+    })
     expect(noteClaudeAccount).toHaveBeenCalledWith(CLAUDE)
   })
 })

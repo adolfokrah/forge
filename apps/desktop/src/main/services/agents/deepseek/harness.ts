@@ -1,6 +1,11 @@
 import { join } from 'path'
 import type { Harness } from '@forge/harness'
+import tile from '../tiles/deepseek-tile.svg?raw'
 import type { AgentId, ModelOption } from '@shared/models'
+import { agentProgram } from '../locations'
+import { isDeepseekModel } from '../model-options'
+import { installDeepSeek } from './install'
+import { signOutDeepSeek, startDeepseekSignIn } from './signin'
 import { detectDeepSeek } from './detect'
 import { deepseekOptions } from '../models'
 import { DSH_HOME, runPatch } from './launch'
@@ -9,9 +14,26 @@ import { runDeepSeek } from './run'
 /** DeepSeek Harness, over ACP (`dsh --profile acp`), from Forge's own pinned copy. */
 export const deepseekHarness: Harness<AgentId, ModelOption> = {
   id: 'deepseek',
-  meta: { product: 'DeepSeek' },
+  meta: {
+    product: 'DeepSeek',
+    name: 'DeepSeek',
+    planName: 'DeepSeek',
+    maker: 'DeepSeek',
+    bills: 'your DeepSeek account',
+    about: 'Builds with DeepSeek models. Forge downloads DeepSeek Harness once (about 800 MB).',
+    signInLabel: 'Sign in with DeepSeek',
+    signedOutText: 'Sign in with your DeepSeek account.',
+    tile
+  },
+  locate: (env) => agentProgram('deepseek', env),
+  install: async (onProgress) => {
+    await installDeepSeek(onProgress)
+  },
+  account: { signIn: () => startDeepseekSignIn(), signOut: () => signOutDeepSeek() },
+  ownsModel: (id) => isDeepseekModel(id),
   detect: () => detectDeepSeek(),
   models: async (status) => deepseekOptions(status),
+  readyText: () => 'Ready · uses your DeepSeek account',
   can: { slashCommands: true, projectNotes: true },
   // Node runs DeepSeek's launcher script, so the program must come with one.
   checkProgram: (program) =>

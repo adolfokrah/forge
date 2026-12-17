@@ -4,7 +4,17 @@ import { defineAcpHarness } from './define'
 // A harness built from nothing but a spec passes the whole conformance suite.
 const fake = defineAcpHarness({
   id: 'fake-acp',
-  meta: { product: 'Fake' },
+  meta: {
+    product: 'Fake',
+    name: 'Fake',
+    planName: 'Fake',
+    maker: 'Fake',
+    bills: 'your Fake plan',
+    about: 'A stand-in for tests.',
+    signInLabel: 'Sign in with Fake',
+    signedOutText: 'Sign in with Fake.',
+    tile: '<svg xmlns="http://www.w3.org/2000/svg"/>'
+  },
   can: { slashCommands: true, projectNotes: true },
   binary: 'fake-acp',
   models: async () => [

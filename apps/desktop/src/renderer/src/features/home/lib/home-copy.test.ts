@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { HARNESS_INFOS } from '@shared/fixtures/harness-infos'
 import { dayAgo, planLine, shortModelName, shortPath, sourceLabel } from './home-copy'
 
 describe('shortModelName', () => {
@@ -13,13 +14,15 @@ describe('shortModelName', () => {
 
 describe('planLine', () => {
   it('names the model and whose plan pays for it', () => {
-    expect(planLine({ label: 'Claude · Default (Opus 5.5)', agent: 'claude' })).toBe(
+    expect(planLine({ label: 'Claude · Default (Opus 5.5)', agent: 'claude' }, HARNESS_INFOS)).toBe(
       'Opus 5.5 · your Claude plan'
     )
-    expect(planLine({ label: 'DeepSeek V4', agent: 'deepseek' })).toBe('V4 · your DeepSeek account')
+    expect(planLine({ label: 'DeepSeek V4', agent: 'deepseek' }, HARNESS_INFOS)).toBe(
+      'V4 · your DeepSeek account'
+    )
   })
   it('is empty with no model', () => {
-    expect(planLine(null)).toBe('')
+    expect(planLine(null, HARNESS_INFOS)).toBe('')
   })
 })
 

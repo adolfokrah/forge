@@ -2,7 +2,7 @@ import type { AgentStatus } from '@shared/models'
 import { Button } from '@renderer/components/ui/button'
 import { useRemoveKey } from '../../hooks/useRemoveKey'
 
-/** "Remove key" for a key added in Forge (Claude and Codex only). */
+/** "Remove key" for a key added in Forge (AIs that take keys: Claude and Codex). */
 export function RemoveKeyButton({
   agent,
   className
@@ -10,9 +10,9 @@ export function RemoveKeyButton({
   agent: Extract<AgentStatus, { installed: true }>
   className?: string
 }): React.JSX.Element | null {
-  const { setApiKey } = useRemoveKey()
+  const { takesKeys, setApiKey } = useRemoveKey(agent.id)
   const id = agent.id
-  if (id === 'deepseek' || id === 'antigravity' || !agent.apiKey) return null
+  if (!takesKeys || !agent.apiKey) return null
   return (
     <Button
       variant="ghost"

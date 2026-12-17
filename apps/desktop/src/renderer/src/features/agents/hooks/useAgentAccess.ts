@@ -2,9 +2,14 @@ import type { AgentStatus, SetupProgress } from '@shared/models'
 import { loginTarget } from '@renderer/lib/agent-login'
 import { detectAgents } from '@renderer/queries/agents'
 import { useSetup } from '@renderer/stores/setup'
+import { useHarnessInfo } from '@renderer/hooks/useHarnessInfo'
 import { agentStatusText } from '../agent-access-text'
 
 export interface AgentAccess {
+  /** Its title in lists ("Gemini (Antigravity)"). */
+  name: string
+  /** Forge can build without it, so Setup marks it optional. */
+  optional: boolean
   /** What to show under the AI while an install or sign-in is on its way. */
   progress: SetupProgress | undefined
   installing: boolean
@@ -27,6 +32,7 @@ export interface AgentAccess {
  * account menu show the same progress, errors and labels.
  */
 export function useAgentAccess(agent: AgentStatus): AgentAccess {
+  const info = useHarnessInfo(agent.id)
   const install = useSetup((s) => s.progress[agent.id])
   const login = useSetup((s) => s.progress[loginTarget(agent.id)])
   const installAgent = useSetup((s) => s.install)
@@ -49,12 +55,14 @@ export function useAgentAccess(agent: AgentStatus): AgentAccess {
   }
 
   return {
+    name: info?.meta.name ?? agent.id,
+    optional: !info?.meta.required,
     progress,
     installing,
     waiting,
     ready,
     needsSignIn,
-    status: agentStatusText(agent),
+    status: agentStatusText(agent, info),
     setUp,
     signIn: () => void signInAgent(agent.id)
   }

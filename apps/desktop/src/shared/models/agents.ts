@@ -12,10 +12,17 @@ export type {
   PromptAnswer,
   Effort,
   AgentEvent,
-  GeneratedMedia
+  GeneratedMedia,
+  HarnessInfo,
+  HarnessMeta,
+  ApiKeyInfo
 } from '@forge/harness'
 
-export type AgentId = 'claude' | 'codex' | 'deepseek' | 'antigravity'
+/**
+ * An AI helper's id: its harness's id (see services/agents/harnesses.ts). Open, so adding
+ * a harness needs no change here. The four that ship: 'claude', 'codex', 'deepseek', 'antigravity'.
+ */
+export type AgentId = string
 
 export type AgentStatus =
   | { id: AgentId; installed: false }
@@ -34,6 +41,8 @@ export type AgentStatus =
       billing?: 'plan' | 'api-key' | 'cloud'
       /** An API key was added in Forge (Claude: Keychain; Codex: Codex's own login). */
       apiKey?: boolean
+      /** The "Ready · …" line its harness words for it. */
+      readyText?: string
     }
 
 /** One entry in the model picker. Users pick a model; Forge routes it to the right CLI. */
@@ -41,7 +50,7 @@ export interface ModelOption {
   /** Value passed to the CLI (`claude --model`, Codex `model`). */
   id: string
   label: string
-  family: 'claude' | 'gpt' | 'deepseek' | 'antigravity'
+  family: string
   agent: AgentId
   available: boolean
   /** Why it can't be used yet, in plain words. */

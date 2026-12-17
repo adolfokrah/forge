@@ -9,7 +9,19 @@ import { defineAcpHarness } from '@forge/harness/kits/acp'
 export const opencodeHarness = defineAcpHarness({
   // Saved with chats: never change it once shipped.
   id: 'opencode',
-  meta: { product: 'OpenCode' },
+  // What people see: setup screen, settings, account menu and model picker.
+  meta: {
+    product: 'OpenCode',
+    name: 'OpenCode',
+    planName: 'OpenCode',
+    maker: 'OpenCode',
+    bills: 'your OpenCode providers',
+    about: 'Builds with the models you connect to OpenCode. Install OpenCode to use it.',
+    signInLabel: 'Sign in to OpenCode',
+    signedOutText: 'Connect a provider in OpenCode first.',
+    // Its square tile as SVG markup (import it with `?raw` next to this file).
+    tile: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6"/></svg>'
+  },
   can: {
     // OpenCode runs `/name` commands itself.
     slashCommands: true,

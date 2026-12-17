@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { AgentStatus } from '@shared/models'
+import { HARNESS_INFOS } from '@shared/fixtures/harness-infos'
 import type { AgentAccess } from '../hooks/useAgentAccess'
 import { AccessActions } from './AccessActions'
 
@@ -17,6 +19,8 @@ const agent = (id: AgentStatus['id']): Ready => ({
 })
 
 const access: AgentAccess = {
+  name: 'An AI',
+  optional: false,
   progress: undefined,
   installing: false,
   waiting: false,
@@ -27,8 +31,16 @@ const access: AgentAccess = {
   signIn: () => undefined
 }
 
+// The harnesses' wording, as the main process sends it.
+const client = new QueryClient()
+client.setQueryData(['harnesses'], HARNESS_INFOS)
+
 const render = (id: AgentStatus['id']): string =>
-  renderToStaticMarkup(<AccessActions agent={agent(id)} access={access} />)
+  renderToStaticMarkup(
+    <QueryClientProvider client={client}>
+      <AccessActions agent={agent(id)} access={access} />
+    </QueryClientProvider>
+  )
 
 describe('the AI access actions', () => {
   it('uses the shared sign-in button for every AI', () => {
@@ -38,7 +50,7 @@ describe('the AI access actions', () => {
     expect(render('antigravity')).toContain('Sign in with Google')
   })
 
-  it('keeps API-key and terminal sign-in for Claude and ChatGPT only', () => {
+  it('offers an API key and a terminal sign-in only where the harness has them', () => {
     for (const id of ['claude', 'codex'] as const) {
       const html = render(id)
       expect(html).toContain('Use an API key')

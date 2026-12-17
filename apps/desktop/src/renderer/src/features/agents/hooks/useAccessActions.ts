@@ -1,10 +1,15 @@
 import { useState } from 'react'
-import type { AgentStatus } from '@shared/models'
+import type { AgentId, AgentStatus, ApiKeyInfo } from '@shared/models'
+import { useHarnessInfo } from '@renderer/hooks/useHarnessInfo'
 import { useSetup } from '@renderer/stores/setup'
 
 /** The alternative ways to give an AI access: a terminal login, or an API key. */
 export function useAccessActions(agent: Extract<AgentStatus, { installed: true }>): {
-  signInInTerminal: (agent: 'claude' | 'codex') => Promise<string | null>
+  /** The API key it can bill instead of a plan, if any. */
+  apiKey: ApiKeyInfo | null
+  /** Its own login in a terminal is offered. */
+  terminalSignIn: boolean
+  signInInTerminal: (agent: AgentId) => Promise<string | null>
   command: string | null
   setCommand: (command: string | null) => void
   open: boolean
@@ -17,6 +22,7 @@ export function useAccessActions(agent: Extract<AgentStatus, { installed: true }
   copyCommand: (command: string) => void
 } {
   const { setApiKey, signInInTerminal } = useSetup()
+  const info = useHarnessInfo(agent.id)
   // Shown when Forge couldn't open a terminal: the program's own login, to run by hand.
   const [command, setCommand] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
@@ -26,7 +32,7 @@ export function useAccessActions(agent: Extract<AgentStatus, { installed: true }
 
   const submitKey = (e: React.FormEvent): void => {
     e.preventDefault()
-    if (agent.id === 'deepseek' || agent.id === 'antigravity') return
+    if (!info?.apiKey) return
     setBusy(true)
     void setApiKey(agent.id, key.trim()).then((msg) => {
       setBusy(false)
@@ -42,6 +48,8 @@ export function useAccessActions(agent: Extract<AgentStatus, { installed: true }
     void navigator.clipboard.writeText(command).catch(() => {})
 
   return {
+    apiKey: info?.apiKey ?? null,
+    terminalSignIn: !!info?.terminalSignIn,
     signInInTerminal,
     command,
     setCommand,

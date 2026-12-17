@@ -1,10 +1,21 @@
 import type { AgentStatus } from '@shared/models'
 import { getUserEnv } from './shell-env'
 import { e2eHome } from '../../lib/e2e'
-import { HARNESSES } from './harnesses'
-import { noteClaudeAccount } from './account-switch'
+import { HARNESSES, harnessFor } from './harnesses'
 
+/** Every AI on this computer: installed, signed in, which account, and its ready line. */
 export async function detectAgents(): Promise<AgentStatus[]> {
+  return (await detectAll()).map(withReadyText)
+}
+
+/** Its harness's "Ready · …" line, on an installed AI. */
+function withReadyText(status: AgentStatus): AgentStatus {
+  if (!status.installed) return status
+  const readyText = harnessFor(status.id).readyText?.(status)
+  return readyText ? { ...status, readyText } : status
+}
+
+async function detectAll(): Promise<AgentStatus[]> {
   // End-to-end tests (lib/e2e.ts) see a signed-in Claude Code without running one.
   if (e2eHome())
     return [
@@ -20,7 +31,5 @@ export async function detectAgents(): Promise<AgentStatus[]> {
       { id: 'codex', installed: false }
     ]
   const env = await getUserEnv()
-  const agents: AgentStatus[] = await Promise.all(HARNESSES.map((h) => h.detect(env)))
-  noteClaudeAccount(agents.find((a) => a.id === 'claude'))
-  return agents
+  return Promise.all(HARNESSES.map((h) => h.detect(env)))
 }

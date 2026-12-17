@@ -22,3 +22,20 @@ export function harnessFor(id: AgentId): Harness<AgentId, ModelOption> {
   if (!harness) throw new Error(`No harness for ${id}.`)
   return harness
 }
+
+/**
+ * The harness that runs a model id: the one that owns it, or else the one that takes any
+ * model name (Claude Code), so a name saved before a list changed still works.
+ */
+export function harnessForModel(id: string): Harness<AgentId, ModelOption> {
+  return (
+    HARNESSES.find((h) => h.ownsModel?.(id)) ??
+    HARNESSES.find((h) => h.can.anyModelName) ??
+    HARNESSES[0]
+  )
+}
+
+/** Whether an id names one of Forge's harnesses. */
+export function isHarnessId(id: unknown): id is AgentId {
+  return HARNESSES.some((h) => h.id === id)
+}

@@ -1,0 +1,67 @@
+import type { HarnessInfo, HarnessMeta } from '@shared/models'
+
+// The four harnesses' info as the main process sends it, for renderer tests.
+
+const info = (
+  id: string,
+  meta: Omit<HarnessMeta, 'tile'>,
+  apiKey: HarnessInfo['apiKey'] = null
+): HarnessInfo => ({
+  id,
+  meta: { ...meta, tile: '<svg xmlns="http://www.w3.org/2000/svg"/>' },
+  terminalSignIn: !!apiKey,
+  apiKey
+})
+
+export const HARNESS_INFOS: HarnessInfo[] = [
+  info(
+    'claude',
+    {
+      product: 'Claude',
+      name: 'Claude',
+      planName: 'Claude',
+      maker: 'Claude',
+      bills: 'your Claude plan',
+      about: 'Builds with Claude. Forge downloads it from Anthropic once (about 190 MB).',
+      signInLabel: 'Sign in with Claude',
+      signedOutText: 'Sign in with your Claude account, or use your own Anthropic API key.',
+      required: true
+    },
+    { label: 'Anthropic API key', placeholder: 'sk-ant-…' }
+  ),
+  info(
+    'codex',
+    {
+      product: 'ChatGPT (Codex)',
+      name: 'ChatGPT (Codex)',
+      planName: 'ChatGPT',
+      maker: 'ChatGPT',
+      bills: 'your ChatGPT plan',
+      about: 'Builds with GPT models. Forge downloads Codex from OpenAI once (about 150 MB).',
+      signInLabel: 'Sign in with ChatGPT',
+      signedOutText: 'Sign in with ChatGPT, or use your own OpenAI API key.'
+    },
+    { label: 'OpenAI API key', placeholder: 'sk-…' }
+  ),
+  info('deepseek', {
+    product: 'DeepSeek',
+    name: 'DeepSeek',
+    planName: 'DeepSeek',
+    maker: 'DeepSeek',
+    bills: 'your DeepSeek account',
+    about: 'Builds with DeepSeek models. Forge downloads DeepSeek Harness once (about 800 MB).',
+    signInLabel: 'Sign in with DeepSeek',
+    signedOutText: 'Sign in with your DeepSeek account.'
+  }),
+  info('antigravity', {
+    product: 'Gemini',
+    name: 'Gemini (Antigravity)',
+    planName: 'Gemini',
+    maker: 'Google',
+    bills: 'your Google plan',
+    about:
+      'Builds with Gemini models. Forge downloads Google’s Antigravity CLI once (about 100 MB; Windows about 300 MB).',
+    signInLabel: 'Sign in with Google',
+    signedOutText: 'Sign in with Google to use Gemini.'
+  })
+]

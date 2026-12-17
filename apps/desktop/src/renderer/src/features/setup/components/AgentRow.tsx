@@ -10,11 +10,10 @@ import {
 } from '@renderer/components/ui/item'
 import { AccessActions } from '@renderer/features/agents/components/AccessActions'
 import { AgentSignInButton } from '@renderer/features/agents/components/AgentSignInButton'
-import { AGENT_NAMES } from '@renderer/features/agents/agent-access-text'
 import { cn } from '@renderer/lib/cn'
 import { useSetupAgent } from '../hooks/useSetupAgent'
 import { DETAIL, NAME, ROW, TILE } from '../lib/classes'
-import { AGENT_TILE } from '../lib/tiles'
+import { AgentTile } from '@renderer/components/AgentTile'
 import { SetupProgressBar } from './SetupProgressBar'
 import { StateDot } from './StateDot'
 
@@ -31,13 +30,13 @@ export function AgentRow({
     <Item className={ROW}>
       <StateDot state={busy ? 'busy' : access.ready ? 'ok' : 'missing'} />
       <ItemMedia className={cn(TILE, 'overflow-hidden')}>
-        <img src={AGENT_TILE[agent.id]} alt="" className="size-8" />
+        <AgentTile id={agent.id} alt="" className="size-8" />
       </ItemMedia>
       <ItemContent className="min-w-0 gap-0">
         <ItemTitle className={NAME}>
-          <span>{AGENT_NAMES[agent.id]}</span>
+          <span>{access.name}</span>
           {access.ready && isDefault && <Badge>Default</Badge>}
-          {!access.ready && agent.id !== 'claude' && <Badge variant="outline">Optional</Badge>}
+          {!access.ready && access.optional && <Badge variant="outline">Optional</Badge>}
         </ItemTitle>
         <ItemDescription className={DETAIL}>{access.status}</ItemDescription>
         <SetupProgressBar p={access.progress} />

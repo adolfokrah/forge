@@ -6,13 +6,8 @@ import { useAgentList } from '@renderer/queries/agents'
 import { useAgentUsage } from '@renderer/queries/usage'
 import { useUi } from '@renderer/stores/ui'
 import { useComposerOptions } from '@renderer/features/chat/composerOptions'
-import {
-  FAMILIES,
-  planRows,
-  planUsage,
-  type Family,
-  type PlanRow
-} from '@renderer/lib/model-picker'
+import { useHarnesses } from '@renderer/queries/harnesses'
+import { planRows, planUsage, type PlanRow } from '@renderer/lib/model-picker'
 
 /**
  * The model picker (frame split-model): the AI plans on the left, the shown plan's models
@@ -24,8 +19,9 @@ export function useModelPicker(): {
   setOpen: (open: boolean) => void
   current: ModelOption | null
   plans: PlanRow[]
-  family: Family
-  showFamily: (family: string) => void
+  /** The harness whose plan is shown on the right. */
+  shownAgent: string
+  showAgent: (agent: string) => void
   models: ModelOption[]
   usage: { percent: number; text: string } | null
   pick: (id: string) => void
@@ -37,13 +33,13 @@ export function useModelPicker(): {
   const { options } = useModelOptions()
   const { agents } = useAgentList()
   const { usage } = useAgentUsage()
+  const harnesses = useHarnesses()
   const { effort, setEffort } = useComposerOptions()
   const openSettings = useUi((s) => s.openSettings)
   const current = currentModel(options, selectedId)
   const [open, setOpenState] = useState(false)
-  const [shown, setShown] = useState<Family | null>(null)
-  const family = shown ?? current?.family ?? 'claude'
-  const agent = FAMILIES.find((f) => f.family === family)?.agent ?? 'claude'
+  const [shown, setShown] = useState<string | null>(null)
+  const agent = shown ?? current?.agent ?? harnesses[0]?.id ?? ''
 
   return {
     options,
@@ -56,12 +52,17 @@ export function useModelPicker(): {
     current,
     // While the models load, no plan is shown as needing setup.
     plans: options
-      ? planRows(options, agents)
-      : FAMILIES.map((f) => ({ ...f, status: 'Checking…', ready: true })),
-    family,
-    showFamily: (f) => setShown(f as Family),
-    models: (options ?? []).filter((m) => m.family === family),
-    usage: planUsage(usage[agent]),
+      ? planRows(options, agents, harnesses)
+      : harnesses.map((h) => ({
+          agent: h.id,
+          name: h.meta.planName,
+          status: 'Checking…',
+          ready: true
+        })),
+    shownAgent: agent,
+    showAgent: (a) => setShown(a),
+    models: (options ?? []).filter((m) => m.agent === agent),
+    usage: planUsage(usage[agent as keyof typeof usage]),
     pick: (id) => {
       select(id)
       setOpenState(false)
