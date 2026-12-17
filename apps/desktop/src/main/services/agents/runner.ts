@@ -45,6 +45,7 @@ import { ensureIgnored } from '../projects/gitignore'
 import { watchMedia } from './media/watch'
 import { importCodexImage } from './media/import'
 import { saveMadeImage } from './media/save-made'
+import { fakeMediaLabel } from './media/real-media'
 import type { AskUser } from './ask-user'
 import { active } from './active-runs'
 import { snapshotFrames } from '../artifacts/history'
@@ -192,7 +193,23 @@ export async function sendMessage({
   await ensureIgnored(project.path, '.forge/')
   const media = watchMedia(project.path)
   const showMedia = (): Promise<void> =>
-    media.scan().then((found) => found.forEach((m) => send({ type: 'media', media: m })))
+    media.scan().then((found) => {
+      found.forEach((m) => send({ type: 'media', media: m }))
+      // Text saved under a media name (a model writing its prompt into "hero.png"): say so.
+      for (const path of media.fakes()) {
+        const id = `fake-media:${path}`
+        send({
+          type: 'step-start',
+          step: {
+            id,
+            label: fakeMediaLabel(path),
+            detail: path,
+            state: 'running'
+          }
+        })
+        send({ type: 'step-end', id, ok: false })
+      }
+    })
   // Codex's own images are copied in first (they're saved where its sandbox can't reach).
   let imports: Promise<void> = Promise.resolve()
   const onGeneratedImage = (savedPath: string): void => {

@@ -31,7 +31,7 @@ export const ARTIFACTS_NOTE =
  * goes on believing its earlier "chat can't play video".
  */
 export const MEDIA_NOTE =
-  "Forge's chat shows images and plays videos and sound. Ones you save in the project show by themselves; to show one already in the project, write ![what it shows](its/path/in/the/project) in your reply; to play a video or sound from the web (YouTube, Vimeo, an .mp4 or .mp3 link), write ![what it shows](its link). Never say the chat can't show them."
+  "Forge's chat shows images and plays videos and sound. Ones you save in the project show by themselves; to show one already in the project, write ![what it shows](its/path/in/the/project) in your reply; to play a video or sound from the web (YouTube, Vimeo, an .mp4 or .mp3 link), write ![what it shows](its link). Never say the chat can't show them. Never write text (a prompt or a description) into an image, video or sound file: if you can't make one yourself, say so and suggest a model that can (ChatGPT makes images)."
 /** Added while the Design board is open: a hint, not an order. */
 export const ARTIFACTS_TURN = 'The person is looking at the Design board right now.'
 
