@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { AccountRow } from '@renderer/lib/account-rows'
 import type { AgentStatus, SetupProgress } from '@shared/models'
 import { useSetup } from '@renderer/stores/setup'
+import { WithHarnesses } from '@renderer/lib/WithHarnesses'
 import { AccountAgentGroup } from './AccountAgentGroup'
 
 const GEMINI_AGENT: AgentStatus = {
@@ -61,7 +62,11 @@ afterEach(() => {
 
 const render = (row: AccountRow = GEMINI): string => {
   act(() => {
-    root.render(<AccountAgentGroup row={row} usage={undefined} isDefault={false} />)
+    root.render(
+      <WithHarnesses>
+        <AccountAgentGroup row={row} usage={undefined} isDefault={false} />
+      </WithHarnesses>
+    )
   })
   return container.innerHTML
 }

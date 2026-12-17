@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AgentStatus, AgentUsage, ModelOption } from '@shared/models'
+import { HARNESS_INFOS } from '@shared/fixtures/harness-infos'
 import { isRecommended, planRows, planUsage, shortModelLabel } from './model-picker'
 
 const model = (over: Partial<ModelOption>): ModelOption => ({
@@ -36,13 +37,14 @@ describe('model picker', () => {
     ]
     const rows = planRows(
       [model({}), model({ family: 'gpt', agent: 'codex', available: false })],
-      agents
+      agents,
+      HARNESS_INFOS
     )
     expect(rows.map((r) => [r.name, r.status, r.ready])).toEqual([
       ['Claude', 'Claude pro · signed in', true],
       ['ChatGPT', 'Sign in to use it', false],
-      ['Gemini', 'Set it up to use it', false],
-      ['DeepSeek', 'Set it up to use it', false]
+      ['DeepSeek', 'Set it up to use it', false],
+      ['Gemini', 'Set it up to use it', false]
     ])
   })
 

@@ -1,30 +1,21 @@
 import type { AgentStatus } from '@shared/models'
 import { getUserEnv } from './shell-env'
-import { detectClaude } from './claude/detect'
-import { detectCodex } from './codex/detect'
 import { e2eHome } from '../../lib/e2e'
-import { managedDeepSeek } from './deepseek/install'
-import { accountSignedIn } from './deepseek/signin'
-import { detectAntigravity } from './antigravity/detect'
-import { noteClaudeAccount } from './account-switch'
+import { HARNESSES, harnessFor } from './harnesses'
 
-/** DeepSeek Harness, once Forge's copy is installed. */
-async function detectDeepSeek(): Promise<AgentStatus> {
-  const own = await managedDeepSeek()
-  if (!own) return { id: 'deepseek', installed: false }
-  return {
-    id: 'deepseek',
-    installed: true,
-    path: own.launcher,
-    version: own.version,
-    loggedIn: await accountSignedIn(),
-    account: null,
-    plan: null,
-    managed: true
-  }
+/** Every AI on this computer: installed, signed in, which account, and its ready line. */
+export async function detectAgents(): Promise<AgentStatus[]> {
+  return (await detectAll()).map(withReadyText)
 }
 
-export async function detectAgents(): Promise<AgentStatus[]> {
+/** Its harness's "Ready · …" line, on an installed AI. */
+function withReadyText(status: AgentStatus): AgentStatus {
+  if (!status.installed) return status
+  const readyText = harnessFor(status.id).readyText?.(status)
+  return readyText ? { ...status, readyText } : status
+}
+
+async function detectAll(): Promise<AgentStatus[]> {
   // End-to-end tests (lib/e2e.ts) see a signed-in Claude Code without running one.
   if (e2eHome())
     return [
@@ -40,12 +31,5 @@ export async function detectAgents(): Promise<AgentStatus[]> {
       { id: 'codex', installed: false }
     ]
   const env = await getUserEnv()
-  const agents = await Promise.all([
-    detectClaude(env),
-    detectCodex(env),
-    detectDeepSeek(),
-    detectAntigravity(env)
-  ])
-  noteClaudeAccount(agents.find((a) => a.id === 'claude'))
-  return agents
+  return Promise.all(HARNESSES.map((h) => h.detect(env)))
 }

@@ -1,4 +1,5 @@
 import type { WebContents, WebFrameMain } from 'electron'
+import { hasBackgroundPage } from './background-page'
 import { emit } from '../../lib/events'
 import { previewStatus } from '../preview/dev-server'
 import type { Rect } from '../preview/inspect'
@@ -90,7 +91,7 @@ export async function click(
     throw new ToolError(`[${n}] is not inside the visible preview, so Forge did not click it.`)
   const before = (await settle(projectId)).path
   // A menu or dialog of Forge's own over the preview hides it: no click then.
-  if (!previewShowing())
+  if (!previewShowing() && !hasBackgroundPage(projectId))
     throw new ToolError(`Something in Forge is covering [${n}], so Forge did not click it.`)
   await run(frameOf(projectId, contents), page.ARM_CLICK)
   // A real mouse click through Chromium's input pipeline (like a person's), so hover

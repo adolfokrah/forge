@@ -10,10 +10,9 @@ import {
   ItemTitle
 } from '@renderer/components/ui/item'
 import { AccessActions } from '@renderer/features/agents/components/AccessActions'
-import { AGENT_NAMES } from '@renderer/features/agents/agent-access-text'
 import { useAgentAccess } from '@renderer/features/agents/hooks/useAgentAccess'
 import { SetupProgressBar } from '@renderer/features/setup/components/SetupProgressBar'
-import { AGENT_TILE } from '@renderer/features/setup/lib/tiles'
+import { AgentTile } from '@renderer/components/AgentTile'
 import { cn } from '@renderer/lib/cn'
 import { agentCardLine } from '../../lib/agent-card'
 import { useAgentSignOut } from '../../hooks/useAgentSignOut'
@@ -49,11 +48,11 @@ export function AgentCard({
       )}
     >
       <ItemMedia className="size-10 shrink-0 self-center overflow-hidden rounded-[10px] shadow-[0_6px_16px_-8px_var(--shade)]">
-        <img src={AGENT_TILE[agent.id]} alt="" className="size-10" />
+        <AgentTile id={agent.id} alt="" className="size-10" />
       </ItemMedia>
       <ItemContent className="min-w-0 gap-0">
         <ItemTitle className="w-full min-w-0 text-[14.5px] leading-[1.6] font-medium whitespace-nowrap text-paper">
-          <span className="truncate">{AGENT_NAMES[agent.id]}</span>
+          <span className="truncate">{access.name}</span>
           {isDefault && access.ready && (
             <Badge className="h-[18px] shrink-0 rounded-full border-0 bg-ink-3 px-[7px] text-[11px] font-medium text-paper">
               Default

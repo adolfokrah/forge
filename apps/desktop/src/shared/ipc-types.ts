@@ -13,6 +13,7 @@ import type {
   Artifacts,
   AgentEvent,
   AgentId,
+  HarnessInfo,
   AgentStatus,
   AgentUsage,
   AppInfo,
@@ -150,6 +151,8 @@ export type IpcChannelMap = {
   'update:check': { args: []; return: IpcResult<boolean> }
   'update:install': { args: []; return: IpcResult<null> }
   'agents:detect': { args: []; return: IpcResult<AgentStatus[]> }
+  /** Every harness's wording and tile, for the screens. */
+  'agents:harnesses': { args: []; return: IpcResult<HarnessInfo[]> }
   'models:list': { args: []; return: IpcResult<ModelOption[]> }
   'usage:get': { args: []; return: IpcResult<AgentUsage[]> }
   'setup:tools': { args: []; return: IpcResult<ToolStatus[]> }
@@ -157,11 +160,11 @@ export type IpcChannelMap = {
   'setup:sign-in': { args: [agent: AgentId]; return: IpcResult<null> }
   'setup:sign-out': { args: [agent: AgentId]; return: IpcResult<null> }
   'setup:sign-in-terminal': {
-    args: [agent: 'claude' | 'codex']
+    args: [agent: AgentId]
     return: IpcResult<{ opened: boolean; command: string }>
   }
   'setup:api-key': {
-    args: [agent: 'claude' | 'codex', key: string | null]
+    args: [agent: AgentId, key: string | null]
     return: IpcResult<null>
   }
   'projects:list': { args: []; return: IpcResult<Project[]> }

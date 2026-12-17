@@ -1,4 +1,5 @@
 import type { AgentEvent } from '@shared/models'
+import type { HarnessEvent, Turn } from '@forge/harness'
 import type { SendMessageArgs } from '@shared/ipc-types'
 import { emit } from '../../lib/events'
 import { getProject, listProjects } from '../projects/store'
@@ -12,7 +13,7 @@ import { afterReply, runApprovedNow } from '../projects/setup'
 import { snapshotChanges, snapshotRunInputs } from '../projects/run-snapshot'
 import { agentInstructions, FORGE_PLUGIN_DIR } from './instructions'
 import { browserServerUrl, CLAUDE_TOOL_NAMES, grant, SERVER_NAME } from '../browser/mcp-server'
-import { getPermissionLevel } from '../settings/permissions'
+import { getPermissionLevel, onPermissionChange } from '../settings/permissions'
 import { runConnectors } from '../connectors/run-config'
 import { copyProjectSkills } from './project-skills'
 import { ensureStorage } from '../connectors/storage'
@@ -20,25 +21,12 @@ import { ensureAuth } from '../connectors/auth'
 import { readEnv } from '../settings/project-settings'
 import { ask } from './prompts'
 import type { PromptAnswer } from '@shared/models'
-import { getUserEnv } from './shell-env'
-import { agentProgram } from './locations'
-import {
-  antigravityModels,
-  claudeModels,
-  claudeOptions,
-  isAntigravityModel,
-  isGptModel,
-  listModels
-} from './models'
-import { antigravityOptions } from './model-options'
+import { getUserEnv, RUNTIME_DIR } from './shell-env'
+import { listModels } from './models'
 import { detectAgents } from './registry'
-import { runClaude } from './claude/run'
-import { hasSavedSession } from './claude/sessions'
+import { harnessFor, harnessForModel } from './harnesses'
+import { spawnTool } from '../../lib/spawn'
 import { catchUp, chatRecap, seenAfterReply } from './recap'
-import { runCodex } from './codex/run'
-import { runDeepSeek } from './deepseek/run'
-import { runAntigravity } from './antigravity/run'
-import { DSH_HOME, runPatch } from './deepseek/launch'
 import { otherFolders } from './sandbox-paths'
 import {
   artifactDraft,
@@ -116,26 +104,14 @@ export async function sendMessage({
   const agents = await detectAgents()
   // Detection may have noticed a different Claude account and cleared its saved sessions.
   const chat = getChat(projectId, chatId)
-  // A Claude model: Claude Code takes any of its names (aliases or full IDs), so one saved
-  // before its list changed still works. A GPT model: it must be in Codex's list.
-  const claude = agents.find((a) => a.id === 'claude')
-  const anti = agents.find((a) => a.id === 'antigravity')
   const all = await listModels(agents)
   let model = all.find((m) => m.id === modelId)
   if (!model) {
-    // A Claude name saved before the list changed still works; a missing GPT one doesn't.
-    if (!isGptModel(modelId)) {
-      if (isAntigravityModel(modelId)) {
-        const options = antigravityOptions(anti, await antigravityModels(anti))
-        if (options[0]) model = { ...options[0], id: modelId, label: modelId }
-      } else {
-        model = {
-          ...claudeOptions(claude, await claudeModels(claude))[0],
-          id: modelId,
-          label: modelId
-        }
-      }
-    }
+    // An id no longer listed: its harness may still take it (Claude Code takes any of its
+    // names; a GPT model must be in Codex's list).
+    const owner = harnessForModel(modelId)
+    const status = agents.find((a) => a.id === owner.id) ?? { id: owner.id, installed: false }
+    model = (await owner.adoptModel?.(modelId, status)) ?? undefined
   }
   if (!model?.available) throw new Error(model?.note ?? 'That model is not available right now.')
 
@@ -143,25 +119,17 @@ export async function sendMessage({
   if (blocked) throw new Error(limitMessage(model.agent, blocked.blockedUntil))
 
   const agent = model.agent
+  const harness = harnessFor(agent)
   // From the Motion tab, the video tools must be there before the AI starts (set up on
   // first use; the person agreed to the download in Motion).
   if (target === 'motion') await ensureMotionRuntime()
   // Videos the AI makes or changes show up in Motion (and open it) from any tab.
   watchVideos(projectId, project.path)
-  const prog = await agentProgram(agent, await withMotionTools(await getUserEnv(), project.path))
+  const prog = await harness.locate(await withMotionTools(await getUserEnv(), project.path))
   if (!prog)
-    throw new Error(
-      agent === 'claude'
-        ? 'Claude isn’t set up yet. Open Settings › AI to set it up.'
-        : agent === 'codex'
-          ? 'ChatGPT (Codex) isn’t set up yet. Open Settings › AI to set it up.'
-          : agent === 'antigravity'
-            ? 'Gemini isn’t set up yet. Open Settings › AI to set it up.'
-            : 'DeepSeek isn’t set up yet. Open Settings › AI to set it up.'
-    )
-  const { bin: binary, env } = prog
-  if (agent === 'deepseek' && !prog.launcher)
-    throw new Error('DeepSeek isn’t set up correctly. Open Settings › AI to set it up again.')
+    throw new Error(`${harness.meta.product} isn’t set up yet. Open Settings › AI to set it up.`)
+  const notReady = harness.checkProgram?.(prog)
+  if (notReady) throw new Error(notReady)
 
   // The agent's last paragraph of text becomes the version's plain-language summary.
   let lastText = ''
@@ -209,8 +177,8 @@ export async function sendMessage({
   if (attachments.length) send({ type: 'step-end', id: 'attachments', ok: true })
 
   let asked = await withSkill(project.path, text)
-  // Codex has no "/" commands; name the skill instead (Claude runs "/name" itself).
-  const slash = agent === 'codex' && asked.match(/^\/([\w:.-]{1,80})(?:\s+([\s\S]*))?$/)
+  // An AI without "/" commands (Codex) gets the skill named instead.
+  const slash = !harness.can.slashCommands && asked.match(/^\/([\w:.-]{1,80})(?:\s+([\s\S]*))?$/)
   if (slash)
     asked = `Use the "${slash[1]}" skill for this request.\n\n${slash[2]?.trim() || 'Apply it to the current site.'}`
   const prompt = promptWithAttachments(asked, saved)
@@ -233,7 +201,10 @@ export async function sendMessage({
       .then(showMedia)
   }
   let ended: Promise<void> = Promise.resolve()
-  const onEvent = (raw: AgentEvent): void => {
+  const onEvent = (raw: HarnessEvent): void => {
+    // Frames the AI writes show on the Artifacts board as they're typed.
+    if (raw.type === 'file-draft') return artifactDraft(projectId, project.path, raw.draft)
+    if (raw.type === 'image-saved') return onGeneratedImage(raw.path)
     if (raw.type === 'done') {
       ended = imports.then(showMedia).then(() => forward(raw))
       return
@@ -285,7 +256,9 @@ export async function sendMessage({
     name: SERVER_NAME,
     url: await browserServerUrl(),
     token: browser.token,
-    envVar: 'FORGE_BROWSER_TOKEN'
+    envVar: 'FORGE_BROWSER_TOKEN',
+    // The AI uses the preview every turn: its tools' arguments must never be guessed.
+    alwaysLoad: true
   })
   connectors.alwaysTools.push(...CLAUDE_TOOL_NAMES)
   const instructions =
@@ -293,8 +266,8 @@ export async function sendMessage({
     connectors.instructions +
     BROWSER_NOTE +
     (project.needsSetup ? SETUP_NOTE : '') +
-    // Claude runs without the project's own settings, so its notes come from here.
-    (agent === 'claude' ? await projectNotes(project.path) : '')
+    // An AI that runs without the project's own settings (Claude) gets its notes from here.
+    (harness.can.projectNotes ? '' : await projectNotes(project.path))
   // Slash commands must stay first and alone on their line, so they get no note.
   // From the Artifacts board, a hint about where the person is looking (see "Artifacts").
   const pageName = target === 'artifacts' ? await boardPageName(projectId, project.path) : null
@@ -361,101 +334,34 @@ export async function sendMessage({
     project.path,
     (await listProjects().catch(() => [])).map((p) => p.path)
   )
-  const handle =
-    agent === 'claude'
-      ? runClaude({
-          binary,
-          env,
-          cwd: project.path,
-          otherProjects: others,
-          // Frames the AI writes show on the Artifacts board as they're typed.
-          onFileDraft: (d) => artifactDraft(projectId, project.path, d),
-          prompt:
-            chat.sessions.claude && hasSavedSession(chat.sessions.claude, env)
-              ? (missed ?? '') + sent
-              : (recap ?? '') + sent,
-          model: model.id,
-          sessionId: chat.sessions.claude,
-          instructions,
-          connectors,
-          effort,
-          planFirst,
-          permissions,
-          ask: askUser,
-          onEvent
-        })
-      : agent === 'antigravity'
-        ? runAntigravity({
-            command: binary,
-            args: [
-              'acp',
-              '--process-per-session',
-              '--disable-telemetry',
-              ...(permissions === 'skip' ? ['--dangerously-skip-permissions'] : [])
-            ],
-            env,
-            cwd: project.path,
-            prompt: sent,
-            recap,
-            missed,
-            model: model.id,
-            sessionId: chat.sessions.antigravity,
-            instructions,
-            skillRoots: [...connectors.skillRoots, join(FORGE_PLUGIN_DIR, 'skills')],
-            connectors,
-            effort,
-            planFirst,
-            permissions,
-            ask: askUser,
-            onEvent
-          })
-        : agent === 'deepseek'
-          ? runDeepSeek({
-              command: binary,
-              args: [
-                prog.launcher!,
-                '--profile',
-                'acp',
-                '--patch',
-                // Forge's own skills and the project's, alongside the account route.
-                await runPatch([...connectors.skillRoots, join(FORGE_PLUGIN_DIR, 'skills')])
-              ],
-              env: { ...env, DSH_HOME },
-              cwd: project.path,
-              prompt: sent,
-              recap,
-              missed,
-              model: model.id,
-              sessionId: chat.sessions.deepseek,
-              instructions,
-              connectors,
-              effort,
-              planFirst,
-              permissions,
-              ask: askUser,
-              onEvent
-            })
-          : runCodex({
-              binary,
-              env,
-              cwd: project.path,
-              otherProjects: others,
-              prompt: sent,
-              images,
-              model: model.id,
-              threadId: chat.sessions.codex,
-              recap,
-              missed,
-              instructions,
-              connectors,
-              effort,
-              planFirst,
-              permissions,
-              ask: askUser,
-              onGeneratedImage,
-              onEvent
-            })
+  const turn: Turn = {
+    cwd: project.path,
+    prompt: sent,
+    images,
+    recap,
+    missed,
+    instructions,
+    model: model.id,
+    effort,
+    sessionId: chat.sessions[agent],
+    planFirst,
+    permissions,
+    tools: connectors,
+    forgePluginDir: FORGE_PLUGIN_DIR,
+    otherProjects: others,
+    ask: askUser,
+    onEvent
+  }
+  const handle = await harness.run(turn, prog, {
+    spawn: spawnTool,
+    // Each harness's own state (an SDK harness's saved conversations, say).
+    dataDir: join(RUNTIME_DIR, 'harnesses', harness.id)
+  })
   active.set(projectId, { ...handle, chatId })
+  // The person may change the permission level mid-reply: the AI follows it straight away.
+  const unwatchPermissions = onPermissionChange(projectId, (level) =>
+    handle.setPermissions?.(level)
+  )
   const watchdog = setInterval(() => {
     const busyElsewhere = openSteps.size > 0 || openPrompts.size > 0
     if (busyElsewhere) lastHeard = Date.now()
@@ -468,6 +374,7 @@ export async function sendMessage({
   void handle.done.then(async () => {
     await ended
     media.stop()
+    unwatchPermissions()
     clearInterval(watchdog)
     active.delete(projectId)
     if (finished) notifyReplyDone(chatRef, lastText)

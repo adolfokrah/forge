@@ -1,4 +1,4 @@
-import { AGENT_TILE } from '@renderer/features/setup/lib/tiles'
+import { AgentTile } from '@renderer/components/AgentTile'
 import { AccountMenuPanel } from '@renderer/features/accounts/components/AccountMenuPanel'
 import { Popover, PopoverContent, PopoverTrigger } from '@renderer/components/ui/popover'
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@renderer/components/ui/sidebar'
@@ -21,9 +21,9 @@ export function SidebarAccounts(): React.JSX.Element {
             >
               <span className="flex shrink-0">
                 {agents.map((id, i) => (
-                  <img
+                  <AgentTile
                     key={id}
-                    src={AGENT_TILE[id]}
+                    id={id}
                     alt=""
                     className={cn(
                       'size-[18px] rounded-[5px] border-2 border-ink-2',

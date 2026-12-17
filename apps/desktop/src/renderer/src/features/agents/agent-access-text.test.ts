@@ -1,15 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AgentStatus } from '@shared/models'
-import {
-  AGENT_NAMES,
-  agentStatusText,
-  missingText,
-  needsAccessText,
-  readyText,
-  signInLabel
-} from './agent-access-text'
-
-const IDS = ['claude', 'codex', 'deepseek', 'antigravity'] as const
+import { HARNESS_INFOS } from '@shared/fixtures/harness-infos'
+import { agentStatusText } from './agent-access-text'
 
 const installed = (
   id: AgentStatus['id'],
@@ -26,36 +18,21 @@ const installed = (
 })
 
 describe('agent access text', () => {
-  it('uses one sign-in label for every AI', () => {
-    expect(IDS.map((id) => signInLabel(id))).toEqual([
-      'Sign in with Claude',
-      'Sign in with ChatGPT',
-      'Sign in with DeepSeek',
-      'Sign in with Google'
-    ])
-  })
-
-  it('names every AI', () => {
-    expect(IDS.map((id) => AGENT_NAMES[id])).toEqual([
-      'Claude',
-      'ChatGPT (Codex)',
-      'DeepSeek',
-      'Gemini (Antigravity)'
-    ])
-  })
-
-  it('says missing, signed out, or ready in one place', () => {
-    for (const id of IDS) {
-      expect(agentStatusText({ id, installed: false })).toBe(missingText(id))
-      expect(agentStatusText(installed(id, { loggedIn: false }))).toBe(needsAccessText(id))
-      const ready = installed(id)
-      expect(agentStatusText(ready)).toBe(readyText(ready))
+  it('says missing, signed out, or ready in one place, in each harness’s words', () => {
+    for (const info of HARNESS_INFOS) {
+      const id = info.id as AgentStatus['id']
+      expect(agentStatusText({ id, installed: false }, info)).toBe(info.meta.about)
+      expect(agentStatusText(installed(id, { loggedIn: false }), info)).toBe(
+        info.meta.signedOutText
+      )
+      expect(agentStatusText(installed(id, { readyText: 'Ready · here' }), info)).toBe(
+        'Ready · here'
+      )
     }
   })
 
-  it('says Forge downloads Gemini instead of asking people to install it themselves', () => {
-    for (const id of IDS) expect(missingText(id)).toContain('Forge downloads')
-    expect(missingText('antigravity')).toContain('Antigravity CLI')
-    expect(missingText('antigravity')).not.toContain('antigravity.google')
+  it('still reads before the harnesses are known', () => {
+    expect(agentStatusText({ id: 'claude', installed: false }, null)).toBe('')
+    expect(agentStatusText(installed('claude'), null)).toBe('Ready')
   })
 })

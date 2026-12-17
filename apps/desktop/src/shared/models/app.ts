@@ -1,3 +1,4 @@
+import type { AgentId } from './agents'
 import type { PermissionLevel } from './projects'
 
 // Forge itself: app info, settings, build tools and updates.
@@ -21,10 +22,12 @@ export interface ToolStatus {
   note: string | null
 }
 
-export type Installable = ToolId | 'claude' | 'codex' | 'deepseek' | 'antigravity'
+/** Git, Node, or an AI's own program. */
+export type Installable = ToolId | AgentId
 
 export interface SetupProgress {
-  target: Installable | 'claude-login' | 'codex-login' | 'deepseek-login' | 'antigravity-login'
+  /** What's being installed, or `<ai>-login` while an AI signs in. */
+  target: Installable | `${AgentId}-login`
   state: 'running' | 'done' | 'failed' | 'waiting'
   /** 0 to 100 when known. */
   percent: number | null

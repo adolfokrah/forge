@@ -6,7 +6,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@renderer/components/ui/select'
-import { AGENT_TILE } from '@renderer/features/setup/lib/tiles'
+import { AgentTile } from '@renderer/components/AgentTile'
 
 /** The model new chats start with, each shown with its AI's tile. */
 export function ModelSelect({
@@ -30,7 +30,7 @@ export function ModelSelect({
       <SelectContent align="end">
         {models.map((m) => (
           <SelectItem key={m.id} value={m.id} className="text-[13.5px]">
-            <img src={AGENT_TILE[m.agent]} alt="" className="size-4 rounded-[4px]" />
+            <AgentTile id={m.agent} alt="" className="size-4 rounded-[4px]" />
             {m.label}
           </SelectItem>
         ))}

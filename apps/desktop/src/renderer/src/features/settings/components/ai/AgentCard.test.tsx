@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentStatus, SetupProgress } from '@shared/models'
 import { useSetup } from '@renderer/stores/setup'
+import { WithHarnesses } from '@renderer/lib/WithHarnesses'
 import { AgentCard } from './AgentCard'
 
 const GEMINI: AgentStatus = {
@@ -41,7 +42,9 @@ afterEach(() => {
 const render = (agent: AgentStatus = GEMINI): string => {
   act(() => {
     root.render(
-      <AgentCard agent={agent} isDefault={false} usage={undefined} onCheck={() => undefined} />
+      <WithHarnesses>
+        <AgentCard agent={agent} isDefault={false} usage={undefined} onCheck={() => undefined} />
+      </WithHarnesses>
     )
   })
   return container.innerHTML

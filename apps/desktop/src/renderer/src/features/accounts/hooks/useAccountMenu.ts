@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { AgentId, AgentUsage, GitHubAccount } from '@shared/models'
 import { defaultAgent, useAgentList } from '@renderer/queries/agents'
 import { useAgentUsage } from '@renderer/queries/usage'
+import { useHarnesses } from '@renderer/queries/harnesses'
 import { useGitHubAccount, useGitHubSignOut } from '@renderer/queries/github'
 import { useGitHub } from '@renderer/stores/github'
 import { useUi } from '@renderer/stores/ui'
@@ -24,6 +25,7 @@ export function useAccountMenu(): {
   openSettings: () => void
 } {
   const { agents, checking, detect } = useAgentList()
+  const harnesses = useHarnesses()
   const { usage, reload } = useAgentUsage()
   const { account } = useGitHubAccount()
   const signOut = useGitHubSignOut()
@@ -46,7 +48,7 @@ export function useAccountMenu(): {
     openAppSettings()
   }
   return {
-    rows: accountRows(agents),
+    rows: accountRows(agents, harnesses),
     usage,
     defaultId: defaultAgent(agents)?.id ?? null,
     checking,

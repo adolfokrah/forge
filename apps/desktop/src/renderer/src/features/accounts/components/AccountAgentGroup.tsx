@@ -4,7 +4,7 @@ import type { AccountRow } from '@renderer/lib/account-rows'
 import { AgentSignInButton } from '@renderer/features/agents/components/AgentSignInButton'
 import { useAgentAccess } from '@renderer/features/agents/hooks/useAgentAccess'
 import { SetupProgressBar } from '@renderer/features/setup/components/SetupProgressBar'
-import { AGENT_TILE } from '@renderer/features/setup/lib/tiles'
+import { AgentTile } from '@renderer/components/AgentTile'
 import { usageCells } from '../lib/usage-cells'
 import { UsageCellView } from './UsageCellView'
 
@@ -23,7 +23,7 @@ export function AccountAgentGroup({
   return (
     <div className="grid grid-cols-2 gap-x-4 p-2" data-agent={row.id}>
       <div className="col-span-2 mb-1.5 flex items-center gap-2.5">
-        <img src={AGENT_TILE[row.id]} alt="" className="size-6 shrink-0 rounded-[6px]" />
+        <AgentTile id={row.id} alt="" className="size-6 shrink-0 rounded-[6px]" />
         <div className="min-w-0 flex-1">
           <b className="flex items-center gap-1.5 text-[14px] leading-[1.6] font-medium text-paper">
             {row.name}

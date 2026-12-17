@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { AgentStatus } from '@shared/models'
-import { accountRows } from './account-rows'
+import { accountRows as rowsFor } from './account-rows'
+import { HARNESS_INFOS } from '@shared/fixtures/harness-infos'
+
+const accountRows = (agents: AgentStatus[] | null): ReturnType<typeof rowsFor> =>
+  rowsFor(agents, HARNESS_INFOS)
 
 const signedIn = (over: Partial<Extract<AgentStatus, { installed: true }>>): AgentStatus => ({
   id: 'claude',

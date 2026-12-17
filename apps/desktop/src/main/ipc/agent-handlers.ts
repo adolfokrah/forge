@@ -4,7 +4,9 @@ import { chooseFigmaFile } from '../services/figma/choose-file'
 import { z } from 'zod'
 import { Answer, Send } from './agent-args'
 import { toResult, err } from '../lib/result'
+import { harnessInfo } from '@forge/harness'
 import { detectAgents } from '../services/agents/registry'
+import { HARNESSES } from '../services/agents/harnesses'
 import { listModels } from '../services/agents/models'
 import { sendMessage, cancelMessage } from '../services/agents/runner'
 import { respond } from '../services/agents/prompts'
@@ -14,6 +16,9 @@ import { getUsage } from '../services/usage/usage'
 
 export function registerAgentHandlers(): void {
   ipcMain.handle('agents:detect', () => toResult('AGENT_DETECT_FAILED', detectAgents))
+  ipcMain.handle('agents:harnesses', () =>
+    toResult('AGENT_DETECT_FAILED', async () => HARNESSES.map(harnessInfo))
+  )
   ipcMain.handle('models:list', () =>
     toResult('MODEL_LIST_FAILED', async () => listModels(await detectAgents()))
   )

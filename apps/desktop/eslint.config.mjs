@@ -49,5 +49,29 @@ export default defineConfig(
       'react-refresh/only-export-components': 'off'
     }
   },
+  {
+    // The harness standard: code around the AIs reads each harness's meta, can and hooks,
+    // never an AI's id. Only an AI's own harness folder (services/agents/<id>/) and its
+    // helpers may name it.
+    files: [
+      'src/renderer/**/*.{ts,tsx}',
+      'src/main/ipc/**/*.ts',
+      'src/main/services/agents/{runner,registry,commands,harnesses,models}.ts',
+      'src/main/services/system/toolchain.ts',
+      'src/main/services/usage/*.ts'
+    ],
+    ignores: ['**/*.test.{ts,tsx}', 'src/renderer/src/features/tour/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "BinaryExpression[operator=/^[!=]==?$/] > Literal[value=/^(claude|codex|deepseek|antigravity)$/]",
+          message:
+            'Don’t branch on an AI’s id: give its harness a capability, hook or meta field (packages/harness).'
+        }
+      ]
+    }
+  },
   eslintConfigPrettier
 )

@@ -29,10 +29,10 @@ export function detectAgents(): void {
   void queryClient.invalidateQueries({ queryKey: agentsKey })
 }
 
-/** The agent Forge uses by default: Claude when it is ready, else any ready agent. */
+/** The agent Forge uses by default: the first ready one, in the harnesses' order (Claude first). */
 export function defaultAgent(agents: AgentStatus[] | null): AgentStatus | null {
   const ready = (agents ?? []).filter((a) => a.installed && a.loggedIn !== false)
-  return ready.find((a) => a.id === 'claude') ?? ready[0] ?? null
+  return ready[0] ?? null
 }
 
 /**

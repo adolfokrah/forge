@@ -1,4 +1,5 @@
 import { spawnTool as spawn } from '../../../lib/spawn'
+import type { TurnTools } from '@forge/harness'
 import { createInterface } from 'readline'
 import type { AgentEvent, Effort, PermissionLevel } from '@shared/models'
 import { FORGE_PLUGIN_DIR } from '../instructions'
@@ -6,7 +7,6 @@ import { createClaudeParser } from './parse'
 import { describeTool } from './describe'
 import type { AskUser } from '../ask-user'
 import { withdraw } from '../prompts'
-import type { RunConnectors } from '../../connectors/run-config'
 import { recordClaudeRateLimit } from '../../usage/usage'
 import { writeMcpConfig, writeRunFile } from '../mcp-config'
 import { hasSavedSession } from './sessions'
@@ -42,6 +42,8 @@ export function allowedTools(level: PermissionLevel, always: string[]): string {
 export interface ClaudeRun {
   done: Promise<void>
   cancel: () => void
+  /** Follows a permission level the person picked mid-reply (Claude's own mode switch). */
+  setPermissions: (level: PermissionLevel) => void
 }
 
 type ControlRequest = {
@@ -87,7 +89,7 @@ export function runClaude(opts: {
   permissions: PermissionLevel
   /** The person's other projects, kept out of reach of Claude's commands. */
   otherProjects?: string[]
-  connectors: RunConnectors
+  connectors: TurnTools
   /** Files being written, while they're typed (Artifacts shows frames filling in live). */
   onFileDraft?: (d: FileDraft) => void
   ask: AskUser
@@ -103,7 +105,13 @@ export function runClaude(opts: {
   const files = {
     mcp: opts.connectors.mcp.length
       ? writeMcpConfig(
-          opts.connectors.mcp.map(({ name, url, token, header }) => ({ name, url, token, header }))
+          opts.connectors.mcp.map(({ name, url, token, header, alwaysLoad }) => ({
+            name,
+            url,
+            token,
+            header,
+            alwaysLoad
+          }))
         )
       : null,
     instructions: writeRunFile('instructions.md', opts.instructions),
@@ -136,8 +144,10 @@ export function runClaude(opts: {
     opts.model,
     '--permission-mode',
     opts.planFirst ? 'plan' : MODE[opts.permissions],
-    // Lets a plan, once approved, switch to bypass when the project skips permissions.
-    ...(opts.permissions === 'skip' ? ['--allow-dangerously-skip-permissions'] : []),
+    // Lets the mode switch to bypass later: a plan approved in a project that skips
+    // permissions, or the person picking "Skip all permissions" mid-reply. It only allows
+    // the switch; the mode above is what applies until Forge asks for one.
+    '--allow-dangerously-skip-permissions',
     ...(opts.effort ? ['--effort', EFFORT[opts.effort]] : []),
     '--allowedTools',
     allowedTools(opts.permissions, opts.connectors.alwaysTools),
@@ -176,6 +186,11 @@ export function runClaude(opts: {
     parent_tool_use_id: null,
     session_id: ''
   })
+
+  // The permission level now (the person may change it mid-reply), and whether the plan
+  // still waits for approval (Plan first).
+  let level = opts.permissions
+  let planning = !!opts.planFirst
 
   const open = new Map<string, string>() // Claude's request id -> Forge prompt id
 
@@ -226,7 +241,8 @@ export function runClaude(opts: {
       const a = await answer
       if (a?.kind === 'plan' && a.approve) {
         // Building starts now, with the same rules as a normal turn.
-        request({ subtype: 'set_permission_mode', mode: MODE[opts.permissions] })
+        planning = false
+        request({ subtype: 'set_permission_mode', mode: MODE[level] })
         return { behavior: 'allow', updatedInput: input }
       }
       const feedback = a?.kind === 'plan' ? a.feedback?.trim() : ''
@@ -335,5 +351,13 @@ export function runClaude(opts: {
     })
   })
 
-  return { done, cancel: () => proc.kill('SIGTERM') }
+  return {
+    done,
+    cancel: () => proc.kill('SIGTERM'),
+    setPermissions: (next) => {
+      level = next
+      // While planning, Claude stays in plan mode; approving the plan applies the level.
+      if (!planning) request({ subtype: 'set_permission_mode', mode: MODE[next] })
+    }
+  }
 }

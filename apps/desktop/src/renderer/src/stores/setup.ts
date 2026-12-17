@@ -42,9 +42,9 @@ interface SetupState {
    * The program's own login in the computer's terminal, for when the browser can't call
    * it back. Resolves to the command to copy when no terminal could be opened, else null.
    */
-  signInInTerminal: (agent: 'claude' | 'codex') => Promise<string | null>
+  signInInTerminal: (agent: AgentId) => Promise<string | null>
   /** Adds (or with null, removes) an API key; resolves to an error message, or null. */
-  setApiKey: (agent: 'claude' | 'codex', key: string | null) => Promise<string | null>
+  setApiKey: (agent: AgentId, key: string | null) => Promise<string | null>
 }
 
 /** Install progress and the sign-in actions used by Setup and Settings. */

@@ -1,8 +1,10 @@
-import type { RunConnectors } from '../../connectors/run-config'
+// Forge's MCP servers (connectors and its browser) as an ACP session takes them.
 
-/** The HTTP MCP servers Antigravity's ACP session gets (connectors and Forge's browser). */
+import type { McpServer } from '../../contract/turn'
+
+/** The HTTP MCP servers an ACP session gets (ACP wants `type` and a headers list). */
 export function mcpServersFor(
-  servers: RunConnectors['mcp']
+  servers: McpServer[]
 ): { type: 'http'; name: string; url: string; headers: { name: string; value: string }[] }[] {
   return servers.map((server) => ({
     type: 'http',

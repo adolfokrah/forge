@@ -3,7 +3,26 @@
 
 import type { MotionPick } from './motion'
 
-export type AgentId = 'claude' | 'codex' | 'deepseek' | 'antigravity'
+// The events and prompts a harness streams are part of the harness standard.
+export type {
+  AgentStep,
+  TodoItem,
+  AgentQuestion,
+  AgentPrompt,
+  PromptAnswer,
+  Effort,
+  AgentEvent,
+  GeneratedMedia,
+  HarnessInfo,
+  HarnessMeta,
+  ApiKeyInfo
+} from '@forge/harness'
+
+/**
+ * An AI helper's id: its harness's id (see services/agents/harnesses.ts). Open, so adding
+ * a harness needs no change here. The four that ship: 'claude', 'codex', 'deepseek', 'antigravity'.
+ */
+export type AgentId = string
 
 export type AgentStatus =
   | { id: AgentId; installed: false }
@@ -22,6 +41,8 @@ export type AgentStatus =
       billing?: 'plan' | 'api-key' | 'cloud'
       /** An API key was added in Forge (Claude: Keychain; Codex: Codex's own login). */
       apiKey?: boolean
+      /** The "Ready · …" line its harness words for it. */
+      readyText?: string
     }
 
 /** One entry in the model picker. Users pick a model; Forge routes it to the right CLI. */
@@ -29,84 +50,18 @@ export interface ModelOption {
   /** Value passed to the CLI (`claude --model`, Codex `model`). */
   id: string
   label: string
-  family: 'claude' | 'gpt' | 'deepseek' | 'antigravity'
+  family: string
   agent: AgentId
   available: boolean
   /** Why it can't be used yet, in plain words. */
   note: string | null
 }
 
-/** One thing the agent does, already worded for non-developers. */
-export interface AgentStep {
-  id: string
-  label: string
-  /** File path or command, shown on hover. */
-  detail: string | null
-  state: 'running' | 'done' | 'failed'
-  /** Lines added and removed, for file changes. */
-  added?: number
-  removed?: number
-  /** First lines of the new code, shown only when the user opens the step. */
-  preview?: string | null
-  /** What the command printed (tail), shown when the user opens the step. */
-  output?: string | null
-}
-
-export interface TodoItem {
-  text: string
-  status: 'pending' | 'in_progress' | 'completed'
-}
-
-export interface AgentQuestion {
-  id: string
-  header: string
-  question: string
-  options: { label: string; description: string }[]
-  multi: boolean
-}
-
-/** Something the AI needs from the person before it can carry on. */
-export type AgentPrompt =
-  | { kind: 'question'; id: string; questions: AgentQuestion[] }
-  | { kind: 'permission'; id: string; title: string; detail: string | null }
-  | { kind: 'plan'; id: string; plan: string }
-
-export type PromptAnswer =
-  /** Question id to chosen option labels, or typed text. */
-  | { kind: 'question'; answers: Record<string, string[]> }
-  | { kind: 'permission'; decision: 'allow' | 'always' | 'deny' }
-  | { kind: 'plan'; approve: boolean; feedback?: string }
-
 /** A slash command or skill the AI can run, for the composer's / menu. */
 export interface SlashCommandInfo {
   name: string
   description: string
   source: 'forge' | 'project' | 'yours' | 'built-in'
-}
-
-export type Effort = 'low' | 'medium' | 'high'
-
-/** What every agent CLI's output is turned into. The UI never knows which CLI ran. */
-export type AgentEvent =
-  | { type: 'session'; sessionId: string }
-  | { type: 'text'; delta: string }
-  | { type: 'step-start'; step: AgentStep }
-  | { type: 'step-end'; id: string; ok: boolean }
-  | { type: 'thinking'; delta: string }
-  | { type: 'todos'; items: TodoItem[] }
-  | { type: 'step-output'; id: string; text: string }
-  | { type: 'prompt'; prompt: AgentPrompt }
-  | { type: 'prompt-resolved'; id: string; answer: PromptAnswer | null }
-  | { type: 'done'; ok: boolean; message: string | null }
-  /** The AI has said nothing for a while (true), or spoke again (false). */
-  | { type: 'quiet'; quiet: boolean }
-  /** An image, video or sound the AI saved in the project during the reply (agents/media). */
-  | { type: 'media'; media: GeneratedMedia }
-
-export interface GeneratedMedia {
-  /** Project-relative path, e.g. `public/media/skyline.mp4`. */
-  path: string
-  kind: 'image' | 'video' | 'audio'
 }
 
 /** The file's media type as the browser reports it. Any kind of file can be attached. */

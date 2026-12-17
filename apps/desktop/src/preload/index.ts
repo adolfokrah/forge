@@ -147,6 +147,7 @@ const forge = {
   },
   agents: {
     detect: () => invoke('agents:detect'),
+    harnesses: () => invoke('agents:harnesses'),
     send: (args: SendMessageArgs) => invoke('agent:send', args),
     cancel: (projectId: string) => invoke('agent:cancel', projectId),
     respond: (projectId: string, promptId: string, answer: PromptAnswer) =>
@@ -162,8 +163,9 @@ const forge = {
     install: (target: Installable) => invoke('setup:install', target),
     signIn: (agent: import('@shared/models').AgentId) => invoke('setup:sign-in', agent),
     signOut: (agent: import('@shared/models').AgentId) => invoke('setup:sign-out', agent),
-    signInInTerminal: (agent: 'claude' | 'codex') => invoke('setup:sign-in-terminal', agent),
-    setApiKey: (agent: 'claude' | 'codex', key: string | null) =>
+    signInInTerminal: (agent: import('@shared/models').AgentId) =>
+      invoke('setup:sign-in-terminal', agent),
+    setApiKey: (agent: import('@shared/models').AgentId, key: string | null) =>
       invoke('setup:api-key', agent, key),
     onProgress: (cb: (p: IpcEventMap['setup:progress']) => void) => on('setup:progress', cb)
   },
@@ -375,8 +377,7 @@ const forge = {
     shot: (projectId: string, path: string, key: string) =>
       invoke('preview:shot', projectId, path, key),
     onStatus: (cb: (p: IpcEventMap['preview:status']) => void) => on('preview:status', cb),
-    onProcesses: (cb: (p: IpcEventMap['preview:processes']) => void) =>
-      on('preview:processes', cb),
+    onProcesses: (cb: (p: IpcEventMap['preview:processes']) => void) => on('preview:processes', cb),
     onControl: (cb: (p: IpcEventMap['preview:control']) => void) => on('preview:control', cb),
     onOutside: (cb: (p: IpcEventMap['preview:outside']) => void) => on('preview:outside', cb),
     onPageError: (cb: (p: IpcEventMap['preview:page-error']) => void) =>

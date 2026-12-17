@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto'
 import type { AgentPrompt, PromptAnswer } from '@shared/models'
+import type { NewPrompt } from '@forge/harness'
 
 // Questions, permission requests and plans the AI is waiting on. The runner
 // shows them in chat as cards; the person's answer comes back over IPC.
@@ -11,12 +12,8 @@ type Pending = {
 }
 const pending = new Map<string, Pending>()
 
-/** Distributes Omit over the union so each prompt kind keeps its own fields. */
-export type NewPrompt = AgentPrompt extends infer P
-  ? P extends AgentPrompt
-    ? Omit<P, 'id'>
-    : never
-  : never
+// A prompt before it has an id; part of the harness standard.
+export type { NewPrompt }
 
 /**
  * Shows a prompt and waits for the answer. Resolves null when the run is

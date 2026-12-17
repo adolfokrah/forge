@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AgentStep } from '@shared/models'
-import { fileEdits, isFileEdit, stepIcon } from './steps'
+import { fileEdits, isFileEdit, stepIcon, failureIsLoud } from './steps'
 
 const step = (over: Partial<AgentStep>): AgentStep => ({
   id: Math.random().toString(36),
@@ -49,5 +49,26 @@ describe('stepIcon', () => {
     expect(stepIcon('Opened /menu')).toBe('device-desktop')
     expect(stepIcon('Looked at the styles')).toBe('eye')
     expect(stepIcon('Something new')).toBe('sparkle')
+  })
+})
+
+describe('failed actions', () => {
+  const step = (id: string, state: AgentStep['state']): AgentStep => ({
+    id,
+    label: 'Ran a command',
+    detail: null,
+    state
+  })
+  const steps = [step('a', 'failed'), step('b', 'done'), step('c', 'failed')]
+
+  it('stay quiet when the AI moved past them', () => {
+    expect(failureIsLoud(steps, 0, true, true)).toBe(false)
+    expect(failureIsLoud(steps, 2, true, false)).toBe(false)
+    expect(failureIsLoud(steps, 2, false, true)).toBe(false)
+  })
+
+  it('show red when the reply failed on its last action', () => {
+    expect(failureIsLoud(steps, 2, true, true)).toBe(true)
+    expect(failureIsLoud(steps, 1, true, true)).toBe(false)
   })
 })

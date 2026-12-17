@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type Server } from 'http'
+import { closeBackgroundPage } from './background-page'
 import { randomBytes } from 'crypto'
 import type { AddressInfo } from 'net'
 import { emit } from '../../lib/events'
@@ -30,6 +31,8 @@ export function grant(projectId: string, ask?: AskUser): { token: string; revoke
     revoke: () => {
       tokens.delete(token)
       unask?.()
+      // A hidden page the AI opened while the person was elsewhere (see background-page.ts).
+      closeBackgroundPage(projectId)
     }
   }
 }

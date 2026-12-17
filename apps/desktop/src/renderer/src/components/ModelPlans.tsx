@@ -1,24 +1,25 @@
 import { Button } from '@renderer/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@renderer/components/ui/tabs'
-import { AGENT_TILE } from '@renderer/features/setup/lib/tiles'
+import { AgentTile } from '@renderer/components/AgentTile'
 import { cn } from '@renderer/lib/cn'
-import { FAMILIES, type Family, type PlanRow } from '@renderer/lib/model-picker'
+import type { PlanRow } from '@renderer/lib/model-picker'
 
 /** The model picker's left pane (.mp-l): "Your AI plans", each signed in or with Add. */
 export function ModelPlans({
   plans,
-  family,
+  shown,
   onShow,
   onSetUp
 }: {
   plans: PlanRow[]
-  family: Family
-  onShow: (family: string) => void
+  /** The harness whose plan is shown. */
+  shown: string
+  onShow: (agent: string) => void
   onSetUp: () => void
 }): React.JSX.Element {
   return (
     <Tabs
-      value={family}
+      value={shown}
       onValueChange={onShow}
       orientation="vertical"
       className="min-h-0 flex-col gap-0 overflow-y-auto border-r border-line bg-ink p-[8px]"
@@ -26,15 +27,14 @@ export function ModelPlans({
       <h6 className="px-[8px] py-[6px] text-[12px] font-medium text-text-faint">Your AI plans</h6>
       <TabsList className="h-auto w-full flex-col items-stretch gap-[2px] bg-transparent p-0">
         {plans.map((r) => {
-          const agent = FAMILIES.find((f) => f.family === r.family)?.agent ?? 'claude'
           return (
             <TabsTrigger
-              key={r.family}
-              value={r.family}
+              key={r.agent}
+              value={r.agent}
               className="h-auto gap-[10px] rounded-[8px] border-0 p-[8px] text-left text-[14px] font-normal text-paper hover:bg-ink-3 data-[state=active]:bg-ink-3 data-[state=active]:shadow-none dark:text-paper dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-ink-3"
             >
-              <img
-                src={AGENT_TILE[agent]}
+              <AgentTile
+                id={r.agent}
                 alt=""
                 className={cn('size-[26px] rounded-[7px]', !r.ready && 'opacity-55 grayscale')}
               />

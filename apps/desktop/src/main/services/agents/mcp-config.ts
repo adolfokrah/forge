@@ -18,6 +18,8 @@ export interface McpServer {
   token: string
   /** The header the key goes in (a custom server's API key); otherwise Bearer. */
   header?: string
+  /** Its tools are never deferred behind Claude Code's tool search. */
+  alwaysLoad?: boolean
 }
 
 export interface McpConfigFile {
@@ -49,6 +51,7 @@ export function writeMcpConfig(servers: McpServer[]): McpConfigFile {
         {
           type: 'http',
           url: s.url,
+          ...(s.alwaysLoad ? { alwaysLoad: true } : {}),
           // A server that needs no sign-in (Context7 without a key) gets no header.
           ...(s.token
             ? {

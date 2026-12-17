@@ -1,4 +1,5 @@
 import { getProject } from '../projects/store'
+import { backgroundContents } from './background-page'
 import { projectPath } from '../files/safe-write'
 import { isLocalOrigin } from '../../app/local-origin'
 import { openTab, previewContents, showSiteTab, siteContents } from '../preview/preview-view'
@@ -40,7 +41,7 @@ async function point(
 
 /** Asks first when the tab is another website (not the person's site). */
 async function mayType(projectId: string, what: string): Promise<void> {
-  const where = previewContents()?.getURL() ?? ''
+  const where = (backgroundContents(projectId) ?? previewContents())?.getURL() ?? ''
   if (isLocalOrigin(where)) return
   const host = new URL(where).host
   if (!(await allowed(projectId, `Type on ${host}?`, `The AI wants to ${what} on ${host}.`)))
@@ -189,7 +190,9 @@ export async function dialogsLine(projectId: string): Promise<string> {
  */
 export async function navigate(projectId: string, url: string): Promise<ToolResult> {
   const { contents } = await frameFor(projectId)
-  const to = navigateTarget(contents.getURL(), url, contents === siteContents())
+  // A hidden page (the person is elsewhere) is the site's own tab.
+  const own = contents === siteContents() || contents === backgroundContents(projectId)
+  const to = navigateTarget(contents.getURL(), url, own)
   if ('refuse' in to) throw new ToolError(to.refuse)
   return go(projectId, to)
 }
@@ -199,6 +202,17 @@ export async function go(
   projectId: string,
   to: { open: 'site' | 'here' | 'new-tab'; href: string }
 ): Promise<ToolResult> {
+  // Out of sight there are no tabs: every page opens in the hidden page.
+  const hidden = backgroundContents(projectId)
+  if (hidden) {
+    if (to.open === 'new-tab')
+      throw new ToolError(
+        'Other websites open only while the preview is on screen; the person is elsewhere in Forge now.'
+      )
+    await hidden.loadURL(to.href).catch(() => undefined)
+    const after = await settle(projectId)
+    return { text: `Now on ${after.path} (${after.title}), out of sight.` }
+  }
   if (to.open === 'site') {
     const site = siteContents()
     if (!site) throw new ToolError('The preview is not showing yet.')

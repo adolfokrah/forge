@@ -26,7 +26,9 @@ import { clearPageError, watchPageErrors } from './page-error'
 // and which site; Forge's own menus and dialogs hide it (the renderer shows a still
 // picture meanwhile). Tabs share their own cookies and have no way into Forge.
 
-const PARTITION = 'persist:forge-preview'
+/** The preview's own cookies and storage (hidden pages for the AI share them too). */
+export const PREVIEW_PARTITION = 'persist:forge-preview'
+const PARTITION = PREVIEW_PARTITION
 /** More tabs than this and the oldest extra one closes (a page can't flood Forge). */
 const MAX_TABS = 8
 
@@ -355,6 +357,11 @@ export function siteContents(): WebContents | null {
 export function showSiteTab(): void {
   const t = siteTab()
   if (t && active !== t.id) switchTab(t.id)
+}
+
+/** The project whose site the preview shows (its tabs belong to it). */
+export function previewScope(): string {
+  return scope
 }
 
 /** Whether the preview is on screen now (not hidden, and not under one of Forge's menus). */

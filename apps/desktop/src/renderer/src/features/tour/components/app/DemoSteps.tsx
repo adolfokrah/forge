@@ -13,5 +13,5 @@ export function DemoSteps({
   t: number
 }): React.JSX.Element | null {
   const shown = stepsAt(steps, done, t)
-  return shown.length ? <Steps steps={shown} open /> : null
+  return shown.length ? <Steps steps={shown} open lastPart replyFailed={false} /> : null
 }

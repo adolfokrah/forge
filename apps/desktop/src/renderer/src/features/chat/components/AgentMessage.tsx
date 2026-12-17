@@ -30,6 +30,7 @@ export function AgentMessage({
             projectId={projectId}
             linked={linked}
             mentioned={mentioned}
+            replyFailed={msg.status === 'failed'}
           />
         ))}
         {working && (

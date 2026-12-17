@@ -1,8 +1,10 @@
 import { join } from 'path'
+import type { TurnTools } from '@forge/harness'
+import { BUILD_PLAN, PLAN_ONLY } from '@forge/harness/kits/plan'
 import type { AgentEvent, Effort, PermissionLevel } from '@shared/models'
 import type { AskUser } from '../ask-user'
 import { FORGE_PLUGIN_DIR } from '../instructions'
-import type { RunConnectors } from '../../connectors/run-config'
+import { isolationArgs } from './isolation'
 import { CodexAppServer } from './app-server'
 import { describeCommand, itemOk, stepsForItem, tail, type Item } from './items'
 import { answerElicitation, mcpApproval } from './approvals'
@@ -16,15 +18,6 @@ export interface CodexRun {
   done: Promise<void>
   cancel: () => void
 }
-
-const PLAN_ONLY = [
-  'Plan first: do not change any files yet.',
-  'Look at the project, then reply with a short, numbered plan in plain words for a non-developer: what you will change and how it will look.',
-  'End there. The user approves the plan before you build it.',
-  ''
-].join('\n')
-
-const BUILD_PLAN = 'The plan is approved. Build it now, following the plan.'
 
 /** Runs one chat turn with Codex over `codex app-server`. */
 export function runCodex(opts: {
@@ -45,7 +38,7 @@ export function runCodex(opts: {
   /** The person's other projects, kept out of reach of Codex's commands. */
   otherProjects?: string[]
   instructions: string
-  connectors: RunConnectors
+  connectors: TurnTools
   ask: AskUser
   /** An image Codex generated, saved outside the project (see media/import.ts). */
   onGeneratedImage?: (savedPath: string) => void
@@ -76,7 +69,12 @@ export function runCodex(opts: {
       const keys = Object.fromEntries(
         opts.connectors.mcp.filter((m) => m.token).map((m) => [m.envVar, m.token])
       )
-      server = await CodexAppServer.start(opts.binary, { ...opts.env, ...keys })
+      // Forge's tools only: the person's own Codex MCP servers and plugins stay out.
+      server = await CodexAppServer.start(
+        opts.binary,
+        { ...opts.env, ...keys },
+        await isolationArgs(opts.env)
+      )
       {
         server.onNotification((method, params) => {
           const p = params as Record<string, unknown>

@@ -3,7 +3,11 @@ import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-const shared = { '@shared': resolve('src/shared') }
+// @forge/harness is the harness standard (packages/harness), bundled from source.
+const shared = {
+  '@shared': resolve('src/shared'),
+  '@forge/harness': resolve('../../packages/harness/src')
+}
 
 export default defineConfig({
   main: {

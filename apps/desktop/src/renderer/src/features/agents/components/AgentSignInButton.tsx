@@ -1,6 +1,6 @@
 import type { AgentId } from '@shared/models'
 import { Button } from '@renderer/components/ui/button'
-import { signInLabel } from '../agent-access-text'
+import { useHarnessInfo } from '@renderer/hooks/useHarnessInfo'
 
 // Forge's button names, on shadcn's: the filled one, the bordered one, the quiet one.
 const VARIANT = { primary: 'default', secondary: 'outline', ghost: 'ghost' } as const
@@ -19,6 +19,7 @@ export function AgentSignInButton({
   disabled?: boolean
   variant?: 'primary' | 'secondary' | 'ghost'
 }): React.JSX.Element {
+  const info = useHarnessInfo(agent)
   return (
     <Button
       variant={VARIANT[variant]}
@@ -27,7 +28,7 @@ export function AgentSignInButton({
       onClick={onSignIn}
       title={waiting ? 'Finish signing in in your browser.' : undefined}
     >
-      {waiting ? 'Signing in…' : signInLabel(agent)}
+      {waiting ? 'Signing in…' : (info?.meta.signInLabel ?? 'Sign in')}
     </Button>
   )
 }

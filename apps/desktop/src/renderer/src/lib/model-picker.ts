@@ -1,21 +1,12 @@
-import type { AgentId, AgentStatus, AgentUsage, ModelOption } from '@shared/models'
+import type { AgentStatus, AgentUsage, HarnessInfo, ModelOption } from '@shared/models'
 
 // The model picker's two panes: the AI plans on the left, the picked plan's models on
 // the right. Pure, so it's easy to test; the hook is hooks/useModelPicker.ts.
 
-export type Family = ModelOption['family']
-
-/** The picker's families in order, with the AI that runs each and its plan's name. */
-export const FAMILIES: { family: Family; agent: AgentId; name: string }[] = [
-  { family: 'claude', agent: 'claude', name: 'Claude' },
-  { family: 'gpt', agent: 'codex', name: 'ChatGPT' },
-  { family: 'antigravity', agent: 'antigravity', name: 'Gemini' },
-  { family: 'deepseek', agent: 'deepseek', name: 'DeepSeek' }
-]
-
 /** One AI plan in the left pane. */
 export interface PlanRow {
-  family: Family
+  /** The harness that runs the plan's models. */
+  agent: string
   name: string
   /** "Claude pro · signed in", or what it needs first. */
   status: string
@@ -23,18 +14,23 @@ export interface PlanRow {
   ready: boolean
 }
 
-/** The left pane: every AI plan, signed in or not, and what it needs. */
-export function planRows(options: ModelOption[], agents: AgentStatus[] | null): PlanRow[] {
-  return FAMILIES.map(({ family, agent, name }) => {
-    const ready = options.some((m) => m.family === family && m.available)
-    const a = agents?.find((x) => x.id === agent)
+/** The left pane: every AI plan, signed in or not, and what it needs (harnesses' order). */
+export function planRows(
+  options: ModelOption[],
+  agents: AgentStatus[] | null,
+  harnesses: HarnessInfo[]
+): PlanRow[] {
+  return harnesses.map(({ id, meta }) => {
+    const name = meta.planName
+    const ready = options.some((m) => m.agent === id && m.available)
+    const a = agents?.find((x) => x.id === id)
     const plan = a?.installed ? a.plan : null
     const status = ready
       ? `${plan ? `${name} ${plan}` : name} · signed in`
       : a?.installed && a.loggedIn === false
         ? 'Sign in to use it'
         : 'Set it up to use it'
-    return { family, name, status, ready }
+    return { agent: id, name, status, ready }
   })
 }
 

@@ -52,7 +52,8 @@ export function archName(arch: string): HeartbeatBody['arch'] {
 async function body(): Promise<HeartbeatBody> {
   const agents = await detectAgents().catch(() => [])
   const ready = agents.filter((a) => a.installed && a.loggedIn !== false)
-  const agent = ready.find((a) => a.id === 'claude') ?? ready[0]
+  // The first ready AI, in the harnesses' order (Claude first).
+  const agent = ready[0]
   const published = !!getDb().prepare("SELECT 1 FROM kv WHERE key LIKE 'site:%' LIMIT 1").get()
   return {
     id: installId(),

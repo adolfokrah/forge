@@ -1,11 +1,5 @@
-import type { AgentId, ModelOption } from '@shared/models'
-
-const PLAN: Record<AgentId, string> = {
-  claude: 'your Claude plan',
-  codex: 'your ChatGPT plan',
-  antigravity: 'your Google plan',
-  deepseek: 'your DeepSeek account'
-}
+import type { HarnessInfo, ModelOption } from '@shared/models'
+import { harnessById } from '@renderer/lib/harness-info'
 
 /** The model's short name: "Claude · Default (Opus 5.5)" → "Opus 5.5", "Claude Opus 5.5" → "Opus 5.5". */
 export function shortModelName(label: string): string {
@@ -15,9 +9,13 @@ export function shortModelName(label: string): string {
 }
 
 /** The line at the top of Home: "Opus 5.5 · your Claude plan". Empty before a model is known. */
-export function planLine(model: Pick<ModelOption, 'label' | 'agent'> | null): string {
+export function planLine(
+  model: Pick<ModelOption, 'label' | 'agent'> | null,
+  harnesses: HarnessInfo[]
+): string {
   if (!model) return ''
-  return `${shortModelName(model.label)} · ${PLAN[model.agent]}`
+  const bills = harnessById(harnesses, model.agent)?.meta.bills
+  return bills ? `${shortModelName(model.label)} · ${bills}` : shortModelName(model.label)
 }
 
 /** A folder path with the person's home folder written as "~": "/Users/ama/Forge Projects/x" → "~/Forge Projects/x". */

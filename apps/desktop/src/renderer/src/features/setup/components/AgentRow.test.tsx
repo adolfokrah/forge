@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentStatus, SetupProgress } from '@shared/models'
 import { useSetup } from '@renderer/stores/setup'
+import { WithHarnesses } from '@renderer/lib/WithHarnesses'
 import { AgentRow } from './AgentRow'
 
 const GEMINI: AgentStatus = {
@@ -40,7 +41,11 @@ afterEach(() => {
 
 const render = (): string => {
   act(() => {
-    root.render(<AgentRow agent={GEMINI} isDefault={false} />)
+    root.render(
+      <WithHarnesses>
+        <AgentRow agent={GEMINI} isDefault={false} />
+      </WithHarnesses>
+    )
   })
   return container.innerHTML
 }
@@ -78,7 +83,11 @@ describe('An AI helper on the Setup page', () => {
     window.forge = { setup: { install } } as unknown as Window['forge']
     const claude: AgentStatus = { id: 'claude', installed: false }
     act(() => {
-      root.render(<AgentRow agent={claude} isDefault={false} />)
+      root.render(
+        <WithHarnesses>
+          <AgentRow agent={claude} isDefault={false} />
+        </WithHarnesses>
+      )
     })
     expect(container.innerHTML).toContain('Builds with Claude.')
     const button = container.querySelector('button')
@@ -94,7 +103,11 @@ describe('An AI helper on the Setup page', () => {
     window.forge = { setup: { install } } as unknown as Window['forge']
     const gemini: AgentStatus = { id: 'antigravity', installed: false }
     act(() => {
-      root.render(<AgentRow agent={gemini} isDefault={false} />)
+      root.render(
+        <WithHarnesses>
+          <AgentRow agent={gemini} isDefault={false} />
+        </WithHarnesses>
+      )
     })
     expect(container.innerHTML).toContain('Forge downloads Google’s Antigravity CLI')
     const button = container.querySelector('button')

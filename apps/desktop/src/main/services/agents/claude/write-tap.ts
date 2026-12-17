@@ -3,16 +3,9 @@
 // file is saved; this rebuilds the file path and the content so far, so Artifacts can
 // show a frame filling in live instead of all at once at the end.
 
-export interface FileDraft {
-  /** The tool call's id. */
-  id: string
-  path: string
-  /** The file's content so far (all of it when `done`). */
-  content: string
-  done: boolean
-  /** An Edit to an existing file: only that it's being changed (no content). */
-  edit?: boolean
-}
+import type { FileDraft } from '@forge/harness'
+
+export type { FileDraft }
 
 /**
  * The text of a JSON string that may be cut off, from just after its opening quote:

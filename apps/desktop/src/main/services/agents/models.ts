@@ -3,9 +3,6 @@ import type { AgentStatus, ModelOption } from '@shared/models'
 import {
   CLAUDE_FALLBACK,
   antigravityIds,
-  antigravityOptions,
-  claudeOptions,
-  deepseekOptions,
   gptIds,
   gptOptions,
   unavailableNote,
@@ -49,7 +46,8 @@ export async function claudeModels(agent: AgentStatus | undefined): Promise<Clau
   return models
 }
 
-async function listGpt(agent: AgentStatus | undefined): Promise<ModelOption[]> {
+/** ChatGPT's models as Codex reports them for this account, or a placeholder saying why not. */
+export async function gptModels(agent: AgentStatus | undefined): Promise<ModelOption[]> {
   const note = unavailableNote(agent, 'ChatGPT')
   const placeholder: ModelOption[] = [
     { id: 'gpt', label: 'GPT models', family: 'gpt', agent: 'codex', available: false, note }
@@ -98,19 +96,13 @@ export async function antigravityModels(
   return models
 }
 
+/** Every AI's models for the picker, in the harnesses' order. */
 export async function listModels(agents: AgentStatus[]): Promise<ModelOption[]> {
-  const byId = (id: AgentStatus['id']): AgentStatus | undefined => agents.find((a) => a.id === id)
-  const claude = byId('claude')
-  const anti = byId('antigravity')
-  const [claudeList, gpt, antigravity] = await Promise.all([
-    claudeModels(claude),
-    listGpt(byId('codex')),
-    antigravityModels(anti)
-  ])
-  return [
-    ...claudeOptions(claude, claudeList),
-    ...gpt,
-    ...deepseekOptions(byId('deepseek')),
-    ...antigravityOptions(anti, antigravity)
-  ]
+  const { HARNESSES } = await import('./harnesses')
+  const lists = await Promise.all(
+    HARNESSES.map((h) =>
+      h.models(agents.find((a) => a.id === h.id) ?? { id: h.id, installed: false })
+    )
+  )
+  return lists.flat()
 }

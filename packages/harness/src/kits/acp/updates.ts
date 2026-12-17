@@ -1,0 +1,84 @@
+// ACP `session/update` payloads, turned into the pieces of Forge's events: message
+// text, tool steps with their output, and the plan's to-do list.
+
+import type { AgentStep, TodoItem } from '../../contract/events'
+import type { AcpUpdate } from './client'
+
+/** Plain words for a tool's category, when the agent gives no title of its own. */
+const KIND_LABEL: Record<string, string> = {
+  read: 'Read a file',
+  edit: 'Change a file',
+  delete: 'Delete a file',
+  move: 'Move a file',
+  search: 'Search the project',
+  execute: 'Run a command',
+  think: 'Think it through',
+  fetch: 'Fetch a page',
+  switch_mode: 'Switch modes',
+  other: 'Work on the project'
+}
+
+/** A message chunk's text (the block is a ContentBlock, not a list of them). */
+export function contentText(block: unknown): string {
+  const b = block as { type?: string; text?: unknown } | undefined
+  return b?.type === 'text' && typeof b.text === 'string' ? b.text : ''
+}
+
+/** Text out of ACP tool content blocks (output text, file diffs). */
+export function blocksText(blocks: unknown): string {
+  if (!Array.isArray(blocks)) return ''
+  const out: string[] = []
+  for (const raw of blocks) {
+    const block = raw as Record<string, unknown>
+    if (block.type === 'content') {
+      const inner = block.content as { type?: string; text?: unknown } | undefined
+      if (inner?.type === 'text' && typeof inner.text === 'string') out.push(inner.text)
+    } else if (block.type === 'diff') {
+      const next = typeof block.newText === 'string' ? block.newText : ''
+      if (next) out.push(next)
+    }
+  }
+  return out.join('\n')
+}
+
+/** The last few thousand characters, for a step's expandable output. */
+export function tail(text: string): string {
+  const limit = 4000
+  return text.length <= limit ? text : `…\n${text.slice(-limit)}`
+}
+
+/** The label and detail a step shows, from whatever the tool call describes. */
+export function stepFor(update: AcpUpdate): AgentStep {
+  const kind = typeof update.kind === 'string' ? update.kind : 'other'
+  const label =
+    typeof update.title === 'string' && update.title.trim()
+      ? update.title
+      : (KIND_LABEL[kind] ?? KIND_LABEL.other)
+  const locations = Array.isArray(update.locations) ? update.locations : []
+  const paths = locations
+    .map((l) => (l as { path?: unknown }).path)
+    .filter((p): p is string => typeof p === 'string' && p.length > 0)
+  const raw = update.rawInput as { command?: unknown } | undefined
+  const detail =
+    paths.length > 0
+      ? paths.join(', ')
+      : raw && typeof raw.command === 'string'
+        ? raw.command
+        : null
+  return { id: String(update.toolCallId ?? ''), label, detail, state: 'running' }
+}
+
+/** The plan's entries as Forge's to-do list. */
+export function todosFor(update: AcpUpdate): TodoItem[] {
+  const entries = Array.isArray(update.entries) ? update.entries : []
+  return entries.map((raw) => {
+    const entry = raw as { content?: unknown; status?: unknown }
+    const status =
+      entry.status === 'completed'
+        ? 'completed'
+        : entry.status === 'in_progress'
+          ? 'in_progress'
+          : 'pending'
+    return { text: typeof entry.content === 'string' ? entry.content : '', status }
+  })
+}

@@ -5,16 +5,29 @@ import {
   CollapsibleContent,
   CollapsibleTrigger
 } from '@renderer/components/ui/collapsible'
-import { isFileEdit } from '../lib/steps'
+import { failureIsLoud, isFileEdit } from '../lib/steps'
 import { LOG_LINE } from '../lib/classes'
 import { EditsCard } from './EditsCard'
 import { StepRow } from './StepRow'
 
 /** The actions a reply took: faint lines, and the files it changed in one card. Long finished lists fold. */
-export function Steps({ steps, open }: { steps: AgentStep[]; open: boolean }): React.JSX.Element {
+export function Steps({
+  steps,
+  open,
+  lastPart,
+  replyFailed
+}: {
+  steps: AgentStep[]
+  open: boolean
+  /** These are the reply's last actions. */
+  lastPart: boolean
+  replyFailed: boolean
+}): React.JSX.Element {
   const others = steps.filter((s) => !isFileEdit(s))
   const edits = steps.filter(isFileEdit)
-  const lines = others.map((s) => <StepRow key={s.id} step={s} />)
+  const lines = others.map((s, i) => (
+    <StepRow key={s.id} step={s} loud={failureIsLoud(others, i, lastPart, replyFailed)} />
+  ))
   return (
     <>
       {open || others.length <= 3 ? (

@@ -3,7 +3,7 @@ import { Button } from '@renderer/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@renderer/components/ui/popover'
 import { Spinner } from '@renderer/components/ui/spinner'
 import { cn } from '@renderer/lib/cn'
-import { AGENT_TILE } from '@renderer/features/setup/lib/tiles'
+import { AgentTile } from '@renderer/components/AgentTile'
 import { SELECT } from '@renderer/features/chat/lib/classes'
 import { LEVELS } from '@renderer/features/chat/lib/constants'
 import { useModelPicker } from '@renderer/hooks/useModelPicker'
@@ -26,8 +26,8 @@ export function ModelPicker(): React.JSX.Element {
         >
           {p.current ? (
             <>
-              <img
-                src={AGENT_TILE[p.current.agent]}
+              <AgentTile
+                id={p.current.agent}
                 alt=""
                 className="size-[15px] shrink-0 rounded-[4px]"
               />
@@ -53,9 +53,9 @@ export function ModelPicker(): React.JSX.Element {
         sideOffset={8}
         className="grid h-[420px] w-[560px] grid-cols-[210px_1fr] overflow-hidden rounded-[14px] p-0 shadow-[0_30px_80px_-20px_var(--shade)]"
       >
-        <ModelPlans plans={p.plans} family={p.family} onShow={p.showFamily} onSetUp={p.setUp} />
+        <ModelPlans plans={p.plans} shown={p.shownAgent} onShow={p.showAgent} onSetUp={p.setUp} />
         <ModelList
-          plan={p.plans.find((r) => r.family === p.family) ?? null}
+          plan={p.plans.find((r) => r.agent === p.shownAgent) ?? null}
           models={p.models}
           currentId={p.current?.id ?? null}
           usage={p.usage}

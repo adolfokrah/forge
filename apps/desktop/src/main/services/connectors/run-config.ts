@@ -1,23 +1,15 @@
 import { join } from 'path'
+import type { TurnTools } from '@forge/harness'
 import { connectorToken } from './account-tokens'
 import { manifests } from './manifests'
 import { addedIds } from './project-connectors'
 import { customMcpForRun } from './custom-mcp'
 
-/** What one AI run gets from the project's connectors. */
-export interface RunConnectors {
-  /** Claude plugin folders holding each connector's skill. */
-  pluginDirs: string[]
-  /** The same skills as folders Codex scans for skills. */
-  skillRoots: string[]
-  /**
-   * Remote MCP servers and their keys (an empty token: the server needs no sign-in). Keys never go on a command line or into the AI's
-   * environment as a whole: Claude reads them from a private file it gets once, and
-   * Codex from `envVar`, which it keeps out of the commands it runs.
-   */
-  mcp: { name: string; url: string; token: string; envVar: string; header?: string }[]
-  /** MCP tools that run without asking (read-only ones), as `mcp__<name>__<tool>`. */
-  alwaysTools: string[]
+/**
+ * What one AI run gets from the project's connectors: the harness standard's tools and
+ * skills (pluginDirs, skillRoots, mcp, alwaysTools), plus what Forge adds to the prompt.
+ */
+export interface RunConnectors extends TurnTools {
   /** Added to the AI's instructions. */
   instructions: string
   /**
