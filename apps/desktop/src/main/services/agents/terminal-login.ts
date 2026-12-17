@@ -130,7 +130,18 @@ export async function openLoginTerminal(
   bin: string,
   env: NodeJS.ProcessEnv
 ): Promise<{ opened: boolean; command: string }> {
-  const args = loginArgs(agent)
+  return openTerminal(bin, loginArgs(agent), env)
+}
+
+/**
+ * Opens the computer's own terminal running a program (an AI's own sign-in, say). Returns
+ * the command to copy as well, for when no terminal could be opened (opened: false).
+ */
+export async function openTerminal(
+  bin: string,
+  args: string[],
+  env: NodeJS.ProcessEnv
+): Promise<{ opened: boolean; command: string }> {
   const keep = passedEnv(env)
   const command = copyableCommand(bin, args, keep)
   // The previous run's script is no longer needed.

@@ -5,11 +5,12 @@ import type { HarnessInfo, HarnessMeta } from '@shared/models'
 const info = (
   id: string,
   meta: Omit<HarnessMeta, 'tile'>,
-  apiKey: HarnessInfo['apiKey'] = null
+  apiKey: HarnessInfo['apiKey'] = null,
+  terminalSignIn = !!apiKey
 ): HarnessInfo => ({
   id,
   meta: { ...meta, tile: '<svg xmlns="http://www.w3.org/2000/svg"/>' },
-  terminalSignIn: !!apiKey,
+  terminalSignIn,
   apiKey
 })
 
@@ -63,5 +64,21 @@ export const HARNESS_INFOS: HarnessInfo[] = [
       'Builds with Gemini models. Forge downloads Google’s Antigravity CLI once (about 100 MB; Windows about 300 MB).',
     signInLabel: 'Sign in with Google',
     signedOutText: 'Sign in with Google to use Gemini.'
-  })
+  }),
+  info(
+    'opencode',
+    {
+      product: 'OpenCode',
+      name: 'OpenCode',
+      planName: 'OpenCode',
+      maker: 'OpenCode',
+      bills: 'OpenCode (free, or your providers)',
+      about:
+        'Builds with free OpenCode models, or any model provider you connect. Forge downloads OpenCode once (about 65 MB).',
+      signInLabel: 'Connect a provider',
+      signedOutText: 'Connect a model provider in OpenCode.'
+    },
+    null,
+    true
+  )
 ]

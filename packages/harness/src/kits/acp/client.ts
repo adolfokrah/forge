@@ -55,6 +55,8 @@ export interface AcpAgentInfo {
    * to add to their system prompt. Without one, instructions go with the first message.
    */
   instructionsMeta?: (instructions: string) => Record<string, unknown>
+  /** Forge's instructions reach the agent when it starts (its own config): never in messages. */
+  instructionsAtLaunch?: boolean
 }
 
 /** One live ACP agent process. */
@@ -99,7 +101,7 @@ export class AcpClient<
 
   /** Whether the agent takes Forge's instructions with the session (see AcpAgentInfo). */
   get takesInstructions(): boolean {
-    return !!this.info.instructionsMeta
+    return !!this.info.instructionsMeta || !!this.info.instructionsAtLaunch
   }
 
   /** A new conversation in `cwd`; the reply carries its model and effort choices. */

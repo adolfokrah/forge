@@ -1,0 +1,70 @@
+import type { AgentStatus, ModelOption } from '@shared/models'
+import { run } from '../../../lib/process'
+
+// OpenCode's models, as `opencode models` lists them for this person: its own free
+// models (no account needed) and those of any provider they connected. The list
+// changes (free models come and go), so it's read again every few minutes.
+
+const CACHE_MS = 10 * 60_000
+let cache: { at: number; ids: string[] } | null = null
+/** Every OpenCode model id seen, so an id from its list is routed back to it. */
+export const opencodeIds = new Set<string>()
+
+/** OpenCode's own default model, listed first. */
+const DEFAULT = 'opencode/big-pickle'
+
+/** A model's name for the picker: "Big Pickle", or "Anthropic · Claude Sonnet 4.5". */
+export function opencodeLabel(id: string): string {
+  const [provider, ...rest] = id.split('/')
+  const name = rest
+    .join('/')
+    .replace(/-free$/, ' (free)')
+    .split('-')
+    .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w))
+    .join(' ')
+  return provider === 'opencode'
+    ? name
+    : `${provider[0].toUpperCase()}${provider.slice(1)} · ${name}`
+}
+
+/** The model ids in `opencode models` output, OpenCode's default first. */
+export function parseModels(stdout: string): string[] {
+  const ids = stdout
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => /^[\w.-]+\/\S+$/.test(l))
+  return [...ids.filter((id) => id === DEFAULT), ...ids.filter((id) => id !== DEFAULT)]
+}
+
+/** OpenCode's models for the picker. */
+export async function opencodeModels(
+  status: AgentStatus,
+  env: NodeJS.ProcessEnv
+): Promise<ModelOption[]> {
+  const placeholder = (note: string): ModelOption[] => [
+    {
+      id: DEFAULT,
+      label: 'OpenCode models',
+      family: 'opencode',
+      agent: 'opencode',
+      available: false,
+      note
+    }
+  ]
+  if (!status.installed) return placeholder('Set up OpenCode in Settings › AI to use it.')
+  if (!cache || Date.now() - cache.at > CACHE_MS) {
+    const res = await run(status.path, ['models'], { env, timeoutMs: 60_000 }).catch(() => null)
+    const ids = res && res.code === 0 ? parseModels(res.stdout) : []
+    if (!ids.length) return placeholder('Couldn’t load OpenCode’s models. Try again.')
+    cache = { at: Date.now(), ids }
+  }
+  for (const id of cache.ids) opencodeIds.add(id)
+  return cache.ids.map((id) => ({
+    id,
+    label: opencodeLabel(id),
+    family: 'opencode',
+    agent: 'opencode',
+    available: true,
+    note: null
+  }))
+}

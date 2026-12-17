@@ -5,6 +5,7 @@
 import type {
   Capabilities,
   Harness,
+  HarnessHost,
   HarnessMeta,
   HarnessStatus,
   ModelChoice,
@@ -15,7 +16,16 @@ import type { Turn } from '../../contract/turn'
 import { AcpClient, type AcpAgentInfo, type AcpSessionBase } from './client'
 import { runAcpTurn } from './turn'
 
-export interface AcpHarnessSpec<Id extends string, S extends AcpSessionBase> {
+/** The parts of any harness an ACP spec may also give (install, sign-in, wording…). */
+type HarnessExtras<Id extends string> = Pick<
+  Harness<Id>,
+  'install' | 'account' | 'readyText' | 'ownsModel' | 'adoptModel' | 'commands' | 'checkProgram'
+>
+
+export interface AcpHarnessSpec<
+  Id extends string,
+  S extends AcpSessionBase
+> extends HarnessExtras<Id> {
   id: Id
   meta: HarnessMeta
   can: Capabilities
@@ -29,11 +39,19 @@ export interface AcpHarnessSpec<Id extends string, S extends AcpSessionBase> {
   agent: AcpAgentInfo
   /** The arguments that start the agent in ACP mode (`['acp']`, `['agent', 'stdio']`). */
   args: (turn: Turn, program: Program) => string[] | Promise<string[]>
-  /** Extra environment for the agent, on top of the program's. */
-  env?: (turn: Turn, program: Program) => Record<string, string | undefined>
+  /**
+   * Extra environment for the agent, on top of the program's. It may write files it
+   * points to (a config, the instructions) in `host.dataDir`.
+   */
+  env?: (
+    turn: Turn,
+    program: Program,
+    host: HarnessHost
+  ) => Record<string, string | undefined> | Promise<Record<string, string | undefined>>
+  /** Finds the program. By default: `binary` on PATH. */
+  locate?: Harness<Id>['locate']
   /** Picks the turn's model and effort on a session. Log failures; don't throw. */
   applyOptions?: (client: AcpClient<S, unknown>, session: S, turn: Turn) => Promise<void>
-  checkProgram?: Harness<Id>['checkProgram']
 }
 
 /** Turns an ACP spec into a harness Forge can run. */
@@ -45,6 +63,12 @@ export function defineAcpHarness<Id extends string, S extends AcpSessionBase = A
     meta: spec.meta,
     can: spec.can,
     checkProgram: spec.checkProgram,
+    install: spec.install,
+    account: spec.account,
+    readyText: spec.readyText,
+    ownsModel: spec.ownsModel,
+    adoptModel: spec.adoptModel,
+    commands: spec.commands,
     detect:
       spec.detect ??
       (async (env) => {
@@ -62,10 +86,12 @@ export function defineAcpHarness<Id extends string, S extends AcpSessionBase = A
           : { id: spec.id, installed: false }
       }),
     models: spec.models,
-    locate: async (env) => {
-      const bin = await findOnPath(spec.binary, env)
-      return bin ? { bin, env } : null
-    },
+    locate:
+      spec.locate ??
+      (async (env) => {
+        const bin = await findOnPath(spec.binary, env)
+        return bin ? { bin, env } : null
+      }),
     run: (turn, program, host) =>
       runAcpTurn<S>({
         name: spec.agent.name,
@@ -82,7 +108,7 @@ export function defineAcpHarness<Id extends string, S extends AcpSessionBase = A
         onEvent: turn.onEvent,
         launch: async (handlers) => {
           const args = await spec.args(turn, program)
-          const env = { ...program.env, ...spec.env?.(turn, program) }
+          const env = { ...program.env, ...(await spec.env?.(turn, program, host)) }
           const proc = host.spawn(program.bin, args, { env, stdio: 'pipe', cwd: turn.cwd })
           return {
             client: new AcpClient<S, unknown>(proc, handlers, spec.agent),

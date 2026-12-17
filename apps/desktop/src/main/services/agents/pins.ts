@@ -13,6 +13,8 @@ export const CLAUDE_SDK_VERSION = '0.3.346'
 /** The Claude Code version inside it (checked by the smoke run, agents.smoke.ts). */
 export const CLAUDE_CODE_VERSION = '2.1.346'
 export const CODEX_VERSION = '0.177.4'
+/** OpenCode, from its per-platform npm packages (`opencode-<os>-<arch>`). */
+export const OPENCODE_VERSION = '1.19.6'
 
 /** DeepSeek Harness, and the Node build its own desktop runtime ships. */
 export const DSH_VERSION = '0.3.0-rc.1'
@@ -130,6 +132,13 @@ export function pinFor(agent: AgentId, platform: Platform, musl = isMusl()): Pin
       name: `@anthropic-ai/claude-agent-sdk-${platform}${musl && platform.startsWith('linux') ? '-musl' : ''}`,
       version: CLAUDE_SDK_VERSION,
       folder: `claude-${CLAUDE_SDK_VERSION}`
+    }
+  if (agent === 'opencode')
+    return {
+      // OpenCode names Windows "windows" and has musl builds for Linux without glibc.
+      name: `opencode-${platform.replace('win32', 'windows')}${musl && platform.startsWith('linux') ? '-musl' : ''}`,
+      version: OPENCODE_VERSION,
+      folder: `opencode-${OPENCODE_VERSION}`
     }
   return {
     name: '@openai/codex',

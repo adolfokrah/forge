@@ -44,7 +44,8 @@ describe('model picker', () => {
       ['Claude', 'Claude pro · signed in', true],
       ['ChatGPT', 'Sign in to use it', false],
       ['DeepSeek', 'Set it up to use it', false],
-      ['Gemini', 'Set it up to use it', false]
+      ['Gemini', 'Set it up to use it', false],
+      ['OpenCode', 'Set it up to use it', false]
     ])
   })
 
