@@ -40,6 +40,8 @@ export interface HarnessHost {
     args: readonly string[],
     options: { env: Record<string, string | undefined>; stdio: 'pipe'; cwd?: string }
   ) => ChildProcessWithoutNullStreams
+  /** A folder the harness may keep its own state in (saved conversations, say). */
+  dataDir: string
 }
 
 /** What a harness supports. Forge works around what it doesn't. */

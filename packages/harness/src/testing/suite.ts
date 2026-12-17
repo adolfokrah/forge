@@ -22,7 +22,11 @@ export interface ConformanceSetup {
   timeoutMs?: number
 }
 
-const plainHost: HarnessHost = { spawn: (command, args, options) => spawn(command, args, options) }
+/** Plain `child_process.spawn`, and a fresh data folder for the run. */
+const plainHost = async (): Promise<HarnessHost> => ({
+  spawn: (command, args, options) => spawn(command, args, options),
+  dataDir: await mkdtemp(join(tmpdir(), 'harness-data-'))
+})
 
 /** Registers the conformance tests for one harness. */
 export function describeHarness(harness: Harness, setup: ConformanceSetup): void {
@@ -34,7 +38,11 @@ export function describeHarness(harness: Harness, setup: ConformanceSetup): void
   ): Promise<ReturnType<typeof fakeTurn> & { run: Run }> => {
     const cwd = await mkdtemp(join(tmpdir(), `harness-${harness.id}-`))
     const fake = fakeTurn(cwd, { ...setup.turn, ...overrides }, answers)
-    const run = await harness.run(fake.turn, await setup.program(), setup.host ?? plainHost)
+    const run = await harness.run(
+      fake.turn,
+      await setup.program(),
+      setup.host ?? (await plainHost())
+    )
     return { ...fake, run }
   }
 

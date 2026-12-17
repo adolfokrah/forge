@@ -21,7 +21,7 @@ import { ensureAuth } from '../connectors/auth'
 import { readEnv } from '../settings/project-settings'
 import { ask } from './prompts'
 import type { PromptAnswer } from '@shared/models'
-import { getUserEnv } from './shell-env'
+import { getUserEnv, RUNTIME_DIR } from './shell-env'
 import { listModels } from './models'
 import { detectAgents } from './registry'
 import { harnessFor, harnessForModel } from './harnesses'
@@ -350,7 +350,11 @@ export async function sendMessage({
     ask: askUser,
     onEvent
   }
-  const handle = await harness.run(turn, prog, { spawn: spawnTool })
+  const handle = await harness.run(turn, prog, {
+    spawn: spawnTool,
+    // Each harness's own state (an SDK harness's saved conversations, say).
+    dataDir: join(RUNTIME_DIR, 'harnesses', harness.id)
+  })
   active.set(projectId, { ...handle, chatId })
   const watchdog = setInterval(() => {
     const busyElsewhere = openSteps.size > 0 || openPrompts.size > 0
