@@ -16,6 +16,19 @@ export const opencodeHarness = defineAcpHarness({
     // OpenCode reads the project's AGENTS.md on its own.
     projectNotes: true
   },
+  // Found on PATH by this name. Give `detect` instead to check the sign-in too.
+  binary: 'opencode',
+  // The picker's entries. Ask the agent for its list if it has one (`opencode models`).
+  models: async (status) => [
+    {
+      id: 'anthropic/claude-sonnet-5-5',
+      label: 'Claude Sonnet (OpenCode)',
+      family: 'claude',
+      agent: 'opencode',
+      available: status.installed,
+      note: status.installed ? null : 'Install OpenCode to use it.'
+    }
+  ],
   agent: {
     name: 'OpenCode'
     // No `instructionsMeta`: OpenCode gets Forge's instructions with the first message.

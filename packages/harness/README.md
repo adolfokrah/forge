@@ -32,13 +32,15 @@ import type { Harness, Turn, HarnessEvent } from '@forge/harness'
 
 ### `Harness`
 
-| Field | What it is |
-| --- | --- |
-| `id` | Stable id, saved with chats. Never change it once shipped. |
-| `meta.product` | The name people know it by: "Claude", "ChatGPT (Codex)", "Gemini". |
-| `can` | What it supports (below). Forge works around what it doesn't. |
-| `checkProgram(program)` | Optional. Why the program can't run a turn, in plain words, or `null`. |
-| `run(turn, program, host)` | Runs one turn. Returns `{ done, cancel }`. |
+| Field                      | What it is                                                                          |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| `id`                       | Stable id, saved with chats. Never change it once shipped.                          |
+| `meta.product`             | The name people know it by: "Claude", "ChatGPT (Codex)", "Gemini".                  |
+| `can`                      | What it supports (below). Forge works around what it doesn't.                       |
+| `detect(env)`              | Whether it's installed and signed in (`installed`, `path`, `version`, `loggedIn`…). |
+| `models(status)`           | Its entries for the model picker, its own default first.                            |
+| `checkProgram(program)`    | Optional. Why the program can't run a turn, in plain words, or `null`.              |
+| `run(turn, program, host)` | Runs one turn. Returns `{ done, cancel }`.                                          |
 
 `program` is the binary Forge found or installed for this harness, with its environment
 (`bin`, `env`, and `launcher` for a script the binary runs). `host.spawn` starts a
@@ -46,50 +48,50 @@ process the way Forge does on each OS; use it instead of `child_process` directl
 
 ### `can`
 
-| Capability | `true` | `false` |
-| --- | --- | --- |
-| `slashCommands` | `/name` runs a skill itself. | Forge rewrites it as "Use the name skill…". |
-| `projectNotes` | Reads the project's `AGENTS.md` itself. | Forge adds the notes to `turn.instructions`. |
+| Capability      | `true`                                  | `false`                                      |
+| --------------- | --------------------------------------- | -------------------------------------------- |
+| `slashCommands` | `/name` runs a skill itself.            | Forge rewrites it as "Use the name skill…".  |
+| `projectNotes`  | Reads the project's `AGENTS.md` itself. | Forge adds the notes to `turn.instructions`. |
 
 ### `Turn`: what Forge hands you
 
 Everything is already prepared. Don't build prompts or read the project yourself.
 
-| Field | Use it as |
-| --- | --- |
-| `cwd` | The project folder (absolute). The AI works here. |
-| `prompt` | The message, with Forge's notes. Send as is. |
-| `images` | Absolute paths of attached images. Send them natively if the AI takes images. |
-| `recap` | Put before `prompt` when you **start a new** conversation. |
-| `missed` | Put before `prompt` when you **resume** a conversation. |
-| `instructions` | The system prompt for the conversation. |
-| `model`, `effort` | From your harness's model list; map `effort` (`low`, `medium`, `high`) onto the AI's levels. |
-| `sessionId` | Resume this conversation if you can; if it's gone, start fresh (with `recap`). |
-| `planFirst` | Show a plan for approval before changing anything (`ask` a `plan` prompt). |
-| `permissions` | `ask`: ask before acting. `auto`: allow routine actions. `skip`: never ask. |
-| `tools.mcp` | Remote MCP servers to give the AI. Keys never go on a command line or into the environment commands run in. |
-| `tools.alwaysTools` | MCP tools that run without asking, as `mcp__<server>__<tool>`. |
-| `tools.skillRoots` | Folders of `<name>/SKILL.md` skills to give the AI. |
-| `tools.pluginDirs` | The same skills as Claude plugin folders. |
-| `forgePluginDir` | Forge's own skills (its `skills/` folder holds `<name>/SKILL.md`). |
-| `otherProjects` | The person's other projects. Commands the AI runs must not reach them. |
-| `ask(prompt)` | Ask the person something (see below). Resolves with the answer, or `null` if the turn stopped. |
-| `onEvent(event)` | Stream what happens. |
+| Field               | Use it as                                                                                                   |
+| ------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `cwd`               | The project folder (absolute). The AI works here.                                                           |
+| `prompt`            | The message, with Forge's notes. Send as is.                                                                |
+| `images`            | Absolute paths of attached images. Send them natively if the AI takes images.                               |
+| `recap`             | Put before `prompt` when you **start a new** conversation.                                                  |
+| `missed`            | Put before `prompt` when you **resume** a conversation.                                                     |
+| `instructions`      | The system prompt for the conversation.                                                                     |
+| `model`, `effort`   | From your harness's model list; map `effort` (`low`, `medium`, `high`) onto the AI's levels.                |
+| `sessionId`         | Resume this conversation if you can; if it's gone, start fresh (with `recap`).                              |
+| `planFirst`         | Show a plan for approval before changing anything (`ask` a `plan` prompt).                                  |
+| `permissions`       | `ask`: ask before acting. `auto`: allow routine actions. `skip`: never ask.                                 |
+| `tools.mcp`         | Remote MCP servers to give the AI. Keys never go on a command line or into the environment commands run in. |
+| `tools.alwaysTools` | MCP tools that run without asking, as `mcp__<server>__<tool>`.                                              |
+| `tools.skillRoots`  | Folders of `<name>/SKILL.md` skills to give the AI.                                                         |
+| `tools.pluginDirs`  | The same skills as Claude plugin folders.                                                                   |
+| `forgePluginDir`    | Forge's own skills (its `skills/` folder holds `<name>/SKILL.md`).                                          |
+| `otherProjects`     | The person's other projects. Commands the AI runs must not reach them.                                      |
+| `ask(prompt)`       | Ask the person something (see below). Resolves with the answer, or `null` if the turn stopped.              |
+| `onEvent(event)`    | Stream what happens.                                                                                        |
 
 ### Events: what you stream back
 
-| Event | When |
-| --- | --- |
-| `{ type: 'session', sessionId }` | Once you know the conversation's id (Forge saves it for `turn.sessionId` next time). |
-| `{ type: 'text', delta }` | The AI's reply, as it's written. |
-| `{ type: 'thinking', delta }` | Its reasoning, if it shares any. |
-| `{ type: 'step-start', step }` | It starts an action. `step.label` in plain words for non-developers ("Change index.html"), `step.detail` the path or command. |
-| `{ type: 'step-output', id, text }` | What a command printed (the tail). |
-| `{ type: 'step-end', id, ok }` | The action finished. |
-| `{ type: 'todos', items }` | Its to-do list changed. |
-| `{ type: 'file-draft', draft }` | Optional: a file being written, before it's saved. |
-| `{ type: 'image-saved', path }` | Optional: an image it saved outside the project. |
-| `{ type: 'done', ok, message }` | **Always last, exactly once.** `message` explains a failure in plain words ("Stopped." when cancelled). |
+| Event                               | When                                                                                                                          |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `{ type: 'session', sessionId }`    | Once you know the conversation's id (Forge saves it for `turn.sessionId` next time).                                          |
+| `{ type: 'text', delta }`           | The AI's reply, as it's written.                                                                                              |
+| `{ type: 'thinking', delta }`       | Its reasoning, if it shares any.                                                                                              |
+| `{ type: 'step-start', step }`      | It starts an action. `step.label` in plain words for non-developers ("Change index.html"), `step.detail` the path or command. |
+| `{ type: 'step-output', id, text }` | What a command printed (the tail).                                                                                            |
+| `{ type: 'step-end', id, ok }`      | The action finished.                                                                                                          |
+| `{ type: 'todos', items }`          | Its to-do list changed.                                                                                                       |
+| `{ type: 'file-draft', draft }`     | Optional: a file being written, before it's saved.                                                                            |
+| `{ type: 'image-saved', path }`     | Optional: an image it saved outside the project.                                                                              |
+| `{ type: 'done', ok, message }`     | **Always last, exactly once.** `message` explains a failure in plain words ("Stopped." when cancelled).                       |
 
 Forge adds `prompt`, `prompt-resolved`, `quiet` and `media` itself. Don't send them.
 
@@ -123,8 +125,19 @@ export const myHarness = defineAcpHarness({
   id: 'my-agent',
   meta: { product: 'My Agent' },
   can: { slashCommands: true, projectNotes: true },
+  binary: 'my-agent',
+  models: async (status) => [
+    {
+      id: 'default',
+      label: 'My Agent',
+      family: 'my-agent',
+      agent: 'my-agent',
+      available: status.installed,
+      note: status.installed ? null : 'Install My Agent first.'
+    }
+  ],
   agent: {
-    name: 'My Agent',
+    name: 'My Agent'
     // If the agent takes extra system prompt in session/new's _meta, say how:
     // instructionsMeta: (text) => ({ myAgent: { systemPrompt: { append: text } } }),
     // Without it, instructions go with the first message of each new session.

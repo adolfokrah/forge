@@ -2,7 +2,15 @@
 // what it's called, and how to pick its model and effort. Everything else (sessions,
 // resume, plan first, permissions, tools, streaming) comes from the kit.
 
-import type { Capabilities, Harness, HarnessMeta, Program } from '../../contract/harness'
+import type {
+  Capabilities,
+  Harness,
+  HarnessMeta,
+  HarnessStatus,
+  ModelChoice,
+  Program
+} from '../../contract/harness'
+import { findOnPath } from '../find'
 import type { Turn } from '../../contract/turn'
 import { AcpClient, type AcpAgentInfo, type AcpSessionBase } from './client'
 import { runAcpTurn } from './turn'
@@ -11,6 +19,12 @@ export interface AcpHarnessSpec<Id extends string, S extends AcpSessionBase> {
   id: Id
   meta: HarnessMeta
   can: Capabilities
+  /** The program's name on PATH (`opencode`, `grok`), for finding it. */
+  binary: string
+  /** Whether it's installed and signed in. By default: found on PATH, sign-in unknown. */
+  detect?: (env: Record<string, string | undefined>) => Promise<HarnessStatus<Id>>
+  /** Its models for the picker, its own default first. */
+  models: (status: HarnessStatus<Id>) => Promise<ModelChoice[]>
   /** The agent's name in messages, and how it takes Forge's instructions. */
   agent: AcpAgentInfo
   /** The arguments that start the agent in ACP mode (`['acp']`, `['agent', 'stdio']`). */
@@ -31,6 +45,23 @@ export function defineAcpHarness<Id extends string, S extends AcpSessionBase = A
     meta: spec.meta,
     can: spec.can,
     checkProgram: spec.checkProgram,
+    detect:
+      spec.detect ??
+      (async (env) => {
+        const path = await findOnPath(spec.binary, env)
+        return path
+          ? {
+              id: spec.id,
+              installed: true,
+              path,
+              version: null,
+              loggedIn: null,
+              account: null,
+              plan: null
+            }
+          : { id: spec.id, installed: false }
+      }),
+    models: spec.models,
     run: (turn, program, host) =>
       runAcpTurn<S>({
         name: spec.agent.name,

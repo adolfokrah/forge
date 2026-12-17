@@ -1,12 +1,17 @@
 import { join } from 'path'
 import type { Harness } from '@forge/harness'
+import type { AgentId, ModelOption } from '@shared/models'
+import { detectDeepSeek } from './detect'
+import { deepseekOptions } from '../models'
 import { DSH_HOME, runPatch } from './launch'
 import { runDeepSeek } from './run'
 
 /** DeepSeek Harness, over ACP (`dsh --profile acp`), from Forge's own pinned copy. */
-export const deepseekHarness: Harness<'deepseek'> = {
+export const deepseekHarness: Harness<AgentId, ModelOption> = {
   id: 'deepseek',
   meta: { product: 'DeepSeek' },
+  detect: () => detectDeepSeek(),
+  models: async (status) => deepseekOptions(status),
   can: { slashCommands: true, projectNotes: true },
   // Node runs DeepSeek's launcher script, so the program must come with one.
   checkProgram: (program) =>

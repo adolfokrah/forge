@@ -13,7 +13,11 @@ vi.mock('./antigravity/detect', () => ({ detectAntigravity }))
 vi.mock('./deepseek/install', () => ({ managedDeepSeek }))
 vi.mock('./deepseek/signin', () => ({ accountSignedIn: vi.fn(async () => true) }))
 vi.mock('./account-switch', () => ({ noteClaudeAccount }))
-vi.mock('./shell-env', () => ({ getUserEnv: vi.fn(async () => ({ PATH: '/usr/bin' })) }))
+vi.mock('./shell-env', () => ({
+  getUserEnv: vi.fn(async () => ({ PATH: '/usr/bin' })),
+  RUNTIME_DIR: '/tmp/forge-runtime'
+}))
+vi.mock('./instructions', () => ({ FORGE_PLUGIN_DIR: '/dev/null' }))
 vi.mock('../../lib/e2e', () => ({ e2eHome: () => null }))
 
 const { detectAgents } = await import('./registry')

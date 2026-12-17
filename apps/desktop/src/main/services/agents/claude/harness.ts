@@ -1,12 +1,17 @@
 import type { Harness } from '@forge/harness'
+import type { AgentId, ModelOption } from '@shared/models'
+import { detectClaude } from './detect'
+import { claudeModels, claudeOptions } from '../models'
 import { runClaude } from './run'
 import { hasSavedSession } from './sessions'
 
 /** Claude Code, over `claude -p` stream-json. */
-export const claudeHarness: Harness<'claude'> = {
+export const claudeHarness: Harness<AgentId, ModelOption> = {
   id: 'claude',
   meta: { product: 'Claude' },
   // Claude runs without the project's own settings, so its notes come from Forge.
+  detect: (env) => detectClaude(env),
+  models: async (status) => claudeOptions(status, await claudeModels(status)),
   can: { slashCommands: true, projectNotes: false },
   run: (turn, program) =>
     runClaude({

@@ -1,9 +1,11 @@
 import { chmod, mkdtemp, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { describe } from 'vitest'
+import { describe, vi } from 'vitest'
 import { describeHarness, FAKE_ACP_AGENT } from '@forge/harness/testing'
-import { antigravityHarness } from './harness'
+
+vi.mock('../instructions', () => ({ FORGE_PLUGIN_DIR: '/dev/null' }))
+const { antigravityHarness } = await import('./harness')
 
 // Antigravity's harness against the standard's conformance suite, with a stand-in
 // `agy` (it's started with `acp …` arguments, so it's an executable script).

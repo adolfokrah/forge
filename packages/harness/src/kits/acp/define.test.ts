@@ -6,6 +6,17 @@ const fake = defineAcpHarness({
   id: 'fake-acp',
   meta: { product: 'Fake' },
   can: { slashCommands: true, projectNotes: true },
+  binary: 'fake-acp',
+  models: async () => [
+    {
+      id: 'fake-model',
+      label: 'Fake',
+      family: 'fake',
+      agent: 'fake-acp',
+      available: true,
+      note: null
+    }
+  ],
   agent: { name: 'Fake' },
   args: () => ['-e', FAKE_ACP_AGENT]
 })

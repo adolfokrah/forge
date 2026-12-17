@@ -1,11 +1,17 @@
 import { join } from 'path'
 import type { Harness } from '@forge/harness'
+import type { AgentId, ModelOption } from '@shared/models'
+import { detectAntigravity } from './detect'
+import { antigravityModels } from '../models'
+import { antigravityOptions } from '../model-options'
 import { runAntigravity } from './run'
 
 /** Google's Antigravity CLI (Gemini), over ACP (`agy acp`). */
-export const antigravityHarness: Harness<'antigravity'> = {
+export const antigravityHarness: Harness<AgentId, ModelOption> = {
   id: 'antigravity',
   meta: { product: 'Gemini' },
+  detect: (env) => detectAntigravity(env),
+  models: async (status) => antigravityOptions(status, await antigravityModels(status)),
   can: { slashCommands: true, projectNotes: true },
   run: (turn, program) =>
     runAntigravity({

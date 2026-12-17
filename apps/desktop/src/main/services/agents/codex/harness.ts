@@ -1,11 +1,16 @@
 import type { Harness } from '@forge/harness'
+import type { AgentId, ModelOption } from '@shared/models'
+import { detectCodex } from './detect'
+import { gptModels } from '../models'
 import { runCodex } from './run'
 
 /** ChatGPT's Codex, over `codex app-server`. */
-export const codexHarness: Harness<'codex'> = {
+export const codexHarness: Harness<AgentId, ModelOption> = {
   id: 'codex',
   meta: { product: 'ChatGPT (Codex)' },
   // Codex has no "/" commands: Forge names the skill instead.
+  detect: (env) => detectCodex(env),
+  models: (status) => gptModels(status),
   can: { slashCommands: false, projectNotes: true },
   run: (turn, program) =>
     runCodex({
