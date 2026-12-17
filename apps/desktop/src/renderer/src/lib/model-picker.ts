@@ -64,7 +64,8 @@ export function filterModels(models: ModelOption[], query: string): ModelOption[
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   if (!words.length) return models
   return models.filter((m) => {
-    const text = `${m.label} ${m.id}`.toLowerCase()
+    // The Free tag counts too: "free" finds the free models.
+    const text = `${m.label} ${m.id}${m.free ? ' free' : ''}`.toLowerCase()
     return words.every((w) => text.includes(w))
   })
 }

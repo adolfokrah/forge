@@ -85,11 +85,11 @@ describe('model picker', () => {
     const list = [
       model({ id: 'opencode/big-pickle', label: 'Big Pickle' }),
       model({ id: 'openrouter/moonshotai/kimi-k2', label: 'Openrouter · Moonshotai/kimi K2' }),
-      model({ id: 'opencode/hy4-flash-free', label: 'Hy4 Flash (free)' })
+      model({ id: 'opencode/hy4-flash-free', label: 'Hy4 Flash', free: true })
     ]
     expect(filterModels(list, '')).toEqual(list)
     expect(filterModels(list, 'KIMI').map((m) => m.id)).toEqual(['openrouter/moonshotai/kimi-k2'])
-    expect(filterModels(list, 'flash free').map((m) => m.label)).toEqual(['Hy4 Flash (free)'])
+    expect(filterModels(list, 'flash free').map((m) => m.label)).toEqual(['Hy4 Flash'])
     expect(filterModels(list, 'gpt')).toEqual([])
   })
 })

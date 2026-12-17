@@ -68,6 +68,8 @@ export interface ModelChoice {
   available: boolean
   /** Why it can't be used yet, in plain words. */
   note: string | null
+  /** Costs nothing to use (shown as a "Free" tag, not in its name). */
+  free?: boolean
 }
 
 /** Download progress while Forge installs a harness's program. */

@@ -19,12 +19,17 @@ export function clearOpencodeModels(): void {
 /** OpenCode's own default model, listed first. */
 const DEFAULT = 'opencode/big-pickle'
 
+/** OpenCode's free models: "-free" ids, and its default (Big Pickle, free for now). */
+export function isFreeModel(id: string): boolean {
+  return id.endsWith('-free') || id === DEFAULT
+}
+
 /** A model's name for the picker: "Big Pickle", or "OpenRouter · Kimi K2" (its provider first). */
 export function opencodeLabel(id: string): string {
   const [provider, ...rest] = id.split('/')
   // The model's own name: the last part of its id ("moonshotai/kimi-k2" is "Kimi K2").
   const name = (rest.at(-1) ?? id)
-    .replace(/-free$/, ' (free)')
+    .replace(/-free$/, '')
     .split('-')
     .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w))
     .join(' ')
@@ -69,6 +74,7 @@ export async function opencodeModels(
     family: 'opencode',
     agent: 'opencode',
     available: true,
-    note: null
+    note: null,
+    free: isFreeModel(id)
   }))
 }

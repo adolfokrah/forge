@@ -56,6 +56,8 @@ export interface ModelOption {
   available: boolean
   /** Why it can't be used yet, in plain words. */
   note: string | null
+  /** Costs nothing to use (a "Free" tag in the picker). */
+  free?: boolean
 }
 
 /** A slash command or skill the AI can run, for the composer's / menu. */

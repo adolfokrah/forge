@@ -5,7 +5,7 @@ import { Item } from '@renderer/components/ui/item'
 import { cn } from '@renderer/lib/cn'
 import { isRecommended, shortModelLabel } from '@renderer/lib/model-picker'
 
-/** One model in the picker's right pane (.md): its name, Recommended for the AI's own default, a check when picked. */
+/** One model in the picker's right pane (.md): its name, Free and Recommended tags, a check when picked. */
 export function ModelRow({
   model,
   selected,
@@ -26,6 +26,14 @@ export function ModelRow({
       <button type="button" role="radio" aria-checked={selected} onClick={onPick}>
         <span className="min-w-0 flex-1">
           <b className="text-[14.5px] font-medium">{shortModelLabel(model.label)}</b>
+          {model.free && (
+            <Badge
+              variant="secondary"
+              className="ml-[8px] h-auto rounded-full px-[7px] py-px align-[1px] text-[11.5px] font-medium"
+            >
+              Free
+            </Badge>
+          )}
           {isRecommended(model) && (
             <Badge className="ml-[8px] h-auto rounded-full px-[7px] py-px align-[1px] text-[11.5px] font-medium">
               Recommended
