@@ -92,9 +92,7 @@ describe('the DeepSeek runner', () => {
             envVar: 'FORGE_MCP_SHOP_TOKEN'
           }
         ],
-        alwaysTools: [],
-        instructions: '',
-        reminder: ''
+        alwaysTools: []
       },
       ask: asking(asked),
       onEvent: (e) => events.push(e)
@@ -265,9 +263,7 @@ describe('a connector that cannot connect', () => {
         pluginDirs: [],
         skillRoots: [],
         mcp: [{ name: 'shop', url: 'https://mcp.example/mcp', token: 'tok', envVar: 'X' }],
-        alwaysTools: [],
-        instructions: '',
-        reminder: ''
+        alwaysTools: []
       },
       onEvent: (e) => events.push(e)
     })

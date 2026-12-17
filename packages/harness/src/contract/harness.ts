@@ -1,6 +1,7 @@
 // The harness contract: what one AI helper (a CLI agent, an ACP agent or a model SDK)
 // tells Forge about itself, and how Forge runs a turn with it.
 
+import type { ChildProcessWithoutNullStreams } from 'child_process'
 import type { Run, Turn } from './turn'
 
 /** How a harness was found on this computer, and whether it's signed in. */
@@ -31,6 +32,16 @@ export interface Program {
   launcher?: string
 }
 
+/** What Forge lends a harness while it runs: things that differ per computer. */
+export interface HarnessHost {
+  /** Starts a program the way Forge does on this OS (Windows `.cmd` shims, no window). */
+  spawn: (
+    command: string,
+    args: readonly string[],
+    options: { env: Record<string, string | undefined>; stdio: 'pipe'; cwd?: string }
+  ) => ChildProcessWithoutNullStreams
+}
+
 /** What a harness supports. Forge works around what it doesn't. */
 export interface Capabilities {
   /** Runs `/name` skill commands itself; otherwise Forge rewords them as a request. */
@@ -50,6 +61,8 @@ export interface Harness<Id extends string = string> {
   id: Id
   meta: HarnessMeta
   can: Capabilities
+  /** Why this program can't run a turn (in plain words), or null when it can. */
+  checkProgram?(program: Program): string | null
   /** Runs one turn. Events stream through `turn.onEvent`; the last is always `done`. */
-  run(turn: Turn, program: Program): Run | Promise<Run>
+  run(turn: Turn, program: Program, host: HarnessHost): Run | Promise<Run>
 }

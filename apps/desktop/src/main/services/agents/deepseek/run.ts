@@ -1,7 +1,7 @@
 import type { AgentEvent, Effort, PermissionLevel } from '@shared/models'
+import type { TurnTools } from '@forge/harness'
 import { runAcpTurn } from '@forge/harness/kits/acp'
 import type { AskUser } from '../ask-user'
-import type { RunConnectors } from '../../connectors/run-config'
 import { DeepSeekAcp, type AcpSession } from './acp'
 
 // One chat turn with DeepSeek Harness over ACP, on the harness standard's ACP kit. Only
@@ -35,7 +35,7 @@ export function runDeepSeek(opts: {
   sessionId?: string
   /** What every new session should be told (the project's notes and skills). */
   instructions?: string
-  connectors?: RunConnectors
+  connectors?: TurnTools
   ask: AskUser
   onEvent: (e: AgentEvent) => void
 }): DeepSeekRun {

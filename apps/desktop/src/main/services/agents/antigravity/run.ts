@@ -1,8 +1,8 @@
 import { rm } from 'fs/promises'
+import type { TurnTools } from '@forge/harness'
 import type { AgentEvent, Effort, PermissionLevel } from '@shared/models'
 import { runAcpTurn } from '@forge/harness/kits/acp'
 import type { AskUser } from '../ask-user'
-import type { RunConnectors } from '../../connectors/run-config'
 import { AntigravityAcp, type AcpSession } from './acp'
 import { skillsNote, stageSkills } from './skills'
 
@@ -39,7 +39,7 @@ export function runAntigravity(opts: {
   instructions?: string
   /** Forge's, the connectors' and the project's skill folders. */
   skillRoots?: string[]
-  connectors?: RunConnectors
+  connectors?: TurnTools
   ask: AskUser
   onEvent: (e: AgentEvent) => void
 }): AntigravityRun {

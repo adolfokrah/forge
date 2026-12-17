@@ -9,13 +9,6 @@ import type { ChildProcessWithoutNullStreams } from 'child_process'
 
 type Pending = { resolve: (v: unknown) => void; reject: (e: Error) => void }
 
-/** Starts the agent process. The host's own (it knows how to launch tools on each OS). */
-export type SpawnAgent = (
-  command: string,
-  args: readonly string[],
-  options: { env: Record<string, string | undefined>; stdio: 'pipe' }
-) => ChildProcessWithoutNullStreams
-
 /** The least every `session/new` reply carries. */
 export interface AcpSessionBase {
   sessionId: string
