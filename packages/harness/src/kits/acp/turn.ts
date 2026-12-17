@@ -93,7 +93,7 @@ export function runAcpTurn<S extends AcpSessionBase>(opts: AcpTurnOptions<S>): R
       if (!id) return
       if (!started.has(id)) {
         started.add(id)
-        opts.onEvent({ type: 'step-start', step: stepFor(update) })
+        opts.onEvent({ type: 'step-start', step: stepFor(update, servers) })
       }
       const output = blocksText(update.content)
       if (output.trim()) opts.onEvent({ type: 'step-output', id, text: tail(output) })
@@ -109,12 +109,14 @@ export function runAcpTurn<S extends AcpSessionBase>(opts: AcpTurnOptions<S>): R
     }
   }
 
+  // The session's MCP servers, so their tools read as "Use shop: list orders".
+  const servers = opts.mcp.map((m) => m.name)
   // The permission level now: the person may change it mid-reply (setPermissions).
   let permissions = opts.permissions
 
   /** A tool needs the person's approval; answer with the matching ACP option. */
   const onPermission = (request: AcpPermissionRequest): Promise<string | null> =>
-    answerPermission(request, permissions, opts.ask, opts.name)
+    answerPermission(request, permissions, opts.ask, opts.name, servers)
 
   /** What a turn's stop reason means for the reply. */
   const outcome = (stopReason: string | undefined): { ok: boolean; message: string | null } => {

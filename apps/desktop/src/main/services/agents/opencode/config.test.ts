@@ -3,9 +3,29 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import type { Turn } from '@forge/harness'
-import { configuredMcpServers, opencodeEnv, runConfig } from './config'
+import {
+  configuredMcpServers,
+  opencodeEnv,
+  opencodeToolName,
+  permissionRules,
+  runConfig
+} from './config'
 
 describe('OpenCode’s settings for a Forge run', () => {
+  it('names MCP tools the way OpenCode does', () => {
+    expect(opencodeToolName('mcp__forge-browser__look')).toBe('forge-browser_look')
+    expect(opencodeToolName('mcp__neon__list.projects')).toBe('neon_list_projects')
+    expect(opencodeToolName('Bash(ls:*)')).toBeNull()
+  })
+
+  it('asks before everything but looking, editing and Forge’s safe tools', () => {
+    const rules = permissionRules([])
+    expect(Object.keys(rules)[0]).toBe('*')
+    expect(rules['*']).toBe('ask')
+    expect(rules.read).toMatchObject({ '*': 'allow', '*.env': 'ask' })
+    expect(rules.question).toBe('deny')
+  })
+
   it('finds the person’s own MCP servers in a JSONC config', () => {
     const jsonc = `{
       // mine
@@ -17,11 +37,23 @@ describe('OpenCode’s settings for a Forge run', () => {
   })
 
   it('asks before commands and web pages, turns the person’s servers off, and never shares', () => {
-    const config = runConfig({ instructionsFile: '/i.md', skills: ['/s'], userServers: ['linear'] })
+    const config = runConfig({
+      instructionsFile: '/i.md',
+      skills: ['/s'],
+      userServers: ['linear'],
+      alwaysTools: ['mcp__forge-browser__look', 'mcp__neon__list.projects']
+    })
     expect(config).toMatchObject({
       instructions: ['/i.md'],
       skills: ['/s'],
-      permission: { bash: 'ask', webfetch: 'ask', edit: 'allow' },
+      permission: {
+        '*': 'ask',
+        bash: 'ask',
+        webfetch: 'ask',
+        edit: 'allow',
+        'forge-browser_look': 'allow',
+        neon_list_projects: 'allow'
+      },
       mcp: { linear: { enabled: false } },
       share: 'disabled'
     })

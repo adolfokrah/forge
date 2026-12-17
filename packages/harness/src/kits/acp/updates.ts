@@ -47,13 +47,39 @@ export function tail(text: string): string {
   return text.length <= limit ? text : `…\n${text.slice(-limit)}`
 }
 
+/**
+ * An MCP tool's call in plain words, for agents that name them `<server>_<tool>`
+ * (OpenCode): "shop_list_orders" is "Use shop: list orders". Null for anything else.
+ */
+export function mcpToolLabel(title: string, servers: string[]): string | null {
+  for (const server of servers) {
+    const prefix = `${server.replace(/[^\w-]/g, '_')}_`
+    if (title.startsWith(prefix) && title.length > prefix.length)
+      return `Use ${server}: ${title.slice(prefix.length).replace(/[_.]/g, ' ')}`
+  }
+  return null
+}
+
+/** Plain words for a tool an agent names only by its id (OpenCode's "skill"). */
+const TOOL_LABEL: Record<string, string> = {
+  skill: 'Followed a skill',
+  todowrite: 'Updated the to-do list',
+  todoread: 'Checked the to-do list',
+  webfetch: 'Fetched a page',
+  websearch: 'Searched the web',
+  task: 'Asked a helper',
+  glob: 'Looked for files',
+  grep: 'Searched the project',
+  list: 'Looked through a folder'
+}
+
 /** The label and detail a step shows, from whatever the tool call describes. */
-export function stepFor(update: AcpUpdate): AgentStep {
+export function stepFor(update: AcpUpdate, servers: string[] = []): AgentStep {
   const kind = typeof update.kind === 'string' ? update.kind : 'other'
-  const label =
-    typeof update.title === 'string' && update.title.trim()
-      ? update.title
-      : (KIND_LABEL[kind] ?? KIND_LABEL.other)
+  const title = typeof update.title === 'string' ? update.title.trim() : ''
+  const label = title
+    ? (mcpToolLabel(title, servers) ?? TOOL_LABEL[title] ?? title)
+    : (KIND_LABEL[kind] ?? KIND_LABEL.other)
   const locations = Array.isArray(update.locations) ? update.locations : []
   const paths = locations
     .map((l) => (l as { path?: unknown }).path)

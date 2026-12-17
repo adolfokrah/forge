@@ -8,9 +8,9 @@ import type { Turn } from '@forge/harness'
 // instructions and skills go in; the project's own OpenCode config (opencode.json,
 // .opencode/) stays out, since a repo someone clones must not widen what the AI may do
 // or add tools; and the person's own MCP servers, plugins and Claude Code files stay
-// out too, as for Claude and Codex. OpenCode asks before commands and web pages, so
-// Forge answers at the permission level the person picked (and follows a change
-// mid-reply); editing files in the project never asks, as with the other AIs.
+// out too, as for Claude and Codex. OpenCode asks before commands, web pages and MCP
+// tools (see permissionRules), so Forge answers at the permission level the person picked
+// (and follows a change mid-reply).
 
 /** The MCP servers a person's own OpenCode config defines (`"mcp": { "<name>": … }`). */
 export function configuredMcpServers(jsonc: string): string[] {
@@ -35,17 +35,62 @@ async function userConfig(env: Record<string, string | undefined>): Promise<stri
   return ''
 }
 
+/**
+ * OpenCode's name for an MCP tool Forge calls `mcp__<server>__<tool>`: `<server>_<tool>`,
+ * with anything but letters, digits, `_` and `-` as `_`.
+ */
+export function opencodeToolName(forgeName: string): string | null {
+  const m = forgeName.match(/^mcp__(.+?)__(.+)$/)
+  return m ? `${m[1]}_${m[2]}`.replace(/[^\w-]/g, '_') : null
+}
+
+/**
+ * What OpenCode asks about. Everything asks unless allowed here, MCP tools included:
+ * looking at, searching and editing the project, the to-do list and skills never ask
+ * (as with the other AIs), and neither do the MCP tools Forge marks safe. Commands, web
+ * pages, folders outside the project and `.env` files ask. Forge answers each ask at the
+ * person's permission level, so "Auto" and "Skip" never show a card.
+ */
+export function permissionRules(alwaysTools: string[]): Record<string, unknown> {
+  return {
+    '*': 'ask',
+    read: { '*': 'allow', '*.env': 'ask', '*.env.*': 'ask', '*.env.example': 'allow' },
+    edit: 'allow',
+    glob: 'allow',
+    grep: 'allow',
+    list: 'allow',
+    lsp: 'allow',
+    todowrite: 'allow',
+    skill: 'allow',
+    task: 'allow',
+    bash: 'ask',
+    webfetch: 'ask',
+    websearch: 'ask',
+    external_directory: 'ask',
+    doom_loop: 'ask',
+    // Forge shows the AI's questions its own way; OpenCode's question tool stays off.
+    question: 'deny',
+    ...Object.fromEntries(
+      alwaysTools.flatMap((t) => {
+        const name = opencodeToolName(t)
+        return name ? [[name, 'allow']] : []
+      })
+    )
+  }
+}
+
 /** OpenCode's config for a run, as OPENCODE_CONFIG_CONTENT takes it. */
 export function runConfig(opts: {
   instructionsFile: string
   skills: string[]
   userServers: string[]
+  alwaysTools: string[]
 }): Record<string, unknown> {
   return {
     $schema: 'https://opencode.ai/config.json',
     instructions: [opts.instructionsFile],
     skills: opts.skills,
-    permission: { bash: 'ask', webfetch: 'ask', edit: 'allow' },
+    permission: permissionRules(opts.alwaysTools),
     mcp: Object.fromEntries(opts.userServers.map((name) => [name, { enabled: false }])),
     share: 'disabled',
     autoupdate: false
@@ -67,7 +112,8 @@ export async function opencodeEnv(
   const config = runConfig({
     instructionsFile,
     skills: [...turn.tools.skillRoots, join(turn.forgePluginDir, 'skills')],
-    userServers: configuredMcpServers(await userConfig(env))
+    userServers: configuredMcpServers(await userConfig(env)),
+    alwaysTools: turn.tools.alwaysTools
   })
   return {
     OPENCODE_CONFIG_CONTENT: JSON.stringify(config),
