@@ -1,5 +1,6 @@
 import type { MotionPick } from './motion'
 import type { AgentId } from './agents'
+import type { PermissionLevel } from '@forge/harness'
 
 // Projects and what they hold: the preview, chats, files, versions and settings.
 
@@ -162,11 +163,8 @@ export interface ProjectSettings {
   permissions: PermissionLevel
 }
 
-/**
- * How much the AI asks before acting: ask before running code or going online,
- * let a safety check approve routine actions, or never ask (dangerous).
- */
-export type PermissionLevel = 'ask' | 'auto' | 'skip'
+/** How much the AI asks before acting (part of the harness standard). */
+export type { PermissionLevel }
 
 /** What the Code tab compares files with: the version before the latest AI reply, or the last saved version. */
 export type ChangeBase = 'reply' | 'saved'

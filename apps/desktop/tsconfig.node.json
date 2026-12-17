@@ -1,12 +1,14 @@
 {
   "extends": "@electron-toolkit/tsconfig/tsconfig.node.json",
-  "include": ["electron.vite.config.*", "vitest.config.*", "motion-editor/**/*.ts", "src/main/**/*", "src/preload/**/*", "src/shared/**/*"],
+  "include": ["electron.vite.config.*", "vitest.config.*", "motion-editor/**/*.ts", "src/main/**/*", "src/preload/**/*", "src/shared/**/*", "../../packages/harness/src/**/*"],
   "compilerOptions": {
     "composite": true,
     "types": ["electron-vite/node"],
     "baseUrl": ".",
     "paths": {
-      "@shared/*": ["src/shared/*"]
+      "@shared/*": ["src/shared/*"],
+      "@forge/harness": ["../../packages/harness/src/index.ts"],
+      "@forge/harness/*": ["../../packages/harness/src/*"]
     }
   }
 }

@@ -3,6 +3,7 @@ import { defineConfig } from 'vitest/config'
 
 const alias = {
   '@shared': resolve('src/shared'),
+  '@forge/harness': resolve('../../packages/harness/src'),
   '@renderer': resolve('src/renderer/src'),
   '@connectors': resolve('resources/connectors')
 }
@@ -18,6 +19,7 @@ export default defineConfig({
           include: [
             'src/main/**/*.test.ts',
             'src/shared/**/*.test.ts',
+            '../../packages/harness/src/**/*.test.ts',
             'motion-editor/**/*.test.ts'
           ],
           environment: 'node'
