@@ -10,6 +10,11 @@ let cache: { at: number; ids: string[] } | null = null
 /** Every OpenCode model id seen, so an id from its list is routed back to it. */
 export const opencodeIds = new Set<string>()
 
+/** Forgets the list, so a newly connected provider's models show. */
+export function clearOpencodeModels(): void {
+  cache = null
+}
+
 /** OpenCode's own default model, listed first. */
 const DEFAULT = 'opencode/big-pickle'
 

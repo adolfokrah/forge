@@ -42,7 +42,7 @@ describe('missingList', () => {
   it('names what blocks Continue', () => {
     expect(missingList([tool(), tool({ id: 'node', ok: false })], false)).toEqual([
       'Node.js',
-      'Claude or ChatGPT (set up and signed in)'
+      'an AI helper (OpenCode works free, with no account)'
     ])
     expect(missingList(null, true)).toEqual([])
   })

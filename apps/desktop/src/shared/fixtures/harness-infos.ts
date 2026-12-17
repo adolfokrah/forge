@@ -6,12 +6,14 @@ const info = (
   id: string,
   meta: Omit<HarnessMeta, 'tile'>,
   apiKey: HarnessInfo['apiKey'] = null,
-  terminalSignIn = !!apiKey
+  terminalSignIn = !!apiKey,
+  providers: HarnessInfo['providers'] = null
 ): HarnessInfo => ({
   id,
   meta: { ...meta, tile: '<svg xmlns="http://www.w3.org/2000/svg"/>' },
   terminalSignIn,
-  apiKey
+  apiKey,
+  providers
 })
 
 export const HARNESS_INFOS: HarnessInfo[] = [
@@ -76,9 +78,14 @@ export const HARNESS_INFOS: HarnessInfo[] = [
       about:
         'Builds with free OpenCode models, or any model provider you connect. Forge downloads OpenCode once (about 65 MB).',
       signInLabel: 'Connect a provider',
-      signedOutText: 'Connect a model provider in OpenCode.'
+      signedOutText: 'Connect a model provider in OpenCode.',
+      badge: 'Free, no account'
     },
     null,
-    true
+    true,
+    [
+      { id: 'chatgpt', label: 'ChatGPT Plus or Pro', kind: 'plan', note: 'Sign in with ChatGPT' },
+      { id: 'openrouter', label: 'OpenRouter', kind: 'key', note: 'Hundreds of models' }
+    ]
   )
 ]

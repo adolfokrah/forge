@@ -163,6 +163,8 @@ const forge = {
     install: (target: Installable) => invoke('setup:install', target),
     signIn: (agent: import('@shared/models').AgentId) => invoke('setup:sign-in', agent),
     signOut: (agent: import('@shared/models').AgentId) => invoke('setup:sign-out', agent),
+    connectProvider: (agent: import('@shared/models').AgentId, provider: string) =>
+      invoke('setup:connect-provider', agent, provider),
     signInInTerminal: (agent: import('@shared/models').AgentId) =>
       invoke('setup:sign-in-terminal', agent),
     setApiKey: (agent: import('@shared/models').AgentId, key: string | null) =>

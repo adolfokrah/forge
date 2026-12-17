@@ -15,7 +15,8 @@ export type {
   GeneratedMedia,
   HarnessInfo,
   HarnessMeta,
-  ApiKeyInfo
+  ApiKeyInfo,
+  ProviderOption
 } from '@forge/harness'
 
 /**

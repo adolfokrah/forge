@@ -8,6 +8,8 @@ import { getUserEnv, resetUserEnv } from '../shell-env'
 import { openTerminal } from '../terminal-login'
 import { opencodeEnv } from './config'
 import { opencodeIds, opencodeModels } from './models'
+import { connectProvider } from './connect'
+import { connectedProviders, PROVIDERS, providerNames } from './providers'
 
 /** OpenCode's own sign-in for a model provider, in a terminal (it lists them to pick). */
 async function providerLogin(): Promise<{ opened: boolean; command: string }> {
@@ -32,7 +34,8 @@ export const opencodeHarness: Harness<AgentId, ModelOption> = defineAcpHarness({
       'Builds with free OpenCode models, or any model provider you connect. Forge downloads OpenCode once (about 65 MB).',
     signInLabel: 'Connect a provider',
     signedOutText: 'Connect a model provider in OpenCode.',
-    tile
+    tile,
+    badge: 'Free, no account'
   },
   // OpenCode runs "/" commands itself. It doesn't read the project's notes here (its
   // project config is off), so Forge adds them to the instructions.
@@ -49,7 +52,8 @@ export const opencodeHarness: Harness<AgentId, ModelOption> = defineAcpHarness({
           version: prog.version,
           // Its free models need no account: it's ready once it's here.
           loggedIn: true,
-          account: null,
+          // The providers connected in OpenCode, so connecting one reloads the models.
+          account: providerNames(await connectedProviders(prog.env)) || null,
           plan: null,
           managed: prog.managed
         }
@@ -62,10 +66,15 @@ export const opencodeHarness: Harness<AgentId, ModelOption> = defineAcpHarness({
   models: async (status) =>
     opencodeModels(status as Parameters<typeof opencodeModels>[0], await getUserEnv()),
   ownsModel: (id) => opencodeIds.has(id) || id.startsWith('opencode/'),
-  readyText: () => 'Ready · free OpenCode models, and any provider you connect',
+  readyText: (agent) =>
+    agent.account
+      ? `Ready · free OpenCode models, plus ${agent.account}`
+      : 'Ready · free OpenCode models. Connect a provider for more.',
   account: {
     signIn: async () => void (await providerLogin()),
     signInInTerminal: providerLogin,
+    providers: PROVIDERS.map(({ id, label, kind, note }) => ({ id, label, kind, note })),
+    connectProvider,
     signOut: async () => {
       const prog = await agentProgram('opencode', await getUserEnv())
       if (prog) await openTerminal(prog.bin, ['auth', 'logout'], prog.env)

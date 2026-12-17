@@ -3,6 +3,7 @@ import { Button } from '@renderer/components/ui/button'
 import { ItemActions } from '@renderer/components/ui/item'
 import { Spinner } from '@renderer/components/ui/spinner'
 import { QUIET_BUTTON } from '../../lib/classes'
+import { ConnectProviderMenu } from '@renderer/features/agents/components/ConnectProviderMenu'
 import { RemoveKeyButton } from './RemoveKeyButton'
 
 /**
@@ -25,6 +26,7 @@ export function AgentReadyActions({
         Ready
       </span>
       <span className="flex items-center">
+        <ConnectProviderMenu agent={agent.id} className={QUIET_BUTTON} />
         <RemoveKeyButton agent={agent} className={QUIET_BUTTON} />
         <Button
           variant="ghost"

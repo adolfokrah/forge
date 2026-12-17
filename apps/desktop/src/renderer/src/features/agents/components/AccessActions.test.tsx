@@ -21,6 +21,7 @@ const agent = (id: AgentStatus['id']): Ready => ({
 const access: AgentAccess = {
   name: 'An AI',
   optional: false,
+  badge: null,
   progress: undefined,
   installing: false,
   waiting: false,

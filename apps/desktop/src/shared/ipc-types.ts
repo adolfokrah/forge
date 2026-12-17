@@ -163,6 +163,11 @@ export type IpcChannelMap = {
     args: [agent: AgentId]
     return: IpcResult<{ opened: boolean; command: string }>
   }
+  /** Connects a model provider in an AI that reaches many (OpenCode), in its own sign-in. */
+  'setup:connect-provider': {
+    args: [agent: AgentId, provider: string]
+    return: IpcResult<{ opened: boolean; command: string }>
+  }
   'setup:api-key': {
     args: [agent: AgentId, key: string | null]
     return: IpcResult<null>

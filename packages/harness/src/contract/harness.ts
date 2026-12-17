@@ -75,6 +75,18 @@ export interface InstallProgress {
   message: string
 }
 
+/** A model provider a harness can connect (OpenCode reaches hundreds). */
+export interface ProviderOption {
+  /** The harness's own id for this choice. */
+  id: string
+  /** Its name, as people know it: "ChatGPT Plus or Pro", "OpenRouter". */
+  label: string
+  /** `plan`: uses a subscription the person pays for; `key`: an API key, paid per use. */
+  kind: 'plan' | 'key'
+  /** A few words on what it is or needs. */
+  note?: string
+}
+
 /** Signing the harness's own account in and out. */
 export interface HarnessAccount {
   /** Starts the AI's own sign-in (a browser, usually) in the background. */
@@ -82,6 +94,10 @@ export interface HarnessAccount {
   signOut(): Promise<void>
   /** Its own login in a terminal window, for when the browser can't call back. */
   signInInTerminal?(): Promise<{ opened: boolean; command: string }>
+  /** Model providers it can connect, subscriptions first: shown as "Connect a provider". */
+  providers?: ProviderOption[]
+  /** Connects one of `providers` (its own sign-in, in a terminal), or any other with 'other'. */
+  connectProvider?(id: string): Promise<{ opened: boolean; command: string }>
   /** An API key to bill instead of the person's plan: how to ask for it, and where it goes. */
   apiKey?: ApiKeyInfo & {
     set(key: string): Promise<void>
@@ -121,6 +137,8 @@ export interface HarnessMeta {
   tile: string
   /** Forge can't build without it (Claude); the others are shown as optional. */
   required?: boolean
+  /** A short tag next to its name in Setup instead of "Optional" ("Free, no account"). */
+  badge?: string
 }
 
 /** An API key a harness can bill instead of the person's plan. */
@@ -138,6 +156,8 @@ export interface HarnessInfo {
   /** Its own login in a terminal window is offered. */
   terminalSignIn: boolean
   apiKey: ApiKeyInfo | null
+  /** Model providers it can connect ("Connect a provider"), or null. */
+  providers: ProviderOption[] | null
 }
 
 export interface Harness<Id extends string = string, Model extends ModelChoice = ModelChoice> {
@@ -183,6 +203,7 @@ export function harnessInfo(harness: Harness): HarnessInfo {
     terminalSignIn: !!harness.account?.signInInTerminal,
     apiKey: harness.account?.apiKey
       ? { label: harness.account.apiKey.label, placeholder: harness.account.apiKey.placeholder }
-      : null
+      : null,
+    providers: harness.account?.connectProvider ? (harness.account.providers ?? []) : null
   }
 }

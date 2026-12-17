@@ -10,6 +10,7 @@ import {
 } from '@renderer/components/ui/item'
 import { AccessActions } from '@renderer/features/agents/components/AccessActions'
 import { AgentSignInButton } from '@renderer/features/agents/components/AgentSignInButton'
+import { ConnectProviderMenu } from '@renderer/features/agents/components/ConnectProviderMenu'
 import { cn } from '@renderer/lib/cn'
 import { useSetupAgent } from '../hooks/useSetupAgent'
 import { DETAIL, NAME, ROW, TILE } from '../lib/classes'
@@ -36,11 +37,18 @@ export function AgentRow({
         <ItemTitle className={NAME}>
           <span>{access.name}</span>
           {access.ready && isDefault && <Badge>Default</Badge>}
-          {!access.ready && access.optional && <Badge variant="outline">Optional</Badge>}
+          {!access.ready && access.optional && (
+            <Badge variant="outline">{access.badge ?? 'Optional'}</Badge>
+          )}
         </ItemTitle>
         <ItemDescription className={DETAIL}>{access.status}</ItemDescription>
         <SetupProgressBar p={access.progress} />
       </ItemContent>
+      {access.ready && (
+        <ItemActions className="flex-wrap justify-end">
+          <ConnectProviderMenu agent={agent.id} />
+        </ItemActions>
+      )}
       {!access.ready && (
         <ItemActions className="flex-wrap justify-end">
           {agent.installed ? (
