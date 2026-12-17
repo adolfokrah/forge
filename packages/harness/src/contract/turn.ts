@@ -63,6 +63,8 @@ export type HarnessEvent =
   | { type: 'file-draft'; draft: FileDraft }
   /** An image the AI made and saved outside the project; Forge copies it in. */
   | { type: 'image-saved'; path: string }
+  /** An image the AI made inside its reply (an image model's output); Forge saves and shows it. */
+  | { type: 'image-made'; data: string; mimeType: string }
 
 export interface Turn {
   /** The project folder: the AI works here. Always an absolute path. */

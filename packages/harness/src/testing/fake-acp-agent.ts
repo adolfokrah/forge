@@ -3,6 +3,7 @@
 //   USE_TOOL  runs a tool, asking permission first
 //   WAIT      never ends the turn (to test stopping)
 //   SLOW_TOOL like USE_TOOL, after a second (to change permissions meanwhile)
+//   MAKE_IMAGE answers with a picture in the reply itself (an image model)
 // Any session id but "gone" resumes. session/cancel ends a waiting turn as cancelled.
 // Every request is logged to FAKE_ACP_LOG, if set.
 
@@ -40,6 +41,7 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
       update(sid, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Done.' } })
       reply({ stopReason: 'end_turn' })
     }
+    if (text.includes('MAKE_IMAGE')) { update(sid, { sessionUpdate: 'agent_message_chunk', content: { type: 'image', mimeType: 'image/png', data: 'iVBORw0KGgo=' } }); return finish() }
     if (!text.includes('USE_TOOL') && !text.includes('SLOW_TOOL')) return finish()
     const delay = text.includes('SLOW_TOOL') ? 1000 : 0
     setTimeout(() => {

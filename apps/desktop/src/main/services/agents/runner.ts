@@ -44,6 +44,7 @@ import { saveAttachments, promptWithAttachments } from '../attachments/save'
 import { ensureIgnored } from '../projects/gitignore'
 import { watchMedia } from './media/watch'
 import { importCodexImage } from './media/import'
+import { saveMadeImage } from './media/save-made'
 import type { AskUser } from './ask-user'
 import { active } from './active-runs'
 import { snapshotFrames } from '../artifacts/history'
@@ -200,11 +201,19 @@ export async function sendMessage({
       .catch(() => undefined)
       .then(showMedia)
   }
+  // An image made inside the reply (an image model): saved in the project, then shown.
+  const onMadeImage = (data: string, mimeType: string): void => {
+    imports = imports
+      .then(() => saveMadeImage(project.path, data, mimeType))
+      .catch(() => undefined)
+      .then(showMedia)
+  }
   let ended: Promise<void> = Promise.resolve()
   const onEvent = (raw: HarnessEvent): void => {
     // Frames the AI writes show on the Artifacts board as they're typed.
     if (raw.type === 'file-draft') return artifactDraft(projectId, project.path, raw.draft)
     if (raw.type === 'image-saved') return onGeneratedImage(raw.path)
+    if (raw.type === 'image-made') return onMadeImage(raw.data, raw.mimeType)
     if (raw.type === 'done') {
       ended = imports.then(showMedia).then(() => forward(raw))
       return

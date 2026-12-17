@@ -24,6 +24,14 @@ export function contentText(block: unknown): string {
   return b?.type === 'text' && typeof b.text === 'string' ? b.text : ''
 }
 
+/** An image content block's picture (base64) and type, or null for anything else. */
+export function contentImage(block: unknown): { data: string; mimeType: string } | null {
+  const b = block as { type?: string; data?: unknown; mimeType?: unknown } | undefined
+  return b?.type === 'image' && typeof b.data === 'string' && b.data
+    ? { data: b.data, mimeType: typeof b.mimeType === 'string' ? b.mimeType : 'image/png' }
+    : null
+}
+
 /** Text out of ACP tool content blocks (output text, file diffs). */
 export function blocksText(blocks: unknown): string {
   if (!Array.isArray(blocks)) return ''

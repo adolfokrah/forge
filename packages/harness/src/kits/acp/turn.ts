@@ -3,8 +3,8 @@
 // text, and answer permission requests the way the person's permission level says.
 // A harness only says how to launch its agent and how to pick its model and effort.
 
-import type { AgentEvent, PermissionLevel } from '../../contract/events'
-import type { AskUser, McpServer, Run } from '../../contract/turn'
+import type { PermissionLevel } from '../../contract/events'
+import type { AskUser, HarnessEvent, McpServer, Run } from '../../contract/turn'
 import { BUILD_PLAN, PLAN_ONLY } from '../plan'
 import type {
   AcpClient,
@@ -15,7 +15,7 @@ import type {
 } from './client'
 import { mcpServersFor } from './mcp'
 import { answerPermission } from './permission'
-import { blocksText, contentText, stepFor, tail, todosFor } from './updates'
+import { blocksText, contentImage, contentText, stepFor, tail, todosFor } from './updates'
 
 /** How long a cancelled turn may take to end before the agent is stopped. */
 const CANCEL_GRACE_MS = 3000
@@ -50,7 +50,7 @@ export interface AcpTurnOptions<S extends AcpSessionBase> {
   sessionId?: string
   mcp: McpServer[]
   ask: AskUser
-  onEvent: (e: AgentEvent) => void
+  onEvent: (e: HarnessEvent) => void
 }
 
 /** Runs one turn with an ACP agent. */
@@ -77,6 +77,9 @@ export function runAcpTurn<S extends AcpSessionBase>(opts: AcpTurnOptions<S>): R
 
   const onUpdate = (update: AcpUpdate): void => {
     if (update.sessionUpdate === 'agent_message_chunk') {
+      // An image model answers with the picture itself: Forge saves and shows it.
+      const image = contentImage(update.content)
+      if (image) return opts.onEvent({ type: 'image-made', ...image })
       const text = contentText(update.content)
       if (!text) return
       turnText += text

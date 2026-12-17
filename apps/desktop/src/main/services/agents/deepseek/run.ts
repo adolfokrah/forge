@@ -1,6 +1,6 @@
-import type { AgentEvent, Effort, PermissionLevel } from '@shared/models'
+import type { Effort, PermissionLevel } from '@shared/models'
 import type { TurnTools } from '@forge/harness'
-import type { Run } from '@forge/harness'
+import type { HarnessEvent, Run } from '@forge/harness'
 import { runAcpTurn } from '@forge/harness/kits/acp'
 import type { AskUser } from '../ask-user'
 import { DeepSeekAcp, type AcpSession } from './acp'
@@ -36,7 +36,7 @@ export function runDeepSeek(opts: {
   instructions?: string
   connectors?: TurnTools
   ask: AskUser
-  onEvent: (e: AgentEvent) => void
+  onEvent: (e: HarnessEvent) => void
 }): DeepSeekRun {
   return runAcpTurn<AcpSession>({
     name: 'DeepSeek',

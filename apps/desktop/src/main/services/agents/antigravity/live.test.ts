@@ -97,7 +97,7 @@ describe.skipIf(!live)('the Antigravity CLI', () => {
 
   it('runs a real turn with instructions, a thinking level and no permission prompts', async () => {
     const cwd = await mkdtemp(join(tmpdir(), 'forge-agy-'))
-    const events: import('@shared/models').AgentEvent[] = []
+    const events: import('@forge/harness').HarnessEvent[] = []
     let text = ''
     const ask = (() => ({
       answer: Promise.resolve(null)

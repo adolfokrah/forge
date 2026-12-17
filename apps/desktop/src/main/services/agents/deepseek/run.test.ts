@@ -1,3 +1,4 @@
+import type { HarnessEvent } from '@forge/harness'
 import { mkdtemp, readFile, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
@@ -68,7 +69,7 @@ describe('the DeepSeek runner', () => {
   it('turns an ACP turn into text, steps, todos, an approval and a done', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'forge-dsh-run-'))
     const log = join(dir, 'config.log')
-    const events: AgentEvent[] = []
+    const events: HarnessEvent[] = []
     const asked: unknown[] = []
 
     const run = runDeepSeek({
@@ -163,7 +164,7 @@ describe.skipIf(!liveDsh || !liveHome)('the DeepSeek runner, live', () => {
       patch,
       '- id: acp\n  config:\n    provider: deepseek-account\n    model: deepseek-flash\n'
     )
-    const events: AgentEvent[] = []
+    const events: HarnessEvent[] = []
     const run = runDeepSeek({
       command: liveDsh!,
       args: ['--profile', 'acp', '--patch', patch],
@@ -189,7 +190,7 @@ describe('DeepSeek model values', () => {
   it('sends the route pair, not a bare name, when a resume has no catalog', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'forge-dsh-resume-'))
     const log = join(dir, 'config.log')
-    const events: AgentEvent[] = []
+    const events: HarnessEvent[] = []
     const run = runDeepSeek({
       command: process.execPath,
       args: ['-e', FAKE_AGENT],
@@ -227,7 +228,7 @@ describe.skipIf(!liveRun)('the DeepSeek runner, real turn', () => {
     expect(own).toBeTruthy()
     const ws = await mkdtemp(join(tmpdir(), 'forge-dsh-turn-'))
     const patch = await runPatch([], join(ws, 'patch'))
-    const events: AgentEvent[] = []
+    const events: HarnessEvent[] = []
     const run = runDeepSeek({
       command: own!.node,
       args: [own!.launcher, '--profile', 'acp', '--patch', patch],
@@ -250,7 +251,7 @@ describe('a connector that cannot connect', () => {
   it('does not take the turn with it', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'forge-dsh-mcp-'))
     const log = join(dir, 'mcp.log')
-    const events: AgentEvent[] = []
+    const events: HarnessEvent[] = []
     const run = runDeepSeek({
       command: process.execPath,
       args: ['-e', FAKE_AGENT],
@@ -280,7 +281,7 @@ describe('a connector that cannot connect', () => {
 
 describe('a resumed session that refuses the message', () => {
   it('is retried in a fresh session instead of failing', async () => {
-    const events: AgentEvent[] = []
+    const events: HarnessEvent[] = []
     const run = runDeepSeek({
       command: process.execPath,
       args: ['-e', FAKE_AGENT],
@@ -322,7 +323,7 @@ describe('plan first', () => {
   it('shows the plan, waits for approval, then builds in the same session', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'forge-dsh-plan-'))
     const log = join(dir, 'plan.log')
-    const events: AgentEvent[] = []
+    const events: HarnessEvent[] = []
     const asked: unknown[] = []
     const run = runDeepSeek({
       command: process.execPath,
@@ -355,7 +356,7 @@ describe('plan first', () => {
   it('revises the plan on feedback, and ends without building when declined', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'forge-dsh-plan-'))
     const log = join(dir, 'plan.log')
-    const events: AgentEvent[] = []
+    const events: HarnessEvent[] = []
     const asked: unknown[] = []
     const run = runDeepSeek({
       command: process.execPath,
