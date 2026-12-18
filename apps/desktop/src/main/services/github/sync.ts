@@ -4,7 +4,6 @@ import { mergeInProgress, saveVersion } from '../history/git'
 import { requireToken } from './auth'
 import { friendlyGitError, git, gitRun } from './git-remote'
 import { branch, changed, remote } from './local-repo'
-import { mergePrompt } from './merge-prompt'
 import { addToReview } from './reviews'
 import { guardSecrets } from './secrets'
 import { syncStatus } from './status'
@@ -40,7 +39,7 @@ export async function sync(
       const files = (await git(dir, ['diff', '--relative', '--name-only', '--diff-filter=U']))
         .split('\n')
         .filter(Boolean)
-      // Put everything back as it was; the AI does the merge in the chat (aiMergeRequest).
+      // Put everything back as it was; the AI merges it itself (the forge-github skill).
       await gitRun(dir, ['merge', '--abort'])
       return { ok: false, conflict: true, files }
     }
@@ -68,31 +67,6 @@ export async function sync(
   }
   changed(projectId)
   return { ok: true, pushed, pulled }
-}
-
-/**
- * A clash with GitHub, handed to the AI: Forge fetches (it holds the GitHub key), and the
- * AI merges and commits with git in the chat. Returns the message to send it.
- */
-export async function aiMergeRequest(dir: string, files: string[]): Promise<{ prompt: string }> {
-  const token = requireToken()
-  await git(dir, ['fetch', 'origin'], { token })
-  return { prompt: mergePrompt(await branch(dir), files) }
-}
-
-/** After the AI's reply: uploads its merge, or says what is still missing. */
-export async function finishAiMerge(projectId: string, dir: string): Promise<SyncResult> {
-  const unmerged = async (): Promise<string[]> =>
-    (await git(dir, ['diff', '--relative', '--name-only', '--diff-filter=U']))
-      .split('\n')
-      .filter(Boolean)
-  if (await mergeInProgress(dir)) return { ok: false, conflict: true, files: await unmerged() }
-  const b = await branch(dir)
-  // GitHub's side must be part of what's here now, or the upload would be refused.
-  const merged = await gitRun(dir, ['merge-base', '--is-ancestor', `origin/${b}`, 'HEAD'])
-  if (merged.code !== 0) return { ok: false, conflict: true, files: [] }
-  emit('history:changed', { projectId })
-  return sync(projectId, dir)
 }
 
 /**

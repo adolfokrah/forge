@@ -61,13 +61,11 @@ import type {
   ProjectSettings,
   PromptAnswer,
   PublishedSite,
-  ReviewRequest,
   SetupProgress,
   TerminalSession,
   SiteAnalytics,
   Skill,
   SlashCommandInfo,
-  SyncResult,
   ToolStatus,
   UploadMode,
   Version,
@@ -507,24 +505,9 @@ export type IpcChannelMap = {
     args: [projectId: string, opts: { owner: string; name: string; private: boolean }]
     return: IpcResult<GitHubSync>
   }
-  'github:sync': { args: [projectId: string, upload: boolean]; return: IpcResult<SyncResult> }
   'github:set-mode': { args: [projectId: string, mode: UploadMode]; return: IpcResult<null> }
-  'github:ai-merge': {
-    args: [projectId: string, files: string[]]
-    return: IpcResult<{ prompt: string }>
-  }
-  'github:finish-merge': { args: [projectId: string]; return: IpcResult<SyncResult> }
   'github:set-auto': { args: [projectId: string, on: boolean]; return: IpcResult<null> }
   'github:clone': { args: [fullName: string]; return: IpcResult<Project> }
-  'github:review': {
-    args: [projectId: string, opts: { title: string; note: string }]
-    return: IpcResult<ReviewRequest>
-  }
-  'github:review-draft': {
-    args: [projectId: string, modelId: string]
-    return: IpcResult<{ title: string; note: string }>
-  }
-  'github:reviews': { args: [projectId: string]; return: IpcResult<ReviewRequest[]> }
   'github:open-url': { args: [url: string]; return: IpcResult<null> }
   'files:tree': { args: [projectId: string]; return: IpcResult<FileNode[]> }
   'files:read': { args: [projectId: string, path: string]; return: IpcResult<string> }

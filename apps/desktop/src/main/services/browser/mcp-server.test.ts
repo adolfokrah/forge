@@ -46,7 +46,7 @@ describe('forge-browser MCP server', () => {
     expect(
       names
         .filter((n) => n !== 'run_server' && n !== 'make_image')
-        .every((n) => n.startsWith('browser_'))
+        .every((n) => n.startsWith('browser_') || n.startsWith('github_'))
     ).toBe(true)
     for (const n of ['browser_snapshot', 'browser_click', 'browser_type', 'browser_tabs'])
       expect(names).toContain(n)

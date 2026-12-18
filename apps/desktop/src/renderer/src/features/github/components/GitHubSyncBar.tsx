@@ -11,7 +11,6 @@ import { pendingCount } from '../lib/save-menu'
 import type { ConnectedSync, GitHubBarState, GitHubMenuKind } from '../types'
 import { SaveMenu } from './SaveMenu'
 import { UploadModeOptions } from './UploadModeOptions'
-import { ReviewDialog } from './ReviewDialog'
 
 /** Save for a project with a GitHub copy: the count waiting to go, and its menu. */
 export function GitHubSyncBar({
@@ -31,9 +30,8 @@ export function GitHubSyncBar({
   onOpenChange: (open: boolean) => void
   openUrl: (url: string) => Promise<unknown>
 }): React.JSX.Element {
-  const { dialog, setDialog, busy, note } = bar
-  const { refresh, getUpdates, upload, choose, setAuto } = useGitHubSyncActions(projectId, s, {
-    ...bar,
+  const { busy, note } = bar
+  const { getUpdates, upload, review, choose, setAuto } = useGitHubSyncActions(projectId, s, {
     setMenu
   })
 
@@ -68,20 +66,11 @@ export function GitHubSyncBar({
               choose={choose}
               setAuto={setAuto}
               setMenu={setMenu}
-              setDialog={setDialog}
+              review={review}
             />
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-      {dialog === 'review' && (
-        <ReviewDialog
-          projectId={projectId}
-          onClose={() => {
-            setDialog(null)
-            void refresh(projectId)
-          }}
-        />
-      )}
     </>
   )
 }

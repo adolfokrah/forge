@@ -112,6 +112,7 @@ export function describeTool(
         'forge-app-ui': 'Followed the app design guide',
         'forge-review': 'Checked the work against the quality list',
         'forge-server': 'Followed the server guide',
+        'forge-github': 'Followed the GitHub guide',
         'forge-styles': 'Followed the site style guide',
         'forge-components': 'Followed the components guide',
         'forge-neon': 'Followed the Neon database guide',

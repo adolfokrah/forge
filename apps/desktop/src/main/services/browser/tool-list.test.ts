@@ -41,16 +41,19 @@ describe('the standard browser tools', () => {
     calls.length = 0
   })
 
-  it('are named like Playwright MCP’s, each once, beside run_server and make_image', () => {
+  it('are named like Playwright MCP’s, each once, beside run_server, make_image and GitHub’s', () => {
     const names = TOOLS.map((t) => t.name)
     expect(new Set(names).size).toBe(names.length)
     expect(
       names
         .filter((n) => n !== 'run_server' && n !== 'make_image')
-        .every((n) => /^browser_[a-z_]+$/.test(n))
+        .every((n) => /^(browser|github)_[a-z_]+$/.test(n))
     ).toBe(true)
     expect(names).toContain('run_server')
     expect(names).toContain('make_image')
+    expect(names).toEqual(
+      expect.arrayContaining(['github_pull', 'github_push', 'github_open_review'])
+    )
   })
 
   it('takes element numbers as 12, "12" or "e12"', async () => {

@@ -4,14 +4,7 @@ import {
   type UseMutationResult,
   type UseQueryResult
 } from '@tanstack/react-query'
-import type {
-  GitHubAccount,
-  GitHubOwner,
-  GitHubRepo,
-  GitHubSync,
-  ReviewRequest,
-  UploadMode
-} from '@shared/models'
+import type { GitHubAccount, GitHubOwner, GitHubRepo, GitHubSync, UploadMode } from '@shared/models'
 import { queryClient, unwrap } from '@renderer/lib/query'
 
 // The GitHub account and each project's sync state. The sign-in code dialog is client state
@@ -81,56 +74,12 @@ export function usePublishToGitHub(
   })
 }
 
-/** Sends the project's changes for review (opens or adds to a pull request). */
-/** The AI's suggested title and note for sending the project's changes for review. */
-export function useReviewDraft(
-  projectId: string,
-  modelId: string | null
-): UseQueryResult<{ title: string; note: string }> {
-  return useQuery({
-    queryKey: ['github', 'review-draft', projectId, modelId],
-    queryFn: () => unwrap(window.forge.github.reviewDraft(projectId, modelId ?? '')),
-    enabled: !!modelId,
-    // Once per dialog: never again on window focus or reconnect.
-    retry: false,
-    staleTime: Infinity,
-    gcTime: 0,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false
-  })
-}
-
-export function useSendForReview(
-  projectId: string
-): UseMutationResult<ReviewRequest, Error, { title: string; note: string }> {
-  return useMutation({
-    mutationFn: (opts: { title: string; note: string }) =>
-      unwrap(window.forge.github.review(projectId, opts)),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['github', 'reviews', projectId] })
-      return refreshGitHubStatus(projectId)
-    }
-  })
-}
-
 /** The person and organizations a new repository can be created under. */
 export function useGitHubOwners(): UseQueryResult<GitHubOwner[]> {
   return useQuery({
     queryKey: ['github', 'owners'],
     queryFn: () => unwrap(window.forge.github.owners())
   })
-}
-
-const NO_REVIEWS: ReviewRequest[] = []
-
-/** A project's reviews on GitHub; `latest` (a just-sent review's number) asks again. */
-export function useGitHubReviews(projectId: string, latest: number | null): ReviewRequest[] {
-  return (
-    useQuery({
-      queryKey: ['github', 'reviews', projectId, latest],
-      queryFn: () => unwrap(window.forge.github.reviews(projectId))
-    }).data ?? NO_REVIEWS
-  )
 }
 
 /** The repositories Forge Desktop may use. */
@@ -148,11 +97,6 @@ export function openGitHubUrl(url: string): ReturnType<GitHub['openUrl']> {
   return window.forge.github.openUrl(url)
 }
 
-/** Gets GitHub's updates for a project; with `upload`, also sends ours. */
-export function syncWithGitHub(projectId: string, upload: boolean): ReturnType<GitHub['sync']> {
-  return window.forge.github.sync(projectId, upload)
-}
-
 /** Sets where a project's uploads go: straight to the branch, or through a review. */
 export function setUploadMode(projectId: string, mode: UploadMode): ReturnType<GitHub['setMode']> {
   return window.forge.github.setMode(projectId, mode)
@@ -161,16 +105,6 @@ export function setUploadMode(projectId: string, mode: UploadMode): ReturnType<G
 /** Turns "Upload automatically" on or off for a project. */
 export function setAutoUpload(projectId: string, on: boolean): ReturnType<GitHub['setAuto']> {
   return window.forge.github.setAuto(projectId, on)
-}
-
-/** Fetches GitHub's changes for the AI to merge; gives the message to send it. */
-export function aiMergeRequest(projectId: string, files: string[]): ReturnType<GitHub['aiMerge']> {
-  return window.forge.github.aiMerge(projectId, files)
-}
-
-/** Uploads the AI's merge after its reply, or says what is still missing. */
-export function finishMerge(projectId: string): ReturnType<GitHub['finishMerge']> {
-  return window.forge.github.finishMerge(projectId)
 }
 
 /** Copies a GitHub repository to this computer as a new project. */

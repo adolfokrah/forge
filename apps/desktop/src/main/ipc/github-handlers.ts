@@ -3,7 +3,6 @@ import { z } from 'zod'
 import { toResult, err } from '../lib/result'
 import type { IpcResult } from '@shared/ipc-types'
 import { getProject } from '../services/projects/store'
-import { draftReview } from '../services/github/review-draft'
 import { cloneAsProject } from '../services/github/clone-project'
 import { isBusy } from '../services/agents/runner'
 import {
@@ -14,16 +13,11 @@ import {
   startSignIn
 } from '../services/github/auth'
 import {
-  aiMergeRequest,
-  finishAiMerge,
   listOwners,
   listRepos,
-  listReviews,
   publish,
-  sendForReview,
   setAutoBackup,
   setMode,
-  sync,
   syncStatus
 } from '../services/github/projects'
 
@@ -74,30 +68,10 @@ export function registerGitHubHandlers(): void {
     return projectAction('GITHUB_PUBLISH_FAILED', projectId, (id, dir) => publish(id, dir, o.data))
   })
 
-  ipcMain.handle('github:sync', (_e, projectId: unknown, upload: unknown) =>
-    projectAction('GITHUB_SYNC_FAILED', projectId, (id, dir) =>
-      sync(id, dir, { upload: upload !== false })
-    )
-  )
   ipcMain.handle('github:set-mode', (_e, projectId: unknown, mode: unknown) => {
     const a = z.tuple([Id, z.enum(['direct', 'review'])]).safeParse([projectId, mode])
     if (!a.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('GITHUB_MODE_FAILED', async () => (setMode(...a.data), null))
-  })
-  ipcMain.handle('github:ai-merge', (_e, projectId: unknown, files: unknown) => {
-    const a = z.tuple([Id, z.array(z.string().max(1000)).max(500)]).safeParse([projectId, files])
-    if (!a.success) return err('Unknown project.', 'INVALID_ID')
-    return projectAction('GITHUB_SYNC_FAILED', a.data[0], (_id, dir) =>
-      aiMergeRequest(dir, a.data[1])
-    )
-  })
-  // Runs after the AI has finished, so it must not be blocked by isBusy.
-  ipcMain.handle('github:finish-merge', (_e, projectId: unknown) => {
-    const id = Id.safeParse(projectId)
-    if (!id.success) return err('Unknown project.', 'INVALID_ID')
-    return toResult('GITHUB_SYNC_FAILED', async () =>
-      finishAiMerge(id.data, (await getProject(id.data)).path)
-    )
   })
   ipcMain.handle('github:set-auto', (_e, projectId: unknown, on: unknown) => {
     const a = z.tuple([Id, z.boolean()]).safeParse([projectId, on])
@@ -112,30 +86,6 @@ export function registerGitHubHandlers(): void {
       .safeParse(fullName)
     if (!f.success) return err('Unknown repository.', 'INVALID_REPO')
     return toResult('GITHUB_CLONE_FAILED', () => cloneAsProject(f.data))
-  })
-
-  ipcMain.handle('github:review', (_e, projectId: unknown, opts: unknown) => {
-    const o = z
-      .object({ title: z.string().trim().min(1).max(200), note: z.string().max(5000) })
-      .safeParse(opts)
-    if (!o.success) return err('Give the review a title.', 'INVALID_REVIEW')
-    return projectAction('GITHUB_REVIEW_FAILED', projectId, (id, dir) =>
-      sendForReview(id, dir, o.data)
-    )
-  })
-  ipcMain.handle('github:review-draft', (_e, projectId: unknown, modelId: unknown) => {
-    const m = z.string().min(1).max(200).safeParse(modelId)
-    if (!m.success) return err('Pick a model first.', 'INVALID_MODEL')
-    return projectAction('GITHUB_REVIEW_DRAFT_FAILED', projectId, (_id, dir) =>
-      draftReview(dir, m.data)
-    )
-  })
-  ipcMain.handle('github:reviews', (_e, projectId: unknown) => {
-    const id = Id.safeParse(projectId)
-    if (!id.success) return err('Unknown project.', 'INVALID_ID')
-    return toResult('GITHUB_REVIEWS_FAILED', async () =>
-      listReviews((await getProject(id.data)).path)
-    )
   })
 
   // Only github.com pages open from here.

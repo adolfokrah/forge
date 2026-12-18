@@ -226,18 +226,10 @@ const forge = {
     status: (projectId: string) => invoke('github:status', projectId),
     publish: (projectId: string, opts: { owner: string; name: string; private: boolean }) =>
       invoke('github:publish', projectId, opts),
-    sync: (projectId: string, upload = true) => invoke('github:sync', projectId, upload),
     setMode: (projectId: string, mode: 'direct' | 'review') =>
       invoke('github:set-mode', projectId, mode),
-    aiMerge: (projectId: string, files: string[]) => invoke('github:ai-merge', projectId, files),
-    finishMerge: (projectId: string) => invoke('github:finish-merge', projectId),
     setAuto: (projectId: string, on: boolean) => invoke('github:set-auto', projectId, on),
     clone: (fullName: string) => invoke('github:clone', fullName),
-    review: (projectId: string, opts: { title: string; note: string }) =>
-      invoke('github:review', projectId, opts),
-    reviewDraft: (projectId: string, modelId: string) =>
-      invoke('github:review-draft', projectId, modelId),
-    reviews: (projectId: string) => invoke('github:reviews', projectId),
     openUrl: (url: string) => invoke('github:open-url', url),
     onChanged: (cb: (p: IpcEventMap['github:changed']) => void) => on('github:changed', cb),
     onSignInFailed: (cb: (p: IpcEventMap['github:sign-in-failed']) => void) =>
