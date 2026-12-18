@@ -3,12 +3,13 @@ import { chmod, mkdtemp, rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { IS_MAC, IS_WIN } from '../../lib/platform'
+import { getAppSettings } from '../settings/app-settings'
 import { which } from './shell-env'
 
 // "Sign in in a terminal": for when the browser can't call the program back (Claude then
-// asks for a pasted code, Codex offers a device code). Forge opens the computer's own
-// terminal running the program's own login, so the person types straight into Claude
-// Code or Codex. Forge never sees, relays or stores a code or token: Anthropic's and
+// asks for a pasted code, Codex offers a device code). Forge runs the program's own login
+// in a terminal (its own, or the computer's terminal app when Settings says so), so the
+// person types straight into Claude Code or Codex. Forge never sees, relays or stores a code or token: Anthropic's and
 // OpenAI's own flows finish the sign-in. Forge only watches the signed-in state after.
 
 /** The program's own login command. Codex's device code works without a browser callback. */
@@ -130,20 +131,34 @@ export async function openLoginTerminal(
   bin: string,
   env: NodeJS.ProcessEnv
 ): Promise<{ opened: boolean; command: string }> {
-  return openTerminal(bin, loginArgs(agent), env)
+  const title = agent === 'claude' ? 'Sign in to Claude' : 'Sign in to ChatGPT'
+  return openTerminal(bin, loginArgs(agent), env, title)
 }
 
 /**
- * Opens the computer's own terminal running a program (an AI's own sign-in, say). Returns
- * the command to copy as well, for when no terminal could be opened (opened: false).
+ * Runs a program (an AI's own sign-in, say) in a terminal: Forge's own, shown over the
+ * window, or the computer's terminal app when "Sign in inside Forge" is off. Returns the
+ * command to copy as well, for when no terminal could be opened (opened: false).
  */
 export async function openTerminal(
   bin: string,
   args: string[],
-  env: NodeJS.ProcessEnv
+  env: NodeJS.ProcessEnv,
+  /** The heading of Forge's own terminal. */
+  title = 'Sign in'
 ): Promise<{ opened: boolean; command: string }> {
   const keep = passedEnv(env)
   const command = copyableCommand(bin, args, keep)
+  if (getAppSettings().signInInForge) {
+    // Loaded here: the terminal needs its native part, which tests of this file don't.
+    const { runInSignInTerminal } = await import('../terminal/sessions')
+    try {
+      runInSignInTerminal(title, bin, args, env)
+      return { opened: true, command }
+    } catch {
+      // Forge's terminal couldn't start: the computer's own terminal app instead.
+    }
+  }
   // The previous run's script is no longer needed.
   if (lastDir) await rm(lastDir, { recursive: true, force: true }).catch(() => {})
   const dir = await mkdtemp(join(tmpdir(), 'forge-login-'))

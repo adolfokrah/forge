@@ -18,7 +18,7 @@ export async function connectProvider(id: string): Promise<{ opened: boolean; co
   const prog = await agentProgram('opencode', await getUserEnv())
   if (!prog) throw new Error('Set up OpenCode first.')
   const before = await authChangedAt(prog.env)
-  const result = await openTerminal(prog.bin, args, prog.env)
+  const result = await openTerminal(prog.bin, args, prog.env, 'Connect to OpenCode')
   progress({
     target: 'opencode-login',
     state: 'waiting',

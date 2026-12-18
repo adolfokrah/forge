@@ -16,22 +16,26 @@ export function Hero(): React.JSX.Element {
       <div className="relative mx-auto grid max-w-6xl items-center gap-4 lg:grid-cols-[1.1fr_1fr]">
         <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
           <h1 className="text-[44px] leading-[1.02] font-light tracking-[-0.035em] text-balance sm:text-6xl lg:text-[80px]">
-            <BlurWords text="Describe your idea. Forge builds it." />
+            <BlurWords text="Vibe code apps the right way." />
           </h1>
 
           <p
             className="blur-in mt-6 max-w-[46ch] text-lg leading-relaxed text-muted text-pretty"
             style={{ '--d': '520ms' } as React.CSSProperties}
           >
-            Build websites, web apps, mobile apps, and designs, or edit videos by describing what
-            you want to make or change. Forge uses AI to make it happen. No coding experience needed.
+            Build websites, mobile apps, desktop apps and designs, or edit videos. Describe what you
+            want to make or change and Forge builds it. No coding experience needed.
           </p>
 
           <p
             className="blur-in mt-5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-sm text-faint lg:justify-start"
             style={{ '--d': '640ms' } as React.CSSProperties}
           >
-            Uses the AI you already have:
+            Your AI plans, or OpenCode:
+            <span className="inline-flex items-center gap-1.5 text-paper">
+              <img src="/ai/opencode-tile.svg" alt="" width={16} height={16} className="size-4 rounded-sm" />
+              OpenCode,
+            </span>
             <span className="inline-flex items-center gap-1.5 text-paper">
               <img src="/claude.svg" alt="" width={16} height={16} className="size-4" />
               Claude,
@@ -59,7 +63,7 @@ export function Hero(): React.JSX.Element {
           </div>
         </div>
 
-        <div className="blur-in" style={{ '--d': '300ms' } as React.CSSProperties}>
+        <div className="blur-in hidden lg:block" style={{ '--d': '300ms' } as React.CSSProperties}>
           <HeroObject />
         </div>
       </div>

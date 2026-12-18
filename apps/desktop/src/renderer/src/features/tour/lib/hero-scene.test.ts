@@ -46,12 +46,8 @@ describe('the hero video script', () => {
       for (let t = from; t <= to; t += 0.1) expect(zoomAt(s.camera, t)).toBeCloseTo(1, 3)
   })
 
-  it('eases in from the whole window before each typed message, never past 2x', () => {
-    const typed = (to: unknown): boolean => to === 'composer' || to === 'home-prompt'
-    const starts = s.camera.filter((k, i) => typed(k.to) && !typed(s.camera[i - 1]?.to))
-    expect(starts.map((k) => k.to)).toEqual(['home-prompt', 'composer'])
-    for (const k of starts) expect(s.camera[s.camera.indexOf(k) - 1].to).toBeNull()
-    for (const k of s.camera) expect(k.zoom).toBeLessThanOrEqual(2)
+  it('never zooms: the whole window the whole time', () => {
+    for (const k of s.camera) expect(k).toMatchObject({ to: null, zoom: 1 })
   })
 
   it('ends on the whole window, held for a moment without fading', () => {
@@ -99,25 +95,5 @@ describe('the hero video story', () => {
     const settled = HERO.video.plays + STRADA_FILM.at(-1)!.at + 1.3
     expect(HERO.length - settled).toBeGreaterThanOrEqual(1.5)
     expect(s.camera.at(-1)!.at).toBeLessThanOrEqual(settled)
-  })
-})
-
-describe('the close look at the board', () => {
-  it('fills the stage with the row of pages without cropping it, while the AI is idle', async () => {
-    const { HERO_BOARD_LOOKS, HERO_ROW, heroBoardAt } = await import('./hero-scene')
-    const { STAGE_WIDTH } = await import('./stage')
-    for (const [from, to] of HERO_BOARD_LOOKS) {
-      const keys = s.camera.filter((k) => k.at >= from && k.at <= to)
-      expect(keys.length).toBeGreaterThanOrEqual(2)
-      for (const k of keys) {
-        expect(k.to).toBe('board-row')
-        // The row, zoomed, still fits across the stage with a margin.
-        const rowOnScreen = HERO_ROW.width * heroBoardAt(from).z * k.zoom
-        expect(rowOnScreen).toBeLessThanOrEqual(STAGE_WIDTH * 0.95)
-        expect(rowOnScreen).toBeGreaterThanOrEqual(STAGE_WIDTH * 0.75)
-      }
-      expect(to - from).toBeGreaterThanOrEqual(1.5)
-      for (const [a, b] of s.streaming) expect(to <= a || from >= b).toBe(true)
-    }
   })
 })

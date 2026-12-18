@@ -130,15 +130,6 @@ export function heroBoardAt(t: number): { x: number; y: number; z: number } {
   return { x, y, z }
 }
 
-/** The row of pages on the board, in the board world's pixels (for the camera's close look). */
-export const HERO_ROW = { width: 4200 + 1280, height: 1560, labelAbove: 60 }
-
-/** When the camera looks close at the row of pages, from and to. */
-export const HERO_BOARD_LOOKS: [number, number][] = [
-  [14, 16.4],
-  [32.9, 34.4]
-]
-
 export type HeroTab = 'artifacts' | 'site' | 'phone' | 'motion'
 
 /** The tabs opened by `t`, in the order the story opens them. */
@@ -186,61 +177,8 @@ export const HERO_SCRIPT: SceneScript = {
   length: HERO.length,
   pace: 1,
   holdEnd: true,
-  camera: [
-    { at: 0, to: null, zoom: 1 },
-    { at: 0.8, to: null, zoom: 1 },
-    { at: 1.6, to: 'home-prompt', zoom: 1.6 },
-    { at: 6.5, to: 'home-prompt', zoom: 1.6 },
-    { at: 7, to: null, zoom: 1 },
-    { at: 11, to: null, zoom: 1 },
-    { at: 11.5, to: 'design-card', zoom: 1.6 },
-    { at: 12.4, to: 'design-card', zoom: 1.6 },
-    { at: 12.8, to: null, zoom: 1 },
-    { at: 13.3, to: null, zoom: 1 },
-    // A close look at the whole row of pages, then back out before Build this.
-    { at: 14, to: 'board-row', zoom: 1.9 },
-    { at: 16.4, to: 'board-row', zoom: 1.9 },
-    { at: 17, to: null, zoom: 1 },
-    { at: 17.8, to: null, zoom: 1 },
-    { at: 18.4, to: 'build-dialog', zoom: 1.1 },
-    { at: 20.8, to: 'build-dialog', zoom: 1.1 },
-    { at: 21.3, to: null, zoom: 1 },
-    { at: 25.3, to: null, zoom: 1 },
-    { at: 25.8, to: 'page-card', zoom: 1.6 },
-    { at: 26.7, to: 'page-card', zoom: 1.6 },
-    { at: 27.1, to: null, zoom: 1 },
-    { at: 27.6, to: 'preview', zoom: 1.2 },
-    { at: 30.8, to: 'preview', zoom: 1.2 },
-    { at: 31.3, to: null, zoom: 1 },
-    { at: 32.2, to: null, zoom: 1 },
-    // The same pages again, before they're built as the app.
-    { at: 32.9, to: 'board-row', zoom: 1.9 },
-    { at: 34.4, to: 'board-row', zoom: 1.9 },
-    { at: 35, to: null, zoom: 1 },
-    { at: 35.6, to: 'build-dialog', zoom: 1.1 },
-    { at: 38, to: 'build-dialog', zoom: 1.1 },
-    { at: 38.5, to: null, zoom: 1 },
-    { at: 42.5, to: null, zoom: 1 },
-    { at: 43, to: 'app-card', zoom: 1.6 },
-    { at: 43.9, to: 'app-card', zoom: 1.6 },
-    { at: 44.3, to: null, zoom: 1 },
-    { at: 44.8, to: 'phone-page', zoom: 1.2 },
-    { at: 45.4, to: 'phone-page', zoom: 1.2 },
-    { at: 46, to: 'phone-mock', zoom: 1.4 },
-    { at: 49.8, to: 'phone-mock', zoom: 1.4 },
-    { at: 50.3, to: null, zoom: 1 },
-    { at: 50.7, to: null, zoom: 1 },
-    { at: 51.4, to: 'composer', zoom: 1.6 },
-    { at: 55.2, to: 'composer', zoom: 1.6 },
-    { at: 55.7, to: null, zoom: 1 },
-    { at: 59.7, to: null, zoom: 1 },
-    { at: 60.2, to: 'video-card', zoom: 1.6 },
-    { at: 61.1, to: 'video-card', zoom: 1.6 },
-    { at: 61.5, to: null, zoom: 1 },
-    { at: 62.1, to: 'motion-player', zoom: 1.35 },
-    { at: 68.2, to: 'motion-player', zoom: 1.35 },
-    { at: 69, to: null, zoom: 1 }
-  ],
+  // The whole window the whole time: no zooms, the cursor shows where to look.
+  camera: [{ at: 0, to: null, zoom: 1 }],
   cursor: [
     { at: 0, to: { x: 900, y: 560 } },
     { at: 0.8, to: { x: 900, y: 560 } },

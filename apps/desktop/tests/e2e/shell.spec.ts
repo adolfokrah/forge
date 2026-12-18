@@ -4,6 +4,7 @@ import {
   openProject,
   openSample,
   openSettings,
+  openFromEmptyPane,
   openToolTab,
   SAMPLE,
   showTabs,
@@ -50,39 +51,42 @@ test('the chat can take the whole width, and the pane comes back', async () => {
   await openSample(win)
   const composer = win.getByRole('textbox').first()
   const before = (await composer.boundingBox())!.width
-  await win.getByRole('button', { name: 'Chat full width' }).click()
+  await win.getByRole('button', { name: 'Hide panel' }).click()
   await expect.poll(async () => (await composer.boundingBox())!.width).toBeGreaterThan(before + 200)
-  await win.getByRole('button', { name: 'Show tabs' }).click()
+  await win.getByRole('button', { name: 'Show panel' }).click()
   await expect.poll(async () => (await composer.boundingBox())!.width).toBeLessThan(before + 50)
   await app.close()
 })
 
-test('a new project opens with the chat alone, and showing its pane opens the site', async () => {
+test('a new project opens with the chat alone, and showing its pane lists the tabs to open', async () => {
   const { app, win } = await launch()
   await toHome(win)
   await openProject(win, SAMPLE)
-  await expect(win.getByRole('button', { name: 'Show tabs' })).toBeVisible({ timeout: 15_000 })
+  await expect(win.getByRole('button', { name: 'Show panel' })).toBeVisible({ timeout: 15_000 })
   // The chat has the whole width until the tabs are shown.
   const composer = win.getByRole('textbox').first()
   const wide = (await composer.boundingBox())!.width
   await showTabs(win)
-  await expect(win.getByRole('tab', { name: 'Your site' })).toBeVisible()
-  for (const name of ['Design', 'Motion'])
-    await expect(win.getByRole('tab', { name, exact: true })).toHaveCount(0)
+  const list = win.getByRole('navigation', { name: 'Open a tab' })
+  for (const name of ['Browser tab', 'Terminal', 'Code', 'History', 'Design', 'Motion'])
+    await expect(list.getByRole('button', { name, exact: true })).toBeVisible()
   await expect.poll(async () => (await composer.boundingBox())!.width).toBeLessThan(wide - 200)
+  // A browser tab opens the site's own tab first.
+  await openFromEmptyPane(win, 'Browser tab')
+  await expect(win.getByRole('tab', { name: 'Your site' })).toBeVisible()
+  await expect(list).toHaveCount(0)
   await app.close()
 })
 
-test('closing the last tab hides the pane, and bringing it back opens the site', async () => {
+test('closing the last tab leaves the pane open, listing the tabs to open', async () => {
   const { app, win } = await launch()
   await openSample(win)
-  const composer = win.getByRole('textbox').first()
-  const before = (await composer.boundingBox())!.width
   await win.getByRole('tab', { name: 'Your site' }).hover()
   await win.getByRole('button', { name: 'Close Your site' }).click()
-  await expect.poll(async () => (await composer.boundingBox())!.width).toBeGreaterThan(before + 200)
-  await showTabs(win)
-  await expect(win.getByRole('tab', { name: 'Your site' })).toBeVisible()
+  await expect(win.getByRole('navigation', { name: 'Open a tab' })).toBeVisible()
+  await expect(win.getByRole('button', { name: 'Show panel' })).toHaveCount(0)
+  await openFromEmptyPane(win, 'Code')
+  await expect(win.getByRole('tab', { name: 'Code', exact: true })).toBeVisible()
   await app.close()
 })
 
@@ -103,6 +107,6 @@ test('the pane stays open after a visit to Settings', async () => {
   await openSettings(win)
   await openProject(win, SAMPLE)
   await expect(win.getByRole('tab', { name: 'Your site' })).toBeVisible()
-  await expect(win.getByRole('button', { name: 'Show tabs' })).toHaveCount(0)
+  await expect(win.getByRole('button', { name: 'Show panel' })).toHaveCount(0)
   await app.close()
 })

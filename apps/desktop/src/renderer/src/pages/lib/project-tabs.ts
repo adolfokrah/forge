@@ -1,7 +1,7 @@
 import type { IconName } from '@renderer/lib/icons'
 // The project page's pane tabs, and the small decisions about them and their badges.
 
-export type Tab = 'preview' | 'artifacts' | 'motion' | 'code' | 'history' | 'analytics'
+export type Tab = 'preview' | 'artifacts' | 'motion' | 'code' | 'terminal' | 'history' | 'analytics'
 
 /** The pane's tool tabs: every tab but the site's own (which lives with the browser tabs). */
 export type ToolTab = Exclude<Tab, 'preview'>
@@ -9,7 +9,10 @@ export type ToolTab = Exclude<Tab, 'preview'>
 /** The project's full pages, opened from the sidebar in place of the chat and the pane. */
 export type ProjectPage = 'connectors' | 'neon'
 
-/** Every tool tab, in the order they sit in the row. Analytics only exists while the site is live. */
+/**
+ * Every tool tab, in the order they sit in the row. Analytics only exists while the site is
+ * live. Terminals aren't here: each is a tab of its own (see useProjectTerminals).
+ */
 export const TOOL_TABS: { id: ToolTab; icon: IconName; label: string }[] = [
   { id: 'code', icon: 'code', label: 'Code' },
   { id: 'history', icon: 'clock', label: 'History' },

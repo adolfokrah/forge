@@ -44,7 +44,7 @@ export function GitHubCard({
           <Badge
             className={cn(
               'h-[18px] rounded-full border-0 px-[7px] text-[11px] font-medium',
-              account ? 'bg-[var(--git-added)] text-white' : 'bg-ink-3 text-text-muted'
+              account ? 'bg-[var(--git-added)] text-on-brand' : 'bg-ink-3 text-text-muted'
             )}
           >
             {account ? 'Connected' : 'Not connected'}

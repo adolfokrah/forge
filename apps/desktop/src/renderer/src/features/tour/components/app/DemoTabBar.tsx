@@ -44,11 +44,9 @@ export function DemoTabBar({
         </Tabs>
       </TabRowDnd>
       <NewTabButton
-        closed={[]}
-        openBrowserTab={NOOP}
-        siteLabel={null}
-        openSite={NOOP}
-        openTool={NOOP}
+        options={[
+          { id: 'browser', icon: 'globe', label: 'Browser tab', group: 'browser', open: NOOP }
+        ]}
       />
       <span className="min-w-0 flex-1" />
       <div className="flex flex-none items-center gap-[6px]">

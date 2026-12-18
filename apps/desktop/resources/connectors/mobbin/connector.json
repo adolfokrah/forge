@@ -1,0 +1,72 @@
+{
+  "id": "mobbin",
+  "name": "Mobbin",
+  "publisher": "Mobbin",
+  "tagline": "Design from real app screens",
+  "category": "Design",
+  "description": "Give the AI Mobbin's library of real app and website screens. It looks up how great apps handle a screen, a flow or a section, then builds yours from what works.",
+  "canBuild": [
+    "A sign-up or onboarding flow modelled on apps people love",
+    "A pricing section that compares plans clearly",
+    "A checkout, paywall or empty state that follows proven patterns",
+    "Design options on the board, each based on a real app"
+  ],
+  "tryAsking": [
+    "Look at onboarding screens from banking apps, then design ours",
+    "Compare the checkout flows of Airbnb and Booking.com",
+    "Find pricing sections with a feature comparison table",
+    "Save the screens you used to a Mobbin collection"
+  ],
+  "features": [
+    {
+      "icon": "link-external",
+      "title": "Connect with Mobbin",
+      "text": "Sign in once in your browser; Forge keeps the sign-in on this computer. Needs a paid Mobbin plan."
+    },
+    {
+      "icon": "search",
+      "title": "Real screens as reference",
+      "text": "The AI searches mobile and web screens, multi-step flows and website sections before it designs."
+    },
+    {
+      "icon": "eye",
+      "title": "Reads freely, asks before changing",
+      "text": "Searching and reading collections never needs a card. Saving, new collections and comments ask first in Always ask."
+    }
+  ],
+  "actions": [
+    {
+      "text": "Search screens, flows and website sections, and read your collections",
+      "mode": "always"
+    },
+    {
+      "text": "Create collections and save screens, flows or sections to them",
+      "mode": "asks"
+    },
+    {
+      "text": "Comment on saved screens, flows or sections",
+      "mode": "asks"
+    }
+  ],
+  "mcp": {
+    "url": "https://api.mobbin.com/mcp",
+    "always": [
+      "search_screens",
+      "search_flows",
+      "search_sections",
+      "list_collections",
+      "get_collection_contents"
+    ]
+  },
+  "oauth": true,
+  "links": [
+    {
+      "label": "Mobbin",
+      "url": "https://mobbin.com"
+    },
+    {
+      "label": "Mobbin MCP",
+      "url": "https://mobbin.com/mcp"
+    }
+  ]
+}

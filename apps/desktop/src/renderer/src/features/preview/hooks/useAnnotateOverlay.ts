@@ -5,7 +5,7 @@ import type { Tool } from '../types'
 export function useAnnotateOverlay(): { tool: Tool; setTool: (tool: Tool) => void; color: string } {
   const [tool, setTool] = useState<Tool>('pen')
   const [color] = useState(
-    () => getComputedStyle(document.documentElement).getPropertyValue('--brand').trim() || '#1f8e78'
+    () => getComputedStyle(document.documentElement).getPropertyValue('--brand').trim() || '#2f71e3'
   )
   return { tool, setTool, color }
 }

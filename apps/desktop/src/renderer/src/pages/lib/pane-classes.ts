@@ -4,13 +4,15 @@
 export const ROW_ICON_BUTTON =
   'size-7 rounded-[7px] text-text-faint hover:bg-ink-3 hover:text-paper [&_svg:not([class*=size-])]:size-[15px]'
 
-/** The content well every tab's view sits in (frames: .view): inset, rounded, on ink. */
-export const WELL =
-  'mx-2 mb-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-line bg-ink'
+/** The content well every tab's view sits in: the rest of the panel, under its tab row. */
+export const WELL = 'flex min-h-0 flex-1 flex-col overflow-hidden border-t border-line bg-ink'
+
+/** The chat and the panel: cards floating on the window, a gap apart (see SASH). */
+export const CARD = 'h-full overflow-hidden rounded-xl border border-line bg-ink-2'
 
 /**
- * The chat | pane drag handle: a 1px line at rest (the pane's left border), a 9px grab
- * area, and a brand line while hovered or dragged.
+ * The chat | panel drag handle: the 8px gap between the two cards, showing a short brand
+ * line while hovered or dragged.
  */
 export const SASH =
-  '-mx-[4px] w-[9px] before:left-[4px] before:bg-line after:inset-y-0 after:left-[3px] after:right-[3px] after:bg-transparent after:transition-colors hover:after:bg-brand focus-visible:after:bg-brand data-[separator=active]:after:bg-brand'
+  'mx-0 w-2 before:bg-transparent after:inset-x-[3px] after:inset-y-3 after:rounded-full after:bg-transparent after:transition-colors hover:after:bg-brand focus-visible:after:bg-brand data-[separator=active]:after:bg-brand'

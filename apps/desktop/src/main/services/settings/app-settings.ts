@@ -15,7 +15,8 @@ export const APP_SETTINGS_DEFAULTS: AppSettings = {
   codeFontSize: 13,
   saveVersions: true,
   usageStats: true,
-  notifyWhenDone: true
+  notifyWhenDone: true,
+  signInInForge: true
 }
 
 export const AppSettingsPatch = z
@@ -26,7 +27,8 @@ export const AppSettingsPatch = z
     codeFontSize: z.number().int().min(10).max(24),
     saveVersions: z.boolean(),
     usageStats: z.boolean(),
-    notifyWhenDone: z.boolean()
+    notifyWhenDone: z.boolean(),
+    signInInForge: z.boolean()
   })
   .partial()
   .strict()

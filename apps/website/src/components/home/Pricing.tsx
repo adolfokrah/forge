@@ -54,9 +54,9 @@ export function Pricing(): React.JSX.Element {
               you before you reach them. Prices are in USD.
             </p>
             <p className="mt-4 max-w-[44ch] leading-relaxed text-muted text-pretty">
-              These plans are for hosting only. The AI isn’t part of them: it runs on your own
-              Claude, ChatGPT, DeepSeek or Gemini plan, or your own API key, and they bill you for
-              it.
+              These plans are for hosting only. You can use your Claude, ChatGPT, DeepSeek or Gemini
+              plan or API key, or choose from OpenCode’s models, including free options. Provider
+              limits or costs may apply.
             </p>
           </div>
           <div className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:col-span-7">

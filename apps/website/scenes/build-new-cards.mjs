@@ -1,5 +1,6 @@
 // Builds the feature-card scenes for the newer parts of Forge, in the app's current look
-// (Antigravity colours, Google Sans): card-phone.html, card-motion.html, card-design.html.
+// (Antigravity colours, Google Sans): card-phone.html, card-desktop.html, card-motion.html,
+// card-design.html.
 // Run: node build-new-cards.mjs, then render each with still.mjs (see README.md).
 import { writeFileSync } from 'fs'
 import { createRequire } from 'module'
@@ -54,7 +55,9 @@ const icon = {
   layout:
     '<svg class="i" viewBox="0 0 16 16"><rect x="1.5" y="2" width="13" height="12" rx="1.5"/><path d="M1.5 6h13M6 6v8"/></svg>',
   play: '<svg class="i" viewBox="0 0 16 16" style="fill:currentColor;stroke:none"><path d="M5 3.5v9l7-4.5z"/></svg>',
-  check: '<svg class="i" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>'
+  check: '<svg class="i" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>',
+  window:
+    '<svg class="i" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 5.5h13M3.5 4h.01M5 4h.01"/></svg>'
 }
 
 /* ---------- Mobile app: the [app] card in the chat, the QR page tab, the app on a phone ---------- */
@@ -143,6 +146,74 @@ const phone = `${HEAD('Mobile app card')}
   </div></div>
 </div>
 <div class="card appcard"><span class="ic">${icon.phone}</span><span><b>Your app</b><small>It updates by itself in Expo Go</small></span><span class="go">Open on your phone ›</span></div>
+${END}`
+
+/* ---------- Desktop app: the app in its own window, the [app] card, its installers ---------- */
+
+const photos = [
+  ['run-sunset.jpg', '2026-12-14 Evening run.jpg'],
+  ['run-bridge.jpg', '2026-12-14 Bridge.jpg'],
+  ['pair-red.jpg', '2026-12-12 Red pair.jpg'],
+  ['model-orange.jpg', '2026-12-12 Studio 1.jpg'],
+  ['pair-stripes.jpg', '2026-12-09 Stripes.jpg'],
+  ['model-white.jpg', '2026-12-09 Studio 2.jpg']
+]
+
+const desktop = `${HEAD('Desktop app card')}
+<style>
+.win { position: absolute; left: 70px; top: 60px; width: 860px; height: 540px; border-radius: 12px; overflow: hidden;
+  background: #f5f5f4; color: #1c1917; font-family: -apple-system, 'SF Pro Text', 'Google Sans Flex', sans-serif;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .5), 0 40px 100px rgb(0 0 0 / .7); }
+.win .title { display: flex; align-items: center; height: 40px; padding: 0 14px; background: #ecebea; border-bottom: 1px solid #dcdad7; font-size: 13px; font-weight: 600; color: #44403c; }
+.win .lights { display: flex; gap: 8px; margin-right: auto; }
+.win .lights i { width: 12px; height: 12px; border-radius: 50%; }
+.win .title .name { position: absolute; left: 0; right: 0; text-align: center; pointer-events: none; }
+.win .body { display: flex; height: calc(100% - 40px); }
+.side { width: 190px; padding: 14px 10px; background: #efeeec; border-right: 1px solid #dcdad7; font-size: 13px; }
+.side h5 { margin: 6px 8px 6px; font-size: 11px; font-weight: 600; color: #a8a29e; text-transform: uppercase; letter-spacing: .04em; }
+.side div { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; border-radius: 7px; color: #44403c; }
+.side div.on { background: #2f71e3; color: #fff; }
+.side div em { font-style: normal; font-size: 12px; opacity: .6; }
+.main { flex: 1; padding: 18px 20px; }
+.main .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.main h4 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+.main .head small { display: block; color: #78716c; font-size: 12.5px; font-weight: 450; }
+.main .sort { height: 30px; padding: 0 14px; border-radius: 8px; background: #1c1917; color: #fff; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.ph { border-radius: 9px; overflow: hidden; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+.ph img { display: block; width: 100%; height: 118px; object-fit: cover; }
+.ph span { display: block; padding: 7px 9px; font-size: 11.5px; color: #57534e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drop { margin-top: 12px; padding: 10px; border: 1.5px dashed #c7c3be; border-radius: 9px; color: #78716c; font-size: 12.5px; text-align: center; }
+.dcard { position: absolute; left: 70px; top: 640px; width: 430px; box-shadow: 0 20px 50px rgb(0 0 0 / .55); }
+.builds { position: absolute; left: 540px; top: 640px; width: 390px; padding: 12px 14px; display: flex; flex-direction: column; align-items: stretch; gap: 9px; box-shadow: 0 20px 50px rgb(0 0 0 / .55); }
+.builds small { color: var(--faint); font-size: 12.5px; }
+.builds .row { display: flex; gap: 8px; }
+.builds .row span { flex: 1; display: flex; flex-direction: column; gap: 1px; padding: 7px 10px; border-radius: 9px; background: var(--ink-3); font-size: 12.5px; color: var(--paper); }
+.builds .row span em { font-style: normal; color: var(--faint); font-size: 11.5px; }
+</style></head><body>${START}
+<div class="win">
+  <div class="title"><span class="lights"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></span><span class="name">Photo Sorter</span></div>
+  <div class="body">
+    <div class="side">
+      <h5>Sorted</h5>
+      <div class="on">December 2026<em>124</em></div>
+      <div>November 2026<em>318</em></div>
+      <div>October 2026<em>96</em></div>
+      <h5 style="margin-top:16px">Folders</h5>
+      <div>Camera import</div>
+      <div>Downloads</div>
+    </div>
+    <div class="main">
+      <div class="head"><div><h4>December 2026</h4><small>Renamed by date and resized to 2048 px</small></div><span class="sort">Sort a folder…</span></div>
+      <div class="grid">${photos
+        .map(([img, name]) => `<div class="ph"><img src="${A}${img}"><span>${name}</span></div>`)
+        .join('')}</div>
+      <div class="drop">Drop a folder of photos here</div>
+    </div>
+  </div>
+</div>
+<div class="card dcard"><span class="ic">${icon.window}</span><span><b>Your app</b><small>Open in its own window</small></span><span class="go" style="white-space:nowrap">Show app ›</span></div>
+<div class="card builds"><small>Installers to share</small><div class="row"><span>Mac<em>.dmg</em></span><span>Windows<em>.exe</em></span><span>Linux<em>.AppImage</em></span></div></div>
 ${END}`
 
 /* ---------- Motion: a launch film in the player, and the video card in the chat ---------- */
@@ -277,6 +348,7 @@ for (const [name, html] of [
   ['publish', publish],
   ['visitors', visitors],
   ['phone', phone],
+  ['desktop', desktop],
   ['motion', motion],
   ['design', design]
 ])

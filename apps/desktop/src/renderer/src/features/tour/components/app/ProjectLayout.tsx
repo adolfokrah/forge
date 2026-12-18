@@ -1,4 +1,5 @@
-import { WELL } from '@renderer/pages/lib/pane-classes'
+import { CARD, WELL } from '@renderer/pages/lib/pane-classes'
+import { cn } from '@renderer/lib/cn'
 import { rowTabs, type DemoTabId } from '../../lib/demo-tabs'
 import { DemoTabBar } from './DemoTabBar'
 
@@ -27,10 +28,12 @@ export function ProjectLayout({
 }): React.JSX.Element {
   const browser = rowTabs(tabs).find((t) => t.id === tab)?.browser ?? false
   return (
-    <div className="flex min-w-0 flex-1">
-      <div className={paneOpen ? 'flex w-[424px] shrink-0' : 'flex min-w-0 flex-1'}>{chat}</div>
+    <div className="flex min-w-0 flex-1 gap-2 bg-ink p-2">
+      <div className={cn(CARD, 'flex', paneOpen ? 'w-[424px] shrink-0' : 'min-w-0 flex-1')}>
+        {chat}
+      </div>
       {paneOpen && (
-        <main className="tour-in on flex h-full min-h-0 min-w-0 flex-1 flex-col border-l border-line bg-ink-2">
+        <main className={cn(CARD, 'tour-in on flex min-h-0 min-w-0 flex-1 flex-col')}>
           <DemoTabBar tab={tab} tabs={tabs} siteTitle={siteTitle} />
           {browser ? children : <div className={WELL}>{children}</div>}
         </main>

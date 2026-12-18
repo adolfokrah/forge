@@ -1,5 +1,6 @@
+import { TAB_SHORTCUT_LABELS, TAB_SHORTCUTS } from '@renderer/pages/lib/tab-shortcuts'
 /** Where a shortcut works, for the groups on the Shortcuts page. */
-export type ShortcutGroup = 'Everywhere' | 'Chat' | 'Design board'
+export type ShortcutGroup = 'Everywhere' | 'Chat' | 'Project tabs' | 'Design board'
 
 /** A shortcut listed in Settings: what it does and its keys ("mod" is ⌘ on a Mac, else Ctrl). */
 export interface Shortcut {
@@ -9,7 +10,12 @@ export interface Shortcut {
 }
 
 /** The groups, in the order the page shows them. */
-export const SHORTCUT_GROUPS: ShortcutGroup[] = ['Everywhere', 'Chat', 'Design board']
+export const SHORTCUT_GROUPS: ShortcutGroup[] = [
+  'Everywhere',
+  'Chat',
+  'Project tabs',
+  'Design board'
+]
 
 /** Forge's keyboard shortcuts, the ones that work today, most used first. */
 export const SHORTCUTS: Shortcut[] = [
@@ -22,6 +28,11 @@ export const SHORTCUTS: Shortcut[] = [
   { label: 'New chat', keys: [['mod', 'L']], group: 'Chat' },
   { label: 'Send message', keys: [['↵']], group: 'Chat' },
   { label: 'New line in a message', keys: [['⇧', '↵']], group: 'Chat' },
+  ...Object.entries(TAB_SHORTCUTS).map(([id, keys]) => ({
+    label: TAB_SHORTCUT_LABELS[id],
+    keys: [keys],
+    group: 'Project tabs' as const
+  })),
   { label: 'Select and move', keys: [['V']], group: 'Design board' },
   { label: 'Move around', keys: [['H'], ['Space']], group: 'Design board' },
   { label: 'New frame', keys: [['F']], group: 'Design board' },

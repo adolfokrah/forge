@@ -46,8 +46,12 @@ export const FORGE_SKILLS = [
     when: 'for any video, motion graphic, launch or promo film, social clip, explainer or animation meant to play as a video'
   },
   {
+    name: 'impeccable',
+    when: 'after building or changing any UI (pages, screens, components), to refine it: its polish pass (reference/polish.md) on what you changed, and audit, layout, typeset, colorize, clarify or animate when that part is weak; also when the person asks to polish, critique, audit or redesign'
+  },
+  {
     name: 'forge-review',
-    when: 'at the end of every request that changed how a page looks or reads, before your summary'
+    when: 'at the end of every request that changed how a page looks or reads, after the impeccable polish pass, before your summary'
   }
 ] as const
 

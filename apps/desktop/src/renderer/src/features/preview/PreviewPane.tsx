@@ -18,11 +18,11 @@ import { PreviewOutsideBar } from './components/PreviewOutsideBar'
 import { PreviewAttachedBar } from './components/PreviewAttachedBar'
 import { usePreviewServer } from './hooks/usePreviewServer'
 import { useSiteShown } from './hooks/useSiteShown'
-import { NothingOpen } from './components/NothingOpen'
 import { usePhonePage, useProjectApps } from '@renderer/queries/mobile'
 import { usePhoneTab } from './hooks/usePhoneTab'
 import { useAppWindow } from './hooks/useAppWindow'
 import { AppWindowPanel } from './components/AppWindowPanel'
+import { useOpenInBrowser } from './hooks/useOpenInBrowser'
 
 /**
  * The Preview tab: the address bar, then the running site in the pane's well, with
@@ -37,8 +37,8 @@ export function PreviewPane({
   hidden?: boolean
 }): React.JSX.Element {
   const server = usePreviewServer(projectId, !hidden)
-  const { status, start, openInBrowser, takeOver } = server
-  const { siteShown, isVideoProject, instead, openInstead } = useSiteShown(projectId)
+  const { status, start, takeOver } = server
+  const siteShown = useSiteShown(projectId)
   // A mobile app shows Forge's page with the QR code that opens it in Expo Go: in the site's
   // tab when it's all the project runs, else in a tab of its own beside the website.
   const apps = useProjectApps(projectId)
@@ -55,6 +55,8 @@ export function PreviewPane({
   const pageError = usePreviewPageError(projectId)
   // Pages the site (or the AI) opened in other tabs (shown in the pane's tab row).
   const { tabs, active } = usePreviewTabs()
+  const shownTab = tabs.find((t) => t.id === active) ?? null
+  const openPage = useOpenInBrowser(projectId, shownTab, url)
   const backHome = (): void => setReloadKey((k) => k + 1)
   const { note, flash } = useFlashNote()
   // Point at elements: each click adds a part of the page; Done, Enter or Annotate attaches them.
@@ -83,30 +85,26 @@ export function PreviewPane({
   const aiWorking = useAiWorking(projectId)
   const { aiBusy, stopAi } = useAiPreviewControl(projectId, setDevice)
 
-  // No site to show (a video project, or its tab closed) and no browser tab: nothing here.
-  if (!siteShown && !browsing)
-    return (
-      <div className="flex min-h-0 flex-1 flex-col" hidden={hidden}>
-        <NothingOpen
-          insteadLabel={instead?.label ?? null}
-          isVideoProject={isVideoProject}
-          onOpenInstead={openInstead}
-        />
-      </div>
-    )
+  // No site to show (a video project, or its tab closed) and no browser tab: the pane lists
+  // the tabs to open instead (NewTabList).
+  if (!siteShown && !browsing) return <div hidden />
 
-  if (appWindow.isDesktop)
+  // Something to tell instead of a page: Forge needs an OK to run the project, or its
+  // start failed. Otherwise the tab is a browser like any other, blank until the app runs.
+  const problem = status?.state === 'failed' && !aiWorking
+
+  // A desktop app's own tab: it runs in a window of its own (a browser tab is still a browser).
+  if (appWindow.isDesktop && !browsing)
     return (
       <div className="flex min-h-0 flex-1 flex-col" hidden={hidden}>
-        <div className="m-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-line bg-ink">
-          {status?.state === 'running' ? (
-            <AppWindowPanel onShow={appWindow.show} onRestart={appWindow.restart} />
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden border-t border-line bg-ink">
+          {problem ? (
+            <PreviewEmptyState projectId={projectId} status={status} start={start} />
           ) : (
-            <PreviewEmptyState
-              projectId={projectId}
-              status={status}
-              aiWorking={aiWorking}
-              start={start}
+            <AppWindowPanel
+              running={status?.state === 'running'}
+              onShow={appWindow.show}
+              onRestart={appWindow.restart}
             />
           )}
         </div>
@@ -116,7 +114,7 @@ export function PreviewPane({
   return (
     <div className="flex min-h-0 flex-1 flex-col" hidden={hidden}>
       <PreviewToolbar
-        tab={tabs.find((t) => t.id === active) ?? null}
+        tab={shownTab}
         url={url}
         annotating={annotating}
         note={note}
@@ -124,7 +122,8 @@ export function PreviewPane({
         aiDriving={!!url && aiBusy && aiWorking}
         onAnnotate={toggleAnnotate}
         onDevice={setDevice}
-        onOpenInBrowser={openInBrowser}
+        canOpenInBrowser={openPage.canOpen}
+        onOpenInBrowser={openPage.open}
         onStopAi={stopAi}
       />
 
@@ -135,8 +134,8 @@ export function PreviewPane({
       {url && !outside && pageError.message && !aiWorking && (
         <PreviewErrorBar projectId={projectId} message={pageError.message} logs={pageError.logs} />
       )}
-      <div className="mx-2 mb-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-line bg-ink">
-        {url || browsing ? (
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden border-t border-line bg-ink">
+        {!problem || browsing ? (
           <div
             className={cn(
               'relative flex min-h-0 flex-1 justify-center overflow-hidden',
@@ -172,12 +171,7 @@ export function PreviewPane({
             )}
           </div>
         ) : (
-          <PreviewEmptyState
-            projectId={projectId}
-            status={status}
-            aiWorking={aiWorking}
-            start={start}
-          />
+          <PreviewEmptyState projectId={projectId} status={status} start={start} />
         )}
       </div>
     </div>

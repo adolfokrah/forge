@@ -6,6 +6,7 @@ export const POINT_ICONS: [RegExp, string][] = [
     /phone|qr code|app store/i,
     'M6.5 2.5h7a1 1 0 011 1v13a1 1 0 01-1 1h-7a1 1 0 01-1-1v-13a1 1 0 011-1z M9 15h2'
   ],
+  [/window|installer/i, 'M3 4.5h14v11H3z M3 7.5h14 M5 6h.01 M7 6h.01'],
   [/video|film|clip/i, 'M3 4.5h14v11H3z M3 8h14 M7 4.5V8 M11 4.5V8 M15 4.5V8'],
   [/card|side by side/i, 'M3 4h14v12H3z M3 8h14 M8 8v8'],
   [/photo|screenshot|pdf/i, 'M3.5 4.5h13v11h-13z M3.5 12.5l3.5-3.5 3 3 2-2 4.5 4.5 M12.5 7.5h.01'],
@@ -51,7 +52,7 @@ export const showcase: {
       'Attach photos, screenshots and PDFs',
       'Paste a link to a site you like as a starting point',
       'A card in the chat opens whatever Forge just made',
-      'Switch between Claude, ChatGPT, DeepSeek and Gemini models whenever you like'
+      'Switch between Claude, ChatGPT, DeepSeek and Gemini models, or choose from OpenCode’s wide range, including free options'
     ]
   },
   {
@@ -75,6 +76,17 @@ export const showcase: {
       'It updates by itself while Forge works',
       'Get it ready for the App Store and Google Play',
       'A website and a mobile app in one project'
+    ]
+  },
+  {
+    id: 'desktop',
+    title: 'Make a desktop app for Mac, Windows and Linux',
+    body: 'Describe a tool for your computer: one that sorts your files, keeps your notes or works offline. Forge builds it and opens it in its own window, then clicks through it to check it works. When it’s ready, Forge makes installers you can share.',
+    image: 'A photo sorting app open in its own window, with installers for Mac, Windows and Linux',
+    points: [
+      'Opens in its own window while Forge works',
+      'Uses your files, menus and notifications',
+      'Installers for Mac, Windows and Linux'
     ]
   },
   {
@@ -126,7 +138,7 @@ export const features = [
   ],
   [
     'Your own AI plan',
-    'Forge uses the AI you already have: Claude, ChatGPT (Codex), DeepSeek or Gemini, through your own plan or API key. No second AI subscription.'
+    'Claude Code, GPT, OpenCode, DeepSeek and 100+ more models.'
   ],
   [
     'Real code you own',
@@ -181,18 +193,17 @@ export const CONNECTOR_LOGOS = [
 ]
 export const MORE_CONNECTORS = 8
 
-// The AI tools Forge runs on, as tiles like the connector logos (marks in public/ai, see BRANDS.md there).
 export const AI_LOGOS = [
   ['claude-code-tile', 'Claude Code'],
-  ['chatgpt-tile', 'ChatGPT (Codex)'],
-  ['deepseek-tile', 'DeepSeek'],
-  ['gemini-tile', 'Gemini']
+  ['chatgpt-tile', 'GPT'],
+  ['opencode-tile', 'OpenCode'],
+  ['deepseek-tile', 'DeepSeek']
 ]
 
 export const appIncludes = [
   'Every feature, with unlimited projects',
   'Mac, Windows and Linux',
-  'Runs on your own Claude, ChatGPT, DeepSeek or Gemini plan or API key: no AI fees from Forge',
+  'Use your Claude, ChatGPT, DeepSeek or Gemini plan or API key, or choose from OpenCode models, including free options',
   'Open-source code you can read and change'
 ]
 
@@ -228,7 +239,7 @@ export const hostingPlans = [
 export const faqs = [
   [
     'Is Forge really free?',
-    'Yes. Forge is free for Mac, Windows and Linux, and its source is on GitHub. It uses the AI you already have: your Claude, ChatGPT, DeepSeek or Gemini plan. Forge hosting is an optional extra for when you want your site online without setting it up yourself.'
+    'Yes. Forge is free for Mac, Windows and Linux, and its source is on GitHub. It works with your Claude, ChatGPT, DeepSeek or Gemini plan, or you can choose from OpenCode’s models, including free options. Some models have their own usage limits or costs. Forge hosting is an optional extra for when you want your site online without setting it up yourself.'
   ],
   [
     'Do I need to know how to code?',
@@ -236,19 +247,23 @@ export const faqs = [
   ],
   [
     'What do I need to run Forge?',
-    'A Mac, Windows or Linux computer and a Claude, ChatGPT, DeepSeek or Gemini account (or an API key). During setup Forge installs everything else it needs, including the AI tools, and walks you through signing in.'
+    'A Mac, Windows or Linux computer and a Claude, ChatGPT, DeepSeek or Gemini account (or API key), or OpenCode for access to a wide range of models, including free options.'
   ],
   [
     'Does Forge charge for the AI?',
-    'No. The AI runs on your own Claude, ChatGPT, DeepSeek or Gemini plan, so your limits are that plan’s limits. Forge shows how much you have left.'
+    'Forge does not charge for AI use. You can use your existing Claude, ChatGPT, DeepSeek or Gemini plan, or choose a model through OpenCode, including free options. Limits or costs depend on the plan or model you choose.'
   ],
   [
     'What can I make with Forge?',
-    'Websites and web apps, mobile apps for iPhone and Android, designs to compare before you build, and videos like launch films and promos. A website and a mobile app can share one project.'
+    'Websites and web apps, mobile apps for iPhone and Android, desktop apps for Mac, Windows and Linux, designs to compare before you build, and videos like launch films and promos. A website and a mobile app can share one project.'
   ],
   [
     'How do I try a mobile app?',
     'Forge shows a QR code. Install the free Expo Go app on your phone, scan the code, and your app opens on the phone. It updates by itself as Forge works. When it’s ready, Forge helps you get it onto the App Store and Google Play.'
+  ],
+  [
+    'How do I share a desktop app?',
+    'Ask Forge for installers. It makes one for the computer you’re on: a .dmg on a Mac, an .exe on Windows, an AppImage on Linux. Send it to anyone and they install your app like any other.'
   ],
   [
     'Who owns what I make?',

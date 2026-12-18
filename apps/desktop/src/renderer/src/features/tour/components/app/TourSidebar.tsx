@@ -2,7 +2,7 @@ import { CaretUp as ChevronUp, Sidebar as PanelLeft } from '@phosphor-icons/reac
 import { Icon } from '@renderer/components/ui/Icon'
 import { RunningDot } from '@renderer/features/sidebar/components/RunningDot'
 import { ROW_TIME, TOP_BUTTON } from '@renderer/features/sidebar/lib/classes'
-import { AgentTile } from '@renderer/components/AgentTile'
+import { DEMO_AGENT_TILE } from '../../lib/demo-agent'
 import { cn } from '@renderer/lib/cn'
 import { SIDE_ROW } from '../../lib/classes'
 
@@ -33,7 +33,7 @@ export function TourSidebar({
         </span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-0.5 px-2">
-        <span className={cn(SIDE_ROW, 'mb-1.5 border border-line-soft bg-ink-3 text-paper')}>
+        <span className={SIDE_ROW}>
           <Icon name="add" /> New chat
         </span>
         <span className={SIDE_ROW}>
@@ -60,8 +60,8 @@ export function TourSidebar({
       </div>
       <div className="p-2 pt-0">
         <span className="mt-1.5 flex items-center gap-2.5 rounded-b-[9px] border-t border-line px-[9px] py-2">
-          <AgentTile
-            id="claude"
+          <img
+            src={DEMO_AGENT_TILE}
             alt=""
             className="size-[18px] shrink-0 rounded-[5px] border-2 border-ink-2"
           />

@@ -16,10 +16,12 @@ import { ROW_ICON_BUTTON } from '../lib/pane-classes'
 import { PaneTab } from './PaneTab'
 import { TabRowDnd } from './TabRowDnd'
 import { NewTabButton } from './NewTabButton'
+import type { NewTabOption } from '../hooks/useNewTabOptions'
+import type { TerminalSession } from '@shared/models'
 
 /**
  * The pane's one row of browser-style tabs (frames split-*: .tabs): the site and the pages
- * it opened, and the tool tabs (Code, History…), in the order they're dragged to; "+"; at the right the logs toggle, Save
+ * it opened, the terminals, and the tool tabs (Code, History…), in the order they're dragged to; "+"; at the right the logs toggle, Save
  * and Publish (on Motion: New video and Export). The row is also where the window is dragged from.
  */
 export function ProjectTabBar({
@@ -27,11 +29,11 @@ export function ProjectTabBar({
   tab,
   show,
   tools,
-  closed,
+  newTabs,
+  terminals,
   closeTool,
   siteClosed,
   closeSite,
-  openSite,
   newFrames,
   newCount
 }: {
@@ -40,19 +42,26 @@ export function ProjectTabBar({
   show: (t: Tab) => void
   /** The tool tabs in the row. */
   tools: ToolTab[]
-  /** The tool tabs "+" can bring back. */
-  closed: ToolTab[]
+  /** What "+" can open. */
+  newTabs: NewTabOption[]
+  /** The project's terminals, each a tab. */
+  terminals: {
+    sessions: TerminalSession[]
+    shown: string | null
+    pick: (id: string) => void
+    close: (id: string) => void
+  }
   closeTool: (t: ToolTab) => void
   /** The site's own tab was closed ("+" brings it back). */
   siteClosed: boolean
   closeSite: (otherTab: number | null) => void
-  openSite: () => void
   newFrames: number
   newCount: number
 }): React.JSX.Element {
-  const { logsOpen, toggleLogs, chatHidden, showChat } = usePanelToggles()
+  const { logsOpen, toggleLogs, chatHidden, showChat, hidePane } = usePanelToggles()
   const site = useSiteTabs(show, siteClosed)
-  const value = tab === 'preview' ? `site-${site.active}` : tab
+  const value =
+    tab === 'preview' ? `site-${site.active}` : tab === 'terminal' ? `term-${terminals.shown}` : tab
   const badges: Partial<Record<ToolTab, number>> = { artifacts: newFrames, history: newCount }
   const siteTabs = site.rowTabs
   const toolKeys = TOOL_TABS.filter((t) => tools.includes(t.id)).map((t) => t.id as string)
@@ -60,7 +69,8 @@ export function ProjectTabBar({
   // The site's own tab keeps one key, so it stays put when the preview starts.
   const keyOf = (t: (typeof siteTabs)[number]): string =>
     !t || t.site ? 'site-main' : `site-${t.id}`
-  const order = useTabOrder([...siteTabs.map(keyOf), ...toolKeys])
+  const termKeys = terminals.sessions.map((t) => `term-${t.id}`)
+  const order = useTabOrder([...siteTabs.map(keyOf), ...termKeys, ...toolKeys])
   // Too many tabs to fit: the row scrolls sideways, keeping the one showing in view.
   const rowRef = useTabRowScroll(value)
 
@@ -88,7 +98,11 @@ export function ProjectTabBar({
         <Tabs
           value={value}
           onValueChange={(v) =>
-            v.startsWith('site-') ? site.pick(Number(v.slice(5))) : show(v as ToolTab)
+            v.startsWith('site-')
+              ? site.pick(Number(v.slice(5)))
+              : v.startsWith('term-')
+                ? terminals.pick(v.slice(5))
+                : show(v as ToolTab)
           }
           className="min-w-0 flex-[0_1_auto] flex-row gap-0 overflow-hidden"
         >
@@ -113,6 +127,20 @@ export function ProjectTabBar({
                     sort={{ id: key, index, move: order.move }}
                     // Every tab closes; the site's comes back from "+".
                     onClose={() => (!t || t.site ? closeSite(site.otherTab) : site.close(t.id))}
+                  />
+                )
+              const term = terminals.sessions.find((x) => `term-${x.id}` === key)
+              if (term)
+                return (
+                  <PaneTab
+                    key={key}
+                    value={key}
+                    tool
+                    selected={tab === 'terminal' && term.id === terminals.shown}
+                    icon={<Icon name="terminal" />}
+                    label={term.name}
+                    sort={{ id: key, index, move: order.move }}
+                    onClose={() => terminals.close(term.id)}
                   />
                 )
               const tool = TOOL_TABS.find((x) => x.id === key)
@@ -144,13 +172,7 @@ export function ProjectTabBar({
           </TabsList>
         </Tabs>
       </TabRowDnd>
-      <NewTabButton
-        closed={closed}
-        openBrowserTab={site.openNew}
-        siteLabel={site.siteHidden ? site.siteLabel : null}
-        openSite={openSite}
-        openTool={show}
-      />
+      <NewTabButton options={newTabs} />
       <span className="min-w-0 flex-1" />
       <div className="flex flex-none items-center gap-[6px]">
         {site.hasApp && (
@@ -182,6 +204,17 @@ export function ProjectTabBar({
             </>
           )
         )}
+        <Button
+          variant="ghost"
+          size="icon"
+          title="Hide panel"
+          aria-label="Hide panel"
+          className={ROW_ICON_BUTTON}
+          onClick={hidePane}
+        >
+          {/* A panel on the right: the sidebar icon, mirrored. */}
+          <Icon name="layout-sidebar-left" className="-scale-x-100" />
+        </Button>
       </div>
     </div>
   )

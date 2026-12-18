@@ -47,6 +47,7 @@ describe('connectors', () => {
       'heygen',
       'higgsfield',
       'linear',
+      'mobbin',
       'neon',
       'notion',
       'paystack',
@@ -130,7 +131,8 @@ describe('connectors', () => {
       'notion',
       'posthog',
       'datadog',
-      'datadog-eu'
+      'datadog-eu',
+      'mobbin'
     ]) {
       const m = all.find((c) => c.id === id)!
       expect(m.oauth).toBe(true)

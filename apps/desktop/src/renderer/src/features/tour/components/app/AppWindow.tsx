@@ -18,7 +18,7 @@ export function AppWindow({
   return (
     <div className="absolute inset-0 flex bg-ink text-[14px] text-paper [--shell-inset:0px] [--window-controls:0px]">
       <TourSidebar project={project} chat={chat} working={working} />
-      <div className="relative flex min-w-0 flex-1 border-l border-line">{children}</div>
+      <div className="relative flex min-w-0 flex-1">{children}</div>
     </div>
   )
 }

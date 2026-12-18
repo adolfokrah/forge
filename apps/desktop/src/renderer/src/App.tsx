@@ -1,4 +1,5 @@
 import { AppShell } from '@renderer/components/layout/AppShell'
+import { PageCard } from '@renderer/components/layout/PageCard'
 import { SetupView } from '@renderer/features/setup/SetupView'
 import { HomeView } from '@renderer/features/home/HomeView'
 import { ProjectPage } from '@renderer/pages/Project'
@@ -13,6 +14,7 @@ import { CommandPalette } from '@renderer/features/palette/CommandPalette'
 import { TourDialog } from '@renderer/features/tour/TourDialog'
 import { LinkChoiceDialog } from '@renderer/features/links/components/LinkChoiceDialog'
 import { Tooltips } from '@renderer/components/ui/Tooltips'
+import { SignInTerminalDialog } from '@renderer/features/terminal/SignInTerminalDialog'
 
 /** The Forge window: Setup on its own, then the sidebar beside Home, a project or Settings. */
 export default function App(): React.JSX.Element {
@@ -33,14 +35,19 @@ export default function App(): React.JSX.Element {
         </section>
       ) : (
         <AppShell>
-          {page === 'settings' ? (
-            <SettingsView />
-          ) : page === 'projects' ? (
-            <ProjectsView />
-          ) : showProject ? (
+          {/* A project lays out its own cards (the chat and the panel). */}
+          {showProject ? (
             <ProjectPage projectId={project.id} />
           ) : (
-            <HomeView />
+            <PageCard>
+              {page === 'settings' ? (
+                <SettingsView />
+              ) : page === 'projects' ? (
+                <ProjectsView />
+              ) : (
+                <HomeView />
+              )}
+            </PageCard>
           )}
         </AppShell>
       )}
@@ -48,6 +55,7 @@ export default function App(): React.JSX.Element {
       <CommandPalette />
       <TourDialog />
       <LinkChoiceDialog />
+      <SignInTerminalDialog />
     </div>
   )
 }

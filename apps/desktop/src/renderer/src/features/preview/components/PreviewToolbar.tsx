@@ -21,6 +21,7 @@ export function PreviewToolbar({
   aiDriving,
   onAnnotate,
   onDevice,
+  canOpenInBrowser,
   onOpenInBrowser,
   onStopAi,
   tab
@@ -33,6 +34,8 @@ export function PreviewToolbar({
   aiDriving: boolean
   onAnnotate: () => void
   onDevice: (device: PreviewDevice) => void
+  /** The tab shows a page that can open in the person's browser (the running site, or a website). */
+  canOpenInBrowser: boolean
   onOpenInBrowser: () => void
   onStopAi: () => void
   /** The tab that shows (null before the preview starts). */
@@ -101,7 +104,7 @@ export function PreviewToolbar({
         size="icon"
         title="Open in your browser"
         className="size-7 rounded-[7px] text-text-faint hover:text-paper [&_svg:not([class*=size-])]:size-[14px]"
-        disabled={!url}
+        disabled={!canOpenInBrowser}
         onClick={onOpenInBrowser}
       >
         <Icon name="link-external" />

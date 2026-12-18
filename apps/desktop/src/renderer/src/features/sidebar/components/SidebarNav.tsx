@@ -1,6 +1,5 @@
 import { Icon } from '@renderer/components/ui/Icon'
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@renderer/components/ui/sidebar'
-import { cn } from '@renderer/lib/cn'
 import { useSidebarNav } from '../hooks/useSidebarNav'
 import { ROW } from '../lib/classes'
 import { SidebarNeonItem } from './SidebarNeonItem'
@@ -13,7 +12,7 @@ export function SidebarNav(): React.JSX.Element {
     <SidebarMenu className="gap-0.5">
       <SidebarMenuItem>
         <SidebarMenuButton
-          className={cn(ROW, 'mb-1.5 border border-line-soft bg-ink-3 text-paper')}
+          className={ROW}
           title={project ? `New chat in ${project.name}` : 'Start a new project'}
           onClick={newChat}
         >

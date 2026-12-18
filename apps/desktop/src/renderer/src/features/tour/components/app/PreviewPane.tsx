@@ -42,6 +42,7 @@ export function PreviewPane({
         aiDriving={false}
         onAnnotate={NOOP}
         onDevice={NOOP}
+        canOpenInBrowser
         onOpenInBrowser={NOOP}
         onStopAi={NOOP}
       />
