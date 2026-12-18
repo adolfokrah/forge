@@ -73,11 +73,8 @@ export function useNewProject(): {
 
   const clearSource = (): void => setSource(null)
 
-  // A video or mobile app starts fresh: a folder or repository only goes with a website.
-  const setKind = (next: CreateKind): void => {
-    setKindState(next)
-    if (next !== 'web') setSource(null)
-  }
+  // Every kind can start from a folder or repository; switching kinds keeps the pick.
+  const setKind = (next: CreateKind): void => setKindState(next)
 
   /** The project this prompt starts from: a folder, a cloned repository, or a new one. */
   const startProject = async (text: string): Promise<Project | null> => {
