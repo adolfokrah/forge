@@ -22,7 +22,7 @@ describe('Select’s floating bar over the live preview', () => {
   })
 
   it('draws in the theme’s colours', () => {
-    expect(pickBarHtml(true)).toContain('#202020')
-    expect(pickBarHtml(false)).toContain('#f8f8f8')
+    expect(pickBarHtml(true)).toContain('#111114')
+    expect(pickBarHtml(false)).toContain('#f2f2f2')
   })
 })

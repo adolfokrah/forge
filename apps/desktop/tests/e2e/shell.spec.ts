@@ -111,3 +111,12 @@ test('the pane stays open after a visit to Settings', async () => {
   await expect(win.getByRole('button', { name: 'Show panel' })).toHaveCount(0)
   await app.close()
 })
+
+test('New chat puts the cursor in the chat box', async () => {
+  const { app, win } = await launch()
+  await openSample(win)
+  await win.getByRole('tab', { name: 'New tab' }).click()
+  await win.getByTitle('New chat in Sample Shop').click()
+  await expect(win.getByTestId('chat-input')).toBeFocused()
+  await app.close()
+})

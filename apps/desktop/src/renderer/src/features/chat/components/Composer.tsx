@@ -13,6 +13,7 @@ import {
 import { dropHandlers } from '@renderer/features/attachments/useAttachments'
 import { cn } from '@renderer/lib/cn'
 import { useComposer } from '../hooks/useComposer'
+import { useComposerFocus } from '../hooks/useComposerFocus'
 import { usePermissionsMenu } from '../hooks/usePermissionsMenu'
 import { PermissionsMenu } from './PermissionsMenu'
 import { QueueList } from './QueueList'
@@ -22,6 +23,7 @@ import { SkillMenu } from './SkillMenu'
 /** The chat box (.composer): what to ask, attachments, model, permissions, the "/" menu and the queue. */
 export function Composer({ projectId }: { projectId: string }): React.JSX.Element {
   const c = useComposer(projectId)
+  const input = useComposerFocus(projectId)
   const permissions = usePermissionsMenu(projectId)
   return (
     <div className="flex-none px-[12px] pb-[12px] group-data-[wide]/chat:mx-auto group-data-[wide]/chat:w-full group-data-[wide]/chat:max-w-[820px]">
@@ -58,6 +60,7 @@ export function Composer({ projectId }: { projectId: string }): React.JSX.Elemen
           </InputGroupAddon>
         )}
         <InputGroupTextarea
+          ref={input}
           data-testid="chat-input"
           placeholder={c.placeholder}
           value={c.text}
