@@ -10,6 +10,7 @@ export function AiLogos(): React.JSX.Element {
         </li>
       ))}
       <li className="rounded-lg ring-1 ring-line px-3 py-1.5 text-sm text-paper">OpenCode</li>
+      <li className="rounded-lg ring-1 ring-line px-3 py-1.5 text-sm text-muted">+100</li>
     </ul>
   )
 }

@@ -138,7 +138,7 @@ export const features = [
   ],
   [
     'Your own AI plan',
-    'Forge works with Claude, ChatGPT (Codex), DeepSeek and Gemini through your own plan or API key. OpenCode also gives you a wide range of models, including free options. Provider limits or costs may apply.'
+    'Claude Code, GPT, OpenCode, DeepSeek and 100+ more models.'
   ],
   [
     'Real code you own',
@@ -195,9 +195,8 @@ export const MORE_CONNECTORS = 8
 
 export const AI_LOGOS = [
   ['claude-code-tile', 'Claude Code'],
-  ['chatgpt-tile', 'ChatGPT (Codex)'],
-  ['deepseek-tile', 'DeepSeek'],
-  ['gemini-tile', 'Gemini']
+  ['chatgpt-tile', 'GPT'],
+  ['deepseek-tile', 'DeepSeek']
 ]
 
 export const appIncludes = [

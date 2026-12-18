@@ -29,7 +29,7 @@ export function Features(): React.JSX.Element {
               <h3 className="font-medium">{title}</h3>
               <p className="mt-2.5 text-[15px] leading-relaxed text-muted text-pretty">{body}</p>
               {title === 'Connect your tools' && <ConnectorLogos />}
-              {title === 'Choose your AI model' && <AiLogos />}
+              {title === 'Your own AI plan' && <AiLogos />}
             </div>
           ))}
         </div>
