@@ -30,7 +30,10 @@ export function useSiteTabs(
   hasPhone: boolean
   /** It runs a website (published to the web). */
   hasWebsite: boolean
-  /** The site's own tab is the one open (not another page in the browser). */
+  /**
+   * The preview is about the site: its own tab is open, or it isn't running (no tab yet),
+   * rather than another page in the browser next to it.
+   */
   siteShowing: boolean
   /** A website or app to run, save and publish (not a design or video project). */
   hasApp: boolean
@@ -70,7 +73,7 @@ export function useSiteTabs(
     isDesktop,
     hasPhone,
     hasWebsite,
-    siteShowing: showSite && !!siteTab && siteTab.id === active,
+    siteShowing: !siteTab || siteTab.id === active,
     hasApp: hasAppKind(project?.kind),
     labelOf: (t) => (t ? tabLabel(t) : siteLabel),
     pick: (id) => {
