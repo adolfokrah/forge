@@ -38,6 +38,7 @@ export function AgentMessage({
             startedAt={msg.startedAt}
             started={msg.parts.length > 0}
             quiet={!!msg.quiet}
+            waiting={!!msg.background?.length}
           />
         )}
         {msg.status === 'failed' && msg.error && (

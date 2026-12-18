@@ -13,6 +13,7 @@ export type {
   Effort,
   AgentEvent,
   GeneratedMedia,
+  BackgroundTask,
   HarnessInfo,
   HarnessMeta,
   ApiKeyInfo,

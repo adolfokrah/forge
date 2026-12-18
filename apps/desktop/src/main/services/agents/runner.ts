@@ -151,6 +151,7 @@ export async function sendMessage({
   let quiet = false
   const openSteps = new Set<string>()
   const openPrompts = new Set<string>()
+  let backgroundTasks = 0
   const send = (event: AgentEvent): void => {
     if (event.type !== 'quiet') {
       lastHeard = Date.now()
@@ -163,6 +164,7 @@ export async function sendMessage({
     if (event.type === 'step-end') openSteps.delete(event.id)
     if (event.type === 'prompt') openPrompts.add(event.prompt.id)
     if (event.type === 'prompt-resolved') openPrompts.delete(event.id)
+    if (event.type === 'background') backgroundTasks = event.tasks.length
     if (event.type === 'text') {
       if (textEndedByStep) lastText = ''
       textEndedByStep = false
@@ -234,14 +236,18 @@ export async function sendMessage({
       .catch(() => undefined)
       .then(showMedia)
   }
-  let ended: Promise<void> = Promise.resolve()
+  // The reply's end, kept until the AI's program has really stopped, so a new message
+  // never starts while it still runs. One that lingers after its reply is stopped.
+  let doneEvent: AgentEvent | null = null
+  let closing: ReturnType<typeof setTimeout> | undefined
   const onEvent = (raw: HarnessEvent): void => {
     // Frames the AI writes show on the Artifacts board as they're typed.
     if (raw.type === 'file-draft') return artifactDraft(projectId, project.path, raw.draft)
     if (raw.type === 'image-saved') return onGeneratedImage(raw.path)
     if (raw.type === 'image-made') return onMadeImage(raw.data, raw.mimeType)
     if (raw.type === 'done') {
-      ended = imports.then(showMedia).then(() => forward(raw))
+      doneEvent ??= raw
+      closing ??= setTimeout(() => handle.cancel(), CLOSING_MS)
       return
     }
     forward(raw)
@@ -401,7 +407,7 @@ export async function sendMessage({
     handle.setPermissions?.(level)
   )
   const watchdog = setInterval(() => {
-    const busyElsewhere = openSteps.size > 0 || openPrompts.size > 0
+    const busyElsewhere = openSteps.size > 0 || openPrompts.size > 0 || backgroundTasks > 0
     if (busyElsewhere) lastHeard = Date.now()
     else if (!quiet && Date.now() - lastHeard > QUIET_MS) {
       quiet = true
@@ -410,12 +416,15 @@ export async function sendMessage({
   }, 10_000)
 
   void handle.done.then(async () => {
-    await ended
+    clearTimeout(closing)
+    await imports.then(showMedia)
     media.stop()
     unwatchPermissions()
     setImageModel(projectId, null)
     clearInterval(watchdog)
+    // Free before the UI hears the reply ended, so a queued message can start at once.
     active.delete(projectId)
+    forward(doneEvent ?? { type: 'done', ok: false, message: 'Stopped.' })
     if (finished) notifyReplyDone(chatRef, lastText)
     // One version per frame for the whole reply, however many steps it took.
     void snapshotFrames(project.path)
@@ -448,6 +457,9 @@ export async function sendMessage({
     if (status.state === 'running' && changed?.length) refreshSite(status.url)
   })
 }
+
+/** How long an AI's program may take to stop after its reply before Forge stops it. */
+const CLOSING_MS = 5_000
 
 /** How long the AI can be silent before Forge says so. */
 const QUIET_MS = 120_000

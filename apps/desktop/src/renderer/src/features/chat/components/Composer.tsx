@@ -15,18 +15,22 @@ import { cn } from '@renderer/lib/cn'
 import { useComposer } from '../hooks/useComposer'
 import { useComposerFocus } from '../hooks/useComposerFocus'
 import { usePermissionsMenu } from '../hooks/usePermissionsMenu'
+import { useBackgroundTasks } from '../hooks/useBackgroundTasks'
+import { BackgroundPanel } from './BackgroundPanel'
 import { PermissionsMenu } from './PermissionsMenu'
 import { QueueList } from './QueueList'
 import { SendButtons } from './SendButtons'
 import { SkillMenu } from './SkillMenu'
 
-/** The chat box (.composer): what to ask, attachments, model, permissions, the "/" menu and the queue. */
+/** The chat box (.composer): what to ask, attachments, model, permissions, the "/" menu, the queue and background work. */
 export function Composer({ projectId }: { projectId: string }): React.JSX.Element {
   const c = useComposer(projectId)
   const input = useComposerFocus(projectId)
   const permissions = usePermissionsMenu(projectId)
+  const background = useBackgroundTasks(projectId)
   return (
     <div className="flex-none px-[12px] pb-[12px] group-data-[wide]/chat:mx-auto group-data-[wide]/chat:w-full group-data-[wide]/chat:max-w-[820px]">
+      {background.length > 0 && <BackgroundPanel tasks={background} stop={c.stop} />}
       {c.queued.length > 0 && (
         <QueueList
           queued={c.queued}

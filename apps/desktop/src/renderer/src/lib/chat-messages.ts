@@ -2,6 +2,7 @@ import type {
   AgentEvent,
   AgentPrompt,
   AgentStep,
+  BackgroundTask,
   GeneratedMedia,
   PromptAnswer,
   TodoItem
@@ -31,6 +32,8 @@ export type AssistantMessage = {
   error: string | null
   /** No word from the AI for a while; it may still be working. */
   quiet?: boolean
+  /** Work the AI left running; the reply waits for it to end. */
+  background?: BackgroundTask[]
   /** The model that wrote it (its id), for the "Switched to …" line when the next reply uses another. */
   model?: string
   /** When the message was sent and when the reply finished (ms), for the working line and "5m ago". */
@@ -126,10 +129,13 @@ export function applyEvent(msg: AssistantMessage, e: AgentEvent): AssistantMessa
       return { ...msg, parts }
     case 'quiet':
       return { ...msg, quiet: e.quiet }
+    case 'background':
+      return { ...msg, background: e.tasks.length ? e.tasks : undefined }
     case 'done':
       return {
         ...msg,
         quiet: false,
+        background: undefined,
         status: e.ok ? 'done' : 'failed',
         error: e.ok ? null : e.message,
         // Anything still waiting can no longer be answered.

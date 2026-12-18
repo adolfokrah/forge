@@ -36,14 +36,17 @@ export function askedBefore(messages: Message[], replyIndex: number): string | n
 export function workingText({
   quiet,
   started,
+  waiting = false,
   seconds
 }: {
   quiet: boolean
   started: boolean
+  /** Only work the AI left running in the background is left. */
+  waiting?: boolean
   seconds: number | null
 }): string {
   if (quiet) return 'No word from the AI for 2 minutes. It may still be working; you can stop it.'
-  const what = started ? 'Working' : 'Thinking'
+  const what = waiting ? 'Waiting for background work' : started ? 'Working' : 'Thinking'
   return seconds === null ? `${what}…` : `${what} · ${elapsed(seconds)}`
 }
 

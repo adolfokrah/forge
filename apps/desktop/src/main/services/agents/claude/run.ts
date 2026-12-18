@@ -70,6 +70,9 @@ const MODE: Record<PermissionLevel, string> = {
 
 const EFFORT: Record<Effort, string> = { low: 'low', medium: 'medium', high: 'high' }
 
+/** How long Claude may stay silent after its background work ends before the reply ends. */
+const FOLLOW_UP_MS = 60_000
+
 /**
  * Runs one chat turn with Claude Code over its two-way stream-json protocol:
  * the prompt goes in as a message, events stream out, and Claude's questions,
@@ -287,6 +290,23 @@ export function runClaude(opts: {
   }
 
   let finished = false
+  // Background work (commands, helper agents) still running, and the turn's end while
+  // Claude waits for it.
+  let running = 0
+  let held: AgentEvent | null = null
+  let followUp: ReturnType<typeof setTimeout> | undefined
+  const endTurn = (e: AgentEvent): void => {
+    clearTimeout(followUp)
+    held = null
+    finished = true
+    // The turn is over: closing input lets Claude exit.
+    proc.stdin.end()
+    opts.onEvent(e)
+  }
+  const waitForFollowUp = (): void => {
+    clearTimeout(followUp)
+    followUp = setTimeout(() => held && endTurn(held), FOLLOW_UP_MS)
+  }
   const stderr: string[] = []
   const parse = createClaudeParser(opts.cwd)
   const tap = opts.onFileDraft ? createWriteTap(opts.onFileDraft) : null
@@ -320,11 +340,20 @@ export function runClaude(opts: {
       }
     }
     for (const e of parse(line)) {
-      if (e.type === 'done') {
-        finished = true
-        // The turn is over: closing input lets Claude exit.
-        proc.stdin.end()
-      }
+      if (e.type === 'background') {
+        running = e.tasks.length
+        // Claude carries on by itself once its background work ends; if it stays silent,
+        // the reply it already gave is the answer.
+        if (!running && held) waitForFollowUp()
+      } else if (e.type === 'done') {
+        // Closing input now would kill the work Claude left running: the reply waits.
+        if (e.ok && running) {
+          held = e
+          continue
+        }
+        endTurn(e)
+        continue
+      } else if (held) clearTimeout(followUp)
       opts.onEvent(e)
     }
   })
@@ -340,6 +369,7 @@ export function runClaude(opts: {
       resolve()
     })
     proc.on('exit', (code, signal) => {
+      clearTimeout(followUp)
       if (!finished) {
         const message =
           signal === 'SIGTERM'
