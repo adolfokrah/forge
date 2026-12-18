@@ -202,10 +202,13 @@ export async function startPreview(
     emit('preview:status', { projectId, status: s })
   })
 
+  // A desktop app opens its own window: it's up once its debugging port answers (the
+  // addresses it prints are its window's contents, never shown in a browser).
+  const ownWindow = opensWindow(cmd.kind === 'shell' ? cmd.command : '')
   // Next.js and friends compile on first visit, so give them longer.
   const found = await waitForAddress(
-    [url],
-    () => heard,
+    [ownWindow ? `${url}json/version` : url],
+    () => (ownWindow ? null : heard),
     () => alive,
     120_000
   )
@@ -214,7 +217,7 @@ export async function startPreview(
   if (!found && taken?.state === 'running' && taken.attached) return taken
   const up = !!found
   const status: PreviewStatus = found
-    ? { state: 'running', url: found === url ? shown : found }
+    ? { state: 'running', url: found === url || ownWindow ? shown : found }
     : { state: 'failed', message: 'The preview did not start.' }
   if (alive || !up) setStatus(projectId, status)
   return status
@@ -329,4 +332,12 @@ export async function waitForAddress(
     await new Promise((r) => setTimeout(r, 300))
   }
   return null
+}
+
+/**
+ * Whether a start command opens a desktop app's own window on the debugging port (Forge's
+ * Electron starter: `electron-vite dev --remoteDebuggingPort $PORT`).
+ */
+export function opensWindow(command: string): boolean {
+  return /--remote-?debugging-?port/i.test(command)
 }

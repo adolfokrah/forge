@@ -45,9 +45,10 @@ export function useSiteTabs(
   const rowTabs: (PreviewTab | null)[] = [...(showSite ? [siteTab ?? null] : []), ...others]
   const apps = useProjectApps(project?.id ?? '')
   const hasPhone = apps?.phone ?? project?.kind === 'mobile'
-  const hasWebsite = apps?.website ?? project?.kind !== 'mobile'
-  // A mobile app alone shows its QR code page in the site's tab.
-  const siteLabel = hasWebsite ? 'Your site' : 'Open on your phone'
+  const hasWebsite = apps?.website ?? (project?.kind !== 'mobile' && project?.kind !== 'desktop')
+  // A mobile app alone shows its QR code page in the site's tab; a desktop app, its window.
+  const siteLabel =
+    project?.kind === 'desktop' ? 'Your app' : hasWebsite ? 'Your site' : 'Open on your phone'
   return {
     rowTabs,
     active,

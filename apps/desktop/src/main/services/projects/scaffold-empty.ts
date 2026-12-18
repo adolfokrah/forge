@@ -47,14 +47,18 @@ There is no website or app yet: sketch what the person asks for as frames.
 
 When they ask to build a design for real:
 
-1. If it isn't clear, ask whether it should become a website or web app, or a mobile app
-   (a question with those options).
+1. If it isn't clear, ask whether it should become a website or web app, a mobile app or
+   a desktop app (a question with those options).
 2. A website or web app: set it up in this folder with Forge's standard stack (TanStack Start
    and Tailwind on Cloudflare Workers, see the forge-server skill), then build the design.
 3. A mobile app: set it up in this folder with Expo (\`npx create-expo-app@latest\` with the
    default template, Expo Router; see the forge-mobile skill), then build the design.
+   A desktop app: set it up in this folder with Electron, electron-vite and React (see the
+   forge-desktop skill), then build the design.
 4. Start it with Forge's \`run_server\` tool, on $PORT (for Expo, named "Mobile app":
-   \`npx expo start --port $PORT --host lan\`), then open it with \`browser_navigate\`.
+   \`npx expo start --port $PORT --host lan\`; for Electron, its own window:
+   \`npx electron-vite dev -w --remoteDebuggingPort $PORT\`), then open it with
+   \`browser_navigate\`.
 5. If they want both a website and a mobile app: when the two share data, sign-in or a
    brand, recommend keeping both in this folder (\`apps/web\` and \`apps/mobile\`, with shared
    code in \`packages/\`); otherwise suggest making the second one a new project from

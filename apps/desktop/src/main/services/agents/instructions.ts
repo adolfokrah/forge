@@ -38,6 +38,10 @@ export const FORGE_SKILLS = [
     when: 'in a mobile app project (Expo / React Native): screens, navigation, native features and getting ready for the stores'
   },
   {
+    name: 'forge-desktop',
+    when: 'in a desktop app project (Electron): screens, the main process, native features (files, menus, tray, notifications), testing in the real window and building installers'
+  },
+  {
     name: 'forge-motion',
     when: 'for any video, motion graphic, launch or promo film, social clip, explainer or animation meant to play as a video'
   },

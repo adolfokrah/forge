@@ -10,6 +10,8 @@ describe('what Build this can make', () => {
     expect(buildChoices('web', { website: true, phone: false })).toEqual(['site', 'video'])
     expect(buildChoices('mobile', { website: false, phone: true })).toEqual(['app', 'video'])
     expect(buildChoices('mobile', { website: true, phone: true })).toEqual(['site', 'app', 'video'])
+    // A desktop app's screens are built like a site's.
+    expect(buildChoices('desktop', { website: false, phone: false })).toEqual(['site', 'video'])
     // A design project grows a website from its frames.
     expect(buildChoices('design', { website: true, phone: false })).toEqual(['site', 'video'])
   })

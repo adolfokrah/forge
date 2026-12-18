@@ -15,7 +15,9 @@ export function buildChoices(
   const website = apps ? apps.website : kind !== 'mobile'
   const phone = apps ? apps.phone : kind === 'mobile'
   return BUILD_AS.map((b) => b.id).filter(
-    (id) => id === 'video' || (id === 'site' ? website || kind === 'design' : phone)
+    // A desktop app's screens are web pages in its window: built the way a site's are.
+    (id) =>
+      id === 'video' || (id === 'site' ? website || kind === 'design' || kind === 'desktop' : phone)
   )
 }
 

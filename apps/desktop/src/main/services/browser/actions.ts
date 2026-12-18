@@ -10,6 +10,7 @@ import { networkLines } from './network-log'
 import * as page from './page-scripts'
 import * as more from './page-scripts-more'
 import { frameFor, run, settle, sleep } from './preview-frame'
+import { connectedWindow } from './app-windows'
 import { ToolError, type ToolResult } from './tool-error'
 import { allowed } from './permission'
 
@@ -202,6 +203,17 @@ export async function go(
   projectId: string,
   to: { open: 'site' | 'here' | 'new-tab'; href: string }
 ): Promise<ToolResult> {
+  // A desktop app's window shows only the app (its links to websites open in the browser).
+  const app = connectedWindow(projectId)
+  if (app) {
+    if (to.open !== 'site')
+      throw new ToolError(
+        'The app window shows only the app. Websites open in the person’s browser.'
+      )
+    await app.loadURL(to.href).catch(() => undefined)
+    const after = await settle(projectId)
+    return { text: `Now on ${after.path} (${after.title}) in the app window.` }
+  }
   // Out of sight there are no tabs: every page opens in the hidden page.
   const hidden = backgroundContents(projectId)
   if (hidden) {

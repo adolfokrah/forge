@@ -229,3 +229,8 @@ export function useApproveRun(projectId: string): UseMutationResult<unknown, Err
 export function onPreviewPageError(cb: Parameters<Preview['onPageError']>[0]): () => void {
   return window.forge.preview.onPageError(cb)
 }
+
+/** A desktop app's own window: brought to the front, or the app restarted. */
+export function appWindowAction(projectId: string, action: 'show' | 'restart'): void {
+  void window.forge.preview.appWindow(projectId, action)
+}

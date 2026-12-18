@@ -2,7 +2,7 @@
  * Which starter a new project begins with. Forge chooses from what the person
  * described; they are never asked about frameworks.
  */
-export type Stack = 'tanstack-start' | 'tanstack-router' | 'expo'
+export type Stack = 'tanstack-start' | 'tanstack-router' | 'expo' | 'electron'
 
 // Public pages meant to be found: search engines, shared links, a menu, a shop.
 // These win over app words, so "a landing page for my app" is still a website.

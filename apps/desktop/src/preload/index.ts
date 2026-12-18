@@ -366,6 +366,8 @@ const forge = {
     takeOver: (projectId: string) => invoke('preview:take-over', projectId),
     /** Starts the preview by hand (when "Start the preview automatically" is off). */
     start: (projectId: string) => invoke('preview:start', projectId),
+    appWindow: (projectId: string, action: 'show' | 'restart') =>
+      invoke('preview:app-window', projectId, action),
     pick: (projectId: string, frame: FrameRect, multi = false) =>
       invoke('preview:pick', projectId, frame, multi),
     cancelPick: (projectId: string) => invoke('preview:pick-cancel', projectId),

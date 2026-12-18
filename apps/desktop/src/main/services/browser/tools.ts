@@ -8,6 +8,7 @@ import { consoleLogs, watchConsole } from './console-logs'
 import type { Look } from './describe-page'
 import { assertPreviewFocused, cdp, insidePreview, KEYS, mouseClick } from './input'
 import { frameFor, frameOf, previewUrl, run, settle, sleep } from './preview-frame'
+import { appWindowFor, isDesktopProject } from './app-windows'
 import {
   closeTab,
   openTab,
@@ -201,6 +202,22 @@ export async function go(projectId: string, path: string): Promise<ToolResult> {
 
 /** Switches the preview between desktop and phone size. */
 export async function resize(projectId: string, device: 'desktop' | 'phone'): Promise<ToolResult> {
+  // A desktop app: its own window's page is shown narrow (phone width) or as it is.
+  if (await isDesktopProject(projectId)) {
+    const win = await appWindowFor(projectId)
+    if (device === 'phone')
+      await win.send('Emulation.setDeviceMetricsOverride', {
+        width: 390,
+        height: 0,
+        deviceScaleFactor: 0,
+        mobile: false
+      })
+    else await win.send('Emulation.clearDeviceMetricsOverride', {})
+    await sleep(400)
+    return {
+      text: `The app window now shows ${device === 'phone' ? 'at phone width (390px)' : 'at its own size'}. Use browser_snapshot to see it.`
+    }
+  }
   emit('preview:control', {
     projectId,
     action: 'device',
@@ -247,6 +264,8 @@ const tabLine = (
 
 /** The preview's tabs: which is showing, and their pages. */
 export async function tabs(projectId: string): Promise<ToolResult> {
+  if (await isDesktopProject(projectId))
+    return { text: 'A desktop app: the tools act on its own window, which has no tabs.' }
   previewUrl(projectId)
   const { tabs: list, active } = previewTabs()
   if (!list.length) throw new ToolError('The preview is not showing yet.')
