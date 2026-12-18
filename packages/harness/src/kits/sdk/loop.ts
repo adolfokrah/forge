@@ -24,6 +24,8 @@ interface McpEntry {
   client: McpHttpClient
   server: string
   name: string
+  /** The tool's plain-word title from its server, when it has one. */
+  title?: string
 }
 
 async function connectMcp(turn: Turn, log: string): Promise<McpEntry[]> {
@@ -37,6 +39,7 @@ async function connectMcp(turn: Turn, log: string): Promise<McpEntry[]> {
           client,
           server: server.name,
           name: t.name,
+          title: server.titles?.[t.name],
           tool: {
             name: `mcp__${server.name}__${t.name}`,
             description: t.description ?? t.name,
@@ -160,7 +163,7 @@ export function runSdkTurn(opts: SdkTurnOptions): Run {
             const step = entry
               ? {
                   id: call.id,
-                  label: `Use ${entry.server} (${entry.name})`,
+                  label: entry.title ?? `Use ${entry.server} (${entry.name})`,
                   detail: null,
                   state: 'running' as const
                 }

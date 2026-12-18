@@ -59,6 +59,7 @@ import { active } from './active-runs'
 import { snapshotFrames } from '../artifacts/history'
 import { LIMIT_WORDS, limitMessage } from './limit-message'
 import { projectNotes, withSkill } from './project-prompt'
+import { skillStep } from './skill-steps'
 import {
   ARTIFACTS_NOTE,
   ARTIFACTS_TURN,
@@ -152,7 +153,8 @@ export async function sendMessage({
   const openSteps = new Set<string>()
   const openPrompts = new Set<string>()
   let backgroundTasks = 0
-  const send = (event: AgentEvent): void => {
+  const send = (raw: AgentEvent): void => {
+    const event = raw.type === 'step-start' ? { ...raw, step: skillStep(raw.step) } : raw
     if (event.type !== 'quiet') {
       lastHeard = Date.now()
       if (quiet) {
