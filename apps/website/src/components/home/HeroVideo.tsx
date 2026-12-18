@@ -9,7 +9,7 @@ import { useHeroVideo } from '../../hooks/useHeroVideo'
 export function HeroVideo(): React.JSX.Element {
   const { video } = useHeroVideo()
   return (
-    <div className="overflow-hidden rounded-xl border border-line shadow-[0_40px_120px_-40px_rgb(0_0_0/0.9)]">
+    <div className="overflow-hidden rounded-xl shadow-[0_40px_120px_-40px_rgb(0_0_0/0.9)]">
       <video
         ref={video}
         className="hero-video"
