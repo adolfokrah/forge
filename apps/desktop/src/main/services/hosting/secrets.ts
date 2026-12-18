@@ -1,33 +1,8 @@
 import { readFile } from 'fs/promises'
 import { readEnv } from '../settings/project-settings'
+import { SECRET_PATTERNS } from '../../lib/secret-patterns'
 
 /* ---------- secrets: server-only values go to Cloudflare, never into public files ---------- */
-
-const SECRET_PATTERNS = [
-  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
-  // Stripe and Paystack secret and restricted keys, and Stripe webhook secrets.
-  /\bsk_(?:live|test)_[0-9A-Za-z]{16,}/,
-  /\brk_(?:live|test)_[0-9A-Za-z]{16,}/,
-  /\bwhsec_[0-9A-Za-z]{16,}/,
-  /\bgh[pousr]_[0-9A-Za-z]{30,}/,
-  /\bnapi_[0-9a-z]{20,}/,
-  /postgres(ql)?:\/\/[^:\s/]+:[^@\s]+@/,
-  // Cloud and AI provider keys that would never belong in a public file.
-  /\baws_secret_access_key\s*=/i,
-  /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
-  /\bsk-ant-[0-9A-Za-z_-]{20,}/,
-  /\bsk-(?:proj-)?[0-9A-Za-z_-]{32,}/,
-  /\bxox[abprs]-[0-9A-Za-z-]{10,}/,
-  // Resend API keys and Sentry auth tokens.
-  /\bre_[0-9A-Za-z]{6,}_[0-9A-Za-z]{16,}/,
-  /\bsntry[su]_[0-9A-Za-z+/=_-]{20,}/,
-  // Notion integration tokens (new and older formats).
-  /\bntn_[0-9A-Za-z]{30,}/,
-  // PostHog personal API keys (project keys, phc_, are public and fine).
-  /\bphx_[0-9A-Za-z]{30,}/,
-  /\bsecret_[0-9A-Za-z]{43}\b/,
-  /"type"\s*:\s*"service_account"/
-]
 
 /** Non-VITE_ values from .env.local: server secrets. Exported for tests. */
 export async function serverSecrets(dir: string): Promise<Record<string, string>> {
@@ -57,6 +32,13 @@ const NOT_SECRET = new Set([
  * Refuses to publish when a public file contains a secret: a known key format,
  * or the literal value of a server secret from .env.local. Exported for tests.
  */
+/** The secret values worth searching for (long enough, and really secret). */
+export async function secretValues(dir: string): Promise<[string, string][]> {
+  return Object.entries(await serverSecrets(dir)).filter(
+    ([k, v]) => v.length >= 8 && !NOT_SECRET.has(k)
+  )
+}
+
 export async function findLeaks(
   assets: { path: string; file: string }[],
   secrets: Record<string, string>

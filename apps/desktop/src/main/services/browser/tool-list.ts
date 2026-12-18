@@ -2,6 +2,7 @@ import * as tools from './tools'
 import * as actions from './actions'
 import { runServer } from './run-server'
 import { makeImageTool } from '../images/image-tool'
+import { openReviewForAi, pullForAi, pushForAi } from '../github/ai-tools'
 
 // The tools the forge-browser MCP server offers the AI (the preview's, and make_image),
 // with the words the person sees in chat when the AI uses one.
@@ -333,6 +334,39 @@ export const TOOLS: Tool[] = [
     },
     run: (p, a) =>
       makeImageTool(p, { prompt: str(a.prompt), references: strs(a.references), path: str(a.path) })
+  },
+  {
+    name: 'github_pull',
+    title: 'Got the latest from GitHub',
+    description:
+      'Bring in changes made on GitHub (Forge holds the GitHub key; never run git fetch, pull or push yourself). Merges them when nothing clashes; when something clashes it changes nothing and says which files, for you to merge as the forge-github skill says. Only when the person asks to get the latest, or before uploading.',
+    inputSchema: { type: 'object', properties: {} },
+    run: async (p) => ({ text: await pullForAi(p) })
+  },
+  {
+    name: 'github_push',
+    title: 'Sent the changes to GitHub',
+    description:
+      'Upload the saved versions to GitHub: to the main branch, or into the open review when this project\u2019s changes go through review. Forge checks them for passwords and keys first and refuses if it finds any. Commit your work before calling it. Only when the person asks to save or send their changes to GitHub.',
+    inputSchema: { type: 'object', properties: {} },
+    run: async (p) => ({ text: await pushForAi(p) })
+  },
+  {
+    name: 'github_open_review',
+    title: 'Opened a review on GitHub',
+    description:
+      'Send the saved versions for review: a new branch and pull request on GitHub, or the open review if there is one. title: a short summary of what changed, in plain words (under 70 characters). note: what changed and why, a few short lines a teammate reads before approving. Only when the person asks for a review.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string', description: 'Short summary of the change.' },
+        note: { type: 'string', description: 'What changed and why, for the reviewer.' }
+      },
+      required: ['title', 'note']
+    },
+    run: async (p, a) => ({
+      text: await openReviewForAi(p, { title: str(a.title) ?? '', note: str(a.note) ?? '' })
+    })
   },
   {
     name: 'browser_console_messages',

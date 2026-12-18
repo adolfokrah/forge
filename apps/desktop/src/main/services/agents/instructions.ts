@@ -50,6 +50,10 @@ export const FORGE_SKILLS = [
     when: 'after building or changing any UI (pages, screens, components), to refine it: its polish pass (reference/polish.md) on what you changed, and audit, layout, typeset, colorize, clarify or animate when that part is weak; also when the person asks to polish, critique, audit or redesign'
   },
   {
+    name: 'forge-github',
+    when: 'when the person asks to save, send or back up changes with git (GitHub or any other service), get the latest changes or ask for a review, and when changes on the server clash with changes here'
+  },
+  {
     name: 'forge-review',
     when: 'at the end of every request that changed how a page looks or reads, after the impeccable polish pass, before your summary'
   }

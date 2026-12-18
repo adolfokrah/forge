@@ -8,5 +8,5 @@ export { getAutoBackup, setAutoBackup, getMode, setMode } from './upload-setting
 export { requiresReview } from './review-api'
 export { syncStatus } from './status'
 export { publish, cloneRepo } from './save-to-github'
-export { sync, syncKeepMine, startAiMerge, finishMerge, abortMerge, autoBackup } from './sync'
+export { sync, autoBackup } from './sync'
 export { addToReview, sendForReview, listReviews } from './reviews'

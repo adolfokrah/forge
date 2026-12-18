@@ -37,6 +37,9 @@ describe('reply actions', () => {
     expect(workingText({ quiet: false, started: true, seconds: 6 })).toBe('Working · 6s')
     expect(workingText({ quiet: false, started: false, seconds: null })).toBe('Thinking…')
     expect(workingText({ quiet: true, started: true, seconds: 6 })).toMatch(/2 minutes/)
+    expect(workingText({ quiet: false, started: true, waiting: true, seconds: 6 })).toBe(
+      'Waiting for background work · 6s'
+    )
     expect(elapsed(65)).toBe('1m 05s')
   })
 })

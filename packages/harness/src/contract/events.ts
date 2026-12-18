@@ -62,11 +62,22 @@ export type AgentEvent =
   | { type: 'step-output'; id: string; text: string }
   | { type: 'prompt'; prompt: AgentPrompt }
   | { type: 'prompt-resolved'; id: string; answer: PromptAnswer | null }
+  /**
+   * Work the AI left running on its own (a command, a helper agent): the reply waits for
+   * it and goes on when it ends. Every change sends the whole list; [] when nothing runs.
+   */
+  | { type: 'background'; tasks: BackgroundTask[] }
   | { type: 'done'; ok: boolean; message: string | null }
   /** The AI has said nothing for a while (true), or spoke again (false). */
   | { type: 'quiet'; quiet: boolean }
   /** An image, video or sound the AI saved in the project during the reply (agents/media). */
   | { type: 'media'; media: GeneratedMedia }
+
+/** One piece of work running in the background, worded for non-developers. */
+export interface BackgroundTask {
+  id: string
+  label: string
+}
 
 export interface GeneratedMedia {
   /** Project-relative path, e.g. `public/media/skyline.mp4`. */

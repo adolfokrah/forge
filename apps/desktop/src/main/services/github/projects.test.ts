@@ -27,7 +27,11 @@ vi.mock('../agents/shell-env', () => ({
   which: async (name: string) =>
     name === 'git' ? execFileSync('which', ['git']).toString().trim() : null
 }))
-const { findSecrets, sync, syncKeepMine, syncStatus } = await import('./projects')
+// The AI's tools find a project's folder by its id.
+const folders: Record<string, string> = {}
+vi.mock('../projects/store', () => ({ getProject: async (id: string) => ({ path: folders[id] }) }))
+const { findSecrets, sync, syncStatus } = await import('./projects')
+const { pullForAi, pushForAi } = await import('./ai-tools')
 const { authEnv, parseGitHubRemote } = await import('./git-remote')
 
 const sh = (cwd: string, ...args: string[]): string =>
@@ -95,11 +99,55 @@ describe('GitHub sync', () => {
     const res = await sync('p1', mine)
     expect(res).toEqual({ ok: false, conflict: true, files: ['App.tsx'] })
     expect(await readFile(join(mine, 'App.tsx'), 'utf-8')).toBe('line 1 MINE\nline 2\nline 3\n')
+  })
 
-    // "Keep my version" finishes the sync with this Mac's side.
-    expect(await syncKeepMine('p1', mine)).toMatchObject({ ok: true })
-    expect(await readFile(join(mine, 'App.tsx'), 'utf-8')).toBe('line 1 MINE\nline 2\nline 3\n')
+  it('leaves a clash for the AI to merge with git, then uploads its merge', async () => {
+    const { mine, theirs } = await setup()
+    await writeFile(join(theirs, 'App.tsx'), 'line 1 THEIRS\nline 2\nline 3\n')
+    sh(theirs, 'commit', '-qam', 'theirs')
+    sh(theirs, 'push', '-q')
+    await writeFile(join(mine, 'App.tsx'), 'line 1 MINE\nline 2\nline 3\n')
+    expect(await sync('p1', mine)).toEqual({ ok: false, conflict: true, files: ['App.tsx'] })
+
+    // The AI starts the merge in the chat (the forge-github skill)...
+    expect(() => sh(mine, 'merge', '--no-edit', 'origin/main')).toThrow()
+    // ...and until it commits, no sync can undo its work.
+    await expect(sync('p1', mine)).rejects.toThrow(/still being combined/)
+
+    await writeFile(join(mine, 'App.tsx'), 'line 1 MINE THEIRS\nline 2\nline 3\n')
+    sh(mine, 'add', 'App.tsx')
+    sh(mine, 'commit', '-q', '--no-edit')
+    expect(await sync('p1', mine)).toMatchObject({ ok: true, pushed: 2 })
     expect(await syncStatus('p1', mine)).toMatchObject({ ahead: 0, behind: 0 })
+  })
+
+  it('gives the AI the steps for a clash, and uploads once it has merged', async () => {
+    const { mine, theirs } = await setup()
+    folders.p2 = mine
+    await writeFile(join(theirs, 'App.tsx'), 'line 1 THEIRS\nline 2\nline 3\n')
+    sh(theirs, 'commit', '-qam', 'theirs')
+    sh(theirs, 'push', '-q')
+    await writeFile(join(mine, 'App.tsx'), 'line 1 MINE\nline 2\nline 3\n')
+    sh(mine, 'commit', '-qam', 'mine')
+
+    const said = await pushForAi('p2')
+    expect(said).toMatch(/clash.*App\.tsx/)
+    expect(said).toContain('git merge --no-edit origin/main')
+    expect(() => sh(mine, 'merge', '--no-edit', 'origin/main')).toThrow()
+    await expect(pullForAi('p2')).rejects.toThrow(/merge is still open/)
+    await writeFile(join(mine, 'App.tsx'), 'line 1 MINE THEIRS\nline 2\nline 3\n')
+    sh(mine, 'commit', '-qam', 'merged')
+    expect(await pushForAi('p2')).toBe('Done: uploaded 2 versions.')
+  })
+
+  it('sends the AI to plain git for a project on another service', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-gl-'))
+    execFileSync('git', ['init', '-q', '-b', 'main', dir])
+    sh(dir, 'remote', 'add', 'origin', 'https://gitlab.com/acme/site.git')
+    folders.p3 = dir
+    await expect(pushForAi('p3')).rejects.toThrow(
+      /gitlab\.com.*not on GitHub.*git fetch, pull and push yourself/
+    )
   })
 
   it('refuses to upload files that look like secrets', async () => {

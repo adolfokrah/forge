@@ -14,6 +14,8 @@ interface StreamLine {
   session_id?: string
   is_error?: boolean
   result?: string
+  /** `background_tasks_changed`: what still runs on its own. */
+  tasks?: { task_id?: string; description?: string }[]
   event?: { type?: string; delta?: { type?: string; text?: string; thinking?: string } }
   message?: { content?: unknown }
 }
@@ -74,6 +76,16 @@ export function createClaudeParser(cwd: string): (line: string) => AgentEvent[] 
 
     switch (m.type) {
       case 'system':
+        if (m.subtype === 'background_tasks_changed' && Array.isArray(m.tasks))
+          return [
+            {
+              type: 'background',
+              tasks: m.tasks.map((t, i) => ({
+                id: t.task_id ?? String(i),
+                label: t.description || 'Background work'
+              }))
+            }
+          ]
         return m.subtype === 'init' && m.session_id
           ? [{ type: 'session', sessionId: m.session_id }]
           : []

@@ -11,7 +11,7 @@ import { MenuNote } from '@renderer/components/menu/MenuNote'
 import { MenuTileItem } from '@renderer/components/menu/MenuTileItem'
 import { MenuTile } from '@renderer/components/menu/MenuTile'
 import { destination, pendingCount, saveStatus, sendAction } from '../lib/save-menu'
-import type { ConnectedSync, GitHubDialog, GitHubMenuKind } from '../types'
+import type { ConnectedSync, GitHubMenuKind } from '../types'
 import { UploadModeOptions } from './UploadModeOptions'
 
 /**
@@ -27,17 +27,17 @@ export function SaveMenu({
   choose,
   setAuto,
   setMenu,
-  setDialog
+  review
 }: {
   s: ConnectedSync
   busy: boolean
   openUrl: (url: string) => Promise<unknown>
-  upload: () => Promise<void> | void
-  getUpdates: () => Promise<void>
+  upload: () => void
+  getUpdates: () => void
   choose: (mode: 'direct' | 'review', thenUpload: boolean) => Promise<void>
   setAuto: (on: boolean) => Promise<void>
   setMenu: (menu: GitHubMenuKind | null) => void
-  setDialog: (dialog: GitHubDialog) => void
+  review: () => void
 }): React.JSX.Element {
   const status = saveStatus(s)
   const send = sendAction(s)
@@ -59,7 +59,7 @@ export function SaveMenu({
         disabled={busy || !pendingCount(s)}
         onSelect={(e) => {
           // The first upload asks where changes go, then uploads.
-          if (s.modeChosen) return void upload()
+          if (s.modeChosen) return upload()
           e.preventDefault()
           setMenu('choose')
         }}
@@ -70,13 +70,13 @@ export function SaveMenu({
         description="Bring in changes made on GitHub."
         disabled={busy}
         trailing={s.behind > 0 && <Badge className="bg-brand text-on-brand">{s.behind} new</Badge>}
-        onSelect={() => void getUpdates()}
+        onSelect={getUpdates}
       />
       <MenuTileItem
         icon="git-pull-request"
         title="Ask for a review"
         description="Start a new review or see earlier ones."
-        onSelect={() => setDialog('review')}
+        onSelect={review}
       />
       <DropdownMenuSeparator className="mx-1 my-[6px] bg-line" />
       <DropdownMenuSub>

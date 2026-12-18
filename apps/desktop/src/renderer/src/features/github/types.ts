@@ -7,14 +7,12 @@ export type ConnectedSync = Extract<GitHubSync, { connected: true }>
 export type GitHubMenuKind = 'menu' | 'choose'
 
 /** Which GitHub dialog is open. */
-export type GitHubDialog = null | 'publish' | 'review'
+export type GitHubDialog = null | 'publish'
 
 /** The GitHub bar's own state (useGitHubBarState), shared with its pieces. */
 export interface GitHubBarState {
   dialog: GitHubDialog
   setDialog: (dialog: GitHubDialog) => void
-  conflict: string[] | null
-  setConflict: (files: string[] | null) => void
   busy: boolean
   setBusy: (busy: boolean) => void
   note: string | null

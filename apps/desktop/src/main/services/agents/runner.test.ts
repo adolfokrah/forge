@@ -9,6 +9,8 @@ vi.mock('electron', () => ({
 }))
 vi.mock('./instructions', () => ({
   FORGE_PLUGIN_DIR: '/dev/null',
+  FORGE_SKILLS: [{ name: 'forge-github', when: '' }],
+  skillFile: (name: string) => `/forge/skills/${name}/SKILL.md`,
   agentInstructions: async () => ''
 }))
 const { withSkill } = await import('./project-prompt')
@@ -26,6 +28,13 @@ describe('skills as slash commands', () => {
     const prompt = await withSkill(dir, '/brand-voice rewrite the hero')
     expect(prompt).toContain('.claude/skills/brand-voice/SKILL.md')
     expect(prompt.endsWith('rewrite the hero')).toBe(true)
+  })
+
+  it('spells out Forge\u2019s own skills too (the Save menu sends /forge-github)', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-skill-'))
+    const prompt = await withSkill(dir, '/forge-github Save my changes to GitHub.')
+    expect(prompt).toContain('/forge/skills/forge-github/SKILL.md')
+    expect(prompt.endsWith('Save my changes to GitHub.')).toBe(true)
   })
 
   it('leaves unknown slashes and normal text alone', async () => {

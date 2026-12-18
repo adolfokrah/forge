@@ -128,9 +128,16 @@ Everything is already prepared. Don't build prompts or read the project yourself
 | `{ type: 'todos', items }`          | Its to-do list changed.                                                                                    |
 | `{ type: 'file-draft', draft }`     | Optional: a file being written, before it's saved.                                                         |
 | `{ type: 'image-saved', path }`     | Optional: an image it saved outside the project.                                                           |
+| `{ type: 'background', tasks }`     | Optional: work the AI left running on its own (whole list each time, `[]` when it ends). See below.        |
 | `{ type: 'done', ok, message }`     | **Always last, exactly once.** `message` explains a failure in plain words ("Stopped." when cancelled).    |
 
 Forge adds `prompt`, `prompt-resolved`, `quiet` and `media` itself. Don't send them.
+
+If the AI leaves work running when its reply ends (a background command, a helper agent),
+don't send `done` and don't stop the program yet: send `background` with what still runs,
+let the AI carry on when it ends, and send `done` after that. Forge keeps the reply open
+until `done` arrives and your run's `done` promise settles, so a new message never starts
+while your program still works.
 
 ### Prompts: asking the person
 
