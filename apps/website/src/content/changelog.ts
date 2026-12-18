@@ -12,6 +12,22 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.4.1',
+    date: '2026-12-18',
+    title: 'Straight to typing',
+    summary:
+      'A new chat puts your cursor in the chat box, and the bar for pointing at parts of a page matches the rest of Forge.',
+    sections: [
+      {
+        heading: 'Improved',
+        items: [
+          'New chat (and opening any chat) puts the cursor in the chat box, so you can type straight away.',
+          'The bar that shows while you point at parts of a page looks like the Design board\u2019s toolbar, in light and dark.'
+        ]
+      }
+    ]
+  },
+  {
     version: '0.4.0',
     date: '2026-12-18',
     title: 'Desktop apps, terminals, and a new layout',
