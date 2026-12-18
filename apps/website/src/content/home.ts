@@ -215,7 +215,7 @@ export const hostingPlans = [
     note: 'per month',
     items: [
       'Everything in Hosting',
-      'Host up to 3 sites. Each additional site is $3 a month',
+      'Host up to 5 sites. Each additional site is $3 a month',
       '2 custom domains, like www.bakery.com, with https set up for you',
       'Server code up to 10 MB, for bigger apps',
       '2 million server requests a month, 20 times more',

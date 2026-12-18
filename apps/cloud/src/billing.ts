@@ -20,7 +20,7 @@ export interface PlanInfo {
  */
 export const LIMITS: Record<Plan, { serverBytes: number; sites: number; domains: number }> = {
   free: { serverBytes: 3 * 1024 * 1024, sites: 1, domains: 0 },
-  pro: { serverBytes: 10 * 1024 * 1024, sites: 3, domains: 2 }
+  pro: { serverBytes: 10 * 1024 * 1024, sites: 5, domains: 2 }
 }
 /** Each Pro site beyond LIMITS.pro.sites, per month. */
 export const EXTRA_SITE_CENTS = 300
@@ -164,7 +164,7 @@ const FEATURES: Record<Plan, string[]> = {
   ],
   pro: [
     'Everything in Free',
-    'Host up to 3 sites. Each additional site is $3.00 a month',
+    'Host up to 5 sites. Each additional site is $3.00 a month',
     'Your own domain, like www.bakery.com (2 included)',
     'Server code up to 10 MB per site, for bigger apps',
     '2 million server requests and 10 million ms of server time a month, then $1.00 per extra million requests and $0.05 per extra million ms, shown on your invoice',
