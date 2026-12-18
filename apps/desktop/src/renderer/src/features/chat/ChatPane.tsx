@@ -1,5 +1,6 @@
 import { DropOverlay } from '@renderer/features/attachments/components/DropOverlay'
 import { useFileDrop } from '@renderer/features/attachments/hooks/useFileDrop'
+import { BackgroundToast } from './components/BackgroundToast'
 import { ChatHeader } from './components/ChatHeader'
 import { Composer } from './components/Composer'
 import { MessageList } from './components/MessageList'
@@ -23,6 +24,7 @@ export function ChatPane({ projectId }: { projectId: string }): React.JSX.Elemen
       className="group/chat relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-ink-2 text-[14px] text-paper"
     >
       <ChatHeader projectId={projectId} />
+      <BackgroundToast projectId={projectId} />
       <MessageList projectId={projectId} />
       <Composer projectId={projectId} />
       {drop.dragging && <DropOverlay kinds={drop.kinds} />}
