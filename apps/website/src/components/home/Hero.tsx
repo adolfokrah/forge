@@ -16,7 +16,7 @@ export function Hero(): React.JSX.Element {
       <div className="relative mx-auto grid max-w-6xl items-center gap-4 lg:grid-cols-[1.1fr_1fr]">
         <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
           <h1 className="text-[44px] leading-[1.02] font-light tracking-[-0.035em] text-balance sm:text-6xl lg:text-[80px]">
-            <BlurWords text="Vibe code apps in the right way." />
+            <BlurWords text="Vibe code apps the right way." />
           </h1>
 
           <p

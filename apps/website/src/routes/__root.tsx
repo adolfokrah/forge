@@ -6,7 +6,7 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'Forge: vibe code apps in the right way' },
+      { title: 'Forge: vibe code apps the right way' },
       {
         name: 'description',
         content:
