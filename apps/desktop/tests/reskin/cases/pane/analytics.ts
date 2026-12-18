@@ -109,7 +109,7 @@ export const PANE_ANALYTICS: Case[] = [
     frame: 'split-analytics',
     reach: async (win, app) => {
       await openPublished(win, app)
-      await win.getByRole('button', { name: 'New tab' }).click()
+      await win.getByRole('button', { name: 'New tab', exact: true }).click()
       await win.getByRole('menuitem', { name: 'Analytics' }).click()
       await win.getByText('Top pages').waitFor()
     }

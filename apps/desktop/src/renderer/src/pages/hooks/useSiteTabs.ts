@@ -44,7 +44,15 @@ export function useSiteTabs(
   const showSite = hasSite && !siteClosed
   const others = tabs.filter((t) => !t.site)
   const siteTab = tabs.find((t) => t.site)
-  const rowTabs: (PreviewTab | null)[] = [...(showSite ? [siteTab ?? null] : []), ...others]
+  // The site's tab while it runs (the browser view main opens for it). A desktop app runs in
+  // its own window, so its tab (Show app, Restart) stands in without one; a website or
+  // mobile app has no tab until it runs, so nothing in the row can't be typed into.
+  const isDesktop = project?.kind === 'desktop'
+  const siteRow = siteTab ?? (isDesktop ? null : undefined)
+  const rowTabs: (PreviewTab | null)[] = [
+    ...(showSite && siteRow !== undefined ? [siteRow] : []),
+    ...others
+  ]
   const apps = useProjectApps(project?.id ?? '')
   const hasPhone = apps?.phone ?? project?.kind === 'mobile'
   const hasWebsite = apps?.website ?? (project?.kind !== 'mobile' && project?.kind !== 'desktop')
@@ -57,7 +65,7 @@ export function useSiteTabs(
     otherTab: others.find((t) => t.id === active)?.id ?? others[0]?.id ?? null,
     siteHidden: hasSite && siteClosed,
     siteLabel,
-    isDesktop: project?.kind === 'desktop',
+    isDesktop,
     hasPhone,
     hasWebsite,
     hasApp: hasAppKind(project?.kind),

@@ -19,6 +19,7 @@ import {
   newTab,
   previewRect,
   previewTabState,
+  previewContents,
   showSiteTab,
   siteContents,
   switchTab,
@@ -29,7 +30,7 @@ import {
   previewWindowBox,
   setPreviewView
 } from '../services/preview/preview-view'
-import { isLocalOrigin } from '../app/local-origin'
+import { isLocalOrigin } from '@shared/local-origin'
 import { placePickBar, setPickBarState } from '../services/preview/pick-bar'
 import {
   cancelPick,
@@ -232,7 +233,7 @@ export function registerProjectHandlers(): void {
     const a = z.tuple([Id, Frame, z.boolean()]).safeParse([projectId, frame, multi === true])
     if (!a.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('PREVIEW_PICK_FAILED', async () =>
-      pickElements(siteView(), runningUrl(a.data[0]), previewRect(), a.data[2])
+      pickElements(...pickTarget(a.data[0]), previewRect(), a.data[2])
     )
   })
 
@@ -241,21 +242,21 @@ export function registerProjectHandlers(): void {
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
     return toResult(
       'PREVIEW_PICK_FAILED',
-      async () => (await finishPick(siteView(), runningUrl(id.data)), null)
+      async () => (await finishPick(...pickTarget(id.data)), null)
     )
   })
 
   ipcMain.handle('preview:pick-count', async (_e, projectId: unknown) => {
     const id = Id.safeParse(projectId)
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
-    return toResult('PREVIEW_PICK_FAILED', () => pickCount(siteView(), runningUrl(id.data)))
+    return toResult('PREVIEW_PICK_FAILED', () => pickCount(...pickTarget(id.data)))
   })
 
   ipcMain.handle('preview:pick-clear', async (_e, projectId: unknown) => {
     const id = Id.safeParse(projectId)
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('PREVIEW_PICK_FAILED', async () => {
-      await clearPick(siteView(), runningUrl(id.data))
+      await clearPick(...pickTarget(id.data))
       return null
     })
   })
@@ -264,7 +265,7 @@ export function registerProjectHandlers(): void {
     const id = Id.safeParse(projectId)
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('PREVIEW_PICK_FAILED', async () => {
-      await cancelPick(siteView(), runningUrl(id.data))
+      await cancelPick(...pickTarget(id.data))
       return null
     })
   })
@@ -353,6 +354,18 @@ const PickBarState = z.object({
   count: z.number().int().min(0).max(10_000),
   dark: z.boolean()
 })
+
+/**
+ * Where Select and Annotate work: the tab showing, when it's a page on this computer (the
+ * person opened localhost in a browser tab), else the site's own tab. With its address, so
+ * only that page's frames are touched.
+ */
+function pickTarget(projectId: string): [WebContents, string] {
+  const shown = previewContents()
+  const at = shown?.getURL() ?? ''
+  if (shown && isLocalOrigin(at)) return [shown, at]
+  return [siteView(), runningUrl(projectId)]
+}
 
 /** The site's tab, shown (Select and going to a page work on the site), or an error. */
 function siteView(): WebContents {

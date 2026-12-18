@@ -51,7 +51,6 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
   const { options: newTabs, openTab } = useNewTabOptions({
     show,
     siteClosed: tabs.siteClosed,
-    openSite: tabs.openSite,
     open: tabs.openTools,
     closed: closedToolTabs(tabs.openTools, isLive),
     openTerminal: terminals.openNew

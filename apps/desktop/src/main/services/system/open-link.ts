@@ -2,7 +2,7 @@ import { shell } from 'electron'
 import { emit } from '../../lib/events'
 import { getMainWindow } from '../../lib/main-window'
 import { openTab } from '../preview/preview-view'
-import { isLocalOrigin } from '../../app/local-origin'
+import { isLocalOrigin } from '@shared/local-origin'
 
 // A web link from Forge's own UI (a link in chat, a connector's site, the live site):
 // Forge asks whether to open it in its own browser (a preview tab) or the person's

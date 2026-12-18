@@ -3,7 +3,7 @@ import { is } from '@electron-toolkit/utils'
 import { EMBED_ORIGINS } from '@shared/video-embed'
 import { withoutFrameBlock } from '../services/motion/frame-headers'
 
-export { isLocalOrigin } from './local-origin'
+export { isLocalOrigin } from '@shared/local-origin'
 
 // What Forge's window and the sites inside it may do: the content policy, permissions,
 // and which pages may call into the main process.

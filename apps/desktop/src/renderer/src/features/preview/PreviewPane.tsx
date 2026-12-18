@@ -23,6 +23,7 @@ import { usePhoneTab } from './hooks/usePhoneTab'
 import { useAppWindow } from './hooks/useAppWindow'
 import { AppWindowPanel } from './components/AppWindowPanel'
 import { useOpenInBrowser } from './hooks/useOpenInBrowser'
+import { canAnnotate } from './lib/annotate-target'
 
 /**
  * The Preview tab: the address bar, then the running site in the pane's well, with
@@ -115,13 +116,13 @@ export function PreviewPane({
     <div className="flex min-h-0 flex-1 flex-col" hidden={hidden}>
       <PreviewToolbar
         tab={shownTab}
-        url={url}
         annotating={annotating}
         note={note}
         device={device}
         aiDriving={!!url && aiBusy && aiWorking}
         onAnnotate={toggleAnnotate}
         onDevice={setDevice}
+        canAnnotate={canAnnotate(shownTab, url)}
         canOpenInBrowser={openPage.canOpen}
         onOpenInBrowser={openPage.open}
         onStopAi={stopAi}

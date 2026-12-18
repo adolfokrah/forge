@@ -17,7 +17,7 @@ import {
   siteContents,
   switchTab
 } from '../preview/preview-view'
-import { isLocalOrigin } from '../../app/local-origin'
+import { isLocalOrigin } from '@shared/local-origin'
 import { allowed } from './permission'
 import { dialogsLine, go as goTo } from './actions'
 import { ToolError, type ToolResult } from './tool-error'

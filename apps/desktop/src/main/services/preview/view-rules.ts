@@ -1,4 +1,4 @@
-import { isLocalOrigin } from '../../app/local-origin'
+import { isLocalOrigin } from '@shared/local-origin'
 import type { Rect } from './rect'
 
 // Rules for the live preview's browser view (preview-view.ts), kept free of Electron so

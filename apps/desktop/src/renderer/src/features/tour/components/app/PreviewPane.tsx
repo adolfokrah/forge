@@ -35,13 +35,13 @@ export function PreviewPane({
     <div className="flex min-h-0 flex-1 flex-col">
       <PreviewToolbar
         tab={{ id: site ? 1 : 2, site, title, url, loading: false }}
-        url={url}
         annotating={picking}
         note={null}
         device="desktop"
         aiDriving={false}
         onAnnotate={NOOP}
         onDevice={NOOP}
+        canAnnotate
         canOpenInBrowser
         onOpenInBrowser={NOOP}
         onStopAi={NOOP}
