@@ -24,6 +24,8 @@ interface ChatState {
   currentChat: Record<string, string>
   /** Messages per chat id. */
   messages: Record<string, Message[]>
+  /** Goes up on each New chat, also when the empty chat open is reused: the chat box takes focus. */
+  newChatCount: number
   loadProject: (projectId: string) => Promise<void>
   newChat: (projectId: string) => Promise<string | null>
   openChat: (projectId: string, chatId: string) => Promise<void>
@@ -42,6 +44,7 @@ interface ChatState {
 export const useChat = create<ChatState>((set, get) => ({
   currentChat: {},
   messages: {},
+  newChatCount: 0,
 
   // Opening a project can ask for its chats from several places at once (the chat
   // pane, the GitHub setup message); they share one load so only one chat is made.
@@ -56,7 +59,12 @@ export const useChat = create<ChatState>((set, get) => ({
   newChat: (projectId) => {
     const running = creating.get(projectId)
     if (running) return running
-    const job = createChat(projectId).finally(() => creating.delete(projectId))
+    const job = createChat(projectId)
+      .then((id) => {
+        useChat.setState((s) => ({ newChatCount: s.newChatCount + 1 }))
+        return id
+      })
+      .finally(() => creating.delete(projectId))
     creating.set(projectId, job)
     return job
   },

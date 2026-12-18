@@ -31,34 +31,41 @@ export function pickBarAction(message: string): PickBarAction | null {
  * `window.setBar(text, count)` updates it.
  */
 export function pickBarHtml(dark: boolean): string {
+  // The Design board's dock (TOOL_BAR, DOCK_BUTTON, FLOAT_ACTION), in theme.css's colours.
   const c = dark
     ? {
-        bg: '#202020',
-        fg: '#cccccc',
-        muted: '#9d9d9d',
-        line: '#2b2b2b',
-        btn: '#313131',
-        btnHover: '#3c3c3c'
+        bg: '#111114',
+        line: '#1f1f24',
+        hover: '#1f1f24',
+        fg: '#ffffff',
+        muted: '#bcbdc6',
+        faint: '#888889',
+        pill: '#1f1f24',
+        pillHover: '#2a2a30',
+        shade: '#000'
       }
     : {
-        bg: '#f8f8f8',
-        fg: '#3b3b3b',
-        muted: '#616161',
-        line: '#e5e5e5',
-        btn: '#e5e5e5',
-        btnHover: '#cccccc'
+        bg: '#f2f2f2',
+        line: '#e3e3e3',
+        hover: '#e2e2e6',
+        fg: '#101010',
+        muted: '#474747',
+        faint: '#6e6e6e',
+        pill: '#e2e2e6',
+        pillHover: '#d6d6db',
+        shade: 'rgba(0,0,0,.2)'
       }
   return `<!doctype html><html><head><meta charset="utf-8"><style>
-html,body{margin:0;background:transparent;overflow:hidden;font:13px system-ui,-apple-system,sans-serif}
-.bar{position:absolute;left:4px;right:4px;top:4px;bottom:8px;display:flex;align-items:center;gap:8px;padding:0 8px;
-  background:${c.bg};color:${c.fg};border:1px solid ${c.line};border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.36)}
-.count{flex:1;min-width:0;padding:0 4px;color:${c.muted};font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sep{width:1px;height:18px;background:${c.line}}
-button{height:26px;padding:0 10px;border:0;border-radius:4px;font:inherit;cursor:pointer;background:${c.btn};color:${c.fg};white-space:nowrap}
-button:hover:not(:disabled){background:${c.btnHover}}
-button.primary{background:#2f71e3;color:#fff}
-button.primary:hover:not(:disabled){background:#2862c8}
-button:disabled{opacity:.5;cursor:default}
+html,body{margin:0;background:transparent;overflow:hidden;font:450 13.5px 'Google Sans Flex','Google Sans',system-ui,-apple-system,sans-serif}
+.bar{position:absolute;left:4px;right:4px;top:2px;bottom:10px;display:flex;align-items:center;gap:2px;padding:4px;
+  background:${c.bg};color:${c.fg};border:1px solid ${c.line};border-radius:12px;box-shadow:0 16px 40px -16px ${c.shade}}
+.count{flex:1;min-width:0;padding:0 8px;color:${c.faint};font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sep{width:1px;height:18px;margin:0 4px;background:${c.line}}
+button{height:32px;padding:0 10px;border:0;border-radius:8px;font:inherit;cursor:pointer;background:transparent;color:${c.muted};white-space:nowrap}
+button:hover:not(:disabled){background:${c.hover};color:${c.fg}}
+button.primary{margin-left:4px;background:${c.pill};color:${c.fg};font-weight:500}
+button.primary:hover:not(:disabled){background:${c.pillHover}}
+button:disabled{opacity:.45;cursor:default}
 </style></head><body><div class="bar" role="toolbar" aria-label="Select parts of the page">
 <span class="count" id="count">Click the parts you want to change</span><span class="sep"></span>
 <button id="draw">Draw</button><button id="clear" disabled>Clear</button><button id="cancel">Cancel</button>
