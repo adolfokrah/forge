@@ -149,7 +149,7 @@ const forge = {
     detect: () => invoke('agents:detect'),
     harnesses: () => invoke('agents:harnesses'),
     send: (args: SendMessageArgs) => invoke('agent:send', args),
-    cancel: (projectId: string) => invoke('agent:cancel', projectId),
+    cancel: (projectId: string, chatId?: string) => invoke('agent:cancel', projectId, chatId),
     respond: (projectId: string, promptId: string, answer: PromptAnswer) =>
       invoke('agent:respond', projectId, promptId, answer),
     commands: (projectId: string, modelId: string) => invoke('agent:commands', projectId, modelId),

@@ -137,7 +137,9 @@ export const useChat = create<ChatState>((set, get) => ({
     }
   },
 
-  cancel: (projectId) => void window.forge.agents.cancel(projectId)
+  // Stops the open chat's reply; other chats in the project keep working.
+  cancel: (projectId) =>
+    void window.forge.agents.cancel(projectId, get().currentChat[projectId] || undefined)
 }))
 
 const loads = new Map<string, Promise<void>>()

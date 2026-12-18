@@ -31,8 +31,9 @@ export function grant(projectId: string, ask?: AskUser): { token: string; revoke
     revoke: () => {
       tokens.delete(token)
       unask?.()
-      // A hidden page the AI opened while the person was elsewhere (see background-page.ts).
-      closeBackgroundPage(projectId)
+      // A hidden page the AI opened while the person was elsewhere (see background-page.ts),
+      // once no other chat's run in the project may still use it.
+      if (![...tokens.values()].includes(projectId)) closeBackgroundPage(projectId)
     }
   }
 }

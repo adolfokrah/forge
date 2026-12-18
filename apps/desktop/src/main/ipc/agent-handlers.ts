@@ -41,10 +41,12 @@ export function registerAgentHandlers(): void {
     })
   })
 
-  ipcMain.handle('agent:cancel', async (_e, raw: unknown) => {
-    const id = z.string().uuid().safeParse(raw)
+  ipcMain.handle('agent:cancel', async (_e, projectId: unknown, chatId: unknown) => {
+    const id = z
+      .tuple([z.string().uuid(), z.string().uuid().optional()])
+      .safeParse([projectId, chatId])
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
-    cancelMessage(id.data)
+    cancelMessage(...id.data)
     return toResult('AGENT_CANCEL_FAILED', async () => null)
   })
 

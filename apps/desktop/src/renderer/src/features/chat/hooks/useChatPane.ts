@@ -3,7 +3,7 @@ import { useChat } from '@renderer/stores/chat'
 import { useUi } from '@renderer/stores/ui'
 
 /**
- * Loads the project's chats, says whether a reply is still going (no new chat then), and
+ * Loads the project's chats, says whether the open chat's reply is still going, and
  * whether the chat has the whole width (its column is then centred, like a chat app's).
  */
 export function useChatPane(projectId: string): {

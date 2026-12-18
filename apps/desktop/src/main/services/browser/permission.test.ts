@@ -27,4 +27,12 @@ describe('the browser tools asking the person', () => {
     stopOld()
     expect(await allowed('r', 't', '')).toBe(true)
   })
+
+  it('lets an older chat ask again once a newer one ends', async () => {
+    setAsker('s', asker('deny'))
+    const stopNew = setAsker('s', asker('allow'))
+    expect(await allowed('s', 't', '')).toBe(true)
+    stopNew()
+    expect(await allowed('s', 't', '')).toBe(false)
+  })
 })

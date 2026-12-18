@@ -237,7 +237,7 @@ export type IpcChannelMap = {
     return: IpcResult<null>
   }
   'agent:send': { args: [SendMessageArgs]; return: IpcResult<null> }
-  'agent:cancel': { args: [projectId: string]; return: IpcResult<null> }
+  'agent:cancel': { args: [projectId: string, chatId?: string]; return: IpcResult<null> }
   'hosting:status': { args: [projectId: string]; return: IpcResult<HostingStatus> }
   'hosting:check': {
     args: [name: string]
