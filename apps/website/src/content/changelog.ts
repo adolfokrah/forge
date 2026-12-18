@@ -12,6 +12,44 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.4.0',
+    date: '2026-12-18',
+    title: 'Desktop apps, terminals, and a new layout',
+    summary:
+      'Forge now builds desktop apps for Mac, Windows and Linux, has terminals of its own, and gets a calmer layout with the chat and your tabs side by side. Plus OpenCode as an AI helper, the Mobbin connector, and sharper design from every AI.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          'Desktop apps: describe a tool for your computer and Forge builds it as an app that opens in its own window, then makes installers for Mac, Windows and Linux.',
+          'Terminals in Forge: open as many as you like, each as its own tab, in your project\u2019s folder. AI sign-ins happen in Forge\u2019s own terminal too.',
+          'OpenCode joins Claude, ChatGPT, DeepSeek and Gemini as an AI helper, with its wide range of models, including free ones.',
+          'Mobbin connector: the AI looks at real app and website screens before it designs yours.',
+          'Keyboard shortcuts for tabs: \u21e7\u2318B a browser tab, \u2318J a terminal, \u21e7\u2318E Code, and more (all in Settings, Keyboard shortcuts).'
+        ]
+      },
+      {
+        heading: 'Improved',
+        items: [
+          'A new layout: the chat and your tabs sit in their own panels, and Home, Settings and Projects match.',
+          'An empty panel lists the tabs you can open, with their shortcuts.',
+          'A browser tab is just a browser: your app\u2019s address, or any site, with no Start button in the way.',
+          'New projects: the AI installs and starts your app itself, with no setup card first.',
+          'Every AI refines what it designs with a final polish pass before it\u2019s done.',
+          'Pro hosts 5 sites, up from 3.',
+          'Forge\u2019s logo and the terminal follow light and dark.'
+        ]
+      },
+      {
+        heading: 'Fixed',
+        items: [
+          'Settings, Keyboard shortcuts no longer closes the app.',
+          'A desktop app\u2019s window no longer fails to open on a new project.'
+        ]
+      }
+    ]
+  },
+  {
     version: '0.3.1',
     date: '2026-12-16',
     title: 'The AI starts your app',
