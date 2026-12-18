@@ -1,5 +1,5 @@
 import { PageCard } from '@renderer/components/layout/PageCard'
-import logo from '@renderer/assets/logo.png'
+import { ForgeLogo } from '@renderer/components/ForgeLogo'
 import { CreateKindPicker } from '@renderer/features/home/components/CreateKindPicker'
 import { NOOP } from '../../lib/noop'
 import { HomePromptDemo } from './HomePromptDemo'
@@ -22,7 +22,7 @@ export function HomeScreen({
         <div className="absolute inset-x-0 top-0 flex h-[42px] items-center justify-end px-[14px] text-[13px] text-text-faint">
           <span>Opus 5.5 · your Claude plan</span>
         </div>
-        <img src={logo} alt="" width={56} height={56} className="mb-[22px] size-14 shrink-0" />
+        <ForgeLogo size={56} alt="" className="mb-[22px] size-14" />
         <h1 className="mb-6 max-w-[440px] text-center text-[30px] leading-[1.15] font-normal tracking-[-0.03em]">
           Good to see you, <span className="text-text-dim">what do you want to build today?</span>
         </h1>

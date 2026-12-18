@@ -1,4 +1,4 @@
-import logo from '@renderer/assets/logo.png'
+import { ForgeLogo } from '@renderer/components/ForgeLogo'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/button'
 import { COMPUTER } from '@renderer/lib/osWords'
@@ -22,7 +22,7 @@ export function SetupView(): React.JSX.Element {
     <div className="h-full w-full overflow-auto bg-ink pb-10 text-[14px]">
       <div className="mx-auto flex w-[720px] max-w-[calc(100%-32px)] flex-col gap-5 pt-[62px]">
         <header className="flex items-center gap-4">
-          <img src={logo} width={48} height={48} alt="Forge" className="size-12 shrink-0" />
+          <ForgeLogo size={48} className="size-12" />
           <div>
             <h1 className="text-[30px] leading-[1.1] font-normal tracking-[-0.03em] text-paper">
               Welcome to Forge
