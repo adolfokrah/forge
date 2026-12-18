@@ -6,6 +6,7 @@ export const POINT_ICONS: [RegExp, string][] = [
     /phone|qr code|app store/i,
     'M6.5 2.5h7a1 1 0 011 1v13a1 1 0 01-1 1h-7a1 1 0 01-1-1v-13a1 1 0 011-1z M9 15h2'
   ],
+  [/window|installer/i, 'M3 4.5h14v11H3z M3 7.5h14 M5 6h.01 M7 6h.01'],
   [/video|film|clip/i, 'M3 4.5h14v11H3z M3 8h14 M7 4.5V8 M11 4.5V8 M15 4.5V8'],
   [/card|side by side/i, 'M3 4h14v12H3z M3 8h14 M8 8v8'],
   [/photo|screenshot|pdf/i, 'M3.5 4.5h13v11h-13z M3.5 12.5l3.5-3.5 3 3 2-2 4.5 4.5 M12.5 7.5h.01'],
@@ -75,6 +76,17 @@ export const showcase: {
       'It updates by itself while Forge works',
       'Get it ready for the App Store and Google Play',
       'A website and a mobile app in one project'
+    ]
+  },
+  {
+    id: 'desktop',
+    title: 'Make a desktop app for Mac, Windows and Linux',
+    body: 'Describe a tool for your computer: one that sorts your files, keeps your notes or works offline. Forge builds it and opens it in its own window, then clicks through it to check it works. When it’s ready, Forge makes installers you can share.',
+    image: 'A photo sorting app open in its own window, with installers for Mac, Windows and Linux',
+    points: [
+      'Opens in its own window while Forge works',
+      'Uses your files, menus and notifications',
+      'Installers for Mac, Windows and Linux'
     ]
   },
   {
@@ -244,11 +256,15 @@ export const faqs = [
   ],
   [
     'What can I make with Forge?',
-    'Websites and web apps, mobile apps for iPhone and Android, designs to compare before you build, and videos like launch films and promos. A website and a mobile app can share one project.'
+    'Websites and web apps, mobile apps for iPhone and Android, desktop apps for Mac, Windows and Linux, designs to compare before you build, and videos like launch films and promos. A website and a mobile app can share one project.'
   ],
   [
     'How do I try a mobile app?',
     'Forge shows a QR code. Install the free Expo Go app on your phone, scan the code, and your app opens on the phone. It updates by itself as Forge works. When it’s ready, Forge helps you get it onto the App Store and Google Play.'
+  ],
+  [
+    'How do I share a desktop app?',
+    'Ask Forge for installers. It makes one for the computer you’re on: a .dmg on a Mac, an .exe on Windows, an AppImage on Linux. Send it to anyone and they install your app like any other.'
   ],
   [
     'Who owns what I make?',

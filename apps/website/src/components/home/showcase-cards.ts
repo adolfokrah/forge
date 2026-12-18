@@ -1,4 +1,5 @@
 import { DescribeCard } from '../feature-cards/DescribeCard'
+import { DesktopCard } from '../feature-cards/DesktopCard'
 import { DesignCard } from '../feature-cards/DesignCard'
 import { FigmaCard } from '../feature-cards/FigmaCard'
 import { MotionCard } from '../feature-cards/MotionCard'
@@ -11,6 +12,7 @@ export const CARDS: Record<string, () => React.JSX.Element> = {
   describe: DescribeCard,
   design: DesignCard,
   phone: PhoneCard,
+  desktop: DesktopCard,
   motion: MotionCard,
   figma: FigmaCard,
   publish: PublishCard,

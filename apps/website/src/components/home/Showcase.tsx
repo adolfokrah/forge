@@ -20,8 +20,8 @@ export function Showcase(): React.JSX.Element {
             style={{ '--d': '120ms' } as React.CSSProperties}
             className="mt-5 max-w-[56ch] text-lg leading-relaxed text-muted text-pretty"
           >
-            Websites, mobile apps, designs and videos, all made by asking. Everything happens inside
-            Forge: no code editor, no hosting dashboard, no settings to copy around.
+            Websites, mobile apps, desktop apps, designs and videos, all made by asking. Everything
+            happens inside Forge: no code editor, no hosting dashboard, no settings to copy around.
           </p>
         </div>
 

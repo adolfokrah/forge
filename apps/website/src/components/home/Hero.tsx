@@ -16,15 +16,15 @@ export function Hero(): React.JSX.Element {
       <div className="relative mx-auto grid max-w-6xl items-center gap-4 lg:grid-cols-[1.1fr_1fr]">
         <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
           <h1 className="text-[44px] leading-[1.02] font-light tracking-[-0.035em] text-balance sm:text-6xl lg:text-[80px]">
-            <BlurWords text="Describe your idea. Forge builds it." />
+            <BlurWords text="Vibe code apps in the right way." />
           </h1>
 
           <p
             className="blur-in mt-6 max-w-[46ch] text-lg leading-relaxed text-muted text-pretty"
             style={{ '--d': '520ms' } as React.CSSProperties}
           >
-            Build websites, web apps, mobile apps, and designs, or edit videos by describing what
-            you want to make or change. Forge uses AI to make it happen. No coding experience needed.
+            Build websites, web apps, mobile apps, desktop apps and designs, or edit videos by
+            describing what you want to make or change. Forge uses AI to make it happen. No coding experience needed.
           </p>
 
           <p
