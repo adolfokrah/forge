@@ -91,9 +91,12 @@ export function useReviewDraft(
     queryKey: ['github', 'review-draft', projectId, modelId],
     queryFn: () => unwrap(window.forge.github.reviewDraft(projectId, modelId ?? '')),
     enabled: !!modelId,
+    // Once per dialog: never again on window focus or reconnect.
     retry: false,
-    staleTime: 0,
-    gcTime: 0
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false
   })
 }
 
