@@ -31,9 +31,9 @@ export const SECTIONS: DocSection[] = [
           lets you use it, change it and share it, with the limits that license sets out.
         </p>
         <p>
-          The AI in Forge runs on your own Claude, ChatGPT (Codex), DeepSeek or Gemini account or
-          API key. Those providers’ terms, limits and prices apply to what you send them. Forge adds
-          no AI fee and is not responsible for what those services answer.
+          Forge connects to AI models through OpenCode, including models with free access. Some
+          models require a provider account or API key, and provider limits or charges may apply.
+          Forge adds no AI fee and is not responsible for what those services answer.
         </p>
         <p>
           What the AI builds is yours. Check it before you rely on it: generated code can be wrong,

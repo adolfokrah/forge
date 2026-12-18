@@ -28,9 +28,9 @@ export const SECTIONS: DocSection[] = [
     title: 'The AI',
     body: (
       <p>
-        Forge runs Claude, ChatGPT (Codex), DeepSeek or Gemini on your computer, signed in with your
-        own account or API key. What you send the AI goes to Anthropic, OpenAI, DeepSeek or Google
-        under their terms; Forge never sees your sign-in.
+        Forge connects to AI models through OpenCode. The prompts and project context you send are
+        processed by the model provider you choose, under that provider’s terms. Some models may
+        require a provider account or API key; Forge never sees your sign-in credentials.
       </p>
     )
   },
