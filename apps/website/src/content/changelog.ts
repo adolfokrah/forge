@@ -12,6 +12,36 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.4.3',
+    date: '2026-12-18',
+    title: 'Your AI handles GitHub',
+    summary:
+      'Save, get the latest and ask for a review by asking your AI: it does the git work in the chat and settles clashes for you. Work it leaves running shows at the top of the chat.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          'Save to GitHub, Get latest and Ask for a review now ask your AI in the chat. It saves your changes, writes the review, and combines changes from both sides when they clash, asking before each step.',
+          'Projects on GitLab, Bitbucket or another git service: ask your AI to save or get the latest, and it uses your own login there.',
+          'Work the AI leaves running in the background shows at the top right of the chat, with Stop.'
+        ]
+      },
+      {
+        heading: 'Improved',
+        items: [
+          'Uploads to GitHub are checked for passwords and keys in every version being sent, not only the latest files.'
+        ]
+      },
+      {
+        heading: 'Fixed',
+        items: [
+          'A new message no longer fails with "still working" while the AI finishes background work.',
+          'Getting updates from GitHub no longer throws away unsaved changes when an earlier merge was left open.'
+        ]
+      }
+    ]
+  },
+  {
     version: '0.4.2',
     date: '2026-12-18',
     title: 'Reviews that write themselves',
@@ -287,9 +317,7 @@ export const RELEASES: Release[] = [
     sections: [
       {
         heading: 'Fixed',
-        items: [
-          'The preview no longer shows your site for a moment and then goes blank.'
-        ]
+        items: ['The preview no longer shows your site for a moment and then goes blank.']
       },
       {
         heading: 'Improved',
@@ -500,7 +528,8 @@ export const RELEASES: Release[] = [
     version: '0.1.0',
     date: '2026-12-09',
     title: 'First release',
-    summary: 'Build websites and apps by describing them, with the Claude or ChatGPT plan you already have.',
+    summary:
+      'Build websites and apps by describing them, with the Claude or ChatGPT plan you already have.',
     sections: [
       {
         heading: 'New',
