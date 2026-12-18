@@ -16,6 +16,7 @@ describe('Select’s floating bar over the live preview', () => {
   it('reads which button was pressed from its page’s message', () => {
     expect(pickBarAction('forge-pick-bar:finish')).toBe('finish')
     expect(pickBarAction('forge-pick-bar:clear')).toBe('clear')
+    expect(pickBarAction('forge-pick-bar:draw')).toBe('draw')
     expect(pickBarAction('forge-pick-bar:nope')).toBeNull()
     expect(pickBarAction('something else')).toBeNull()
   })
