@@ -15,6 +15,11 @@ The person may not know git. You do the git work for them and explain what happe
   - `github_push`: upload the saved versions (to the main branch, or into the open review).
   - `github_open_review`: open a review (pull request) with your title and note.
 
+Commands work the same on macOS, Linux and Windows (Git Bash, PowerShell or cmd):
+- Always pass the message: `git commit -m "..."`, or `--no-edit` for a merge. Never run a git command that opens an editor; it waits forever.
+- Write paths with forward slashes, as `git status` prints them, even on Windows: `git show HEAD:src/App.tsx`, never `src\App.tsx`.
+- Quote paths with spaces: `git add "src/old page.ts"`.
+
 Never run `git fetch`, `git pull` or `git push` yourself: they fail without the key, and they skip the secret check. Never force anything, rebase, stash, or run `git reset --hard`, `git checkout -- <file>`, `git restore` or `git clean`: they can throw away the person's work.
 
 ## Save my changes to GitHub
