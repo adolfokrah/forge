@@ -224,7 +224,7 @@ describe('frame versions and images', () => {
   it('makes one version for a whole AI reply, however many steps it took', async () => {
     await frame('hero', '<!-- frame name="Hero" -->', '<h1>One</h1>')
     await a.listArtifacts('p1', dir)
-    active.set('p1', { done: Promise.resolve(), cancel: () => undefined })
+    active.set('c1', { projectId: 'p1', done: Promise.resolve(), cancel: () => undefined })
     try {
       for (const step of ['Two', 'Three', 'Four']) {
         await new Promise((r) => setTimeout(r, 5))
@@ -233,7 +233,7 @@ describe('frame versions and images', () => {
       }
       expect((await a.frameVersions(dir, 'hero')).versions).toHaveLength(1)
     } finally {
-      active.delete('p1')
+      active.delete('c1')
     }
     await snapshotFrames(dir)
     const { versions } = await a.frameVersions(dir, 'hero')

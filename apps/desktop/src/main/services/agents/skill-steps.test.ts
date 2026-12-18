@@ -28,5 +28,11 @@ describe('reading a skill, for every AI helper', () => {
     expect(skillStep(step('Changed the skill', '.claude/skills/x/SKILL.md', 3)).label).toBe(
       'Changed the skill'
     )
+    expect(skillStep(step('Run a command', 'rm /x/skills/foo/SKILL.md')).label).toBe(
+      'Run a command'
+    )
+    expect(skillStep(step('Ran a command', 'echo hi > /x/skills/foo/SKILL.md')).label).toBe(
+      'Ran a command'
+    )
   })
 })

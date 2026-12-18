@@ -55,7 +55,8 @@ import { setImageModel } from '../images/run-image-model'
 import { isImageModel } from '../images/image-request'
 import { fakeMediaLabel } from './media/real-media'
 import type { AskUser } from './ask-user'
-import { active } from './active-runs'
+import { active, isBusy } from './active-runs'
+import { keepBaseline, takeBaseline } from './turn-baseline'
 import { snapshotFrames } from '../artifacts/history'
 import { LIMIT_WORDS, limitMessage } from './limit-message'
 import { projectNotes, withSkill } from './project-prompt'
@@ -96,13 +97,8 @@ export async function sendMessage({
   motionVideo,
   inView = null
 }: SendMessageArgs): Promise<void> {
-  const busy = active.get(projectId)
-  if (busy)
-    throw new Error(
-      busy.chatId && busy.chatId !== chatId
-        ? 'Forge is still working in another chat in this project. Open the chat history (clock icon) to follow it, or wait for it to finish.'
-        : 'Forge is still working on your last message.'
-    )
+  // Other chats in the project may work at the same time; one chat runs one turn at a time.
+  if (active.has(chatId)) throw new Error('Forge is still working on your last message.')
 
   const project = await getProject(projectId)
   // In a video project messages are about its videos, in a design project about its designs
@@ -333,7 +329,8 @@ export async function sendMessage({
       ? previewPath(webContents.getAllWebContents(), status.url)
       : null
   const routed = shown ? await pageForRoute(project.path, shown) : null
-  setTurnPage(projectId, routed?.id ?? null)
+  // Another chat still working here keeps its page unless this one names its own.
+  if (routed || !isBusy(projectId)) setTurnPage(projectId, routed?.id ?? null)
   const routeNote = routed
     ? ` If this message is a sketch, its frames go on the "${routed.name}" board page (the page for ${shown}, which the preview shows) unless they name another page.`
     : ''
@@ -360,7 +357,9 @@ export async function sendMessage({
         id: 'auto',
         answer: Promise.resolve({ kind: 'permission', decision: 'allow' } as PromptAnswer)
       }
-    const { id, answer } = ask(projectId, prompt, (p) => send({ type: 'prompt', prompt: p }))
+    const { id, answer } = ask(projectId, chatId, prompt, (p) =>
+      send({ type: 'prompt', prompt: p })
+    )
     return {
       id,
       answer: answer.then((a) => {
@@ -410,7 +409,8 @@ export async function sendMessage({
     // Each harness's own state (an SDK harness's saved conversations, say).
     dataDir: join(RUNTIME_DIR, 'harnesses', harness.id)
   })
-  active.set(projectId, { ...handle, chatId })
+  keepBaseline(projectId, { approvedBefore, before })
+  active.set(chatId, { ...handle, projectId })
   // A picked image model makes the pictures (make_image); the reply's own model talks.
   setImageModel(projectId, isImageModel(model.id) ? model.id.replace(/^openrouter\//, '') : null)
   // The person may change the permission level mid-reply: the AI follows it straight away.
@@ -431,18 +431,24 @@ export async function sendMessage({
     await imports.then(showMedia)
     media.stop()
     unwatchPermissions()
-    setImageModel(projectId, null)
     clearInterval(watchdog)
     // Free before the UI hears the reply ended, so a queued message can start at once.
-    active.delete(projectId)
+    active.delete(chatId)
+    // Another chat still working in the project keeps its own image model.
+    if (!isBusy(projectId)) setImageModel(projectId, null)
     forward(doneEvent ?? { type: 'done', ok: false, message: 'Stopped.' })
     if (finished) notifyReplyDone(chatRef, lastText)
+    browser.revoke()
+    ownSkills?.remove()
+    // While another chat still works here, its files are half done: the version is saved
+    // when the last chat in the project finishes, with every chat's changes in it.
+    if (isBusy(projectId)) return
     // One version per frame for the whole reply, however many steps it took.
     void snapshotFrames(project.path)
       .then(() => emit('artifacts:changed', { projectId }))
       .catch(() => undefined)
-    browser.revoke()
-    ownSkills?.remove()
+    // Checked against the project before its first running chat, so every chat's changes count.
+    const start = takeBaseline(projectId, { approvedBefore, before })
     // With "Save versions automatically" off, the person saves from History instead.
     const changed = getAppSettings().saveVersions
       ? await saveVersionFiles(project.path, projectId, text, lastText)
@@ -459,9 +465,15 @@ export async function sendMessage({
     let hidden: string[] | null = []
     if (permissions === 'ask') {
       const after = await snapshotRunInputs(project.path).catch(() => null)
-      hidden = before && after ? snapshotChanges(before, after) : null
+      hidden = start.before && after ? snapshotChanges(start.before, after) : null
     }
-    if (await afterReply(latest, permissions, changed, finished, { hidden, approvedBefore })) return
+    if (
+      await afterReply(latest, permissions, changed, finished, {
+        hidden,
+        approvedBefore: start.approvedBefore
+      })
+    )
+      return
     // Forge doesn't start the app itself: the AI does (run_server). What it changed shows
     // in a running preview without a refresh by hand.
     const status = previewStatus(projectId)

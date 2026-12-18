@@ -7,6 +7,7 @@ import type { NewPrompt } from '@forge/harness'
 
 type Pending = {
   projectId: string
+  chatId: string
   kind: AgentPrompt['kind']
   resolve: (a: PromptAnswer | null) => void
 }
@@ -21,12 +22,13 @@ export type { NewPrompt }
  */
 export function ask(
   projectId: string,
+  chatId: string,
   prompt: NewPrompt,
   show: (p: AgentPrompt) => void
 ): { id: string; answer: Promise<PromptAnswer | null> } {
   const id = randomUUID()
   const answer = new Promise<PromptAnswer | null>((resolve) =>
-    pending.set(id, { projectId, kind: prompt.kind, resolve })
+    pending.set(id, { projectId, chatId, kind: prompt.kind, resolve })
   )
   show({ ...prompt, id } as AgentPrompt)
   return { id, answer }
@@ -57,6 +59,12 @@ export function approveWaiting(projectId: string): void {
     }
 }
 
+/** Withdraws every prompt waiting in a project (its turns were stopped). */
 export function withdrawAll(projectId: string): void {
   for (const [id, p] of pending) if (p.projectId === projectId) withdraw(id)
+}
+
+/** Withdraws every prompt one chat's turn is waiting on (that turn was stopped). */
+export function withdrawChat(chatId: string): void {
+  for (const [id, p] of pending) if (p.chatId === chatId) withdraw(id)
 }

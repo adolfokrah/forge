@@ -62,7 +62,7 @@ export function respondToPrompt(
   return window.forge.agents.respond(projectId, promptId, answer)
 }
 
-/** Stops the AI's reply. */
+/** Stops every AI reply running in the project (the preview's Stop: they share its browser). */
 export function stopAgent(projectId: string): void {
   void window.forge.agents.cancel(projectId)
 }

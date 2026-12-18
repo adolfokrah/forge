@@ -12,6 +12,29 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.4.4',
+    date: '2026-12-18',
+    title: 'Several chats at once',
+    summary:
+      'Start a new chat while Forge is still working on another one in the same project: both keep going.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          'Chats in the same project work at the same time. Open a new chat while the AI is busy and ask for something else; the version is saved once the last one finishes.'
+        ]
+      },
+      {
+        heading: 'Fixed',
+        items: [
+          'A new chat no longer refuses every message while Forge works in another chat of the project.',
+          'Stop ends only the reply in the chat you have open; other chats keep working.',
+          'On Windows, Forge Motion no longer shows the video tool’s own header, Export, Share and side panels.'
+        ]
+      }
+    ]
+  },
+  {
     version: '0.4.3',
     date: '2026-12-18',
     title: 'Your AI handles GitHub',
