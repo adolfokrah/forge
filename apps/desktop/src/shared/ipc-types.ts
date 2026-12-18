@@ -63,11 +63,9 @@ import type {
   PublishedSite,
   ReviewRequest,
   SetupProgress,
-  SetupStep,
   SiteAnalytics,
   Skill,
   SlashCommandInfo,
-  StepState,
   SyncResult,
   ToolStatus,
   UploadMode,
@@ -540,7 +538,6 @@ export type IpcEventMap = {
   /** A line from the live site's log (while its tail is on). */
   'hosting:site-log': { projectId: string; line: SiteLogLine }
   'hosting:tail': { projectId: string; status: TailState }
-  'project:setup': { projectId: string; step: SetupStep; state: StepState; message?: string }
   'preview:status': { projectId: string; status: PreviewStatus }
   /** One of the project's other processes (the mobile app, a worker) started or stopped. */
   'preview:processes': { projectId: string }

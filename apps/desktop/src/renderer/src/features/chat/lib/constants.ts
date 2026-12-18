@@ -1,4 +1,4 @@
-import type { Effort, PermissionLevel, SetupStep, SlashCommandInfo } from '@shared/models'
+import type { Effort, PermissionLevel, SlashCommandInfo } from '@shared/models'
 import type { IconName } from '@renderer/lib/icons'
 
 /** The AI plan's name, by agent. */
@@ -18,13 +18,6 @@ export const LEVELS: { id: Effort; label: string; hint: string }[] = [
 
 /** A message longer than this many characters folds. */
 export const FOLD_CHARS = 1200
-
-/** A new project's first steps, as the chat shows them. */
-export const SETUP_LABELS: Record<SetupStep, string> = {
-  files: 'Created your project',
-  install: 'Getting the building blocks ready',
-  preview: 'Starting the live preview'
-}
 
 /** The skill menu's groups: where each command comes from. */
 export const GROUPS: Record<SlashCommandInfo['source'], { label: string; icon: IconName }> = {

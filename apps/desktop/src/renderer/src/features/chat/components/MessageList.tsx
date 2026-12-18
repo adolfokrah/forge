@@ -11,7 +11,6 @@ import { LimitNotice } from '../LimitNotice'
 import { MessageView } from './MessageView'
 import { ModelSwitchLine } from './ModelSwitchLine'
 import { PreviewStoppedCard } from './PreviewStoppedCard'
-import { SetupCard } from './SetupCard'
 
 // shadcn/ui's Message Scroller: follows the reply while you're at the bottom (scrolling
 // up to read stays put), your message settles near the top as the reply streams in under
@@ -28,7 +27,6 @@ export function MessageList({ projectId }: { projectId: string }): React.JSX.Ele
             className="justify-end gap-[14px] py-[18px] pr-[12px] pl-[22px] group-data-[wide]/chat:mx-auto group-data-[wide]/chat:w-full group-data-[wide]/chat:max-w-[820px]"
             data-testid="chat-log"
           >
-            <SetupCard projectId={projectId} />
             {messages.map((m, i) => (
               <MessageScrollerItem
                 key={i}

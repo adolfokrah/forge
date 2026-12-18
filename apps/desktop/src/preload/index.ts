@@ -190,8 +190,7 @@ const forge = {
     runApproval: (id: string) => invoke('projects:run-approval', id),
     approveRun: (id: string, fingerprint: string) =>
       invoke('projects:approve-run', id, fingerprint),
-    onChanged: (cb: () => void) => on('projects:changed', cb),
-    onSetup: (cb: (p: IpcEventMap['project:setup']) => void) => on('project:setup', cb)
+    onChanged: (cb: () => void) => on('projects:changed', cb)
   },
   chats: {
     list: (projectId: string) => invoke('chats:list', projectId),

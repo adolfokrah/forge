@@ -8,8 +8,6 @@ export const CHAT = {
   prompt: 'A website for my bakery, Crumb & Co. Warm and elegant, with our menu and pickup orders.',
   typing: [1.6, 5.6],
   sent: 6.6,
-  /** Forge's setup list: each line is done at these times. */
-  setup: [7.2, 7.9, 8.6],
   /** The to-do list: when each item starts (it's done when the next starts). */
   todos: [
     { at: 8.9, text: 'Plan the pages' },
