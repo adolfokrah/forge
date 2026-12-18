@@ -16,6 +16,7 @@ export const deepseekHarness: Harness<AgentId, ModelOption> = {
   id: 'deepseek',
   meta: {
     product: 'DeepSeek',
+    serves: ['deepseek'],
     name: 'DeepSeek',
     planName: 'DeepSeek',
     maker: 'DeepSeek',

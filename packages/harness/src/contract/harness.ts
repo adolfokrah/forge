@@ -72,6 +72,8 @@ export interface ModelChoice {
   free?: boolean
   /** Makes pictures (an image model): Forge uses it for make_image, and tags it. */
   images?: boolean
+  /** Its maker, for a harness that runs many makers' models ("openai" in "openai/gpt-5"). */
+  maker?: string
 }
 
 /** Download progress while Forge installs a harness's program. */
@@ -145,6 +147,11 @@ export interface HarnessMeta {
   required?: boolean
   /** A short tag next to its name in Setup instead of "Optional" ("Free, no account"). */
   badge?: string
+  /**
+   * The model makers whose models this harness runs itself (models.dev ids: "anthropic",
+   * "openai"). Another harness's copies of them are hidden while this one has models.
+   */
+  serves?: string[]
 }
 
 /** An API key a harness can bill instead of the person's plan. */

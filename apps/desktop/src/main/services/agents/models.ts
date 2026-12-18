@@ -14,6 +14,7 @@ import { getUserEnv } from './shell-env'
 import { agentProgram } from './locations'
 import { withAppServer } from './codex/app-server'
 import { claudeInitialize, type ClaudeModelInfo } from './claude/initialize'
+import { withoutDuplicates } from './model-duplicates'
 
 export {
   claudeLabel,
@@ -104,5 +105,6 @@ export async function listModels(agents: AgentStatus[]): Promise<ModelOption[]> 
       h.models(agents.find((a) => a.id === h.id) ?? { id: h.id, installed: false })
     )
   )
-  return lists.flat()
+  const serves = HARNESSES.map((h) => ({ agent: h.id, makers: h.meta.serves ?? [] }))
+  return withoutDuplicates(lists.flat(), serves)
 }

@@ -78,6 +78,7 @@ export async function opencodeModels(
     available: true,
     note: null,
     free: isFreeModel(id),
-    images: isImageModel(id)
+    images: isImageModel(id),
+    maker: id.split('/')[0]
   }))
 }

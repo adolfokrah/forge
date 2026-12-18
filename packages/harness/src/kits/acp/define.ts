@@ -48,6 +48,16 @@ export interface AcpHarnessSpec<
     program: Program,
     host: HarnessHost
   ) => Record<string, string | undefined> | Promise<Record<string, string | undefined>>
+  /**
+   * Starts the agent inside a sandbox: the command to run instead of the program and its
+   * arguments (macOS `sandbox-exec -p <profile> <bin> …`), or null to run it as it is.
+   */
+  sandbox?: (
+    turn: Turn,
+    program: Program,
+    args: string[],
+    host: HarnessHost
+  ) => { bin: string; args: string[] } | null | Promise<{ bin: string; args: string[] } | null>
   /** The agent's own plan mode, as a session option (OpenCode: "mode", "plan" / "build"). */
   planMode?: { configId: string; plan: string; build: string }
   /** Finds the program. By default: `binary` on PATH. */
@@ -113,7 +123,11 @@ export function defineAcpHarness<Id extends string, S extends AcpSessionBase = A
         launch: async (handlers) => {
           const args = await spec.args(turn, program)
           const env = { ...program.env, ...(await spec.env?.(turn, program, host)) }
-          const proc = host.spawn(program.bin, args, { env, stdio: 'pipe', cwd: turn.cwd })
+          const run = (await spec.sandbox?.(turn, program, args, host)) ?? {
+            bin: program.bin,
+            args
+          }
+          const proc = host.spawn(run.bin, run.args, { env, stdio: 'pipe', cwd: turn.cwd })
           return {
             client: new AcpClient<S, unknown>(proc, handlers, spec.agent),
             instructions: turn.instructions

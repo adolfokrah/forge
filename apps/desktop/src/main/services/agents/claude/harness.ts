@@ -23,6 +23,7 @@ export const claudeHarness: Harness<AgentId, ModelOption> = {
   id: 'claude',
   meta: {
     product: 'Claude',
+    serves: ['anthropic'],
     name: 'Claude',
     planName: 'Claude',
     maker: 'Claude',

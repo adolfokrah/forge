@@ -1,3 +1,5 @@
+import { realpathSync } from 'fs'
+import { dirname } from 'path'
 import type { AgentId, ModelOption } from '@shared/models'
 import type { Harness } from '@forge/harness'
 import { defineAcpHarness } from '@forge/harness/kits/acp'
@@ -7,6 +9,8 @@ import { installManaged } from '../managed'
 import { getUserEnv, resetUserEnv } from '../shell-env'
 import { openTerminal } from '../terminal-login'
 import { opencodeEnv } from './config'
+import { sandboxed } from './sandbox'
+import { AGENTS_DIR } from '../managed'
 import { DEFAULT_MODEL, opencodeIds, opencodeModels } from './models'
 import { isImageModel } from '../../images/image-request'
 import { connectProvider } from './connect'
@@ -87,6 +91,25 @@ export const opencodeHarness: Harness<AgentId, ModelOption> = defineAcpHarness({
   // OpenCode's own plan agent: read-only while planning, then its build agent.
   planMode: { configId: 'mode', plan: 'plan', build: 'build' },
   env: (turn, program, host) => opencodeEnv(turn, program.env, host.dataDir),
+  // On macOS, OpenCode and its commands run in Forge's sandbox (sandbox.ts).
+  sandbox: (turn, program, args, host) =>
+    sandboxed(
+      turn.permissions,
+      {
+        cwd: turn.cwd,
+        otherProjects: turn.otherProjects,
+        keep: [
+          dirname(dirname(realpathSync(program.bin))),
+          AGENTS_DIR,
+          host.dataDir,
+          turn.forgePluginDir,
+          ...turn.tools.pluginDirs,
+          ...turn.tools.skillRoots
+        ]
+      },
+      program.bin,
+      args
+    ),
   applyOptions: async (client, session, turn) => {
     // An image model can't drive tools: the chat runs on OpenCode's default model, and
     // the picked image model makes the pictures (make_image).

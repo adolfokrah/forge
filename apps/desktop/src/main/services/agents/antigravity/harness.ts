@@ -16,6 +16,7 @@ export const antigravityHarness: Harness<AgentId, ModelOption> = {
   id: 'antigravity',
   meta: {
     product: 'Gemini',
+    serves: ['google'],
     name: 'Gemini (Antigravity)',
     planName: 'Gemini',
     maker: 'Google',

@@ -23,6 +23,7 @@ export const HARNESS_INFOS: HarnessInfo[] = [
     'claude',
     {
       product: 'Claude',
+      serves: ['anthropic'],
       name: 'Claude',
       planName: 'Claude',
       maker: 'Claude',
@@ -38,6 +39,7 @@ export const HARNESS_INFOS: HarnessInfo[] = [
     'codex',
     {
       product: 'ChatGPT (Codex)',
+      serves: ['openai'],
       name: 'ChatGPT (Codex)',
       planName: 'ChatGPT',
       maker: 'ChatGPT',
@@ -50,6 +52,7 @@ export const HARNESS_INFOS: HarnessInfo[] = [
   ),
   info('deepseek', {
     product: 'DeepSeek',
+    serves: ['deepseek'],
     name: 'DeepSeek',
     planName: 'DeepSeek',
     maker: 'DeepSeek',
@@ -60,6 +63,7 @@ export const HARNESS_INFOS: HarnessInfo[] = [
   }),
   info('antigravity', {
     product: 'Gemini',
+    serves: ['google'],
     name: 'Gemini (Antigravity)',
     planName: 'Gemini',
     maker: 'Google',

@@ -60,6 +60,8 @@ export interface ModelOption {
   free?: boolean
   /** Makes pictures (an image model): tagged "Images" in the picker. */
   images?: boolean
+  /** Its maker, for an AI that runs many makers' models ("openai"). */
+  maker?: string
 }
 
 /** A slash command or skill the AI can run, for the composer's / menu. */

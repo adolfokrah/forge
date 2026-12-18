@@ -22,6 +22,7 @@ export const codexHarness: Harness<AgentId, ModelOption> = {
   id: 'codex',
   meta: {
     product: 'ChatGPT (Codex)',
+    serves: ['openai'],
     name: 'ChatGPT (Codex)',
     planName: 'ChatGPT',
     maker: 'ChatGPT',
