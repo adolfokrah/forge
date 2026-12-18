@@ -19,5 +19,6 @@ Connector icons show the official marks of the services they connect, only to id
 - **ElevenLabs**: mark from Simple Icons (CC0 1.0, https://simpleicons.org) in white on black. ElevenLabs is a trademark of Eleven Labs, Inc.
 - **Expo**: mark from Simple Icons (CC0 1.0, https://simpleicons.org) in white on Expo's navy (#000020). Expo is a trademark of 650 Industries, Inc.
 - **Datadog** (and Datadog (EU)): mark from Simple Icons (CC0 1.0, https://simpleicons.org) in white on Datadog purple (#632CA6). Datadog is a trademark of Datadog, Inc.
+- **Mobbin**: Mobbin's own app icon (mobbin.com/apple-icon.png), embedded in the SVG on black. Mobbin is a trademark of its owner.
 
 Use of these marks follows each company's brand guidelines and doesn't imply endorsement.
