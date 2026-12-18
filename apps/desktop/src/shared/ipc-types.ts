@@ -564,7 +564,7 @@ export type IpcEventMap = {
   /** The preview's tabs changed (opened, closed, switched, a title or address). */
   'preview:tabs': { tabs: PreviewTab[]; active: number }
   /** A button on Select's floating bar was pressed. */
-  'preview:pick-bar-action': { action: 'clear' | 'cancel' | 'finish' }
+  'preview:pick-bar-action': { action: 'draw' | 'clear' | 'cancel' | 'finish' }
   /** The AI driving the preview: show it, switch phone/desktop, or mark it busy. */
   'preview:control':
     | { projectId: string; action: 'show' }

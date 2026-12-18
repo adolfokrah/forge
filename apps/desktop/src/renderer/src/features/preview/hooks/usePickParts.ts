@@ -62,7 +62,9 @@ export function usePickParts(
   useEffect(
     () =>
       onPickBarAction(({ action }) => {
+        // Draw ends Select here; Annotate switches to drawing (useAnnotateMode).
         if (action === 'clear') void clearPick(projectId)
+        else if (action === 'draw') void cancelPick(projectId)
         else if (action === 'cancel') void cancelPick(projectId)
         else void finishPick(projectId)
       }),

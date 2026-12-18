@@ -4,7 +4,7 @@ import type { Rect } from './rect'
 // its own, since nothing of Forge's own page can sit on top of the preview's view.
 // Kept free of Electron so it's tested on its own (pick-bar-page.test.ts).
 
-export type PickBarAction = 'clear' | 'cancel' | 'finish'
+export type PickBarAction = 'draw' | 'clear' | 'cancel' | 'finish'
 export const PICK_BAR_W = 520
 export const PICK_BAR_H = 56
 
@@ -21,7 +21,7 @@ export function pickBarBounds(preview: Rect): Rect {
 
 /** The button a message from the bar's page names ("forge-pick-bar:finish"), or null. */
 export function pickBarAction(message: string): PickBarAction | null {
-  const m = /^forge-pick-bar:(clear|cancel|finish)$/.exec(message)
+  const m = /^forge-pick-bar:(draw|clear|cancel|finish)$/.exec(message)
   return m ? (m[1] as PickBarAction) : null
 }
 
@@ -56,15 +56,15 @@ html,body{margin:0;background:transparent;overflow:hidden;font:13px system-ui,-a
 .sep{width:1px;height:18px;background:${c.line}}
 button{height:26px;padding:0 10px;border:0;border-radius:4px;font:inherit;cursor:pointer;background:${c.btn};color:${c.fg};white-space:nowrap}
 button:hover:not(:disabled){background:${c.btnHover}}
-button.primary{background:${dark ? '#0078d4' : '#005fb8'};color:#fff}
-button.primary:hover:not(:disabled){background:${dark ? '#026ec1' : '#0258a8'}}
+button.primary{background:#2f71e3;color:#fff}
+button.primary:hover:not(:disabled){background:#2862c8}
 button:disabled{opacity:.5;cursor:default}
 </style></head><body><div class="bar" role="toolbar" aria-label="Select parts of the page">
 <span class="count" id="count">Click the parts you want to change</span><span class="sep"></span>
-<button id="clear" disabled>Clear</button><button id="cancel">Cancel</button>
+<button id="draw">Draw</button><button id="clear" disabled>Clear</button><button id="cancel">Cancel</button>
 <button id="finish" class="primary" disabled>+ Attach to message</button></div>
 <script>
-for (const id of ['clear', 'cancel', 'finish'])
+for (const id of ['draw', 'clear', 'cancel', 'finish'])
   document.getElementById(id).onclick = () => console.log('forge-pick-bar:' + id)
 window.setBar = (text, count) => {
   document.getElementById('count').textContent = text
