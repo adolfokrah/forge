@@ -38,7 +38,8 @@ export const RELEASES: Release[] = [
           'A new message no longer fails with "still working" while the AI finishes background work.',
           'Getting updates from GitHub no longer throws away unsaved changes when an earlier merge was left open.',
           'Forge’s skills picked from the / menu show as a skill in the chat and work with every AI.',
-          'Stopping a reply says “Stopped.” instead of “Claude stopped (code 143).”'
+          'Stopping a reply says “Stopped.” instead of “Claude stopped (code 143).”',
+          'The chat shows when the AI uses a skill, and its preview steps read in plain words again (“Opened /about in the preview”).'
         ]
       }
     ]

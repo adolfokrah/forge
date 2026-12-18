@@ -1,29 +1,33 @@
-// How the AI's preview actions read in chat, for Claude and Codex alike.
+import { TOOL_TITLES } from './tool-titles'
 
-const LABELS: Record<string, (a: Record<string, unknown>) => string> = {
-  look: () => 'Looked at the preview',
-  click: (a) => (a.text ? `Clicked “${String(a.text)}” in the preview` : 'Clicked in the preview'),
-  type: (a) => (a.label ? `Filled in “${String(a.label)}”` : 'Typed in the preview'),
-  press: (a) => `Pressed ${String(a.key ?? 'a key')} in the preview`,
-  scroll: (a) =>
-    a.to === 'up' || a.to === 'top' ? 'Scrolled up the preview' : 'Scrolled down the preview',
-  go: (a) =>
-    a.path === 'back'
-      ? 'Went back a page'
-      : a.path === 'reload'
-        ? 'Reloaded the preview'
-        : `Opened ${String(a.path ?? 'a page')}`,
-  resize: (a) => (a.device === 'phone' ? 'Checked the phone layout' : 'Checked the desktop layout'),
-  logs: () => 'Checked the preview for errors'
+// How the AI's uses of Forge's own tools (forge-browser) read in chat, for Claude and
+// Codex alike: the tool's title, or more precise words when its arguments say more.
+
+const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null)
+
+const DETAILED: Record<string, (a: Record<string, unknown>) => string | null> = {
+  browser_click: (a) => str(a.element) && `Clicked “${str(a.element)}” in the preview`,
+  browser_type: (a) => str(a.element) && `Filled in “${str(a.element)}”`,
+  browser_press_key: (a) => str(a.key) && `Pressed ${str(a.key)} in the preview`,
+  browser_navigate: (a) => {
+    const url = str(a.url)
+    if (!url) return null
+    // A page of the site reads as its path ("/about"), anything else as its address.
+    const path = url.replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/, '')
+    return `Opened ${path || '/'} in the preview`
+  },
+  browser_resize: (a) =>
+    a.device === 'phone' ? 'Checked the phone layout' : 'Checked the desktop layout',
+  run_server: (a) => (str(a.name) && a.name !== 'Website' ? `Started ${str(a.name)}` : null)
 }
 
-/** A plain label for a forge-browser tool call, or null for other tools. */
+/** A plain label for a forge-browser tool call, or null for other servers' tools. */
 export function browserLabel(
   server: string | null | undefined,
   tool: string,
   args: unknown
 ): string | null {
   if (server !== 'forge-browser') return null
-  const fn = LABELS[tool]
-  return fn ? fn((args && typeof args === 'object' ? args : {}) as Record<string, unknown>) : null
+  const a = (args && typeof args === 'object' ? args : {}) as Record<string, unknown>
+  return DETAILED[tool]?.(a) || TOOL_TITLES[tool] || null
 }

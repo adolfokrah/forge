@@ -194,6 +194,15 @@ export async function sendMessage({
   const slash = !harness.can.slashCommands && asked.match(/^\/([\w:.-]{1,80})(?:\s+([\s\S]*))?$/)
   if (slash)
     asked = `Use the "${slash[1]}" skill for this request.\n\n${slash[2]?.trim() || 'Apply it to the current site.'}`
+  // The person sees which skill the AI was told to use (it reads the skill as its next step).
+  const skill = (asked !== text || slash) && text.match(/^\/(?:forge:)?([\w.-]{1,80})/)?.[1]
+  if (skill) {
+    send({
+      type: 'step-start',
+      step: { id: 'skill', label: `Using the ${skill} skill`, detail: null, state: 'running' }
+    })
+    send({ type: 'step-end', id: 'skill', ok: true })
+  }
   const prompt = promptWithAttachments(asked, saved)
   // Whether the reply finished on its own (not stopped, not failed).
   let finished = false
