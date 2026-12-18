@@ -4,6 +4,14 @@ import { runServer } from './run-server'
 import { makeImageTool } from '../images/image-tool'
 import { TOOL_TITLES } from './tool-titles'
 import { openReviewForAi, pullForAi, pushForAi } from '../github/ai-tools'
+import {
+  checkDomainForAi,
+  connectDomainForAi,
+  disconnectDomainForAi,
+  publishForAi,
+  siteStatusForAi,
+  unpublishForAi
+} from '../hosting/ai-tools'
 
 // The tools the forge-browser MCP server offers the AI (the preview's, and make_image),
 // with the words the person sees in chat when the AI uses one.
@@ -368,6 +376,68 @@ export const TOOLS: Tool[] = [
     run: async (p, a) => ({
       text: await openReviewForAi(p, { title: str(a.title) ?? '', note: str(a.note) ?? '' })
     })
+  },
+  {
+    name: 'site_status',
+    title: TOOL_TITLES.site_status,
+    description:
+      'Whether the site is published on Forge hosting, its address, whether it changed since, and its domains. Call it before publishing or when the person asks about their live site.',
+    inputSchema: { type: 'object', properties: {} },
+    run: async (p) => ({ text: await siteStatusForAi(p) })
+  },
+  {
+    name: 'site_publish',
+    title: TOOL_TITLES.site_publish,
+    description:
+      'Publish the site on Forge hosting at <name>.forge-app.site, or update the live site with the latest changes. Forge builds it and asks the person first. name: only for the first publish (3-40 lowercase letters, numbers, dashes); leave it out to use the suggested one. Only when the person asks to publish, put it online or update the live site. Save your work first.',
+    inputSchema: {
+      type: 'object',
+      properties: { name: { type: 'string', description: 'Site name for the first publish.' } }
+    },
+    run: async (p, a) => ({ text: await publishForAi(p, str(a.name) ?? null) })
+  },
+  {
+    name: 'site_unpublish',
+    title: TOOL_TITLES.site_unpublish,
+    description:
+      'Take the published site offline. Asks the person first. Only when they ask to unpublish or take the site down.',
+    inputSchema: { type: 'object', properties: {} },
+    run: async (p) => ({ text: await unpublishForAi(p) })
+  },
+  {
+    name: 'domain_connect',
+    title: TOOL_TITLES.domain_connect,
+    description:
+      'Connect a domain the person already owns (like www.bakery.com) to the published site. Asks the person first, then returns the DNS records they add where they bought the domain: give them those exactly. Forge cannot buy domains; for a new one, tell them to buy it from a domain provider first.',
+    inputSchema: {
+      type: 'object',
+      properties: { domain: { type: 'string', description: 'The domain, like www.bakery.com.' } },
+      required: ['domain']
+    },
+    run: async (p, a) => ({ text: await connectDomainForAi(p, str(a.domain) ?? '') })
+  },
+  {
+    name: 'domain_check',
+    title: TOOL_TITLES.domain_check,
+    description: 'Check a connected domain: whether its DNS records are in place and it is live.',
+    inputSchema: {
+      type: 'object',
+      properties: { domain: { type: 'string', description: 'The domain, like www.bakery.com.' } },
+      required: ['domain']
+    },
+    run: async (p, a) => ({ text: await checkDomainForAi(p, str(a.domain) ?? '') })
+  },
+  {
+    name: 'domain_disconnect',
+    title: TOOL_TITLES.domain_disconnect,
+    description:
+      'Disconnect a domain from the published site. Asks the person first. Only when they ask.',
+    inputSchema: {
+      type: 'object',
+      properties: { domain: { type: 'string', description: 'The domain, like www.bakery.com.' } },
+      required: ['domain']
+    },
+    run: async (p, a) => ({ text: await disconnectDomainForAi(p, str(a.domain) ?? '') })
   },
   {
     name: 'browser_console_messages',

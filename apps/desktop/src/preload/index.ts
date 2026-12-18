@@ -77,6 +77,7 @@ const forge = {
     checkDomain: (projectId: string, hostname: string) =>
       invoke('hosting:domain-check', projectId, hostname),
     onProgress: (cb: (p: IpcEventMap['hosting:progress']) => void) => on('hosting:progress', cb),
+    onChanged: (cb: (p: IpcEventMap['hosting:changed']) => void) => on('hosting:changed', cb),
     liveEnv: (projectId: string) => invoke('hosting:env', projectId),
     logs: (projectId: string, range: { from: number; to: number }) =>
       invoke('hosting:logs', projectId, range),
