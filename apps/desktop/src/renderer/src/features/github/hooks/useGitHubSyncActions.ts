@@ -23,11 +23,12 @@ export function useGitHubSyncActions(
   const ask = useAskAi(projectId)
   const refresh = (id: string): Promise<void> => refreshGitHubStatus(id)
 
-  const getUpdates = (): void => ask('Get the latest changes from GitHub.')
-  const review = (): void => ask('Ask for a review of my changes on GitHub.')
+  const getUpdates = (): void => ask('/forge-github Get the latest changes from GitHub.')
+  const review = (): void => ask('/forge-github Ask for a review of my changes on GitHub.')
   const upload = (mode = s.mode): void => {
-    if (mode === 'direct') return ask('Save my changes to GitHub.')
-    if (s.review) return ask(`Add my new changes to review #${s.review.number} on GitHub.`)
+    if (mode === 'direct') return ask('/forge-github Save my changes to GitHub.')
+    if (s.review)
+      return ask(`/forge-github Add my new changes to review #${s.review.number} on GitHub.`)
     return review()
   }
 
