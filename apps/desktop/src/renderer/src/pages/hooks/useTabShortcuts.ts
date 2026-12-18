@@ -12,9 +12,13 @@ export function useTabShortcuts(openTab: (id: string) => boolean): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const id = tabForKeys(e, IS_MAC)
-      if (id && open.current(id)) e.preventDefault()
+      if (!id || !open.current(id)) return
+      e.preventDefault()
+      e.stopPropagation()
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    // Before the page's own handlers: a focused terminal takes Ctrl+J (Windows, Linux)
+    // as its own key, so the shortcut has to be caught first.
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [])
 }
