@@ -34,6 +34,14 @@ export function ModelRow({
               Free
             </Badge>
           )}
+          {model.images && (
+            <Badge
+              variant="secondary"
+              className="ml-[8px] h-auto rounded-full px-[7px] py-px align-[1px] text-[11.5px] font-medium"
+            >
+              Images
+            </Badge>
+          )}
           {isRecommended(model) && (
             <Badge className="ml-[8px] h-auto rounded-full px-[7px] py-px align-[1px] text-[11.5px] font-medium">
               Recommended

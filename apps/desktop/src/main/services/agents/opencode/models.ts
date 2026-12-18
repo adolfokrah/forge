@@ -1,6 +1,7 @@
 import type { AgentStatus, ModelOption } from '@shared/models'
 import { run } from '../../../lib/process'
 import { providerNames } from './providers'
+import { isImageModel } from '../../images/image-request'
 
 // OpenCode's models, as `opencode models` lists them for this person: its own free
 // models (no account needed) and those of any provider they connected. The list
@@ -17,7 +18,8 @@ export function clearOpencodeModels(): void {
 }
 
 /** OpenCode's own default model, listed first. */
-const DEFAULT = 'opencode/big-pickle'
+export const DEFAULT_MODEL = 'opencode/big-pickle'
+const DEFAULT = DEFAULT_MODEL
 
 /** OpenCode's free models: "-free" ids, and its default (Big Pickle, free for now). */
 export function isFreeModel(id: string): boolean {
@@ -75,6 +77,7 @@ export async function opencodeModels(
     agent: 'opencode',
     available: true,
     note: null,
-    free: isFreeModel(id)
+    free: isFreeModel(id),
+    images: isImageModel(id)
   }))
 }

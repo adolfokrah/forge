@@ -45,6 +45,8 @@ import { ensureIgnored } from '../projects/gitignore'
 import { watchMedia } from './media/watch'
 import { importCodexImage } from './media/import'
 import { saveMadeImage } from './media/save-made'
+import { setImageModel } from '../images/run-image-model'
+import { isImageModel } from '../images/image-request'
 import { fakeMediaLabel } from './media/real-media'
 import type { AskUser } from './ask-user'
 import { active } from './active-runs'
@@ -384,6 +386,8 @@ export async function sendMessage({
     dataDir: join(RUNTIME_DIR, 'harnesses', harness.id)
   })
   active.set(projectId, { ...handle, chatId })
+  // A picked image model makes the pictures (make_image); the reply's own model talks.
+  setImageModel(projectId, isImageModel(model.id) ? model.id.replace(/^openrouter\//, '') : null)
   // The person may change the permission level mid-reply: the AI follows it straight away.
   const unwatchPermissions = onPermissionChange(projectId, (level) =>
     handle.setPermissions?.(level)
@@ -401,6 +405,7 @@ export async function sendMessage({
     await ended
     media.stop()
     unwatchPermissions()
+    setImageModel(projectId, null)
     clearInterval(watchdog)
     active.delete(projectId)
     if (finished) notifyReplyDone(chatRef, lastText)

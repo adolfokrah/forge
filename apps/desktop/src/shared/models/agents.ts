@@ -58,6 +58,8 @@ export interface ModelOption {
   note: string | null
   /** Costs nothing to use (a "Free" tag in the picker). */
   free?: boolean
+  /** Makes pictures (an image model): tagged "Images" in the picker. */
+  images?: boolean
 }
 
 /** A slash command or skill the AI can run, for the composer's / menu. */

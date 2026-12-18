@@ -70,6 +70,8 @@ export interface ModelChoice {
   note: string | null
   /** Costs nothing to use (shown as a "Free" tag, not in its name). */
   free?: boolean
+  /** Makes pictures (an image model): Forge uses it for make_image, and tags it. */
+  images?: boolean
 }
 
 /** Download progress while Forge installs a harness's program. */

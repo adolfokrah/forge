@@ -7,7 +7,8 @@ import { installManaged } from '../managed'
 import { getUserEnv, resetUserEnv } from '../shell-env'
 import { openTerminal } from '../terminal-login'
 import { opencodeEnv } from './config'
-import { opencodeIds, opencodeModels } from './models'
+import { DEFAULT_MODEL, opencodeIds, opencodeModels } from './models'
+import { isImageModel } from '../../images/image-request'
 import { connectProvider } from './connect'
 import { connectedProviders, PROVIDERS, providerNames } from './providers'
 
@@ -85,8 +86,11 @@ export const opencodeHarness: Harness<AgentId, ModelOption> = defineAcpHarness({
   args: () => ['acp'],
   env: (turn, program, host) => opencodeEnv(turn, program.env, host.dataDir),
   applyOptions: async (client, session, turn) => {
+    // An image model can't drive tools: the chat runs on OpenCode's default model, and
+    // the picked image model makes the pictures (make_image).
+    const model = isImageModel(turn.model) ? DEFAULT_MODEL : turn.model
     await client
-      .setConfigOption(session.sessionId, 'model', turn.model)
+      .setConfigOption(session.sessionId, 'model', model)
       .catch((e) => console.warn('[opencode] model option:', (e as Error).message))
   }
 }) as Harness<AgentId, ModelOption>
