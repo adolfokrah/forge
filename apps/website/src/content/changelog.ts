@@ -12,6 +12,31 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.4.5',
+    date: '2026-12-18',
+    title: 'Your AI publishes for you',
+    summary:
+      'Ask your AI to put your site online or connect your own domain. Free OpenCode models now come first, and simple websites start lighter and faster.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          'Your AI can publish your site, update the live site and take it offline. It asks before anything goes live.',
+          'Connect a domain you own by asking your AI: it sets it up and tells you exactly which records to add where you bought the domain.',
+          'OpenCode’s free models are the first choice in Setup and the model picker, tagged “Free models”. If you already use Claude or ChatGPT, that stays your default.'
+        ]
+      },
+      {
+        heading: 'Improved',
+        items: [
+          'Simple websites (a business, restaurant, portfolio, blog or event page) start on a lighter setup that loads faster. Sites that sell, take bookings or sign people in work as before.',
+          'Publish shows while your site is on screen, where you can see what goes live.',
+          'After Forge first builds something for you, a small card asks once whether you’d star Forge on GitHub.'
+        ]
+      }
+    ]
+  },
+  {
     version: '0.4.4',
     date: '2026-12-18',
     title: 'Several chats at once',
