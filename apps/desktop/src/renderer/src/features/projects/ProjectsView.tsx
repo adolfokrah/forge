@@ -15,7 +15,7 @@ import { useProjectsView } from './hooks/useProjectsView'
 export function ProjectsView(): React.JSX.Element {
   const v = useProjectsView()
   return (
-    <main className="relative flex min-h-0 flex-1 flex-col overflow-y-auto bg-ink text-[14px]">
+    <main className="relative flex min-h-0 flex-1 flex-col overflow-y-auto text-[14px]">
       <div className="app-drag absolute inset-x-0 top-0 h-[42px]" />
       <div className="mx-auto flex w-full max-w-[960px] flex-col gap-6 px-10 pt-[calc(56px+var(--shell-top))] pb-10">
         <ProjectsHeader

@@ -32,7 +32,7 @@ export const SECTIONS: Section[] = [
     id: 'ai',
     icon: Sparkle,
     title: 'AI helpers',
-    terms: 'claude code codex model install sign in check again'
+    terms: 'claude code codex model install sign in check again terminal'
   },
   {
     id: 'accounts',

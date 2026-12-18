@@ -17,7 +17,7 @@ export function ProjectFullPage({
 }): React.JSX.Element {
   const { back } = useFullPageBack()
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-ink">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="app-drag flex h-[42px] flex-none items-center border-b border-line pr-[calc(10px+var(--window-controls))] pl-[calc(10px+var(--shell-inset))]">
         <Button
           variant="ghost"

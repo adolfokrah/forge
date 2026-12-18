@@ -38,7 +38,7 @@ export function Composer({ projectId }: { projectId: string }): React.JSX.Elemen
       <InputGroup
         data-testid="composer"
         className={cn(
-          'relative h-auto flex-col items-stretch gap-0 rounded-[16px] border-line-strong bg-ink-2 px-[12px] pt-[12px] pb-[8px] shadow-[0_-20px_40px_-20px_var(--shade)] dark:bg-ink-2',
+          'relative h-auto flex-col items-stretch gap-0 rounded-[16px] border-line-strong bg-ink-hover px-[12px] pt-[12px] pb-[8px] dark:bg-ink-hover',
           'has-[[data-slot=input-group-control]:focus-visible]:border-[color-mix(in_srgb,var(--paper)_30%,transparent)] has-[[data-slot=input-group-control]:focus-visible]:ring-0'
         )}
         // Drops are caught by the whole chat column (ChatPane); pasting stays here.

@@ -10,6 +10,7 @@ import { stopPreview } from '../preview/dev-server'
 import { projectsDir } from './paths'
 import { getProject, removeProject, updateProject } from './store'
 import { unwatchProject } from '../files/files'
+import { closeProjectTerminals } from '../terminal/sessions'
 
 // Rename, remove and trash projects. Removing only takes a project off Forge's
 // list; moving to the Trash is limited to folders Forge created, and can be
@@ -30,6 +31,7 @@ export async function isForgeFolder(path: string): Promise<boolean> {
 async function forget(id: string): Promise<Project> {
   if (isBusy(id)) cancelMessage(id)
   stopPreview(id)
+  closeProjectTerminals(id)
   unwatchProject(id)
   const project = await removeProject(id)
   deleteProjectChats(id)

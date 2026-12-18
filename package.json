@@ -18,6 +18,10 @@
     "downloads": "node scripts/downloads.mjs"
   },
   "pnpm": {
+    "supportedArchitectures": {
+      "os": ["current"],
+      "cpu": ["x64", "arm64"]
+    },
     "onlyBuiltDependencies": [
       "electron",
       "esbuild",

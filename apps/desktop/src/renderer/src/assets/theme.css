@@ -80,7 +80,7 @@
   --chart-3: #34d399;
   --chart-4: var(--brand);
   --chart-5: #fb7185;
-  --sidebar: var(--ink-2);
+  --sidebar: var(--ink); /* on the window itself: the chat and panel float beside it */
   --sidebar-foreground: var(--text-muted);
   --sidebar-primary: var(--paper);
   --sidebar-primary-foreground: var(--ink);

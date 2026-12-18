@@ -27,7 +27,7 @@ export function SentList({
               aria-hidden
               className={cn(
                 'mt-[3px] grid size-[17px] shrink-0 place-items-center rounded-full',
-                sent ? 'bg-brand text-white' : 'bg-ink-3 text-text-faint'
+                sent ? 'bg-brand text-on-brand' : 'bg-ink-3 text-text-faint'
               )}
             >
               <Mark weight="bold" className="size-[10px]" />

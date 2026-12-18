@@ -19,7 +19,7 @@ export function SettingsView(): React.JSX.Element {
   const { groups, current, results, project, go } = useSettingsPage(query, clear)
   const layout = usePanelLayout('settings')
   return (
-    <div className="relative flex h-full min-h-0 w-full min-w-0 bg-ink text-[14px] leading-[1.6] text-paper">
+    <div className="relative flex h-full min-h-0 w-full min-w-0 text-[14px] leading-[1.6] text-paper">
       <div className="app-drag absolute inset-x-0 top-0 h-[14px]" />
       <ResizablePanelGroup orientation="horizontal" className="min-h-0" {...layout}>
         <ResizablePanel id="nav" defaultSize={220} minSize={180} maxSize={360}>

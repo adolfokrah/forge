@@ -29,7 +29,7 @@ export function LogsPanel({ projectId }: { projectId: string }): React.JSX.Eleme
   return (
     <section
       aria-label="Logs"
-      className="mx-2 mb-2 flex h-[290px] flex-none flex-col overflow-hidden rounded-[10px] border border-line bg-ink"
+      className="flex h-[290px] flex-none flex-col overflow-hidden border-t border-line bg-ink-2"
     >
       <div className="flex flex-none items-center gap-[2px] border-b border-line px-2 py-[6px]">
         <Tabs value={tab.id} onValueChange={setTab} className="min-w-0 flex-row gap-0">
@@ -81,7 +81,7 @@ export function LogsPanel({ projectId }: { projectId: string }): React.JSX.Eleme
       </div>
       <div
         ref={body}
-        className="min-h-0 flex-1 overflow-auto px-3 py-2 font-mono text-[12.5px] leading-[1.75] text-text-muted"
+        className="min-h-0 flex-1 overflow-auto bg-ink px-3 py-2 font-mono text-[12.5px] leading-[1.75] text-text-muted"
       >
         {tab.kind === 'site' ? (
           <SiteLog

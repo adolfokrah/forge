@@ -325,6 +325,18 @@ const forge = {
     /** A frame the AI is writing: everything that has arrived so far. */
     onDraft: (cb: (p: IpcEventMap['artifacts:draft']) => void) => on('artifacts:draft', cb)
   },
+  terminal: {
+    list: (projectId: string) => invoke('terminal:list', projectId),
+    create: (projectId: string) => invoke('terminal:create', projectId),
+    output: (id: string) => invoke('terminal:output', id),
+    write: (id: string, data: string) => invoke('terminal:write', id, data),
+    resize: (id: string, cols: number, rows: number) => invoke('terminal:resize', id, cols, rows),
+    close: (id: string) => invoke('terminal:close', id),
+    onData: (cb: (p: IpcEventMap['terminal:data']) => void) => on('terminal:data', cb),
+    onExit: (cb: (p: IpcEventMap['terminal:exit']) => void) => on('terminal:exit', cb),
+    onSessions: (cb: (p: IpcEventMap['terminal:sessions']) => void) => on('terminal:sessions', cb),
+    onSignIn: (cb: (p: IpcEventMap['terminal:sign-in']) => void) => on('terminal:sign-in', cb)
+  },
   history: {
     list: (projectId: string) => invoke('history:list', projectId),
     files: (projectId: string, hash: string) => invoke('history:files', projectId, hash),

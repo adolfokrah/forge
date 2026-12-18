@@ -4,11 +4,15 @@ import {
   ResizablePanelGroup
 } from '@renderer/components/ui/resizable'
 import { ChatPane } from '@renderer/features/chat/ChatPane'
+import { PageCard } from '@renderer/components/layout/PageCard'
 import { LogsPanel } from '@renderer/features/logs/LogsPanel'
 import { cn } from '@renderer/lib/cn'
 import { useProjectTabs } from './hooks/useProjectTabs'
 import { useOpensOn } from './hooks/useOpensOn'
 import { useEmptyPane } from './hooks/useEmptyPane'
+import { useNewTabOptions } from './hooks/useNewTabOptions'
+import { useTabShortcuts } from './hooks/useTabShortcuts'
+import { useProjectTerminals } from '@renderer/features/terminal/hooks/useProjectTerminals'
 import { useProjectPage } from './hooks/useProjectPage'
 import { useOptionalTabs } from './hooks/useOptionalTabs'
 import { useHistoryBadge } from './hooks/useHistoryBadge'
@@ -17,7 +21,7 @@ import { usePaneClosedOnOpen } from './hooks/usePaneClosedOnOpen'
 import { useShowRunApproval } from './hooks/useShowRunApproval'
 import { useWorkspacePanels } from './hooks/useWorkspacePanels'
 import { closedToolTabs, shownToolTabs } from './lib/project-tabs'
-import { SASH } from './lib/pane-classes'
+import { CARD, SASH } from './lib/pane-classes'
 import { ProjectTabBar } from './components/ProjectTabBar'
 import { ProjectTabViews } from './components/ProjectTabViews'
 import { ProjectFullPage } from './components/ProjectFullPage'
@@ -35,13 +39,24 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
   const opensOn = useOpensOn(projectId)
   const tabs = useProjectTabs(projectId, opensOn)
   const { tab, show } = tabs
-  useEmptyPane({
-    tools: shownToolTabs(tabs.openTools, isLive),
+  const tools = shownToolTabs(tabs.openTools, isLive)
+  const terminals = useProjectTerminals(projectId, tab, show)
+  const empty = useEmptyPane({
+    tools,
+    tab,
+    show,
+    siteClosed: tabs.siteClosed,
+    terminalCount: terminals.sessions.length
+  })
+  const { options: newTabs, openTab } = useNewTabOptions({
     show,
     siteClosed: tabs.siteClosed,
     openSite: tabs.openSite,
-    opensOn
+    open: tabs.openTools,
+    closed: closedToolTabs(tabs.openTools, isLive),
+    openTerminal: terminals.openNew
   })
+  useTabShortcuts(openTab)
   const { page } = useProjectPage(projectId)
   const fullPage = page === 'neon' && !hasNeon ? null : page
   const { newCount } = useHistoryBadge(projectId, tab)
@@ -50,16 +65,18 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
   return (
     <>
       {fullPage && (
-        <ProjectFullPage
-          projectId={projectId}
-          page={fullPage}
-          connectorFocus={tabs.connectorFocus}
-        />
+        <PageCard>
+          <ProjectFullPage
+            projectId={projectId}
+            page={fullPage}
+            connectorFocus={tabs.connectorFocus}
+          />
+        </PageCard>
       )}
       <div className="flex min-h-0 min-w-0 flex-1" hidden={!!fullPage}>
         <ResizablePanelGroup
           orientation="horizontal"
-          className="min-h-0 min-w-0 flex-1 [&>[data-panel]]:overflow-hidden! [&>[data-panel]>div]:overflow-hidden!"
+          className="min-h-0 min-w-0 flex-1 p-2 [&>[data-panel]]:overflow-hidden! [&>[data-panel]>div]:overflow-hidden!"
           groupRef={groupRef}
           {...layout}
         >
@@ -72,22 +89,24 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
             collapsible
             collapsedSize={0}
           >
-            <ChatPane projectId={projectId} />
+            <div className={CARD}>
+              <ChatPane projectId={projectId} />
+            </div>
           </ResizablePanel>
           <ResizableHandle
             className={cn(SASH, (chatHidden || paneHidden) && 'pointer-events-none invisible')}
           />
           <ResizablePanel id="editor" minSize={360} collapsible collapsedSize={0}>
-            <main className="flex h-full min-h-0 min-w-0 flex-col bg-ink-2">
+            <main className={cn(CARD, 'flex min-h-0 min-w-0 flex-col')}>
               <ProjectTabBar
                 projectId={projectId}
                 tab={tab}
                 show={show}
                 siteClosed={tabs.siteClosed}
                 closeSite={tabs.closeSite}
-                openSite={tabs.openSite}
-                tools={shownToolTabs(tabs.openTools, isLive)}
-                closed={closedToolTabs(tabs.openTools, isLive)}
+                tools={tools}
+                newTabs={newTabs}
+                terminals={terminals}
                 closeTool={tabs.closeTool}
                 newFrames={newFrames}
                 newCount={newCount}
@@ -95,6 +114,9 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
               <ProjectTabViews
                 projectId={projectId}
                 tab={tab}
+                empty={empty}
+                newTabs={newTabs}
+                terminalId={terminals.shown}
                 codeOpened={tabs.codeOpened}
                 artifactsOpened={tabs.artifactsOpened}
                 motionOpened={tabs.motionOpened}

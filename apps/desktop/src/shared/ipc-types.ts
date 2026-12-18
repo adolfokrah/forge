@@ -63,6 +63,7 @@ import type {
   PublishedSite,
   ReviewRequest,
   SetupProgress,
+  TerminalSession,
   SiteAnalytics,
   Skill,
   SlashCommandInfo,
@@ -529,6 +530,14 @@ export type IpcChannelMap = {
   'files:open-media': { args: [projectId: string, path: string]; return: IpcResult<null> }
   /** A media file's bytes (sounds, for their waveform). */
   'files:read-media': { args: [projectId: string, path: string]; return: IpcResult<Uint8Array> }
+  /** The project's terminals (its Terminal tab). */
+  'terminal:list': { args: [projectId: string]; return: IpcResult<TerminalSession[]> }
+  'terminal:create': { args: [projectId: string]; return: IpcResult<TerminalSession> }
+  /** What a terminal has shown so far, to draw it again. */
+  'terminal:output': { args: [id: string]; return: IpcResult<string> }
+  'terminal:write': { args: [id: string, data: string]; return: IpcResult<null> }
+  'terminal:resize': { args: [id: string, cols: number, rows: number]; return: IpcResult<null> }
+  'terminal:close': { args: [id: string]; return: IpcResult<null> }
 }
 
 /** Push channels (main sends, renderer listens). */
@@ -574,6 +583,13 @@ export type IpcEventMap = {
   'github:changed': { account: GitHubAccount | null }
   'github:sign-in-failed': { message: string }
   'github:project-changed': { projectId: string }
+  /** Output from one of Forge's terminals. */
+  'terminal:data': { id: string; data: string }
+  'terminal:exit': { id: string; code: number }
+  /** A project's terminals changed (one opened, closed or ended). */
+  'terminal:sessions': { projectId: string }
+  /** An AI's sign-in started in Forge's own terminal: show it. */
+  'terminal:sign-in': { session: TerminalSession }
 }
 
 export type IpcChannel = keyof IpcChannelMap

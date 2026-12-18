@@ -52,12 +52,23 @@ export async function openSample(win: Page): Promise<void> {
   await toHome(win)
   await openProject(win, SAMPLE)
   await showTabs(win)
-  await expect(win.getByRole('tab', { name: 'Your site' })).toBeVisible({ timeout: 15_000 })
+  // A pane with nothing open lists the tabs to open: a browser tab opens the site's own.
+  const siteTab = win.getByRole('tab', { name: 'Your site' })
+  if (!(await siteTab.isVisible())) await openFromEmptyPane(win, 'Browser tab')
+  await expect(siteTab).toBeVisible({ timeout: 15_000 })
+}
+
+/** Opens a tab from the list an empty pane shows. */
+export async function openFromEmptyPane(win: Page, label: string): Promise<void> {
+  await win
+    .getByRole('navigation', { name: 'Open a tab' })
+    .getByRole('button', { name: label })
+    .click()
 }
 
 /** Opens the project's pane (its tabs) from the chat's header. */
 export async function showTabs(win: Page): Promise<void> {
-  await win.getByRole('button', { name: 'Show tabs' }).click()
+  await win.getByRole('button', { name: 'Show panel' }).click()
 }
 
 /** The sample project's folder (the starter is named after the project). */

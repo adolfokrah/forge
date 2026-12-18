@@ -20,7 +20,7 @@ import { connectedProviders, PROVIDERS, providerNames } from './providers'
 async function providerLogin(): Promise<{ opened: boolean; command: string }> {
   const prog = await agentProgram('opencode', await getUserEnv())
   if (!prog) throw new Error('Set up OpenCode first.')
-  return openTerminal(prog.bin, ['auth', 'login'], prog.env)
+  return openTerminal(prog.bin, ['auth', 'login'], prog.env, 'Connect to OpenCode')
 }
 
 /**
@@ -82,7 +82,7 @@ export const opencodeHarness: Harness<AgentId, ModelOption> = defineAcpHarness({
     connectProvider,
     signOut: async () => {
       const prog = await agentProgram('opencode', await getUserEnv())
-      if (prog) await openTerminal(prog.bin, ['auth', 'logout'], prog.env)
+      if (prog) await openTerminal(prog.bin, ['auth', 'logout'], prog.env, 'Sign out of OpenCode')
     }
   },
   // Forge's instructions go in OpenCode's own config when it starts (see config.ts).

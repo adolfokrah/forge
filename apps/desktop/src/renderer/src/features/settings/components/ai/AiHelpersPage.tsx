@@ -1,8 +1,11 @@
-import { Cpu, ArrowsClockwise as RefreshCw } from '@phosphor-icons/react'
+import { Cpu, ArrowsClockwise as RefreshCw, TerminalWindow } from '@phosphor-icons/react'
 import { Button } from '@renderer/components/ui/button'
 import { Spinner } from '@renderer/components/ui/spinner'
+import { Switch } from '@renderer/components/ui/switch'
 import { COMPUTER } from '@renderer/lib/osWords'
+import { SWITCH } from '../../lib/classes'
 import { useAiHelpers } from '../../hooks/useAiHelpers'
+import { useAppSettingsForm } from '../../hooks/useAppSettingsForm'
 import { PageHeader } from '../layout/PageHeader'
 import { SettingRow } from '../layout/SettingRow'
 import { SettingsRows } from '../layout/SettingsRows'
@@ -12,6 +15,7 @@ import { ModelSelect } from './ModelSelect'
 /** AI helpers: the AI apps on this computer, the model new chats start with, and looking again. */
 export function AiHelpersPage(): React.JSX.Element {
   const { agents, checking, detect, def, usage, models, current, select } = useAiHelpers()
+  const { settings, save } = useAppSettingsForm()
   return (
     <>
       <PageHeader title="AI helpers">
@@ -42,6 +46,18 @@ export function AiHelpersPage(): React.JSX.Element {
           description="What new chats start with. You can change it in any chat."
         >
           <ModelSelect models={models} current={current} onSelect={select} />
+        </SettingRow>
+        <SettingRow
+          title="Sign in inside Forge"
+          icon={TerminalWindow}
+          description={`When an AI's sign-in needs a terminal, it opens in Forge. Off: your ${COMPUTER}'s own terminal app.`}
+        >
+          <Switch
+            aria-label="Sign in inside Forge"
+            className={SWITCH}
+            checked={settings.signInInForge}
+            onCheckedChange={(on) => save({ signInInForge: on })}
+          />
         </SettingRow>
         <SettingRow
           title="Check for AI helpers again"

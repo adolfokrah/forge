@@ -27,7 +27,7 @@ test('Home offers a website, Motion, a mobile app or a desktop app', async () =>
     // Recent projects, as a list that opens them.
     const recent = win.getByRole('region', { name: 'Recent projects' })
     await recent.getByTestId('project-card').filter({ hasText: SAMPLE }).click()
-    await expect(win.getByRole('button', { name: 'Show tabs' })).toBeVisible({ timeout: 15_000 })
+    await expect(win.getByRole('button', { name: 'Show panel' })).toBeVisible({ timeout: 15_000 })
   } finally {
     await app.close()
   }

@@ -27,6 +27,7 @@ import { createWindow } from './app/window'
 import { registerHandlers } from './ipc/register'
 import { seedForE2E } from './services/projects/e2e-seed'
 import { registerMediaScheme, serveMedia } from './services/agents/media/protocol'
+import { closeAllTerminals } from './services/terminal/sessions'
 
 // End-to-end tests keep Electron's own data (local storage, caches) in their temp folder too.
 const testHome = e2eHome()
@@ -72,6 +73,7 @@ app.on('before-quit', () => {
   // A Gemini sign-in waiting on the browser must not outlive Forge and sign in later.
   void cancelAntigravitySignIn()
   stopAllPreviews()
+  closeAllTerminals()
   stopAllEditors()
   stopAllExports()
   unwatchVideos()

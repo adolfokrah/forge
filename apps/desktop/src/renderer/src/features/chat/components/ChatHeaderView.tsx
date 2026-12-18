@@ -1,6 +1,4 @@
 import {
-  ArrowsInLineHorizontal,
-  ArrowsOutLineHorizontal,
   DotsThree as Ellipsis,
   SidebarSimple as PanelRight,
   Plus,
@@ -15,11 +13,14 @@ import {
   DropdownMenuTrigger
 } from '@renderer/components/ui/dropdown-menu'
 
-/** The chat column's top row: the chat's title, its menu, full width, and hiding the chat. Drags the window. */
+/**
+ * The chat column's top row: the chat's title, its menu, hiding the chat, and showing the
+ * panel once it's hidden (it hides from its own tab row). Drags the window.
+ */
 export function ChatHeaderView({
   title,
   wide,
-  toggleWide,
+  showPane,
   hideChat,
   newChat,
   deleteChat,
@@ -28,7 +29,7 @@ export function ChatHeaderView({
   title: string
   /** The chat has the whole width (the pane is closed). */
   wide: boolean
-  toggleWide: () => void
+  showPane: () => void
   hideChat: () => void
   newChat: () => void
   deleteChat: () => void
@@ -62,22 +63,19 @@ export function ChatHeaderView({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          title={wide ? 'Show tabs' : 'Chat full width'}
-          aria-label={wide ? 'Show tabs' : 'Chat full width'}
-          aria-pressed={wide}
-          className="text-text-faint"
-          onClick={toggleWide}
-        >
-          {wide ? (
-            <ArrowsInLineHorizontal className="size-[15px]" />
-          ) : (
-            <ArrowsOutLineHorizontal className="size-[15px]" />
-          )}
-        </Button>
-        {!wide && (
+        {wide ? (
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            title="Show panel"
+            aria-label="Show panel"
+            className="text-text-faint"
+            onClick={showPane}
+          >
+            {/* A panel on the right: the sidebar icon, mirrored. */}
+            <PanelRight className="size-[15px] -scale-x-100" />
+          </Button>
+        ) : (
           <Button
             variant="ghost"
             size="icon-xs"

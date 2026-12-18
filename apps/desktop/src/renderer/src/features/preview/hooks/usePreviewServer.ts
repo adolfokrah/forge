@@ -1,10 +1,10 @@
 import type { UseMutationResult } from '@tanstack/react-query'
 import type { PreviewStatus } from '@shared/models'
 import { useProjects } from '@renderer/stores/projects'
-import { openPreviewInBrowser, takeOverPreview, useStartPreview } from '@renderer/queries/preview'
+import { takeOverPreview, useStartPreview } from '@renderer/queries/preview'
 import { usePreviewStatusSync } from './usePreviewStatusSync'
 
-/** The project's preview server: its status, and starting, opening or taking it over. */
+/** The project's preview server: its status, and starting or taking it over. */
 export function usePreviewServer(
   projectId: string,
   /** The pane is on screen: its status is kept fresh while it isn't running. */
@@ -13,7 +13,6 @@ export function usePreviewServer(
   status: PreviewStatus | undefined
   url: string | null
   start: UseMutationResult<unknown, Error, void>
-  openInBrowser: () => void
   takeOver: () => void
 } {
   const status = useProjects((s) => s.preview[projectId])
@@ -24,7 +23,6 @@ export function usePreviewServer(
     status,
     url,
     start,
-    openInBrowser: () => openPreviewInBrowser(projectId),
     takeOver: () => takeOverPreview(projectId)
   }
 }

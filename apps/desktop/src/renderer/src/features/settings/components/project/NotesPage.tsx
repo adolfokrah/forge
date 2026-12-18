@@ -39,7 +39,7 @@ export function NotesPage({
           <Badge
             className={cn(
               'ml-auto h-[18px] rounded-full border-0 px-[7px] text-[11px] font-medium',
-              isSaved ? 'bg-ink-3 text-text-muted' : 'bg-brand text-white'
+              isSaved ? 'bg-ink-3 text-text-muted' : 'bg-brand text-on-brand'
             )}
           >
             {isSaved ? 'Saved' : 'Edited'}

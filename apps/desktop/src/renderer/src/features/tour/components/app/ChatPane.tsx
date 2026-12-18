@@ -30,11 +30,11 @@ export function ChatPane({
 }): React.JSX.Element {
   const { scrollRef } = useStickToBottom()
   return (
-    <aside className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-ink text-[14px] text-paper">
+    <aside className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-ink-2 text-[14px] text-paper">
       <ChatHeaderView
         title={title}
         wide={wide}
-        toggleWide={NOOP}
+        showPane={NOOP}
         hideChat={NOOP}
         newChat={NOOP}
         deleteChat={NOOP}

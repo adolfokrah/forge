@@ -72,7 +72,15 @@ async function fakeFailedPreview(app: ElectronApplication, win: Page): Promise<v
       return { success: true, data: undefined }
     })
   })
-  await win.getByRole('button', { name: /Start preview/ }).click()
+  // Forge has no Start button (the AI starts apps): ask for a start the way it would.
+  await win.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('forge.projects') ?? '{}') as {
+      state?: { currentId?: string }
+    }
+    const forge = (window as unknown as { forge: { preview: { start: (id: string) => unknown } } })
+      .forge
+    return forge.preview.start(saved.state?.currentId ?? '')
+  })
 }
 
 /** The pane's logs dock, and the preview's problem states. */

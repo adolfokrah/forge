@@ -20,7 +20,7 @@ export function CreateKindPicker({
       value={kind}
       onValueChange={(v) => v && onPick(v as CreateKind)}
       aria-label="What to create"
-      className="mx-[10px] -mb-px flex w-[calc(100%-20px)] justify-start gap-0.5 rounded-t-[12px] rounded-b-none border border-b-0 border-line bg-ink p-[5px]"
+      className="mx-[10px] -mb-px flex w-[calc(100%-20px)] justify-start gap-0.5 rounded-t-[12px] rounded-b-none border border-b-0 border-line bg-ink-hover p-[5px]"
     >
       {CREATE_KINDS.map((k) => {
         const Glyph = CREATE_KIND_ICON[k.icon]

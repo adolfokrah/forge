@@ -24,6 +24,8 @@ export function useSiteTabs(
   /** The site's tab can be brought back from "+". */
   siteHidden: boolean
   siteLabel: string
+  /** A desktop app: it runs in its own window, not at an address. */
+  isDesktop: boolean
   /** It runs a mobile app (published to the stores). */
   hasPhone: boolean
   /** It runs a website (published to the web). */
@@ -55,6 +57,7 @@ export function useSiteTabs(
     otherTab: others.find((t) => t.id === active)?.id ?? others[0]?.id ?? null,
     siteHidden: hasSite && siteClosed,
     siteLabel,
+    isDesktop: project?.kind === 'desktop',
     hasPhone,
     hasWebsite,
     hasApp: hasAppKind(project?.kind),

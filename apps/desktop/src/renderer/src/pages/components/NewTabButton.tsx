@@ -1,6 +1,7 @@
 import { Plus } from '@phosphor-icons/react'
 import { Icon } from '@renderer/components/ui/Icon'
 import { Button } from '@renderer/components/ui/button'
+import { Kbd, KbdGroup } from '@renderer/components/ui/kbd'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,28 +10,16 @@ import {
   DropdownMenuTrigger
 } from '@renderer/components/ui/dropdown-menu'
 import { cn } from '@renderer/lib/cn'
-import { TOOL_TABS, type ToolTab } from '../lib/project-tabs'
+import type { NewTabOption } from '../hooks/useNewTabOptions'
 import { ROW_ICON_BUTTON } from '../lib/pane-classes'
 
 /**
- * "+" at the end of the pane's tabs: a new browser tab (with or without the site running),
- * the site's own tab back once closed, or a closed tool tab (Code, History…) back.
+ * "+" at the end of the pane's tabs: a new browser tab, the site's own tab back once
+ * closed, or a closed tool tab (Code, History…) back. Only a browser tab to open: no menu.
  */
-export function NewTabButton({
-  closed,
-  openBrowserTab,
-  siteLabel,
-  openSite,
-  openTool
-}: {
-  closed: ToolTab[]
-  openBrowserTab: () => void
-  /** The closed site tab's name ("Your site"), or null when it's in the row. */
-  siteLabel: string | null
-  openSite: () => void
-  openTool: (t: ToolTab) => void
-}): React.JSX.Element {
-  if (!closed.length && !siteLabel)
+export function NewTabButton({ options }: { options: NewTabOption[] }): React.JSX.Element {
+  const [only] = options
+  if (options.length === 1)
     return (
       <Button
         variant="ghost"
@@ -38,7 +27,7 @@ export function NewTabButton({
         title="New tab"
         aria-label="New tab"
         className={cn(ROW_ICON_BUTTON, 'ml-[2px]')}
-        onClick={openBrowserTab}
+        onClick={only.open}
       >
         <Plus />
       </Button>
@@ -58,22 +47,27 @@ export function NewTabButton({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
-        className="w-[200px] p-[6px]"
+        className="w-[240px] p-[6px]"
         onCloseAutoFocus={(e) => e.preventDefault()}
       >
-        <DropdownMenuItem onSelect={openBrowserTab}>
-          <Icon name="globe" /> Browser tab
-        </DropdownMenuItem>
-        {siteLabel && (
-          <DropdownMenuItem onSelect={openSite}>
-            <Icon name="globe" /> {siteLabel}
-          </DropdownMenuItem>
-        )}
-        {closed.length > 0 && <DropdownMenuSeparator className="mx-1 my-[6px] bg-line" />}
-        {TOOL_TABS.filter((t) => closed.includes(t.id)).map((t) => (
-          <DropdownMenuItem key={t.id} onSelect={() => openTool(t.id)}>
-            <Icon name={t.icon} /> {t.label}
-          </DropdownMenuItem>
+        {options.map((o, i) => (
+          <div key={o.id}>
+            {i > 0 && o.group !== options[i - 1].group && (
+              <DropdownMenuSeparator className="mx-1 my-[6px] bg-line" />
+            )}
+            <DropdownMenuItem onSelect={o.open}>
+              <Icon name={o.icon} /> {o.label}
+              {o.keys && (
+                <KbdGroup className="ml-auto gap-0">
+                  {o.keys.map((k) => (
+                    <Kbd key={k} className="h-auto min-w-0 bg-transparent px-[1px] text-text-faint">
+                      {k}
+                    </Kbd>
+                  ))}
+                </KbdGroup>
+              )}
+            </DropdownMenuItem>
+          </div>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>

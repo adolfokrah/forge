@@ -62,4 +62,6 @@ export interface AppSettings {
   usageStats: boolean
   /** A desktop notification when a chat finishes while the person isn't looking at it. */
   notifyWhenDone: boolean
+  /** AI sign-ins that need a terminal run in Forge's own. Off: the computer's terminal app. */
+  signInInForge: boolean
 }

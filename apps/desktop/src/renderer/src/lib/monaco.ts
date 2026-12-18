@@ -19,20 +19,7 @@ self.MonacoEnvironment = {
 
 loader.config({ monaco })
 
-// Editor colors match the workbench tokens (VS Code Dark/Light Modern).
-monaco.editor.defineTheme('forge-dark', {
-  base: 'vs-dark',
-  inherit: true,
-  rules: [],
-  colors: {
-    'editor.background': '#1F1F1F',
-    'editor.lineHighlightBackground': '#FFFFFF0A',
-    'editorLineNumber.foreground': '#6E7681',
-    'editorLineNumber.activeForeground': '#CCCCCC',
-    'editorGutter.background': '#1F1F1F'
-  }
-})
-monaco.editor.defineTheme('forge-light', { base: 'vs', inherit: true, rules: [], colors: {} })
+// The editor's theme comes from the design's tokens: features/code/hooks/useEditorLook.
 
 // The project's own TypeScript setup decides correctness; the Code tab is for reading
 // and small edits, so don't flood it with "cannot find module" errors.

@@ -20,7 +20,7 @@ export function ChatPane({ projectId }: { projectId: string }): React.JSX.Elemen
     <aside
       {...drop.handlers}
       data-wide={wide || undefined}
-      className="group/chat relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-ink text-[14px] text-paper"
+      className="group/chat relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-ink-2 text-[14px] text-paper"
     >
       <ChatHeader projectId={projectId} />
       <MessageList projectId={projectId} />

@@ -14,6 +14,8 @@ files:
 # these from disk, so they can't stay inside the app archive.
 asarUnpack:
   - 'resources/**'
+  # The terminal's native part (node-pty) can't load from inside the archive.
+  - '**/node_modules/@lydell/**'
 extraResources:
   # Starter templates for new projects (see services/projects/paths.ts).
   - from: templates
