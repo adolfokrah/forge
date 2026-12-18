@@ -1,7 +1,7 @@
 import { getProject } from '../projects/store'
 import { backgroundContents } from './background-page'
 import { projectPath } from '../files/safe-write'
-import { isLocalOrigin } from '../../app/local-origin'
+import { isLocalOrigin } from '@shared/local-origin'
 import { openTab, previewContents, showSiteTab, siteContents } from '../preview/preview-view'
 import { navigateTarget } from './navigate-rules'
 import { describe, type Look } from './describe-page'

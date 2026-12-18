@@ -71,9 +71,10 @@ test('a new project opens with the chat alone, and showing its pane lists the ta
   for (const name of ['Browser tab', 'Terminal', 'Code', 'History', 'Design', 'Motion'])
     await expect(list.getByRole('button', { name, exact: true })).toBeVisible()
   await expect.poll(async () => (await composer.boundingBox())!.width).toBeLessThan(wide - 200)
-  // A browser tab opens the site's own tab first.
+  // A browser tab is a new tab to type an address into.
   await openFromEmptyPane(win, 'Browser tab')
-  await expect(win.getByRole('tab', { name: 'Your site' })).toBeVisible()
+  await expect(win.getByRole('tab', { name: 'New tab' })).toBeVisible()
+  await expect(win.getByRole('textbox', { name: 'Address' })).toBeEditable()
   await expect(list).toHaveCount(0)
   await app.close()
 })
@@ -81,8 +82,8 @@ test('a new project opens with the chat alone, and showing its pane lists the ta
 test('closing the last tab leaves the pane open, listing the tabs to open', async () => {
   const { app, win } = await launch()
   await openSample(win)
-  await win.getByRole('tab', { name: 'Your site' }).hover()
-  await win.getByRole('button', { name: 'Close Your site' }).click()
+  await win.getByRole('tab', { name: 'New tab' }).hover()
+  await win.getByRole('button', { name: 'Close New tab' }).click()
   await expect(win.getByRole('navigation', { name: 'Open a tab' })).toBeVisible()
   await expect(win.getByRole('button', { name: 'Show panel' })).toHaveCount(0)
   await openFromEmptyPane(win, 'Code')
@@ -106,7 +107,7 @@ test('the pane stays open after a visit to Settings', async () => {
   await openSample(win)
   await openSettings(win)
   await openProject(win, SAMPLE)
-  await expect(win.getByRole('tab', { name: 'Your site' })).toBeVisible()
+  await expect(win.getByRole('tab', { name: 'New tab' })).toBeVisible()
   await expect(win.getByRole('button', { name: 'Show panel' })).toHaveCount(0)
   await app.close()
 })

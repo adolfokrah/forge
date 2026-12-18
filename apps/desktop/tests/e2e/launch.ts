@@ -47,15 +47,18 @@ export async function openProject(win: Page, name: string): Promise<void> {
   await win.getByTestId('project-card').filter({ hasText: name }).first().click()
 }
 
-/** Opens the sample project from the Projects page, and its pane (a project opens with the chat alone). */
+/**
+ * Opens the sample project from the Projects page, and its pane with a browser tab (a
+ * project opens with the chat alone; its app isn't running, so there's no site tab yet).
+ */
 export async function openSample(win: Page): Promise<void> {
   await toHome(win)
   await openProject(win, SAMPLE)
   await showTabs(win)
-  // A pane with nothing open lists the tabs to open: a browser tab opens the site's own.
-  const siteTab = win.getByRole('tab', { name: 'Your site' })
-  if (!(await siteTab.isVisible())) await openFromEmptyPane(win, 'Browser tab')
-  await expect(siteTab).toBeVisible({ timeout: 15_000 })
+  // A pane with nothing open lists the tabs to open.
+  const browserTab = win.getByRole('tab', { name: 'New tab' })
+  if (!(await browserTab.isVisible())) await openFromEmptyPane(win, 'Browser tab')
+  await expect(browserTab).toBeVisible({ timeout: 15_000 })
 }
 
 /** Opens a tab from the list an empty pane shows. */

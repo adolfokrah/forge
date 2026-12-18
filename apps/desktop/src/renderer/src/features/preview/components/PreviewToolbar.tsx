@@ -14,19 +14,18 @@ import { DeviceToggle } from './DeviceToggle'
  * Annotate, Phone/Desktop, Stop while the AI drives it, and open in your browser.
  */
 export function PreviewToolbar({
-  url,
   annotating,
   note,
   device,
   aiDriving,
   onAnnotate,
   onDevice,
+  canAnnotate,
   canOpenInBrowser,
   onOpenInBrowser,
   onStopAi,
   tab
 }: {
-  url: string | null
   annotating: boolean
   note: string | null
   device: PreviewDevice
@@ -34,6 +33,8 @@ export function PreviewToolbar({
   aiDriving: boolean
   onAnnotate: () => void
   onDevice: (device: PreviewDevice) => void
+  /** The tab shows a page Annotate works on (the running site, or localhost in a tab). */
+  canAnnotate: boolean
   /** The tab shows a page that can open in the person's browser (the running site, or a website). */
   canOpenInBrowser: boolean
   onOpenInBrowser: () => void
@@ -86,12 +87,12 @@ export function PreviewToolbar({
           <span className="size-[7px] rounded-[1.5px] bg-current" /> Stop
         </Button>
       )}
-      {/* Annotate works on the site itself, not on other tabs. */}
-      {(!tab || tab.site) && (
+      {/* Annotate works on the site itself and on local pages, not on other websites. */}
+      {(!tab || tab.site || canAnnotate) && (
         <Toggle
           pressed={annotating}
           onPressedChange={onAnnotate}
-          disabled={!url}
+          disabled={!canAnnotate}
           title="Annotate the page"
           className="h-[26px] min-w-0 gap-[6px] rounded-[7px] border border-line px-[9px] text-[13px] font-normal text-paper hover:bg-ink-3 hover:text-paper data-[state=on]:border-transparent data-[state=on]:bg-paper data-[state=on]:text-ink [&_svg:not([class*=size-])]:size-[13px]"
         >

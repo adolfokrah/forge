@@ -19,23 +19,20 @@ export interface NewTabOption {
 
 /**
  * The tabs that can be opened now: a browser tab, a new terminal, and the closed tool tabs
- * (Code, History, Design, Motion, Analytics). A browser tab is the app's own tab (at its
- * address) while that one is closed, else a blank one; a desktop app has no address, so
- * always a blank one.
+ * (Code, History, Design, Motion, Analytics). A browser tab is always a new, blank one to
+ * type an address into (the app's own tab opens by itself once the app runs).
  * `openTab` opens any of them by id, also one already in the row (for the shortcuts);
  * false when the project has no such tab.
  */
 export function useNewTabOptions({
   show,
   siteClosed,
-  openSite,
   open: openTools,
   closed,
   openTerminal
 }: {
   show: (t: Tab) => void
   siteClosed: boolean
-  openSite: () => void
   /** The tool tabs in the row. */
   open: ToolTab[]
   /** The tool tabs not in the row. */
@@ -44,7 +41,7 @@ export function useNewTabOptions({
   openTerminal: () => void
 }): { options: NewTabOption[]; openTab: (id: string) => boolean } {
   const site = useSiteTabs(show, siteClosed)
-  const openBrowser = (): void => (site.siteHidden && !site.isDesktop ? openSite() : site.openNew())
+  const openBrowser = site.openNew
   const base: Omit<NewTabOption, 'keys'>[] = [
     { id: 'browser', icon: 'globe', label: 'Browser tab', group: 'browser', open: openBrowser },
     { id: 'terminal', icon: 'terminal', label: 'Terminal', group: 'tool', open: openTerminal },

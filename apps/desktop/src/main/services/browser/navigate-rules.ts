@@ -1,4 +1,4 @@
-import { isLocalOrigin } from '../../app/local-origin'
+import { isLocalOrigin } from '@shared/local-origin'
 import { previewMayOpen } from '../preview/view-rules'
 
 // Where browser_navigate goes, kept free of Electron so it's tested on its own.
