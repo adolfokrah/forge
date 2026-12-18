@@ -35,6 +35,8 @@ describe('skills as slash commands', () => {
     const prompt = await withSkill(dir, '/forge-github Save my changes to GitHub.')
     expect(prompt).toContain('/forge/skills/forge-github/SKILL.md')
     expect(prompt.endsWith('Save my changes to GitHub.')).toBe(true)
+    // As Claude's "/" menu writes it.
+    expect(await withSkill(dir, '/forge:forge-github save')).toContain('forge-github/SKILL.md')
   })
 
   it('leaves unknown slashes and normal text alone', async () => {

@@ -10,7 +10,8 @@ import { FORGE_SKILLS, skillFile } from './instructions'
  * Spelled out for the AI so it works the same for every AI helper.
  */
 export async function withSkill(projectDir: string, text: string): Promise<string> {
-  const m = text.match(/^\/([a-z0-9][a-z0-9-]{0,39})(?:\s+([\s\S]*))?$/)
+  // Claude's "/" menu names Forge's skills "forge:<name>"; the other AI helpers need them spelled out.
+  const m = text.match(/^\/(?:forge:)?([a-z0-9][a-z0-9-]{0,39})(?:\s+([\s\S]*))?$/)
   if (!m) return text
   if (FORGE_SKILLS.some((s) => s.name === m[1]))
     return [
