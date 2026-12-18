@@ -4,6 +4,7 @@ import {
   DeviceMobileCamera,
   FileText,
   FilmSlate,
+  Desktop,
   Globe,
   PenNib,
   House,
@@ -32,5 +33,6 @@ export const CREATE_KIND_ICON: Record<CreateKindOption['icon'], PhosphorIcon> = 
   design: PenNib,
   globe: Globe,
   film: FilmSlate,
-  phone: DeviceMobileCamera
+  phone: DeviceMobileCamera,
+  desktop: Desktop
 }

@@ -234,6 +234,11 @@ export type IpcChannelMap = {
   'preview:open-in-browser': { args: [projectId: string]; return: IpcResult<null> }
   'preview:take-over': { args: [projectId: string]; return: IpcResult<null> }
   'preview:start': { args: [projectId: string]; return: IpcResult<null> }
+  /** A desktop app's own window: brought to the front, or the app restarted. */
+  'preview:app-window': {
+    args: [projectId: string, action: 'show' | 'restart']
+    return: IpcResult<null>
+  }
   'agent:send': { args: [SendMessageArgs]; return: IpcResult<null> }
   'agent:cancel': { args: [projectId: string]; return: IpcResult<null> }
   'hosting:status': { args: [projectId: string]; return: IpcResult<HostingStatus> }

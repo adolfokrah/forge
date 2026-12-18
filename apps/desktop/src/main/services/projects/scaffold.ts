@@ -13,7 +13,9 @@ const TEMPLATES: Record<Stack, string> = {
   'tanstack-start': 'tanstack-start',
   'tanstack-router': 'tanstack-router',
   // A mobile app (Home's "Mobile app"): Expo Router, previewed in Expo Go.
-  expo: 'expo'
+  expo: 'expo',
+  // A desktop app (Home's "Desktop app"): Electron, run in its own window.
+  electron: 'electron'
 }
 
 /** Copies the starter template into a new folder and saves it as version 1. Returns the folder. */
@@ -57,6 +59,7 @@ export async function scaffoldProject(
   await mkdir(join(dir, '.forge'), { recursive: true })
   await writeFile(join(dir, '.forge', 'stack.json'), JSON.stringify({ stack }, null, 2) + '\n')
   if (stack === 'expo') await nameExpoApp(dir, name, slug)
+  if (stack === 'electron') await nameDesktopApp(dir, name, slug)
 
   await saveFirstVersion(
     dir,
@@ -86,6 +89,42 @@ async function nameExpoApp(dir: string, name: string, slug: string): Promise<voi
   await writeFile(
     join(dir, '.forge', 'start.json'),
     JSON.stringify({ start: 'npx expo start --port $PORT --host lan' }, null, 2) + '\n'
+  )
+}
+
+/**
+ * A desktop app: its name on the window, the installers and the app id, and how Forge starts
+ * it (its own window, with the debugging port the browser tools use on $PORT).
+ */
+async function nameDesktopApp(dir: string, name: string, slug: string): Promise<void> {
+  const clean = name.replace(/["\\\n]/g, '').trim() || 'New app'
+  const builder = join(dir, 'electron-builder.yml')
+  const yml = await readFile(builder, 'utf-8')
+  await writeFile(
+    builder,
+    yml
+      .replace(
+        'appId: com.forge.app',
+        `appId: com.forge.${slug.replace(/[^a-z0-9]/g, '') || 'app'}`
+      )
+      .replace('productName: New app', `productName: ${JSON.stringify(clean)}`)
+  )
+  const main = join(dir, 'src', 'main', 'index.ts')
+  const text = await readFile(main, 'utf-8')
+  await writeFile(main, text.replace("title: 'New app'", `title: ${JSON.stringify(clean)}`))
+  const html = join(dir, 'src', 'renderer', 'index.html')
+  const page = await readFile(html, 'utf-8')
+  await writeFile(
+    html,
+    page.replace(
+      '<title>New app</title>',
+      `<title>${clean.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</title>`
+    )
+  )
+  await writeFile(
+    join(dir, '.forge', 'start.json'),
+    JSON.stringify({ start: 'npx electron-vite dev -w --remoteDebuggingPort $PORT' }, null, 2) +
+      '\n'
   )
 }
 

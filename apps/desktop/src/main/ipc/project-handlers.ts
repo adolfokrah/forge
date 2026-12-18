@@ -50,6 +50,7 @@ import {
   takeOverPreview
 } from '../services/preview/control'
 import { phonePageUrl } from '../services/mobile/phone-page'
+import { restartApp, showAppWindow } from '../services/preview/app-window-control'
 import { projectApps } from '../services/mobile/apps'
 
 const Id = z.string().uuid()
@@ -99,7 +100,7 @@ export function registerProjectHandlers(): void {
     const prompt = Prompt.safeParse(raw)
     if (!prompt.success) return err('Describe what you want to build first.', 'INVALID_PROMPT')
     const kind = z
-      .enum(['web', 'motion', 'mobile', 'design'])
+      .enum(['web', 'motion', 'mobile', 'desktop', 'design'])
       .default('web')
       .safeParse(kindRaw ?? undefined)
     if (!kind.success) return err('Choose what to create first.', 'INVALID_KIND')
@@ -154,6 +155,15 @@ export function registerProjectHandlers(): void {
     const id = Id.safeParse(raw)
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('PREVIEW_START_FAILED', async () => (await startPreviewByHand(id.data), null))
+  })
+
+  ipcMain.handle('preview:app-window', async (_e, rawId: unknown, rawAction: unknown) => {
+    const id = Id.safeParse(rawId)
+    const action = z.enum(['show', 'restart']).safeParse(rawAction)
+    if (!id.success || !action.success) return err('Unknown project.', 'INVALID_ID')
+    return toResult('APP_WINDOW_FAILED', async () =>
+      action.data === 'show' ? showAppWindow(id.data) : restartApp(id.data)
+    )
   })
 
   // The preview's browser view: where it goes, whether it shows, which site (Reload: home).

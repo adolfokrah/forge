@@ -1,0 +1,17 @@
+# How `npm run dist` packages the app: an installer per system, in release/.
+appId: com.forge.app
+productName: New app
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**
+  - package.json
+mac:
+  target: dmg
+  category: public.app-category.productivity
+win:
+  target: nsis
+linux:
+  target: AppImage
+  category: Utility

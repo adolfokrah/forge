@@ -4,7 +4,8 @@ import type { ProjectKind } from '@shared/models'
 
 /**
  * What a design project has become, from its package.json: a mobile app when it uses Expo,
- * a website or web app otherwise; still a design project without one.
+ * a desktop app when it uses Electron, a website or web app otherwise; still a design
+ * project without one.
  */
 export function grownKind(packageJson: string | null): ProjectKind {
   if (!packageJson) return 'design'
@@ -14,7 +15,7 @@ export function grownKind(packageJson: string | null): ProjectKind {
       devDependencies?: Record<string, string>
     }
     const deps = { ...pkg.dependencies, ...pkg.devDependencies }
-    return 'expo' in deps ? 'mobile' : 'web'
+    return 'expo' in deps ? 'mobile' : 'electron' in deps ? 'desktop' : 'web'
   } catch {
     return 'design'
   }

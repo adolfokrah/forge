@@ -9,6 +9,7 @@ import * as more from './page-scripts-more'
 import { watchNetwork } from './network-log'
 import { ToolError } from './tool-error'
 import { ensurePreview } from './ensure-preview'
+import { appWindowFor, connectedWindow, isDesktopProject } from './app-windows'
 
 // Finding the live preview's active tab and running page scripts in it. Tab 1 is the
 // project's own site; other tabs hold pages it opened, or the AI did (open_tab).
@@ -18,7 +19,10 @@ export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeou
 
 /** The page the AI works on (the preview, or its hidden page), or an error it can act on. */
 export function appContents(projectId: string): WebContents {
-  const wc = backgroundContents(projectId) ?? previewContents()
+  const wc =
+    (connectedWindow(projectId) as unknown as WebContents | null) ??
+    backgroundContents(projectId) ??
+    previewContents()
   if (!wc) throw new ToolError('The preview is not showing yet. Ask the person to open it.')
   return wc
 }
@@ -45,6 +49,18 @@ export async function frameFor(
 ): Promise<{ contents: WebContents; frame: WebFrameMain; rect: Rect }> {
   // Not running: Forge starts it, as the person's Start button would.
   await ensurePreview(projectId)
+  // A desktop app: its own window, not a preview in Forge (app-window.ts).
+  if (await isDesktopProject(projectId)) {
+    const win = await appWindowFor(projectId)
+    await win.mainFrame.executeJavaScript(more.DIALOG_GUARD).catch(() => null)
+    const contents = win as unknown as WebContents
+    void watchNetwork(contents)
+    return {
+      contents,
+      frame: win.mainFrame as unknown as WebFrameMain,
+      rect: await win.viewport()
+    }
+  }
   // The person is in another project (its preview is the one in Forge), or this reply
   // already works out of sight: no need to wait for this project's preview to show.
   const elsewhere =

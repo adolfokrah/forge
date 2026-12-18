@@ -21,6 +21,8 @@ import { useSiteShown } from './hooks/useSiteShown'
 import { NothingOpen } from './components/NothingOpen'
 import { usePhonePage, useProjectApps } from '@renderer/queries/mobile'
 import { usePhoneTab } from './hooks/usePhoneTab'
+import { useAppWindow } from './hooks/useAppWindow'
+import { AppWindowPanel } from './components/AppWindowPanel'
 
 /**
  * The Preview tab: the address bar, then the running site in the pane's well, with
@@ -43,7 +45,9 @@ export function PreviewPane({
   const phoneOnly = !!apps?.phone && !apps.website
   // (The page itself says when the app is still starting.)
   const phonePage = usePhonePage(projectId, !!apps?.phone)
-  const url = phoneOnly ? phonePage : server.url
+  // A desktop app runs in its own window: nothing loads here (its address is its debugging port).
+  const appWindow = useAppWindow(projectId)
+  const url = appWindow.isDesktop ? null : phoneOnly ? phonePage : server.url
   usePhoneTab(projectId, phoneOnly ? null : phonePage, !!url && !hidden)
   const { device, setDevice, reloadKey, setReloadKey, slot } = usePreviewPane()
   // On another website (a checkout's payment page): Reload or Back goes to the site's home.
@@ -88,6 +92,24 @@ export function PreviewPane({
           isVideoProject={isVideoProject}
           onOpenInstead={openInstead}
         />
+      </div>
+    )
+
+  if (appWindow.isDesktop)
+    return (
+      <div className="flex min-h-0 flex-1 flex-col" hidden={hidden}>
+        <div className="m-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-line bg-ink">
+          {status?.state === 'running' ? (
+            <AppWindowPanel onShow={appWindow.show} onRestart={appWindow.restart} />
+          ) : (
+            <PreviewEmptyState
+              projectId={projectId}
+              status={status}
+              aiWorking={aiWorking}
+              start={start}
+            />
+          )}
+        </div>
       </div>
     )
 

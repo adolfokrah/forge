@@ -6,9 +6,10 @@ import type { PermissionLevel } from '@forge/harness'
 
 /**
  * What a project is for: a website or web app (the default), videos made in Motion, a phone
- * app, or designs (Home's "Design"), which become a website or mobile app once built.
+ * app, a desktop app (Electron, run in its own window), or designs (Home's "Design"), which
+ * become a website or app once built.
  */
-export type ProjectKind = 'web' | 'motion' | 'mobile' | 'design'
+export type ProjectKind = 'web' | 'motion' | 'mobile' | 'desktop' | 'design'
 
 export interface Project {
   id: string

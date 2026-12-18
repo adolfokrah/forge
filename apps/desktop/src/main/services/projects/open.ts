@@ -24,15 +24,12 @@ export async function createProjectFromPrompt(
     return addProject(name, await scaffoldMotionProject(name, await getUserEnv()), { kind })
   if (kind === 'design')
     return addProject(name, await scaffoldDesignProject(name, await getUserEnv()), { kind })
-  // A mobile app: the Expo starter, started the way its start file says (Forge wrote it).
-  if (kind === 'mobile') {
-    const project = await addProject(
-      name,
-      await scaffoldProject(name, await getUserEnv(), 'expo'),
-      {
-        kind
-      }
-    )
+  // A mobile or desktop app: its starter, started the way its start file says (Forge wrote it).
+  if (kind === 'mobile' || kind === 'desktop') {
+    const stack = kind === 'mobile' ? 'expo' : 'electron'
+    const project = await addProject(name, await scaffoldProject(name, await getUserEnv(), stack), {
+      kind
+    })
     await approveStart(project)
     void prepareProject(project)
     return project
