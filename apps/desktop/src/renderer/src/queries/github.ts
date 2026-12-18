@@ -82,6 +82,21 @@ export function usePublishToGitHub(
 }
 
 /** Sends the project's changes for review (opens or adds to a pull request). */
+/** The AI's suggested title and note for sending the project's changes for review. */
+export function useReviewDraft(
+  projectId: string,
+  modelId: string | null
+): UseQueryResult<{ title: string; note: string }> {
+  return useQuery({
+    queryKey: ['github', 'review-draft', projectId, modelId],
+    queryFn: () => unwrap(window.forge.github.reviewDraft(projectId, modelId ?? '')),
+    enabled: !!modelId,
+    retry: false,
+    staleTime: 0,
+    gcTime: 0
+  })
+}
+
 export function useSendForReview(
   projectId: string
 ): UseMutationResult<ReviewRequest, Error, { title: string; note: string }> {

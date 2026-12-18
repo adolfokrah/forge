@@ -34,7 +34,7 @@ export function ReviewDialog({
   projectId: string
   onClose: () => void
 }): React.JSX.Element {
-  const { title, setTitle, note, setNote, busy, error, done, list, sendIt, openUrl } =
+  const { title, setTitle, note, setNote, busy, drafting, error, done, list, sendIt, openUrl } =
     useReviewRequest(projectId)
 
   return (
@@ -70,7 +70,9 @@ export function ReviewDialog({
                 autoFocus
                 className={INPUT}
                 value={title}
-                placeholder="New pricing section"
+                placeholder={
+                  drafting ? 'Writing a title from your changes…' : 'New pricing section'
+                }
                 disabled={busy}
                 onChange={(e) => setTitle(e.target.value)}
               />
@@ -82,6 +84,7 @@ export function ReviewDialog({
               <Textarea
                 id="review-note"
                 className={TEXTAREA}
+                placeholder={drafting ? 'Describing your changes…' : undefined}
                 value={note}
                 disabled={busy}
                 onChange={(e) => setNote(e.target.value)}
@@ -128,7 +131,7 @@ export function ReviewDialog({
               disabled={busy || !title.trim()}
               onClick={() => void sendIt()}
             >
-              {busy && <Spinner className="size-3.5" />}
+              {(busy || drafting) && <Spinner className="size-3.5" />}
               Ask for a review
             </Button>
           )}

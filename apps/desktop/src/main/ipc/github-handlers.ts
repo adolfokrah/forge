@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { toResult, err } from '../lib/result'
 import type { IpcResult } from '@shared/ipc-types'
 import { getProject } from '../services/projects/store'
+import { draftReview } from '../services/github/review-draft'
 import { cloneAsProject } from '../services/github/clone-project'
 import { isBusy } from '../services/agents/runner'
 import {
@@ -128,6 +129,13 @@ export function registerGitHubHandlers(): void {
     if (!o.success) return err('Give the review a title.', 'INVALID_REVIEW')
     return projectAction('GITHUB_REVIEW_FAILED', projectId, (id, dir) =>
       sendForReview(id, dir, o.data)
+    )
+  })
+  ipcMain.handle('github:review-draft', (_e, projectId: unknown, modelId: unknown) => {
+    const m = z.string().min(1).max(200).safeParse(modelId)
+    if (!m.success) return err('Pick a model first.', 'INVALID_MODEL')
+    return projectAction('GITHUB_REVIEW_DRAFT_FAILED', projectId, (_id, dir) =>
+      draftReview(dir, m.data)
     )
   })
   ipcMain.handle('github:reviews', (_e, projectId: unknown) => {

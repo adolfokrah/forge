@@ -237,6 +237,8 @@ const forge = {
     clone: (fullName: string) => invoke('github:clone', fullName),
     review: (projectId: string, opts: { title: string; note: string }) =>
       invoke('github:review', projectId, opts),
+    reviewDraft: (projectId: string, modelId: string) =>
+      invoke('github:review-draft', projectId, modelId),
     reviews: (projectId: string) => invoke('github:reviews', projectId),
     openUrl: (url: string) => invoke('github:open-url', url),
     onChanged: (cb: (p: IpcEventMap['github:changed']) => void) => on('github:changed', cb),

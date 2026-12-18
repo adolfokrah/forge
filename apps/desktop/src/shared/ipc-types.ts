@@ -522,6 +522,10 @@ export type IpcChannelMap = {
     args: [projectId: string, opts: { title: string; note: string }]
     return: IpcResult<ReviewRequest>
   }
+  'github:review-draft': {
+    args: [projectId: string, modelId: string]
+    return: IpcResult<{ title: string; note: string }>
+  }
   'github:reviews': { args: [projectId: string]; return: IpcResult<ReviewRequest[]> }
   'github:open-url': { args: [url: string]; return: IpcResult<null> }
   'files:tree': { args: [projectId: string]; return: IpcResult<FileNode[]> }
