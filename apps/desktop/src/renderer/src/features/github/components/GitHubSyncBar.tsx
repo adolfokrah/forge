@@ -12,7 +12,6 @@ import type { ConnectedSync, GitHubBarState, GitHubMenuKind } from '../types'
 import { SaveMenu } from './SaveMenu'
 import { UploadModeOptions } from './UploadModeOptions'
 import { ReviewDialog } from './ReviewDialog'
-import { ConflictDialog } from './ConflictDialog'
 
 /** Save for a project with a GitHub copy: the count waiting to go, and its menu. */
 export function GitHubSyncBar({
@@ -32,7 +31,7 @@ export function GitHubSyncBar({
   onOpenChange: (open: boolean) => void
   openUrl: (url: string) => Promise<unknown>
 }): React.JSX.Element {
-  const { dialog, setDialog, conflict, setConflict, busy, note, flash } = bar
+  const { dialog, setDialog, busy, note } = bar
   const { refresh, getUpdates, upload, choose, setAuto } = useGitHubSyncActions(projectId, s, {
     ...bar,
     setMenu
@@ -79,17 +78,6 @@ export function GitHubSyncBar({
           projectId={projectId}
           onClose={() => {
             setDialog(null)
-            void refresh(projectId)
-          }}
-        />
-      )}
-      {conflict && (
-        <ConflictDialog
-          projectId={projectId}
-          files={conflict}
-          onClose={(r) => {
-            setConflict(null)
-            if (r?.ok) flash('Synced')
             void refresh(projectId)
           }}
         />

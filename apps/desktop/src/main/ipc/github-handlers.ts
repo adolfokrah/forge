@@ -14,8 +14,8 @@ import {
   startSignIn
 } from '../services/github/auth'
 import {
-  abortMerge,
-  finishMerge,
+  aiMergeRequest,
+  finishAiMerge,
   listOwners,
   listRepos,
   listReviews,
@@ -23,9 +23,7 @@ import {
   sendForReview,
   setAutoBackup,
   setMode,
-  startAiMerge,
   sync,
-  syncKeepMine,
   syncStatus
 } from '../services/github/projects'
 
@@ -86,27 +84,21 @@ export function registerGitHubHandlers(): void {
     if (!a.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('GITHUB_MODE_FAILED', async () => (setMode(...a.data), null))
   })
-  ipcMain.handle('github:keep-mine', (_e, projectId: unknown) =>
-    projectAction('GITHUB_SYNC_FAILED', projectId, (id, dir) => syncKeepMine(id, dir))
-  )
-  ipcMain.handle('github:ai-merge', (_e, projectId: unknown) =>
-    projectAction('GITHUB_SYNC_FAILED', projectId, (_id, dir) => startAiMerge(dir))
-  )
+  ipcMain.handle('github:ai-merge', (_e, projectId: unknown, files: unknown) => {
+    const a = z.tuple([Id, z.array(z.string().max(1000)).max(500)]).safeParse([projectId, files])
+    if (!a.success) return err('Unknown project.', 'INVALID_ID')
+    return projectAction('GITHUB_SYNC_FAILED', a.data[0], (_id, dir) =>
+      aiMergeRequest(dir, a.data[1])
+    )
+  })
   // Runs after the AI has finished, so it must not be blocked by isBusy.
   ipcMain.handle('github:finish-merge', (_e, projectId: unknown) => {
     const id = Id.safeParse(projectId)
     if (!id.success) return err('Unknown project.', 'INVALID_ID')
     return toResult('GITHUB_SYNC_FAILED', async () =>
-      finishMerge(id.data, (await getProject(id.data)).path)
+      finishAiMerge(id.data, (await getProject(id.data)).path)
     )
   })
-  ipcMain.handle('github:abort-merge', (_e, projectId: unknown) =>
-    projectAction(
-      'GITHUB_SYNC_FAILED',
-      projectId,
-      async (_id, dir) => (await abortMerge(dir), null)
-    )
-  )
   ipcMain.handle('github:set-auto', (_e, projectId: unknown, on: unknown) => {
     const a = z.tuple([Id, z.boolean()]).safeParse([projectId, on])
     if (!a.success) return err('Unknown project.', 'INVALID_ID')

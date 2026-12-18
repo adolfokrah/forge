@@ -27,7 +27,7 @@ vi.mock('../agents/shell-env', () => ({
   which: async (name: string) =>
     name === 'git' ? execFileSync('which', ['git']).toString().trim() : null
 }))
-const { findSecrets, sync, syncKeepMine, syncStatus } = await import('./projects')
+const { aiMergeRequest, finishAiMerge, findSecrets, sync, syncStatus } = await import('./projects')
 const { authEnv, parseGitHubRemote } = await import('./git-remote')
 
 const sh = (cwd: string, ...args: string[]): string =>
@@ -95,10 +95,33 @@ describe('GitHub sync', () => {
     const res = await sync('p1', mine)
     expect(res).toEqual({ ok: false, conflict: true, files: ['App.tsx'] })
     expect(await readFile(join(mine, 'App.tsx'), 'utf-8')).toBe('line 1 MINE\nline 2\nline 3\n')
+  })
 
-    // "Keep my version" finishes the sync with this Mac's side.
-    expect(await syncKeepMine('p1', mine)).toMatchObject({ ok: true })
-    expect(await readFile(join(mine, 'App.tsx'), 'utf-8')).toBe('line 1 MINE\nline 2\nline 3\n')
+  it('lets the AI merge a clash with git, then uploads it', async () => {
+    const { mine, theirs } = await setup()
+    await writeFile(join(theirs, 'App.tsx'), 'line 1 THEIRS\nline 2\nline 3\n')
+    sh(theirs, 'commit', '-qam', 'theirs')
+    sh(theirs, 'push', '-q')
+    await writeFile(join(mine, 'App.tsx'), 'line 1 MINE\nline 2\nline 3\n')
+    const clash = await sync('p1', mine)
+    const { prompt } = await aiMergeRequest(mine, clash.ok ? [] : clash.files)
+    expect(prompt).toContain('git merge --no-edit origin/main')
+    expect(prompt).toContain('App.tsx')
+
+    // The AI starts the merge in the chat...
+    expect(() => sh(mine, 'merge', '--no-edit', 'origin/main')).toThrow()
+    // ...and until it commits, nothing is uploaded and no sync can undo its work.
+    expect(await finishAiMerge('p1', mine)).toEqual({
+      ok: false,
+      conflict: true,
+      files: ['App.tsx']
+    })
+    await expect(sync('p1', mine)).rejects.toThrow(/still being combined/)
+
+    await writeFile(join(mine, 'App.tsx'), 'line 1 MINE THEIRS\nline 2\nline 3\n')
+    sh(mine, 'add', 'App.tsx')
+    sh(mine, 'commit', '-q', '--no-edit')
+    expect(await finishAiMerge('p1', mine)).toMatchObject({ ok: true, pushed: 2 })
     expect(await syncStatus('p1', mine)).toMatchObject({ ahead: 0, behind: 0 })
   })
 

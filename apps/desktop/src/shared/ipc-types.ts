@@ -509,13 +509,11 @@ export type IpcChannelMap = {
   }
   'github:sync': { args: [projectId: string, upload: boolean]; return: IpcResult<SyncResult> }
   'github:set-mode': { args: [projectId: string, mode: UploadMode]; return: IpcResult<null> }
-  'github:keep-mine': { args: [projectId: string]; return: IpcResult<SyncResult> }
   'github:ai-merge': {
-    args: [projectId: string]
-    return: IpcResult<{ prompt: string; files: string[] }>
+    args: [projectId: string, files: string[]]
+    return: IpcResult<{ prompt: string }>
   }
   'github:finish-merge': { args: [projectId: string]; return: IpcResult<SyncResult> }
-  'github:abort-merge': { args: [projectId: string]; return: IpcResult<null> }
   'github:set-auto': { args: [projectId: string, on: boolean]; return: IpcResult<null> }
   'github:clone': { args: [fullName: string]; return: IpcResult<Project> }
   'github:review': {

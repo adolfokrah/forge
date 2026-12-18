@@ -229,10 +229,8 @@ const forge = {
     sync: (projectId: string, upload = true) => invoke('github:sync', projectId, upload),
     setMode: (projectId: string, mode: 'direct' | 'review') =>
       invoke('github:set-mode', projectId, mode),
-    keepMine: (projectId: string) => invoke('github:keep-mine', projectId),
-    aiMerge: (projectId: string) => invoke('github:ai-merge', projectId),
+    aiMerge: (projectId: string, files: string[]) => invoke('github:ai-merge', projectId, files),
     finishMerge: (projectId: string) => invoke('github:finish-merge', projectId),
-    abortMerge: (projectId: string) => invoke('github:abort-merge', projectId),
     setAuto: (projectId: string, on: boolean) => invoke('github:set-auto', projectId, on),
     clone: (fullName: string) => invoke('github:clone', fullName),
     review: (projectId: string, opts: { title: string; note: string }) =>

@@ -163,17 +163,12 @@ export function setAutoUpload(projectId: string, on: boolean): ReturnType<GitHub
   return window.forge.github.setAuto(projectId, on)
 }
 
-/** Settles a conflict by keeping this version. */
-export function keepMyVersion(projectId: string): ReturnType<GitHub['keepMine']> {
-  return window.forge.github.keepMine(projectId)
+/** Fetches GitHub's changes for the AI to merge; gives the message to send it. */
+export function aiMergeRequest(projectId: string, files: string[]): ReturnType<GitHub['aiMerge']> {
+  return window.forge.github.aiMerge(projectId, files)
 }
 
-/** Starts letting the AI combine both sides of a conflict; gives the prompt for it. */
-export function startAiMerge(projectId: string): ReturnType<GitHub['aiMerge']> {
-  return window.forge.github.aiMerge(projectId)
-}
-
-/** Finishes the merge after the AI's reply. */
+/** Uploads the AI's merge after its reply, or says what is still missing. */
 export function finishMerge(projectId: string): ReturnType<GitHub['finishMerge']> {
   return window.forge.github.finishMerge(projectId)
 }

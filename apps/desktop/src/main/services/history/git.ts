@@ -27,6 +27,20 @@ async function git(dir: string, args: string[]): Promise<string> {
   return res.stdout
 }
 
+/**
+ * Whether a merge is waiting to be finished (the AI is combining changes from GitHub).
+ * Versions aren't saved then: git refuses a partial commit mid-merge, and staging files
+ * would race the commit that finishes the merge.
+ */
+export async function mergeInProgress(dir: string): Promise<boolean> {
+  try {
+    await git(dir, ['rev-parse', '-q', '--verify', 'MERGE_HEAD'])
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** Saves everything that changed as a new version. Does nothing when nothing changed. */
 export async function saveVersion(
   dir: string,
@@ -50,6 +64,7 @@ export async function saveVersionFiles(
   notify = true
 ): Promise<string[] | null> {
   try {
+    if (await mergeInProgress(dir)) return []
     await git(dir, ['add', '-A', '--', '.'])
     const files = (
       await git(dir, ['diff', '--cached', '--relative', '--name-only', '--no-renames', '--', '.'])

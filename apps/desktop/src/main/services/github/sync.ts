@@ -1,11 +1,10 @@
-import { readFile } from 'fs/promises'
-import { join } from 'path'
 import type { SyncResult } from '@shared/models'
 import { emit } from '../../lib/events'
-import { saveVersion } from '../history/git'
+import { mergeInProgress, saveVersion } from '../history/git'
 import { requireToken } from './auth'
 import { friendlyGitError, git, gitRun } from './git-remote'
 import { branch, changed, remote } from './local-repo'
+import { mergePrompt } from './merge-prompt'
 import { addToReview } from './reviews'
 import { guardSecrets } from './secrets'
 import { syncStatus } from './status'
@@ -21,6 +20,12 @@ export async function sync(
 ): Promise<SyncResult> {
   const token = requireToken()
   if (!(await remote(dir))) throw new Error('Save this project to GitHub first.')
+  // The AI is still combining GitHub's changes: starting or aborting another merge now
+  // would throw its work away.
+  if (await mergeInProgress(dir))
+    throw new Error(
+      'Changes from GitHub are still being combined in the chat. Let the AI finish, then sync again.'
+    )
   await saveVersion(dir, projectId, 'Changes before syncing', null, false)
   const b = await branch(dir)
   await git(dir, ['fetch', 'origin'], { token })
@@ -30,10 +35,12 @@ export async function sync(
   if (before.connected && before.behind > 0) {
     const merge = await gitRun(dir, ['merge', '--no-verify', '--no-edit', `origin/${b}`])
     if (merge.code !== 0) {
+      // git refused to start (files it would overwrite): nothing to undo.
+      if (!(await mergeInProgress(dir))) throw new Error(friendlyGitError(merge.stderr))
       const files = (await git(dir, ['diff', '--relative', '--name-only', '--diff-filter=U']))
         .split('\n')
         .filter(Boolean)
-      // Put everything back as it was; the person chooses what happens next.
+      // Put everything back as it was; the AI does the merge in the chat (aiMergeRequest).
       await gitRun(dir, ['merge', '--abort'])
       return { ok: false, conflict: true, files }
     }
@@ -63,60 +70,29 @@ export async function sync(
   return { ok: true, pushed, pulled }
 }
 
-/** "Keep my version" for a conflict: merge, preferring this Mac's side where both changed. */
-export async function syncKeepMine(projectId: string, dir: string): Promise<SyncResult> {
-  const token = requireToken()
-  const b = await branch(dir)
-  await git(dir, ['fetch', 'origin'], { token })
-  await git(dir, ['merge', '--no-verify', '--no-edit', '-X', 'ours', `origin/${b}`])
-  emit('history:changed', { projectId })
-  return sync(projectId, dir)
-}
-
 /**
- * "Let AI combine both": starts the merge and leaves the conflict markers in the
- * files for the agent. Returns the prompt to send. finishMerge() completes it.
+ * A clash with GitHub, handed to the AI: Forge fetches (it holds the GitHub key), and the
+ * AI merges and commits with git in the chat. Returns the message to send it.
  */
-export async function startAiMerge(dir: string): Promise<{ prompt: string; files: string[] }> {
+export async function aiMergeRequest(dir: string, files: string[]): Promise<{ prompt: string }> {
   const token = requireToken()
-  const b = await branch(dir)
   await git(dir, ['fetch', 'origin'], { token })
-  const merge = await gitRun(dir, ['merge', '--no-verify', '--no-edit', `origin/${b}`])
-  const files = (await git(dir, ['diff', '--relative', '--name-only', '--diff-filter=U']))
-    .split('\n')
-    .filter(Boolean)
-  if (merge.code === 0 || !files.length) return { prompt: '', files: [] }
-  return {
-    files,
-    prompt: [
-      'Changes made on GitHub conflict with changes made here.',
-      `These files contain git conflict markers (<<<<<<<, =======, >>>>>>>): ${files.join(', ')}.`,
-      'Combine both sides so nothing either side added is lost, and remove every conflict marker.',
-      'Do not run git commands; Forge finishes the merge when you are done.'
-    ].join('\n')
-  }
+  return { prompt: mergePrompt(await branch(dir), files) }
 }
 
-/** Completes the AI's merge once no conflict markers are left, then syncs. */
-export async function finishMerge(projectId: string, dir: string): Promise<SyncResult> {
-  const left = (await git(dir, ['diff', '--relative', '--name-only', '--diff-filter=U']))
-    .split('\n')
-    .filter(Boolean)
-  const markers = await Promise.all(
-    left.map(async (f) =>
-      /^(<{7}|>{7})/m.test(await readFile(join(dir, f), 'utf-8').catch(() => ''))
-    )
-  )
-  if (markers.some(Boolean)) return { ok: false, conflict: true, files: left }
-  await git(dir, ['add', '-A', '--', '.'])
-  await git(dir, ['commit', '--no-verify', '--no-edit'])
+/** After the AI's reply: uploads its merge, or says what is still missing. */
+export async function finishAiMerge(projectId: string, dir: string): Promise<SyncResult> {
+  const unmerged = async (): Promise<string[]> =>
+    (await git(dir, ['diff', '--relative', '--name-only', '--diff-filter=U']))
+      .split('\n')
+      .filter(Boolean)
+  if (await mergeInProgress(dir)) return { ok: false, conflict: true, files: await unmerged() }
+  const b = await branch(dir)
+  // GitHub's side must be part of what's here now, or the upload would be refused.
+  const merged = await gitRun(dir, ['merge-base', '--is-ancestor', `origin/${b}`, 'HEAD'])
+  if (merged.code !== 0) return { ok: false, conflict: true, files: [] }
   emit('history:changed', { projectId })
   return sync(projectId, dir)
-}
-
-/** Gives up on a merge, putting the files back as they were. */
-export async function abortMerge(dir: string): Promise<void> {
-  await gitRun(dir, ['merge', '--abort'])
 }
 
 /**

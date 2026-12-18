@@ -10,6 +10,7 @@ import {
 import { SECRET_UPLOAD_BLOCKED } from '@shared/constants'
 import { useAskForgeToFix } from '@renderer/hooks/useAskForgeToFix'
 import { changes, updates } from '../lib/sync-text'
+import { useAiMerge } from './useAiMerge'
 import type { ConnectedSync, GitHubBarState, GitHubMenuKind } from '../types'
 
 /** Getting GitHub's updates and uploading ours, for a project with a GitHub copy. */
@@ -18,11 +19,10 @@ export function useGitHubSyncActions(
   s: ConnectedSync,
   {
     setBusy,
-    setConflict,
     setDialog,
     flash,
     setMenu
-  }: Pick<GitHubBarState, 'setBusy' | 'setConflict' | 'setDialog' | 'flash'> & {
+  }: Pick<GitHubBarState, 'setBusy' | 'setDialog' | 'flash'> & {
     setMenu: Dispatch<SetStateAction<GitHubMenuKind | null>>
   }
 ): {
@@ -34,6 +34,7 @@ export function useGitHubSyncActions(
 } {
   const review = useSendForReview(projectId)
   const { askToFix } = useAskForgeToFix(projectId)
+  const { mergeWithAi } = useAiMerge(projectId, flash, () => refreshGitHubStatus(projectId))
   /** Shows an upload's error; a secret in the code goes straight to the AI to move it. */
   const failed = (message: string): void => {
     if (!message.startsWith(SECRET_UPLOAD_BLOCKED)) return flash(message)
@@ -57,7 +58,8 @@ export function useGitHubSyncActions(
     run(async () => {
       const res = await syncWithGitHub(projectId, s.mode === 'direct')
       if (!res.success) return failed(res.error.message)
-      if (!res.data.ok) return setConflict(res.data.files)
+      // A clash with GitHub goes to the AI, which merges it with git in the chat.
+      if (!res.data.ok) return mergeWithAi(res.data.files)
       const { pushed, pulled } = res.data
       flash(
         [pulled && `Got ${updates(pulled)}`, pushed && `uploaded ${changes(pushed)}`]

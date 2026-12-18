@@ -13,8 +13,6 @@ export type GitHubDialog = null | 'publish' | 'review'
 export interface GitHubBarState {
   dialog: GitHubDialog
   setDialog: (dialog: GitHubDialog) => void
-  conflict: string[] | null
-  setConflict: (files: string[] | null) => void
   busy: boolean
   setBusy: (busy: boolean) => void
   note: string | null
