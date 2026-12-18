@@ -34,6 +34,7 @@ export function isInstalling(p: SetupProgress | undefined): boolean {
 export function missingList(tools: ToolStatus[] | null, agentReady: boolean): string[] {
   const out: string[] = []
   for (const t of tools ?? []) if (!t.ok) out.push(t.id === 'git' ? 'Git' : 'Node.js')
-  if (!agentReady) out.push('Claude or ChatGPT (set up and signed in)')
+  // OpenCode needs no plan or account, so there's always a way through.
+  if (!agentReady) out.push('an AI helper (OpenCode works free, with no account)')
   return out
 }

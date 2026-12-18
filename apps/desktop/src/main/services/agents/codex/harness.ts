@@ -22,6 +22,7 @@ export const codexHarness: Harness<AgentId, ModelOption> = {
   id: 'codex',
   meta: {
     product: 'ChatGPT (Codex)',
+    serves: ['openai'],
     name: 'ChatGPT (Codex)',
     planName: 'ChatGPT',
     maker: 'ChatGPT',
@@ -60,7 +61,7 @@ export const codexHarness: Harness<AgentId, ModelOption> = {
     agent.billing === 'api-key'
       ? 'Ready · uses your OpenAI API key'
       : 'Ready · signed in with ChatGPT',
-  can: { slashCommands: false, projectNotes: true },
+  can: { slashCommands: false, projectNotes: true, usage: true },
   run: (turn, program) =>
     runCodex({
       binary: program.bin,

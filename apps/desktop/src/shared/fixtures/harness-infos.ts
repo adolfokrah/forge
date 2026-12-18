@@ -5,12 +5,17 @@ import type { HarnessInfo, HarnessMeta } from '@shared/models'
 const info = (
   id: string,
   meta: Omit<HarnessMeta, 'tile'>,
-  apiKey: HarnessInfo['apiKey'] = null
+  apiKey: HarnessInfo['apiKey'] = null,
+  terminalSignIn = !!apiKey,
+  providers: HarnessInfo['providers'] = null
 ): HarnessInfo => ({
   id,
   meta: { ...meta, tile: '<svg xmlns="http://www.w3.org/2000/svg"/>' },
-  terminalSignIn: !!apiKey,
-  apiKey
+  terminalSignIn,
+  apiKey,
+  providers,
+  // Every AI but OpenCode reports plan usage.
+  usage: id !== 'opencode'
 })
 
 export const HARNESS_INFOS: HarnessInfo[] = [
@@ -18,6 +23,7 @@ export const HARNESS_INFOS: HarnessInfo[] = [
     'claude',
     {
       product: 'Claude',
+      serves: ['anthropic'],
       name: 'Claude',
       planName: 'Claude',
       maker: 'Claude',
@@ -33,6 +39,7 @@ export const HARNESS_INFOS: HarnessInfo[] = [
     'codex',
     {
       product: 'ChatGPT (Codex)',
+      serves: ['openai'],
       name: 'ChatGPT (Codex)',
       planName: 'ChatGPT',
       maker: 'ChatGPT',
@@ -45,6 +52,7 @@ export const HARNESS_INFOS: HarnessInfo[] = [
   ),
   info('deepseek', {
     product: 'DeepSeek',
+    serves: ['deepseek'],
     name: 'DeepSeek',
     planName: 'DeepSeek',
     maker: 'DeepSeek',
@@ -55,6 +63,7 @@ export const HARNESS_INFOS: HarnessInfo[] = [
   }),
   info('antigravity', {
     product: 'Gemini',
+    serves: ['google'],
     name: 'Gemini (Antigravity)',
     planName: 'Gemini',
     maker: 'Google',
@@ -63,5 +72,26 @@ export const HARNESS_INFOS: HarnessInfo[] = [
       'Builds with Gemini models. Forge downloads Google’s Antigravity CLI once (about 100 MB; Windows about 300 MB).',
     signInLabel: 'Sign in with Google',
     signedOutText: 'Sign in with Google to use Gemini.'
-  })
+  }),
+  info(
+    'opencode',
+    {
+      product: 'OpenCode',
+      name: 'OpenCode',
+      planName: 'OpenCode',
+      maker: 'OpenCode',
+      bills: 'OpenCode (free, or your providers)',
+      about:
+        'Builds with free OpenCode models, or any model provider you connect. Forge downloads OpenCode once (about 65 MB).',
+      signInLabel: 'Connect a provider',
+      signedOutText: 'Connect a model provider in OpenCode.',
+      badge: 'Free, no account'
+    },
+    null,
+    true,
+    [
+      { id: 'chatgpt', label: 'ChatGPT Plus or Pro', kind: 'plan', note: 'Sign in with ChatGPT' },
+      { id: 'openrouter', label: 'OpenRouter', kind: 'key', note: 'Hundreds of models' }
+    ]
+  )
 ]

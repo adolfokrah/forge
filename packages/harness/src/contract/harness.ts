@@ -48,6 +48,8 @@ export interface HarnessHost {
 export interface Capabilities {
   /** Takes any model name, listed or not (Claude Code does); it then runs ids nobody else owns. */
   anyModelName?: boolean
+  /** Reports how much of the person's plan is used (or money left), for the usage meters. */
+  usage?: boolean
   /** Runs `/name` skill commands itself; otherwise Forge rewords them as a request. */
   slashCommands: boolean
   /** Reads the project's own notes (AGENTS.md); otherwise Forge adds them to the instructions. */
@@ -66,6 +68,12 @@ export interface ModelChoice {
   available: boolean
   /** Why it can't be used yet, in plain words. */
   note: string | null
+  /** Costs nothing to use (shown as a "Free" tag, not in its name). */
+  free?: boolean
+  /** Makes pictures (an image model): Forge uses it for make_image, and tags it. */
+  images?: boolean
+  /** Its maker, for a harness that runs many makers' models ("openai" in "openai/gpt-5"). */
+  maker?: string
 }
 
 /** Download progress while Forge installs a harness's program. */
@@ -75,6 +83,18 @@ export interface InstallProgress {
   message: string
 }
 
+/** A model provider a harness can connect (OpenCode reaches hundreds). */
+export interface ProviderOption {
+  /** The harness's own id for this choice. */
+  id: string
+  /** Its name, as people know it: "ChatGPT Plus or Pro", "OpenRouter". */
+  label: string
+  /** `plan`: uses a subscription the person pays for; `key`: an API key, paid per use. */
+  kind: 'plan' | 'key'
+  /** A few words on what it is or needs. */
+  note?: string
+}
+
 /** Signing the harness's own account in and out. */
 export interface HarnessAccount {
   /** Starts the AI's own sign-in (a browser, usually) in the background. */
@@ -82,6 +102,10 @@ export interface HarnessAccount {
   signOut(): Promise<void>
   /** Its own login in a terminal window, for when the browser can't call back. */
   signInInTerminal?(): Promise<{ opened: boolean; command: string }>
+  /** Model providers it can connect, subscriptions first: shown as "Connect a provider". */
+  providers?: ProviderOption[]
+  /** Connects one of `providers` (its own sign-in, in a terminal), or any other with 'other'. */
+  connectProvider?(id: string): Promise<{ opened: boolean; command: string }>
   /** An API key to bill instead of the person's plan: how to ask for it, and where it goes. */
   apiKey?: ApiKeyInfo & {
     set(key: string): Promise<void>
@@ -121,6 +145,13 @@ export interface HarnessMeta {
   tile: string
   /** Forge can't build without it (Claude); the others are shown as optional. */
   required?: boolean
+  /** A short tag next to its name in Setup instead of "Optional" ("Free, no account"). */
+  badge?: string
+  /**
+   * The model makers whose models this harness runs itself (models.dev ids: "anthropic",
+   * "openai"). Another harness's copies of them are hidden while this one has models.
+   */
+  serves?: string[]
 }
 
 /** An API key a harness can bill instead of the person's plan. */
@@ -138,6 +169,10 @@ export interface HarnessInfo {
   /** Its own login in a terminal window is offered. */
   terminalSignIn: boolean
   apiKey: ApiKeyInfo | null
+  /** Model providers it can connect ("Connect a provider"), or null. */
+  providers: ProviderOption[] | null
+  /** It reports plan usage, so its card has room for the meters. */
+  usage: boolean
 }
 
 export interface Harness<Id extends string = string, Model extends ModelChoice = ModelChoice> {
@@ -183,6 +218,8 @@ export function harnessInfo(harness: Harness): HarnessInfo {
     terminalSignIn: !!harness.account?.signInInTerminal,
     apiKey: harness.account?.apiKey
       ? { label: harness.account.apiKey.label, placeholder: harness.account.apiKey.placeholder }
-      : null
+      : null,
+    providers: harness.account?.connectProvider ? (harness.account.providers ?? []) : null,
+    usage: !!harness.can.usage
   }
 }

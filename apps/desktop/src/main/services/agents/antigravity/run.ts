@@ -1,7 +1,7 @@
 import { rm } from 'fs/promises'
 import type { TurnTools } from '@forge/harness'
-import type { AgentEvent, Effort, PermissionLevel } from '@shared/models'
-import type { Run } from '@forge/harness'
+import type { Effort, PermissionLevel } from '@shared/models'
+import type { HarnessEvent, Run } from '@forge/harness'
 import { runAcpTurn } from '@forge/harness/kits/acp'
 import type { AskUser } from '../ask-user'
 import { AntigravityAcp, type AcpSession } from './acp'
@@ -34,13 +34,15 @@ export function runAntigravity(opts: {
   permissions: PermissionLevel
   /** A conversation from an earlier turn, picked back up. */
   sessionId?: string
+  /** Absolute paths of attached pictures (sent as images when the agent takes them). */
+  images?: string[]
   /** What every new session should be told (the project's notes and skills). */
   instructions?: string
   /** Forge's, the connectors' and the project's skill folders. */
   skillRoots?: string[]
   connectors?: TurnTools
   ask: AskUser
-  onEvent: (e: AgentEvent) => void
+  onEvent: (e: HarnessEvent) => void
 }): AntigravityRun {
   return runAcpTurn<AcpSession>({
     name: 'Antigravity',

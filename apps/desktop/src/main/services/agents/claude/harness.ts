@@ -23,6 +23,7 @@ export const claudeHarness: Harness<AgentId, ModelOption> = {
   id: 'claude',
   meta: {
     product: 'Claude',
+    serves: ['anthropic'],
     name: 'Claude',
     planName: 'Claude',
     maker: 'Claude',
@@ -77,7 +78,7 @@ export const claudeHarness: Harness<AgentId, ModelOption> = {
         : 'Ready · uses your ANTHROPIC_API_KEY'
     return `Ready · signed in with Claude${agent.account ? ` (${agent.account})` : ''}`
   },
-  can: { slashCommands: true, projectNotes: false, anyModelName: true },
+  can: { slashCommands: true, projectNotes: false, anyModelName: true, usage: true },
   run: (turn, program) =>
     runClaude({
       binary: program.bin,

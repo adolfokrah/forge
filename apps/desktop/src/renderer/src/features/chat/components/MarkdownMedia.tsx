@@ -13,8 +13,11 @@ export function MarkdownMedia({
   projectId: string | undefined
   src: string
   alt: string
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const { url, name, kind, missing, onError, open } = useMarkdownMedia(projectId, src, alt)
+  // A bare made-up name (an image model's "image_0.png") was never a file: its picture,
+  // if it made one, shows with the reply's other media.
+  if (missing && !src.includes('/')) return null
   if (missing) return <MediaMissing label={`${alt || 'This image'} can't be shown`} />
   if (kind === 'embed')
     return (

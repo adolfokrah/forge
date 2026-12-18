@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AgentStatus, AgentUsage, ModelOption } from '@shared/models'
 import { HARNESS_INFOS } from '@shared/fixtures/harness-infos'
-import { isRecommended, planRows, planUsage, shortModelLabel } from './model-picker'
+import { filterModels, isRecommended, planRows, planUsage, shortModelLabel } from './model-picker'
 
 const model = (over: Partial<ModelOption>): ModelOption => ({
   id: 'opus',
@@ -44,7 +44,8 @@ describe('model picker', () => {
       ['Claude', 'Claude pro · signed in', true],
       ['ChatGPT', 'Sign in to use it', false],
       ['DeepSeek', 'Set it up to use it', false],
-      ['Gemini', 'Set it up to use it', false]
+      ['Gemini', 'Set it up to use it', false],
+      ['OpenCode', 'Set it up to use it', false]
     ])
   })
 
@@ -78,5 +79,17 @@ describe('model picker', () => {
       text: '12% of the 5-hour limit'
     })
     expect(planUsage(undefined)).toBeNull()
+  })
+
+  it('searches models by every word typed, in their name or id', () => {
+    const list = [
+      model({ id: 'opencode/big-pickle', label: 'Big Pickle' }),
+      model({ id: 'openrouter/moonshotai/kimi-k2', label: 'Openrouter · Moonshotai/kimi K2' }),
+      model({ id: 'opencode/hy4-flash-free', label: 'Hy4 Flash', free: true })
+    ]
+    expect(filterModels(list, '')).toEqual(list)
+    expect(filterModels(list, 'KIMI').map((m) => m.id)).toEqual(['openrouter/moonshotai/kimi-k2'])
+    expect(filterModels(list, 'flash free').map((m) => m.label)).toEqual(['Hy4 Flash'])
+    expect(filterModels(list, 'gpt')).toEqual([])
   })
 })

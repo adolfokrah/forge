@@ -12,7 +12,13 @@ import { autoBackup } from '../github/projects'
 import { afterReply, runApprovedNow } from '../projects/setup'
 import { snapshotChanges, snapshotRunInputs } from '../projects/run-snapshot'
 import { agentInstructions, FORGE_PLUGIN_DIR } from './instructions'
-import { browserServerUrl, CLAUDE_TOOL_NAMES, grant, SERVER_NAME } from '../browser/mcp-server'
+import {
+  browserServerUrl,
+  CLAUDE_TOOL_NAMES,
+  TOOLS,
+  grant,
+  SERVER_NAME
+} from '../browser/mcp-server'
 import { getPermissionLevel, onPermissionChange } from '../settings/permissions'
 import { runConnectors } from '../connectors/run-config'
 import { copyProjectSkills } from './project-skills'
@@ -44,6 +50,10 @@ import { saveAttachments, promptWithAttachments } from '../attachments/save'
 import { ensureIgnored } from '../projects/gitignore'
 import { watchMedia } from './media/watch'
 import { importCodexImage } from './media/import'
+import { saveMadeImage } from './media/save-made'
+import { setImageModel } from '../images/run-image-model'
+import { isImageModel } from '../images/image-request'
+import { fakeMediaLabel } from './media/real-media'
 import type { AskUser } from './ask-user'
 import { active } from './active-runs'
 import { snapshotFrames } from '../artifacts/history'
@@ -191,7 +201,23 @@ export async function sendMessage({
   await ensureIgnored(project.path, '.forge/')
   const media = watchMedia(project.path)
   const showMedia = (): Promise<void> =>
-    media.scan().then((found) => found.forEach((m) => send({ type: 'media', media: m })))
+    media.scan().then((found) => {
+      found.forEach((m) => send({ type: 'media', media: m }))
+      // Text saved under a media name (a model writing its prompt into "hero.png"): say so.
+      for (const path of media.fakes()) {
+        const id = `fake-media:${path}`
+        send({
+          type: 'step-start',
+          step: {
+            id,
+            label: fakeMediaLabel(path),
+            detail: path,
+            state: 'running'
+          }
+        })
+        send({ type: 'step-end', id, ok: false })
+      }
+    })
   // Codex's own images are copied in first (they're saved where its sandbox can't reach).
   let imports: Promise<void> = Promise.resolve()
   const onGeneratedImage = (savedPath: string): void => {
@@ -200,11 +226,19 @@ export async function sendMessage({
       .catch(() => undefined)
       .then(showMedia)
   }
+  // An image made inside the reply (an image model): saved in the project, then shown.
+  const onMadeImage = (data: string, mimeType: string): void => {
+    imports = imports
+      .then(() => saveMadeImage(project.path, data, mimeType))
+      .catch(() => undefined)
+      .then(showMedia)
+  }
   let ended: Promise<void> = Promise.resolve()
   const onEvent = (raw: HarnessEvent): void => {
     // Frames the AI writes show on the Artifacts board as they're typed.
     if (raw.type === 'file-draft') return artifactDraft(projectId, project.path, raw.draft)
     if (raw.type === 'image-saved') return onGeneratedImage(raw.path)
+    if (raw.type === 'image-made') return onMadeImage(raw.data, raw.mimeType)
     if (raw.type === 'done') {
       ended = imports.then(showMedia).then(() => forward(raw))
       return
@@ -258,7 +292,8 @@ export async function sendMessage({
     token: browser.token,
     envVar: 'FORGE_BROWSER_TOKEN',
     // The AI uses the preview every turn: its tools' arguments must never be guessed.
-    alwaysLoad: true
+    alwaysLoad: true,
+    titles: Object.fromEntries(TOOLS.map((t) => [t.name, t.title]))
   })
   connectors.alwaysTools.push(...CLAUDE_TOOL_NAMES)
   const instructions =
@@ -358,6 +393,8 @@ export async function sendMessage({
     dataDir: join(RUNTIME_DIR, 'harnesses', harness.id)
   })
   active.set(projectId, { ...handle, chatId })
+  // A picked image model makes the pictures (make_image); the reply's own model talks.
+  setImageModel(projectId, isImageModel(model.id) ? model.id.replace(/^openrouter\//, '') : null)
   // The person may change the permission level mid-reply: the AI follows it straight away.
   const unwatchPermissions = onPermissionChange(projectId, (level) =>
     handle.setPermissions?.(level)
@@ -375,6 +412,7 @@ export async function sendMessage({
     await ended
     media.stop()
     unwatchPermissions()
+    setImageModel(projectId, null)
     clearInterval(watchdog)
     active.delete(projectId)
     if (finished) notifyReplyDone(chatRef, lastText)

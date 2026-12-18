@@ -1,9 +1,10 @@
 import * as tools from './tools'
 import * as actions from './actions'
 import { runServer } from './run-server'
+import { makeImageTool } from '../images/image-tool'
 
-// The preview tools the forge-browser MCP server offers the AI, with the words the
-// person sees in chat when the AI uses one.
+// The tools the forge-browser MCP server offers the AI (the preview's, and make_image),
+// with the words the person sees in chat when the AI uses one.
 
 export const SERVER_NAME = 'forge-browser'
 
@@ -311,6 +312,27 @@ export const TOOLS: Tool[] = [
       required: ['device']
     },
     run: (p, a) => tools.resize(p, a.device === 'phone' ? 'phone' : 'desktop')
+  },
+  {
+    name: 'make_image',
+    title: 'Made a picture',
+    description:
+      'Make a picture (a photo, an illustration, a wallpaper, a hero image) with an image model, and save it in the project; it shows in the chat by itself. prompt: what it shows, in detail (subject, style, light, framing). references: project paths of pictures to match or use (an attached screenshot, a logo), up to 4. path: where to save it (e.g. "public/images/hero.png"); by default .forge/generated. Use this for every picture you make: never write text into an image file. The model redraws references, it never copies them exactly: to show a real screenshot as it is (on a monitor, in a mockup), make the scene here, then place the screenshot on it with code. The file may be saved under another extension than asked (a JPEG as .jpg): use the path this returns.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        prompt: { type: 'string', description: 'What the picture shows, in detail.' },
+        references: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Project paths of pictures to match or use.'
+        },
+        path: { type: 'string', description: 'Where to save it in the project (optional).' }
+      },
+      required: ['prompt']
+    },
+    run: (p, a) =>
+      makeImageTool(p, { prompt: str(a.prompt), references: strs(a.references), path: str(a.path) })
   },
   {
     name: 'browser_console_messages',

@@ -22,11 +22,21 @@ const ready = (
 
 describe('the harnesses', () => {
   it('describe themselves the way the screens’ test fixture does', () => {
+    // The fixture keeps a short sample of OpenCode's providers (checked below).
     const strip = (i: ReturnType<typeof harnessInfo>): unknown => ({
       ...i,
-      meta: { ...i.meta, tile: undefined }
+      meta: { ...i.meta, tile: undefined },
+      providers: i.providers ? 'some' : null
     })
     expect(HARNESSES.map(harnessInfo).map(strip)).toEqual(HARNESS_INFOS.map(strip))
+  })
+
+  it('offer OpenCode’s providers subscriptions first, then API keys', () => {
+    const providers = harnessInfo(harnessFor('opencode')).providers ?? []
+    const kinds = providers.map((p) => p.kind)
+    expect(kinds.indexOf('key')).toBeGreaterThan(kinds.lastIndexOf('plan'))
+    expect(providers.find((p) => p.id === 'chatgpt')).toMatchObject({ kind: 'plan' })
+    expect(providers.find((p) => p.id === 'kimi')).toMatchObject({ kind: 'plan' })
   })
 
   it('each ship a tile', () => {

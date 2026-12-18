@@ -79,6 +79,8 @@ All in plain words for non-developers.
 | `signedOutText` | What to do when it's set up but signed out.                                |
 | `tile`          | Its square brand tile as SVG markup (`import tile from './tile.svg?raw'`). |
 | `required`      | Forge can't build without it. The others show as optional.                 |
+| `badge`         | A tag instead of "Optional" in Setup ("Free, no account").                 |
+| `serves`        | Makers whose models it runs itself (`['anthropic']`): other copies hide.   |
 
 ### `can`
 
@@ -166,7 +168,14 @@ The spec has two parts:
   - `agent.instructionsMeta`, when the agent takes a system prompt in `session/new`'s
     `_meta`. Without it, instructions go with each new session's first message;
   - `args`, the arguments that start ACP mode;
-  - optionally `env`, `applyOptions` (model and effort on the session) and `detect`.
+  - optionally `env`, `applyOptions` (model and effort on the session) and `detect`;
+  - optionally `planMode`, the agent's own plan mode as a session option, used for Plan
+    first (`{ configId: 'mode', plan: 'plan', build: 'build' }`);
+  - optionally `sandbox`, the command that starts the agent inside a sandbox (OpenCode's
+    uses macOS `sandbox-exec`), or null to start it as it is.
+
+Attached pictures go to the agent as image content when its `initialize` reply says it
+takes images.
 
 For an agent that needs more control, the lower-level pieces are exported too.
 Antigravity uses them to stage its skills, and DeepSeek to route its account:

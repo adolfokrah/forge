@@ -16,6 +16,7 @@ export const deepseekHarness: Harness<AgentId, ModelOption> = {
   id: 'deepseek',
   meta: {
     product: 'DeepSeek',
+    serves: ['deepseek'],
     name: 'DeepSeek',
     planName: 'DeepSeek',
     maker: 'DeepSeek',
@@ -34,7 +35,7 @@ export const deepseekHarness: Harness<AgentId, ModelOption> = {
   detect: () => detectDeepSeek(),
   models: async (status) => deepseekOptions(status),
   readyText: () => 'Ready · uses your DeepSeek account',
-  can: { slashCommands: true, projectNotes: true },
+  can: { slashCommands: true, projectNotes: true, usage: true },
   // Node runs DeepSeek's launcher script, so the program must come with one.
   checkProgram: (program) =>
     program.launcher
@@ -58,6 +59,7 @@ export const deepseekHarness: Harness<AgentId, ModelOption> = {
       missed: turn.missed,
       model: turn.model,
       sessionId: turn.sessionId,
+      images: turn.images,
       instructions: turn.instructions,
       connectors: turn.tools,
       effort: turn.effort,

@@ -12,3 +12,6 @@ dist
 .dev.vars*
 !.dev.vars.example
 .forge/
+
+# Snapshots an AI took while recreating a video in Forge: working files, not the site.
+reverse-src/

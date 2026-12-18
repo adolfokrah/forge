@@ -15,7 +15,8 @@ export type {
   GeneratedMedia,
   HarnessInfo,
   HarnessMeta,
-  ApiKeyInfo
+  ApiKeyInfo,
+  ProviderOption
 } from '@forge/harness'
 
 /**
@@ -55,6 +56,12 @@ export interface ModelOption {
   available: boolean
   /** Why it can't be used yet, in plain words. */
   note: string | null
+  /** Costs nothing to use (a "Free" tag in the picker). */
+  free?: boolean
+  /** Makes pictures (an image model): tagged "Images" in the picker. */
+  images?: boolean
+  /** Its maker, for an AI that runs many makers' models ("openai"). */
+  maker?: string
 }
 
 /** A slash command or skill the AI can run, for the composer's / menu. */

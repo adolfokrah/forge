@@ -1,8 +1,9 @@
+import type { HarnessEvent } from '@forge/harness'
 import { mkdtemp, readFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
-import type { AgentEvent, PromptAnswer } from '@shared/models'
+import type { PromptAnswer } from '@shared/models'
 import type { AskUser } from '../ask-user'
 import { runAntigravity } from './run'
 
@@ -53,7 +54,7 @@ describe('the Antigravity runner', () => {
   it('splits a combined model id into the model and thinking level', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'forge-agy-run-'))
     const log = join(dir, 'run.log')
-    const events: AgentEvent[] = []
+    const events: HarnessEvent[] = []
     const run = runAntigravity({
       command: process.execPath,
       args: ['-e', FAKE_AGENT],
@@ -75,7 +76,7 @@ describe('the Antigravity runner', () => {
   it('plan first: shows the plan, waits for approval, then builds', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'forge-agy-plan-'))
     const log = join(dir, 'plan.log')
-    const events: AgentEvent[] = []
+    const events: HarnessEvent[] = []
     const asked: unknown[] = []
     const run = runAntigravity({
       command: process.execPath,
@@ -102,7 +103,7 @@ describe('the Antigravity runner', () => {
   it('plan first: revises on feedback, and stops without building when declined', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'forge-agy-plan-'))
     const log = join(dir, 'plan.log')
-    const events: AgentEvent[] = []
+    const events: HarnessEvent[] = []
     const asked: unknown[] = []
     const run = runAntigravity({
       command: process.execPath,

@@ -21,7 +21,7 @@ import { IS_MAC, IS_WIN } from '../../lib/platform'
 import { RUNTIME_DIR } from './shell-env'
 import { AGY_FOLDER, currentPlatform, DSH_VERSION, pinFor, type Pin } from './pins'
 
-// Forge's own copies of Claude Code and Codex, at the versions in pins.ts.
+// Forge's own copies of Claude Code, Codex and OpenCode, at the versions in pins.ts.
 // They come straight from the npm registry on this computer, exactly as Anthropic
 // and OpenAI publish them: checked against the registry's sha512, unpacked into a
 // staging folder, then moved into place in one step. Nothing in them is changed,
@@ -138,8 +138,11 @@ export async function resolveIn(
   dir: string
 ): Promise<Omit<ManagedAgent, 'version'> | null> {
   const pkg = join(dir, 'package')
-  if (agent === 'claude') {
-    const bin = join(pkg, IS_WIN ? 'claude.exe' : 'claude')
+  if (agent === 'claude' || agent === 'opencode') {
+    const bin =
+      agent === 'claude'
+        ? join(pkg, IS_WIN ? 'claude.exe' : 'claude')
+        : join(pkg, 'bin', IS_WIN ? 'opencode.exe' : 'opencode')
     return (await exists(bin)) && (await inside(pkg, bin)) ? { bin } : null
   }
   // Codex describes its own layout in vendor/<target>/codex-package.json.
@@ -187,6 +190,9 @@ async function unpack(archive: string, into: string): Promise<void> {
 
 const installing = new Map<string, Promise<ManagedAgent>>()
 
+/** The names downloads are shown under. */
+const NAMES: Record<string, string> = { claude: 'Claude', codex: 'Codex', opencode: 'OpenCode' }
+
 /** Downloads and sets up Forge's copy of an agent (once; later calls share the same run). */
 export function installManaged(
   agent: AgentId,
@@ -213,7 +219,7 @@ async function doInstall(
   const platform = currentPlatform()
   if (!platform) throw new Error('This computer’s processor isn’t supported yet.')
   const pin = pinFor(agent, platform)
-  const name = agent === 'claude' ? 'Claude' : 'Codex'
+  const name = NAMES[agent] ?? agent
 
   await mkdir(dir, { recursive: true })
   const id = randomBytes(6).toString('hex')
@@ -254,7 +260,7 @@ export async function removeOldAgents(dir = AGENTS_DIR): Promise<void> {
   const platform = currentPlatform()
   if (!platform) return
   const keep = new Set([
-    ...(['claude', 'codex'] as const).map((a) => pinFor(a, platform).folder),
+    ...(['claude', 'codex', 'opencode'] as const).map((a) => pinFor(a, platform).folder),
     `dsh-${DSH_VERSION}`,
     AGY_FOLDER
   ])

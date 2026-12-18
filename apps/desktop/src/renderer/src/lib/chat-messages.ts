@@ -31,6 +31,8 @@ export type AssistantMessage = {
   error: string | null
   /** No word from the AI for a while; it may still be working. */
   quiet?: boolean
+  /** The model that wrote it (its id), for the "Switched to …" line when the next reply uses another. */
+  model?: string
   /** When the message was sent and when the reply finished (ms), for the working line and "5m ago". */
   startedAt?: number
   finishedAt?: number
@@ -50,6 +52,21 @@ export function applyEvent(msg: AssistantMessage, e: AgentEvent): AssistantMessa
       else parts.push({ kind: 'text', text: e.delta })
       return { ...msg, parts }
     case 'step-start':
+      // The same step again says more about it (its command): updated where it is.
+      if (parts.some((p) => p.kind === 'steps' && p.steps.some((s) => s.id === e.step.id)))
+        return {
+          ...msg,
+          parts: parts.map((p) =>
+            p.kind === 'steps'
+              ? {
+                  kind: 'steps',
+                  steps: p.steps.map((s) =>
+                    s.id === e.step.id ? { ...s, label: e.step.label, detail: e.step.detail } : s
+                  )
+                }
+              : p
+          )
+        }
       if (last?.kind === 'steps')
         parts[parts.length - 1] = { kind: 'steps', steps: [...last.steps, e.step] }
       else parts.push({ kind: 'steps', steps: [e.step] })
@@ -155,4 +172,20 @@ export function updateLastAssistant(
   const last = list[i]
   if (last?.role !== 'assistant') return list
   return [...list.slice(0, i), fn(last)]
+}
+
+/**
+ * The replies written by a different model than the reply before them, by index, with
+ * the model they switched to. The first reply, and replies saved before models were
+ * recorded, never count as a switch.
+ */
+export function modelSwitches(messages: Message[]): Map<number, string> {
+  const switches = new Map<number, string>()
+  let previous: string | undefined
+  messages.forEach((m, i) => {
+    if (m.role !== 'assistant' || !m.model) return
+    if (previous && m.model !== previous) switches.set(i, m.model)
+    previous = m.model
+  })
+  return switches
 }

@@ -55,6 +55,8 @@ export interface AcpAgentInfo {
    * to add to their system prompt. Without one, instructions go with the first message.
    */
   instructionsMeta?: (instructions: string) => Record<string, unknown>
+  /** Forge's instructions reach the agent when it starts (its own config): never in messages. */
+  instructionsAtLaunch?: boolean
 }
 
 /** One live ACP agent process. */
@@ -99,7 +101,7 @@ export class AcpClient<
 
   /** Whether the agent takes Forge's instructions with the session (see AcpAgentInfo). */
   get takesInstructions(): boolean {
-    return !!this.info.instructionsMeta
+    return !!this.info.instructionsMeta || !!this.info.instructionsAtLaunch
   }
 
   /** A new conversation in `cwd`; the reply carries its model and effort choices. */
@@ -137,11 +139,18 @@ export class AcpClient<
   }
 
   /** Sends one message and waits for the turn to end. Updates stream through `onUpdate`. */
-  prompt(sessionId: string, text: string): Promise<{ stopReason?: string }> {
+  prompt(
+    sessionId: string,
+    text: string,
+    images: { mimeType: string; data: string }[] = []
+  ): Promise<{ stopReason?: string }> {
     // No timeout: a turn can think, run commands and edit files for a long while.
     return this.request<{ stopReason?: string }>('session/prompt', {
       sessionId,
-      prompt: [{ type: 'text', text }]
+      prompt: [
+        ...images.map((i) => ({ type: 'image', mimeType: i.mimeType, data: i.data })),
+        { type: 'text', text }
+      ]
     })
   }
 
@@ -166,6 +175,15 @@ export class AcpClient<
 
   async closeSession(sessionId: string): Promise<void> {
     await this.request('session/close', { sessionId }, 10_000)
+  }
+
+  /**
+   * Asks the agent to end the session's turn (ACP's `session/cancel`): it stops working
+   * and the turn ends with stopReason "cancelled", so the session is clean to resume.
+   */
+  cancel(sessionId: string): void {
+    if (!this.exited)
+      this.write({ jsonrpc: '2.0', method: 'session/cancel', params: { sessionId } })
   }
 
   /** Stops the agent; the caller owns the chat's cancellation. */

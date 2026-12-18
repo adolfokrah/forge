@@ -7,7 +7,7 @@ import { useAgentUsage } from '@renderer/queries/usage'
 import { useUi } from '@renderer/stores/ui'
 import { useComposerOptions } from '@renderer/features/chat/composerOptions'
 import { useHarnesses } from '@renderer/queries/harnesses'
-import { planRows, planUsage, type PlanRow } from '@renderer/lib/model-picker'
+import { filterModels, planRows, planUsage, type PlanRow } from '@renderer/lib/model-picker'
 
 /**
  * The model picker (frame split-model): the AI plans on the left, the shown plan's models
@@ -23,6 +23,11 @@ export function useModelPicker(): {
   shownAgent: string
   showAgent: (agent: string) => void
   models: ModelOption[]
+  /** How many usable models the shown plan has, before searching. */
+  total: number
+  /** What's typed in the search box over the models. */
+  query: string
+  setQuery: (query: string) => void
   usage: { percent: number; text: string } | null
   pick: (id: string) => void
   effort: Effort
@@ -39,6 +44,7 @@ export function useModelPicker(): {
   const current = currentModel(options, selectedId)
   const [open, setOpenState] = useState(false)
   const [shown, setShown] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
   const agent = shown ?? current?.agent ?? harnesses[0]?.id ?? ''
 
   return {
@@ -48,6 +54,7 @@ export function useModelPicker(): {
     setOpen: (next) => {
       setOpenState(next)
       if (next) setShown(null)
+      if (next) setQuery('')
     },
     current,
     // While the models load, no plan is shown as needing setup.
@@ -60,8 +67,17 @@ export function useModelPicker(): {
           ready: true
         })),
     shownAgent: agent,
-    showAgent: (a) => setShown(a),
-    models: (options ?? []).filter((m) => m.agent === agent),
+    showAgent: (a) => {
+      setShown(a)
+      setQuery('')
+    },
+    models: filterModels(
+      (options ?? []).filter((m) => m.agent === agent),
+      query
+    ),
+    total: (options ?? []).filter((m) => m.agent === agent && m.available).length,
+    query,
+    setQuery,
     usage: planUsage(usage[agent as keyof typeof usage]),
     pick: (id) => {
       select(id)

@@ -31,6 +31,8 @@ export interface McpServer {
    * (Forge's browser: the AI uses it every turn, and guessed arguments fail).
    */
   alwaysLoad?: boolean
+  /** Its tools in plain words for the chat, by tool name ("make_image": "Made a picture"). */
+  titles?: Record<string, string>
 }
 
 /** The tools and skills a turn gets on top of the harness's own. */
@@ -63,6 +65,8 @@ export type HarnessEvent =
   | { type: 'file-draft'; draft: FileDraft }
   /** An image the AI made and saved outside the project; Forge copies it in. */
   | { type: 'image-saved'; path: string }
+  /** An image the AI made inside its reply (an image model's output); Forge saves and shows it. */
+  | { type: 'image-made'; data: string; mimeType: string }
 
 export interface Turn {
   /** The project folder: the AI works here. Always an absolute path. */

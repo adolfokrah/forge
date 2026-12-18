@@ -3,7 +3,9 @@
 //   USE_TOOL  runs a tool, asking permission first
 //   WAIT      never ends the turn (to test stopping)
 //   SLOW_TOOL like USE_TOOL, after a second (to change permissions meanwhile)
-// Any session id but "gone" resumes. Every request is logged to FAKE_ACP_LOG, if set.
+//   MAKE_IMAGE answers with a picture in the reply itself (an image model)
+// Any session id but "gone" resumes. session/cancel ends a waiting turn as cancelled.
+// Every request is logged to FAKE_ACP_LOG, if set.
 
 export const FAKE_ACP_AGENT = `
 const fs = require('node:fs')
@@ -14,14 +16,17 @@ const update = (sessionId, u) => send({ jsonrpc: '2.0', method: 'session/update'
 const waiting = new Map()
 let asks = 1000
 let sessions = 0
+let waitingTurn = null
 const session = (id) => ({ sessionId: id, configOptions: [{ id: 'model', name: 'Model', category: 'model', currentValue: 'fake-model', options: [{ value: 'fake-model', name: 'Fake' }] }] })
 readline.createInterface({ input: process.stdin }).on('line', (line) => {
   let m
   try { m = JSON.parse(line) } catch { return }
   if (log && m.method) fs.appendFileSync(log, JSON.stringify({ method: m.method, params: m.params }) + '\\n')
+  // Stop: the waiting turn ends as cancelled, as a real agent's does.
+  if (m.method === 'session/cancel') { if (waitingTurn !== null) send({ jsonrpc: '2.0', id: waitingTurn, result: { stopReason: 'cancelled' } }); waitingTurn = null; return }
   if (m.method === undefined && waiting.has(m.id)) return waiting.get(m.id)(m.result)
   const reply = (result) => send({ jsonrpc: '2.0', id: m.id, result })
-  if (m.method === 'initialize') reply({ protocolVersion: 1, agentInfo: { name: 'fake', version: '0' }, authMethods: [] })
+  if (m.method === 'initialize') reply({ protocolVersion: 1, agentInfo: { name: 'fake', version: '0' }, agentCapabilities: { promptCapabilities: { image: true } }, authMethods: [] })
   else if (m.method === 'session/new') reply(session('fake-' + ++sessions))
   else if (m.method === 'session/resume') {
     if (m.params.sessionId === 'gone') send({ jsonrpc: '2.0', id: m.id, error: { code: -32602, message: 'unknown session' } })
@@ -31,11 +36,12 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
   else if (m.method === 'session/prompt') {
     const sid = m.params.sessionId
     const text = m.params.prompt.map((b) => b.text || '').join('')
-    if (text.includes('WAIT')) return update(sid, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Working…' } })
+    if (text.includes('WAIT')) { waitingTurn = m.id; return update(sid, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Working…' } }) }
     const finish = () => {
       update(sid, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Done.' } })
       reply({ stopReason: 'end_turn' })
     }
+    if (text.includes('MAKE_IMAGE')) { update(sid, { sessionUpdate: 'agent_message_chunk', content: { type: 'image', mimeType: 'image/png', data: 'iVBORw0KGgo=' } }); return finish() }
     if (!text.includes('USE_TOOL') && !text.includes('SLOW_TOOL')) return finish()
     const delay = text.includes('SLOW_TOOL') ? 1000 : 0
     setTimeout(() => {

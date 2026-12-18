@@ -1,9 +1,10 @@
 import { watch } from 'fs'
-import { lstat } from 'fs/promises'
+import { lstat, open } from 'fs/promises'
 import { sep } from 'path'
 import type { GeneratedMedia } from '@shared/models'
 import { projectPath } from '../../files/safe-write'
 import { mediaKind, newMedia, watchedMedia, type MediaEntry } from './files'
+import { isRealMedia } from './real-media'
 
 // Watches the project while the AI works, so every image or video it saves (for the
 // site, in .forge/generated, anywhere) shows in the chat, wherever it put it.
@@ -11,7 +12,21 @@ import { mediaKind, newMedia, watchedMedia, type MediaEntry } from './files'
 export interface MediaWatch {
   /** Images and videos written since the run started and not shown yet. */
   scan: () => Promise<GeneratedMedia[]>
+  /** Files saved as media that aren't (text in a ".png"), since the last call. */
+  fakes: () => string[]
   stop: () => void
+}
+
+/** The first bytes of a file, to tell real media from text saved under a media name. */
+async function head(path: string): Promise<Uint8Array> {
+  const file = await open(path, 'r')
+  try {
+    const buf = Buffer.alloc(64)
+    const { bytesRead } = await file.read(buf, 0, 64, 0)
+    return Uint8Array.from(buf.subarray(0, bytesRead))
+  } finally {
+    await file.close()
+  }
 }
 
 async function entry(projectDir: string, rel: string): Promise<MediaEntry | null> {
@@ -23,6 +38,7 @@ export function watchMedia(projectDir: string): MediaWatch {
   const since = Date.now()
   const touched = new Set<string>()
   const shown = new Map<string, number>()
+  let fake: string[] = []
   let watcher: ReturnType<typeof watch> | null = null
   try {
     watcher = watch(projectDir, { recursive: true }, (_event, file) => {
@@ -39,13 +55,26 @@ export function watchMedia(projectDir: string): MediaWatch {
     scan: () => {
       last = last.then(async () => {
         const found = await Promise.all([...touched].map((rel) => entry(projectDir, rel)))
-        return newMedia(
+        const fresh = newMedia(
           shown,
           found.filter((e): e is MediaEntry => e !== null),
           since
         )
+        // Only real media shows; a fake (text saved as "hero.png") is reported instead.
+        const real: GeneratedMedia[] = []
+        for (const m of fresh) {
+          const bytes = await head(await projectPath(projectDir, m.path)).catch(() => null)
+          if (bytes && isRealMedia(m.kind, bytes)) real.push(m)
+          else fake.push(m.path)
+        }
+        return real
       })
       return last
+    },
+    fakes: () => {
+      const out = fake
+      fake = []
+      return out
     },
     stop: () => watcher?.close()
   }

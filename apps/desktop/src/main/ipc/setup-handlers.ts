@@ -52,6 +52,14 @@ export function registerSetupHandlers(): void {
     return toResult('SETUP_SIGN_IN_FAILED', () => signIn())
   })
 
+  // A model provider for an AI that connects many (OpenCode): its own sign-in, in a terminal.
+  ipcMain.handle('setup:connect-provider', async (_e, agent: unknown, provider: unknown) => {
+    const connect = accountOf(agent)?.connectProvider
+    const id = z.string().max(80).safeParse(provider)
+    if (!connect || !id.success) return err('Unknown AI.', 'INVALID_AGENT')
+    return toResult('SETUP_SIGN_IN_FAILED', () => connect(id.data))
+  })
+
   // An API key, for an AI that can bill one (Anthropic's for Claude, OpenAI's for Codex).
   ipcMain.handle('setup:api-key', async (_e, agent: unknown, key: unknown) => {
     const apiKey = accountOf(agent)?.apiKey

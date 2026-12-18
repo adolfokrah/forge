@@ -43,6 +43,8 @@ interface SetupState {
    * it back. Resolves to the command to copy when no terminal could be opened, else null.
    */
   signInInTerminal: (agent: AgentId) => Promise<string | null>
+  /** Connects a model provider (OpenCode's own sign-in, in a terminal); resolves to the command to run by hand, or null. */
+  connectProvider: (agent: AgentId, provider: string) => Promise<string | null>
   /** Adds (or with null, removes) an API key; resolves to an error message, or null. */
   setApiKey: (agent: AgentId, key: string | null) => Promise<string | null>
 }
@@ -93,6 +95,11 @@ export const useSetup = create<SetupState>((set) => ({
   },
   signInInTerminal: async (agent) => {
     const res = await window.forge.setup.signInInTerminal(agent)
+    if (!res.success) return null
+    return res.data.opened ? null : res.data.command
+  },
+  connectProvider: async (agent, provider) => {
+    const res = await window.forge.setup.connectProvider(agent, provider)
     if (!res.success) return null
     return res.data.opened ? null : res.data.command
   },

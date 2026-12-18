@@ -41,6 +41,9 @@ async function vscodeExtensionBinary(prefix: string, binary: string): Promise<st
 }
 
 async function candidates(id: AgentId): Promise<string[]> {
+  // OpenCode's own installer puts it in ~/.opencode/bin.
+  if (id === 'opencode')
+    return [join(homedir(), '.opencode', 'bin', IS_WIN ? 'opencode.exe' : 'opencode')]
   if (id === 'antigravity') {
     return IS_WIN
       ? [join(homedir(), '.local', 'bin', 'agy.exe')]

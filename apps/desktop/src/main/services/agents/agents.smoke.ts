@@ -5,10 +5,10 @@ import { delimiter, join } from 'path'
 import { run } from '../../lib/process'
 import { installManaged, type ManagedAgent } from './managed'
 import { installAntigravity } from './antigravity/install'
-import { AGY_VERSION, CLAUDE_CODE_VERSION, CODEX_VERSION } from './pins'
+import { AGY_VERSION, CLAUDE_CODE_VERSION, CODEX_VERSION, OPENCODE_VERSION } from './pins'
 import { parseAuthStatus } from './claude/detect'
 
-// Smoke check for Forge's pinned Claude Code, Codex and Gemini on this OS (CI runs it on
+// Smoke check for Forge's pinned Claude Code, Codex, Gemini and OpenCode on this OS (CI runs it on
 // macOS, Windows and Linux, see .github/workflows/agents-smoke.yml): download and verify
 // them, then check they start, report not signed in, and Codex's app-server answers.
 // Run with `pnpm --filter forge agents:smoke`. Needs the network; no accounts or keys.
@@ -78,5 +78,29 @@ describe(`pinned agents on ${process.platform}-${process.arch}`, () => {
     const version = await run(antigravity.bin, ['--version'], { env, timeoutMs: 60_000 })
     expect(version.code).toBe(0)
     expect(version.stdout).toContain(AGY_VERSION)
+  })
+
+  it('downloads and starts the pinned OpenCode, which answers ACP', async () => {
+    const opencode = await installManaged('opencode', () => {}, fetch, agents)
+    const env = cleanEnv({
+      XDG_CONFIG_HOME: await temp('opencode'),
+      OPENCODE_DISABLE_AUTOUPDATE: '1'
+    })
+    const version = await run(opencode.bin, ['--version'], { env, timeoutMs: 60_000 })
+    expect(version.code).toBe(0)
+    expect(version.stdout).toContain(OPENCODE_VERSION)
+    const { AcpClient } = await import('@forge/harness/kits/acp')
+    const { spawn } = await import('child_process')
+    const acp = new AcpClient(
+      spawn(opencode.bin, ['acp'], { env, stdio: 'pipe' }),
+      {},
+      { name: 'OpenCode' }
+    )
+    try {
+      const init = await acp.initialize()
+      expect(init).toMatchObject({ protocolVersion: 1 })
+    } finally {
+      acp.stop()
+    }
   })
 })

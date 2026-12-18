@@ -16,6 +16,7 @@ export const antigravityHarness: Harness<AgentId, ModelOption> = {
   id: 'antigravity',
   meta: {
     product: 'Gemini',
+    serves: ['google'],
     name: 'Gemini (Antigravity)',
     planName: 'Gemini',
     maker: 'Google',
@@ -43,7 +44,7 @@ export const antigravityHarness: Harness<AgentId, ModelOption> = {
   models: async (status) => antigravityOptions(status, await antigravityModels(status)),
   readyText: (agent) =>
     `Ready · signed in with Google${agent.account ? ` (${agent.account})` : ''}`,
-  can: { slashCommands: true, projectNotes: true },
+  can: { slashCommands: true, projectNotes: true, usage: true },
   run: (turn, program) =>
     runAntigravity({
       command: program.bin,
@@ -60,6 +61,7 @@ export const antigravityHarness: Harness<AgentId, ModelOption> = {
       missed: turn.missed,
       model: turn.model,
       sessionId: turn.sessionId,
+      images: turn.images,
       instructions: turn.instructions,
       skillRoots: [...turn.tools.skillRoots, join(turn.forgePluginDir, 'skills')],
       connectors: turn.tools,

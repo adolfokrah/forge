@@ -5,7 +5,11 @@ import { defineConfig } from 'vitest/config'
 // Claude Code, Codex and Gemini, so it isn't part of `pnpm test`.
 export default defineConfig({
   resolve: {
-    alias: { '@shared': resolve('src/shared'), '@renderer': resolve('src/renderer/src') }
+    alias: {
+      '@shared': resolve('src/shared'),
+      '@forge/harness': resolve('../../packages/harness/src'),
+      '@renderer': resolve('src/renderer/src')
+    }
   },
   test: {
     include: ['src/main/**/*.smoke.ts'],
