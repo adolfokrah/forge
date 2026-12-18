@@ -1,17 +1,25 @@
 import {
+  Browsers,
   Globe,
+  type Icon,
   SquaresFour as LayoutDashboard,
   ChatTeardrop as MessageSquare
 } from '@phosphor-icons/react'
 import { useShortcuts } from '../../hooks/useShortcuts'
+import type { ShortcutGroup } from '../../lib/shortcuts'
 import { IconTile } from '../layout/IconTile'
 import { PageHeader } from '../layout/PageHeader'
 import { SettingRow } from '../layout/SettingRow'
 import { SettingsRows } from '../layout/SettingsRows'
 import { ShortcutKeys } from './ShortcutKeys'
 
-/** Each group's icon. */
-const GROUP_ICON = { Everywhere: Globe, Chat: MessageSquare, 'Design board': LayoutDashboard }
+/** Each group's icon (typed by group, so a new group can't go without one). */
+const GROUP_ICON: Record<ShortcutGroup, Icon> = {
+  Everywhere: Globe,
+  Chat: MessageSquare,
+  'Project tabs': Browsers,
+  'Design board': LayoutDashboard
+}
 
 /** Keyboard shortcuts, grouped by where they work: what each does and its keys. */
 export function ShortcutsPage(): React.JSX.Element {
