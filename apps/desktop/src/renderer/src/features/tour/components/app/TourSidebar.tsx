@@ -33,7 +33,7 @@ export function TourSidebar({
         </span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-0.5 px-2">
-        <span className={cn(SIDE_ROW, 'mb-1.5 border border-line-soft bg-ink-3 text-paper')}>
+        <span className={SIDE_ROW}>
           <Icon name="add" /> New chat
         </span>
         <span className={SIDE_ROW}>
