@@ -31,7 +31,7 @@ export function Hero(): React.JSX.Element {
             className="blur-in mt-5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-sm text-faint lg:justify-start"
             style={{ '--d': '640ms' } as React.CSSProperties}
           >
-            Choose from OpenCode’s models, including free options, or use the AI plans you already have:
+            Your AI plans, plus free OpenCode models:
             <span className="inline-flex items-center gap-1.5 text-paper">
               <img src="/claude.svg" alt="" width={16} height={16} className="size-4" />
               Claude,
