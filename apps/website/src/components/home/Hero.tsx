@@ -59,7 +59,7 @@ export function Hero(): React.JSX.Element {
           </div>
         </div>
 
-        <div className="blur-in" style={{ '--d': '300ms' } as React.CSSProperties}>
+        <div className="blur-in hidden lg:block" style={{ '--d': '300ms' } as React.CSSProperties}>
           <HeroObject />
         </div>
       </div>
