@@ -196,6 +196,7 @@ export const MORE_CONNECTORS = 8
 export const AI_LOGOS = [
   ['claude-code-tile', 'Claude Code'],
   ['chatgpt-tile', 'GPT'],
+  ['opencode-tile', 'OpenCode'],
   ['deepseek-tile', 'DeepSeek']
 ]
 
