@@ -4,10 +4,10 @@ import { cn } from '@renderer/lib/cn'
 import { FOLD_CHARS } from '../lib/constants'
 import { useUserText } from '../hooks/useUserText'
 
-/** The user's words. A leading /skill shows as a chip; very long pastes fold. */
+/** The user's words. A leading /skill (or /plugin:skill) shows as a chip; very long pastes fold. */
 export function UserText({ text }: { text: string }): React.JSX.Element {
   const { open, setOpen } = useUserText()
-  const m = text.match(/^\/([a-z0-9][a-z0-9-]*)(\s[\s\S]*)?$/)
+  const m = text.match(/^\/([a-z0-9][a-z0-9-]*(?::[a-z0-9][a-z0-9-]*)?)(\s[\s\S]*)?$/)
   const body = m ? (m[2] ?? '').trim() : text
   const long = body.length > FOLD_CHARS || body.split('\n').length > 24
   return (

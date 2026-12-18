@@ -372,7 +372,8 @@ export function runClaude(opts: {
       clearTimeout(followUp)
       if (!finished) {
         const message =
-          signal === 'SIGTERM'
+          // Claude Code catches the signal and exits with 143 (128 + SIGTERM) itself.
+          signal === 'SIGTERM' || code === 143
             ? 'Stopped.'
             : stderr.slice(-3).join('\n') || `Claude stopped (code ${code}).`
         opts.onEvent({ type: 'done', ok: false, message })

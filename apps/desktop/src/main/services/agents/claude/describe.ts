@@ -11,6 +11,8 @@ export function describeFile(path: string): string {
     return 'the list of installed packages'
   if (/(^|\/)\.gitignore$/.test(path)) return 'the list of files kept out of GitHub'
   if (/(^|\/)AGENTS\.md$|(^|\/)CLAUDE\.md$/.test(path)) return 'the notes for the AI'
+  const skill = path.match(/\/skills\/([^/]+)\/SKILL\.md$/)
+  if (skill) return `the ${skill[1]} skill`
   if (/\.claude\/skills\//.test(path)) return 'a skill'
   if (/(^|\/)vite\.config\./.test(path)) return 'the build settings'
   if (/(^|\/)tsconfig.*\.json$/.test(path)) return 'the code settings'
