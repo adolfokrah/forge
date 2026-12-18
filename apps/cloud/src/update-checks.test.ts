@@ -119,17 +119,17 @@ describe('update checks through Forge Cloud', () => {
 })
 
 describe('extra sites this month', () => {
-  it('charges Pro for sites beyond 3, by the month’s peak', async () => {
-    const SITES = fakeKV({ 'peak-sites:2026-12:7': '5' })
+  it('charges Pro for sites beyond 5, by the month’s peak', async () => {
+    const SITES = fakeKV({ 'peak-sites:2026-12:7': '7' })
     const env = { SITES } as never
     const now = new Date('2026-12-10T00:00:00Z')
     expect(await extraSitesThisMonth(env, 7, 'pro', now)).toEqual({
-      peak: 5,
+      peak: 7,
       billable: 2,
       cents: 600
     })
     expect(await extraSitesThisMonth(env, 7, 'free', now)).toEqual({
-      peak: 5,
+      peak: 7,
       billable: 0,
       cents: 0
     })

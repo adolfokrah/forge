@@ -847,14 +847,14 @@ describe('plan limits', () => {
     expect((await publish(e, 'one')).status).toBe(200)
   })
 
-  it('Pro hosts more than 3 sites and pays $3 for each extra, once, on the month’s peak', async () => {
+  it('Pro hosts more than 5 sites and pays $3 for each extra, once, on the month’s peak', async () => {
     onPro()
     const e = env({ 'customer:1': 'cus_1' })
-    for (const n of ['site-a', 'site-b', 'site-c', 'site-d'])
+    for (const n of ['site-a', 'site-b', 'site-c', 'site-d', 'site-e', 'site-f'])
       expect((await publish(e, n)).status).toBe(200)
-    expect(await e.SITES.get(`peak-sites:${month}:1`)).toBe('4')
-    expect((await call(e, 'DELETE', '/v1/sites/site-d')).status).toBe(200)
-    expect(await e.SITES.get(`peak-sites:${month}:1`)).toBe('4')
+    expect(await e.SITES.get(`peak-sites:${month}:1`)).toBe('6')
+    expect((await call(e, 'DELETE', '/v1/sites/site-f')).status).toBe(200)
+    expect(await e.SITES.get(`peak-sites:${month}:1`)).toBe('6')
     const { billExtraSites } = await import('./limits')
     await billExtraSites(e, 1, month)
     await billExtraSites(e, 1, month)
@@ -889,7 +889,7 @@ describe('plan limits', () => {
       sites: { used: number; included: number; extraPrice: number }
       domains: { used: number; included: number }
     }
-    expect(body.sites).toEqual({ used: 1, included: 3, extraPrice: 300 })
+    expect(body.sites).toEqual({ used: 1, included: 5, extraPrice: 300 })
     expect(body.domains).toEqual({ used: 1, included: 2 })
   })
 })
