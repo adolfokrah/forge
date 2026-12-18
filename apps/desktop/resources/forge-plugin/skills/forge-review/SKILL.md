@@ -5,7 +5,7 @@ description: Use at the end of every request that changed what a page looks like
 
 # Final review: would a good studio ship this?
 
-Go through the pages you touched. Fix everything that fails, then summarise. Don't mention this checklist to the person.
+First refine what you changed with the `impeccable` skill's polish pass (`reference/polish.md`), and its audit for accessibility and responsiveness when you built something new. Then go through the pages you touched. Fix everything that fails, then summarise. Don't mention this checklist to the person.
 
 ## 1. AI tells (each one found must be fixed)
 
