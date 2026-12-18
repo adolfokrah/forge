@@ -37,8 +37,10 @@ export function AgentRow({
         <ItemTitle className={NAME}>
           <span>{access.name}</span>
           {access.ready && isDefault && <Badge>Default</Badge>}
-          {!access.ready && access.optional && (
-            <Badge variant="outline">{access.badge ?? 'Optional'}</Badge>
+          {access.badge ? (
+            <Badge variant="outline">{access.badge}</Badge>
+          ) : (
+            !access.ready && access.optional && <Badge variant="outline">Optional</Badge>
           )}
         </ItemTitle>
         <ItemDescription className={DETAIL}>{access.status}</ItemDescription>

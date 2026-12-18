@@ -1,6 +1,6 @@
 import type { HarnessInfo, HarnessMeta } from '@shared/models'
 
-// The four harnesses' info as the main process sends it, for renderer tests.
+// The harnesses' info as the main process sends it, for renderer tests.
 
 const info = (
   id: string,
@@ -19,6 +19,28 @@ const info = (
 })
 
 export const HARNESS_INFOS: HarnessInfo[] = [
+  info(
+    'opencode',
+    {
+      product: 'OpenCode',
+      name: 'OpenCode',
+      planName: 'OpenCode',
+      maker: 'OpenCode',
+      bills: 'OpenCode (free, or your providers)',
+      about:
+        'Builds with free OpenCode models, or any model provider you connect. Forge downloads OpenCode once (about 65 MB).',
+      signInLabel: 'Connect a provider',
+      signedOutText: 'Connect a model provider in OpenCode.',
+      badge: 'Free models',
+      fallback: true
+    },
+    null,
+    true,
+    [
+      { id: 'chatgpt', label: 'ChatGPT Plus or Pro', kind: 'plan', note: 'Sign in with ChatGPT' },
+      { id: 'openrouter', label: 'OpenRouter', kind: 'key', note: 'Hundreds of models' }
+    ]
+  ),
   info(
     'claude',
     {
@@ -72,26 +94,5 @@ export const HARNESS_INFOS: HarnessInfo[] = [
       'Builds with Gemini models. Forge downloads Google’s Antigravity CLI once (about 100 MB; Windows about 300 MB).',
     signInLabel: 'Sign in with Google',
     signedOutText: 'Sign in with Google to use Gemini.'
-  }),
-  info(
-    'opencode',
-    {
-      product: 'OpenCode',
-      name: 'OpenCode',
-      planName: 'OpenCode',
-      maker: 'OpenCode',
-      bills: 'OpenCode (free, or your providers)',
-      about:
-        'Builds with free OpenCode models, or any model provider you connect. Forge downloads OpenCode once (about 65 MB).',
-      signInLabel: 'Connect a provider',
-      signedOutText: 'Connect a model provider in OpenCode.',
-      badge: 'Free, no account'
-    },
-    null,
-    true,
-    [
-      { id: 'chatgpt', label: 'ChatGPT Plus or Pro', kind: 'plan', note: 'Sign in with ChatGPT' },
-      { id: 'openrouter', label: 'OpenRouter', kind: 'key', note: 'Hundreds of models' }
-    ]
-  )
+  })
 ]

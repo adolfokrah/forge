@@ -145,8 +145,13 @@ export interface HarnessMeta {
   tile: string
   /** Forge can't build without it (Claude); the others are shown as optional. */
   required?: boolean
-  /** A short tag next to its name in Setup instead of "Optional" ("Free, no account"). */
+  /** A short tag next to its name in Setup ("Free models"), instead of "Optional". */
   badge?: string
+  /**
+   * Listed first (it costs nothing), but the default AI only when no other AI is ready:
+   * someone with their own plan keeps building with it.
+   */
+  fallback?: boolean
   /**
    * The model makers whose models this harness runs itself (models.dev ids: "anthropic",
    * "openai"). Another harness's copies of them are hidden while this one has models.

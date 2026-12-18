@@ -9,13 +9,14 @@ import { opencodeHarness } from './opencode/harness'
 // Every AI helper Forge can run. Adding one: write its harness (see packages/harness)
 // and list it here.
 
-// The order is the model picker's and the setup screen's.
+// The order is the model picker's and the setup screen's: OpenCode's free models first.
+// The default AI is the first ready one that isn't a fallback (meta.fallback).
 export const HARNESSES: Harness<AgentId, ModelOption>[] = [
+  opencodeHarness,
   claudeHarness,
   codexHarness,
   deepseekHarness,
-  antigravityHarness,
-  opencodeHarness
+  antigravityHarness
 ]
 
 /** The harness for an AI, by its id. */

@@ -106,5 +106,8 @@ export async function listModels(agents: AgentStatus[]): Promise<ModelOption[]> 
     )
   )
   const serves = HARNESSES.map((h) => ({ agent: h.id, makers: h.meta.serves ?? [] }))
-  return withoutDuplicates(lists.flat(), serves)
+  const fallbacks = new Set(HARNESSES.filter((h) => h.meta.fallback).map((h) => h.id))
+  return withoutDuplicates(lists.flat(), serves).map((m) =>
+    fallbacks.has(m.agent) ? { ...m, fallback: true } : m
+  )
 }

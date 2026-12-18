@@ -3,7 +3,7 @@ import { Icon } from '@renderer/components/ui/Icon'
 import { useStarPrompt } from '../hooks/useStarPrompt'
 
 /**
- * A small card at the chat's top right, once, after Forge's first finished reply: a GitHub
+ * A small card at the chat's top right, once, after Forge first builds something: a GitHub
  * star helps more people find Forge.
  */
 export function StarPrompt({ projectId }: { projectId: string }): React.JSX.Element | null {

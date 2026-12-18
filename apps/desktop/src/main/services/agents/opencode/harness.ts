@@ -40,7 +40,8 @@ export const opencodeHarness: Harness<AgentId, ModelOption> = defineAcpHarness({
     signInLabel: 'Connect a provider',
     signedOutText: 'Connect a model provider in OpenCode.',
     tile,
-    badge: 'Free, no account'
+    badge: 'Free models',
+    fallback: true
   },
   // OpenCode runs "/" commands itself. It doesn't read the project's notes here (its
   // project config is off), so Forge adds them to the instructions.

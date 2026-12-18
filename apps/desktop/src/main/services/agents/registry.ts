@@ -5,14 +5,19 @@ import { HARNESSES, harnessFor } from './harnesses'
 
 /** Every AI on this computer: installed, signed in, which account, and its ready line. */
 export async function detectAgents(): Promise<AgentStatus[]> {
-  return (await detectAll()).map(withReadyText)
+  return (await detectAll()).map(withHarnessInfo)
 }
 
-/** Its harness's "Ready · …" line, on an installed AI. */
-function withReadyText(status: AgentStatus): AgentStatus {
+/** Its harness's "Ready · …" line and whether it is a fallback, on an installed AI. */
+function withHarnessInfo(status: AgentStatus): AgentStatus {
   if (!status.installed) return status
-  const readyText = harnessFor(status.id).readyText?.(status)
-  return readyText ? { ...status, readyText } : status
+  const harness = harnessFor(status.id)
+  const readyText = harness.readyText?.(status)
+  return {
+    ...status,
+    ...(readyText ? { readyText } : {}),
+    ...(harness.meta.fallback ? { fallback: true } : {})
+  }
 }
 
 async function detectAll(): Promise<AgentStatus[]> {

@@ -32,7 +32,8 @@ export function detectAgents(): void {
 /** The agent Forge uses by default: the first ready one, in the harnesses' order (Claude first). */
 export function defaultAgent(agents: AgentStatus[] | null): AgentStatus | null {
   const ready = (agents ?? []).filter((a) => a.installed && a.loggedIn !== false)
-  return ready[0] ?? null
+  // A fallback (OpenCode's free models) is listed first but is the default only on its own.
+  return ready.find((a) => !(a.installed && a.fallback)) ?? ready[0] ?? null
 }
 
 /**

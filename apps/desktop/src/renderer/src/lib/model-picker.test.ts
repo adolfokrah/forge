@@ -40,13 +40,30 @@ describe('model picker', () => {
       agents,
       HARNESS_INFOS
     )
+    // OpenCode's free models come first.
     expect(rows.map((r) => [r.name, r.status, r.ready])).toEqual([
+      ['OpenCode', 'Set it up to use it', false],
       ['Claude', 'Claude pro · signed in', true],
       ['ChatGPT', 'Sign in to use it', false],
       ['DeepSeek', 'Set it up to use it', false],
-      ['Gemini', 'Set it up to use it', false],
-      ['OpenCode', 'Set it up to use it', false]
+      ['Gemini', 'Set it up to use it', false]
     ])
+  })
+
+  it('calls a ready free AI by its tag', () => {
+    const agents = [
+      {
+        id: 'opencode',
+        installed: true,
+        path: '/o',
+        version: null,
+        loggedIn: true,
+        account: null,
+        plan: null
+      }
+    ] as AgentStatus[]
+    const rows = planRows([model({ agent: 'opencode' })], agents, HARNESS_INFOS)
+    expect(rows[0]).toMatchObject({ name: 'OpenCode', status: 'Free models · ready', ready: true })
   })
 
   it('shortens model names', () => {
