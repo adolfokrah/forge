@@ -23,8 +23,8 @@ export function Hero(): React.JSX.Element {
             className="blur-in mt-6 max-w-[46ch] text-lg leading-relaxed text-muted text-pretty"
             style={{ '--d': '520ms' } as React.CSSProperties}
           >
-            Build websites, web apps, mobile apps, desktop apps and designs, or edit videos by
-            describing what you want to make or change. Forge uses AI to make it happen. No coding experience needed.
+            Build websites, mobile apps, desktop apps and designs, or edit videos. Describe what you
+            want to make or change and Forge builds it. No coding experience needed.
           </p>
 
           <p
