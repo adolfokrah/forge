@@ -5,7 +5,7 @@ import type { AddressInfo } from 'net'
 import { emit } from '../../lib/events'
 import * as tools from './tools'
 import { SERVER_NAME, TOOLS } from './tool-list'
-import { setAsker } from './permission'
+import { setAsker, withAsker } from './permission'
 import type { AskUser } from '../agents/ask-user'
 
 // "forge-browser": an MCP server (Streamable HTTP, JSON replies) that Claude and
@@ -16,7 +16,7 @@ export { CLAUDE_TOOL_NAMES, SERVER_NAME, TOOLS } from './tool-list'
 
 /* ---------- tokens: one per AI run ---------- */
 
-const tokens = new Map<string, string>()
+const tokens = new Map<string, { projectId: string; ask?: AskUser }>()
 
 /**
  * A token for one AI run, reaching only that run's project, and a way to revoke it.
@@ -24,7 +24,7 @@ const tokens = new Map<string, string>()
  */
 export function grant(projectId: string, ask?: AskUser): { token: string; revoke: () => void } {
   const token = randomBytes(24).toString('hex')
-  tokens.set(token, projectId)
+  tokens.set(token, { projectId, ask })
   const unask = ask ? setAsker(projectId, ask) : null
   return {
     token,
@@ -33,7 +33,8 @@ export function grant(projectId: string, ask?: AskUser): { token: string; revoke
       unask?.()
       // A hidden page the AI opened while the person was elsewhere (see background-page.ts),
       // once no other chat's run in the project may still use it.
-      if (![...tokens.values()].includes(projectId)) closeBackgroundPage(projectId)
+      if (![...tokens.values()].some((t) => t.projectId === projectId))
+        closeBackgroundPage(projectId)
     }
   }
 }
@@ -139,8 +140,8 @@ export function browserServerUrl(): Promise<string> {
   if (starting) return starting
   starting = new Promise((resolve, reject) => {
     const s = createServer(async (req, res) => {
-      const projectId = tokens.get(req.headers.authorization?.match(/^Bearer\s+(\S+)$/)?.[1] ?? '')
-      if (!projectId) {
+      const run = tokens.get(req.headers.authorization?.match(/^Bearer\s+(\S+)$/)?.[1] ?? '')
+      if (!run) {
         res.writeHead(401).end()
         return
       }
@@ -153,7 +154,11 @@ export function browserServerUrl(): Promise<string> {
         const parsed = JSON.parse(await body(req)) as Rpc | Rpc[]
         const batch = Array.isArray(parsed)
         const out = (
-          await Promise.all((batch ? parsed : [parsed]).map((m) => handle(projectId, m)))
+          await Promise.all(
+            (batch ? parsed : [parsed]).map((m) =>
+              withAsker(run.ask, () => handle(run.projectId, m))
+            )
+          )
         ).filter((r) => r !== null)
         if (!out.length) {
           res.writeHead(202).end()

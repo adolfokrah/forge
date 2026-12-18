@@ -5,6 +5,7 @@ import type { GeneratedMedia } from '@shared/models'
 import { projectPath } from '../../files/safe-write'
 import { mediaKind, newMedia, watchedMedia, type MediaEntry } from './files'
 import { isRealMedia } from './real-media'
+import { joinClaims } from './claims'
 
 // Watches the project while the AI works, so every image or video it saves (for the
 // site, in .forge/generated, anywhere) shows in the chat, wherever it put it.
@@ -39,6 +40,7 @@ export function watchMedia(projectDir: string): MediaWatch {
   const touched = new Set<string>()
   const shown = new Map<string, number>()
   let fake: string[] = []
+  const claims = joinClaims(projectDir)
   let watcher: ReturnType<typeof watch> | null = null
   try {
     watcher = watch(projectDir, { recursive: true }, (_event, file) => {
@@ -55,11 +57,11 @@ export function watchMedia(projectDir: string): MediaWatch {
     scan: () => {
       last = last.then(async () => {
         const found = await Promise.all([...touched].map((rel) => entry(projectDir, rel)))
-        const fresh = newMedia(
-          shown,
-          found.filter((e): e is MediaEntry => e !== null),
-          since
-        )
+        const entries = found.filter((e): e is MediaEntry => e !== null)
+        const fresh = newMedia(shown, entries, since).filter((m) => {
+          const at = entries.find((e) => e.path === m.path)?.mtimeMs ?? 0
+          return claims.claim(m.path, at)
+        })
         // Only real media shows; a fake (text saved as "hero.png") is reported instead.
         const real: GeneratedMedia[] = []
         for (const m of fresh) {
@@ -76,7 +78,10 @@ export function watchMedia(projectDir: string): MediaWatch {
       fake = []
       return out
     },
-    stop: () => watcher?.close()
+    stop: () => {
+      watcher?.close()
+      claims.leave()
+    }
   }
 }
 
