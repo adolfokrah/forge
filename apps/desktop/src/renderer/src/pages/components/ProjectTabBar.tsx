@@ -196,9 +196,11 @@ export function ProjectTabBar({
           site.hasApp && (
             <>
               <GitHubBar projectId={projectId} />
-              {/* A mobile app goes to the App Store and Google Play, a website to the web. */}
+              {/* A mobile app goes to the App Store and Google Play, a website to the web:
+                  Publish shows while the site itself is on screen (the AI can publish from
+                  anywhere when asked). */}
               {site.hasPhone && <StoresButton projectId={projectId} />}
-              {site.hasWebsite && (
+              {site.hasWebsite && tab === 'preview' && site.siteShowing && (
                 <PublishButton projectId={projectId} openAnalytics={() => show('analytics')} />
               )}
             </>
