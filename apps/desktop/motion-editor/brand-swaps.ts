@@ -129,3 +129,8 @@ export function applyBrandSwaps(file: string, code: string, swaps = BRAND_SWAPS)
   }
   return out
 }
+
+/** The swapped files a build never changed (it must change every one of them). */
+export function unappliedSwapFiles(changed: Set<string>, swaps = BRAND_SWAPS): string[] {
+  return [...new Set(swaps.map((s) => s.file))].filter((f) => !changed.has(f))
+}
