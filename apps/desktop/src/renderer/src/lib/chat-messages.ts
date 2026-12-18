@@ -52,6 +52,21 @@ export function applyEvent(msg: AssistantMessage, e: AgentEvent): AssistantMessa
       else parts.push({ kind: 'text', text: e.delta })
       return { ...msg, parts }
     case 'step-start':
+      // The same step again says more about it (its command): updated where it is.
+      if (parts.some((p) => p.kind === 'steps' && p.steps.some((s) => s.id === e.step.id)))
+        return {
+          ...msg,
+          parts: parts.map((p) =>
+            p.kind === 'steps'
+              ? {
+                  kind: 'steps',
+                  steps: p.steps.map((s) =>
+                    s.id === e.step.id ? { ...s, label: e.step.label, detail: e.step.detail } : s
+                  )
+                }
+              : p
+          )
+        }
       if (last?.kind === 'steps')
         parts[parts.length - 1] = { kind: 'steps', steps: [...last.steps, e.step] }
       else parts.push({ kind: 'steps', steps: [e.step] })

@@ -61,5 +61,20 @@ describe('making pictures with OpenRouter', () => {
     expect((await readFile(join(dir, path))).toString('base64')).toBe(PNG)
     expect(sent).toContain('image_url')
     expect(nameFor('!!!')).toBe('image')
+    // A JPEG asked for as ".png" is saved as what it is.
+    const jpeg = (async () => ({
+      status: 200,
+      json: async () => reply(`data:image/jpeg;base64,${PNG}`)
+    })) as unknown as typeof fetch
+    expect(
+      await makeImage({
+        projectDir: dir,
+        prompt: 'x',
+        references: [],
+        path: 'public/hero.png',
+        key: 'k',
+        fetchImpl: jpeg
+      })
+    ).toBe('public/hero.jpg')
   })
 })

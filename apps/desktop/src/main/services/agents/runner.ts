@@ -12,7 +12,13 @@ import { autoBackup } from '../github/projects'
 import { afterReply, runApprovedNow } from '../projects/setup'
 import { snapshotChanges, snapshotRunInputs } from '../projects/run-snapshot'
 import { agentInstructions, FORGE_PLUGIN_DIR } from './instructions'
-import { browserServerUrl, CLAUDE_TOOL_NAMES, grant, SERVER_NAME } from '../browser/mcp-server'
+import {
+  browserServerUrl,
+  CLAUDE_TOOL_NAMES,
+  TOOLS,
+  grant,
+  SERVER_NAME
+} from '../browser/mcp-server'
 import { getPermissionLevel, onPermissionChange } from '../settings/permissions'
 import { runConnectors } from '../connectors/run-config'
 import { copyProjectSkills } from './project-skills'
@@ -286,7 +292,8 @@ export async function sendMessage({
     token: browser.token,
     envVar: 'FORGE_BROWSER_TOKEN',
     // The AI uses the preview every turn: its tools' arguments must never be guessed.
-    alwaysLoad: true
+    alwaysLoad: true,
+    titles: Object.fromEntries(TOOLS.map((t) => [t.name, t.title]))
   })
   connectors.alwaysTools.push(...CLAUDE_TOOL_NAMES)
   const instructions =

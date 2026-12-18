@@ -317,7 +317,7 @@ export const TOOLS: Tool[] = [
     name: 'make_image',
     title: 'Made a picture',
     description:
-      'Make a picture (a photo, an illustration, a wallpaper, a hero image) with an image model, and save it in the project; it shows in the chat by itself. prompt: what it shows, in detail (subject, style, light, framing). references: project paths of pictures to match or use (an attached screenshot, a logo), up to 4. path: where to save it (e.g. "public/images/hero.png"); by default .forge/generated. Use this for every picture you make: never write text into an image file.',
+      'Make a picture (a photo, an illustration, a wallpaper, a hero image) with an image model, and save it in the project; it shows in the chat by itself. prompt: what it shows, in detail (subject, style, light, framing). references: project paths of pictures to match or use (an attached screenshot, a logo), up to 4. path: where to save it (e.g. "public/images/hero.png"); by default .forge/generated. Use this for every picture you make: never write text into an image file. The model redraws references, it never copies them exactly: to show a real screenshot as it is (on a monitor, in a mockup), make the scene here, then place the screenshot on it with code. The file may be saved under another extension than asked (a JPEG as .jpg): use the path this returns.',
     inputSchema: {
       type: 'object',
       properties: {

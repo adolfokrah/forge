@@ -1,3 +1,4 @@
+import type { McpServer } from '../../contract/turn'
 // ACP `session/update` payloads, turned into the pieces of Forge's events: message
 // text, tool steps with their output, and the plan's to-do list.
 
@@ -59,14 +60,20 @@ export function tail(text: string): string {
  * An MCP tool's call in plain words, for agents that name them `<server>_<tool>`
  * (OpenCode): "shop_list_orders" is "Use shop: list orders". Null for anything else.
  */
-export function mcpToolLabel(title: string, servers: string[]): string | null {
-  for (const server of servers) {
-    const prefix = `${server.replace(/[^\w-]/g, '_')}_`
-    if (title.startsWith(prefix) && title.length > prefix.length)
-      return `Use ${server}: ${title.slice(prefix.length).replace(/[_.]/g, ' ')}`
+export function mcpToolLabel(title: string, servers: AcpServerNames): string | null {
+  for (const entry of servers) {
+    const server = typeof entry === 'string' ? { name: entry } : entry
+    const prefix = `${server.name.replace(/[^\w-]/g, '_')}_`
+    if (title.startsWith(prefix) && title.length > prefix.length) {
+      const tool = title.slice(prefix.length)
+      return server.titles?.[tool] ?? `Use ${server.name}: ${tool.replace(/[_.]/g, ' ')}`
+    }
   }
   return null
 }
+
+/** The session's MCP servers: names, or servers with their tools' plain-word titles. */
+export type AcpServerNames = (string | Pick<McpServer, 'name' | 'titles'>)[]
 
 /** Plain words for a tool an agent names only by its id (OpenCode's "skill"). */
 const TOOL_LABEL: Record<string, string> = {
@@ -78,16 +85,24 @@ const TOOL_LABEL: Record<string, string> = {
   task: 'Asked a helper',
   glob: 'Looked for files',
   grep: 'Searched the project',
-  list: 'Looked through a folder'
+  list: 'Looked through a folder',
+  // Tools an agent may name a step by before it says more (OpenCode's first update).
+  bash: KIND_LABEL.execute,
+  read: KIND_LABEL.read,
+  write: KIND_LABEL.edit,
+  edit: KIND_LABEL.edit
 }
 
 /** The label and detail a step shows, from whatever the tool call describes. */
-export function stepFor(update: AcpUpdate, servers: string[] = []): AgentStep {
+export function stepFor(update: AcpUpdate, servers: AcpServerNames = []): AgentStep {
   const kind = typeof update.kind === 'string' ? update.kind : 'other'
   const title = typeof update.title === 'string' ? update.title.trim() : ''
-  const label = title
-    ? (mcpToolLabel(title, servers) ?? TOOL_LABEL[title] ?? title)
-    : (KIND_LABEL[kind] ?? KIND_LABEL.other)
+  const command = (update.rawInput as { command?: unknown } | undefined)?.command
+  // A command as the title ("sed -n …") reads as "Run a command", with the command below.
+  const label =
+    title && title !== command
+      ? (mcpToolLabel(title, servers) ?? TOOL_LABEL[title] ?? title)
+      : (KIND_LABEL[kind] ?? (command ? KIND_LABEL.execute : KIND_LABEL.other))
   const locations = Array.isArray(update.locations) ? update.locations : []
   const paths = locations
     .map((l) => (l as { path?: unknown }).path)

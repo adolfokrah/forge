@@ -71,8 +71,11 @@ export async function makeImage(o: MakeImage): Promise<string> {
   const image = imageFromReply(reply)
   if ('error' in image) throw new Error(image.error)
   const ext = EXT[image.mimeType] ?? 'png'
-  const path =
-    o.path?.trim() || `${MEDIA_DIR}/${nameFor(o.prompt)}-${Date.now().toString(36)}.${ext}`
+  // The name says what the file is: a JPEG the model made is never saved as ".png".
+  const asked = o.path?.trim()
+  const path = asked
+    ? asked.replace(/\.(png|jpe?g|webp|gif)$/i, '') + `.${ext}`
+    : `${MEDIA_DIR}/${nameFor(o.prompt)}-${Date.now().toString(36)}.${ext}`
   await writeProjectFile(o.projectDir, path, Buffer.from(image.data, 'base64'))
   return path
 }

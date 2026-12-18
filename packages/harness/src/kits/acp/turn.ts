@@ -84,7 +84,7 @@ export function runAcpTurn<S extends AcpSessionBase>(opts: AcpTurnOptions<S>): R
   let finished = false
   let cancelled = false
   let turnText = ''
-  const started = new Set<string>()
+  const started = new Map<string, string>()
   const closed = new Set<string>()
   let cleanup: (() => Promise<void>) | undefined
   // The session the turn runs in, once open (Stop cancels its turn).
@@ -118,9 +118,13 @@ export function runAcpTurn<S extends AcpSessionBase>(opts: AcpTurnOptions<S>): R
     if (update.sessionUpdate === 'tool_call' || update.sessionUpdate === 'tool_call_update') {
       const id = String(update.toolCallId ?? '')
       if (!id) return
-      if (!started.has(id)) {
-        started.add(id)
-        opts.onEvent({ type: 'step-start', step: stepFor(update, servers) })
+      // A later update may say more (OpenCode names a step "bash", then sends the
+      // command): the step is sent again with the same id, and the chat updates it.
+      const step = stepFor(update, servers)
+      const said = `${step.label}\n${step.detail ?? ''}`
+      if (!started.has(id) || (started.get(id) !== said && (update.title || update.rawInput))) {
+        started.set(id, said)
+        opts.onEvent({ type: 'step-start', step })
       }
       const output = blocksText(update.content)
       if (output.trim()) opts.onEvent({ type: 'step-output', id, text: tail(output) })
@@ -137,7 +141,7 @@ export function runAcpTurn<S extends AcpSessionBase>(opts: AcpTurnOptions<S>): R
   }
 
   // The session's MCP servers, so their tools read as "Use shop: list orders".
-  const servers = opts.mcp.map((m) => m.name)
+  const servers = opts.mcp
   // The permission level now: the person may change it mid-reply (setPermissions).
   let permissions = opts.permissions
 

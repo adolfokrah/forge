@@ -5,7 +5,7 @@
 import type { PermissionLevel } from '../../contract/events'
 import type { AskUser } from '../../contract/turn'
 import type { AcpPermissionRequest } from './client'
-import { mcpToolLabel } from './updates'
+import { mcpToolLabel, type AcpServerNames } from './updates'
 
 /** The option id to answer with, or null to cancel the tool. `name` titles a card with no title. */
 export async function answerPermission(
@@ -14,7 +14,7 @@ export async function answerPermission(
   ask: AskUser,
   name: string,
   /** The MCP servers the session has, so their tools are named in plain words. */
-  servers: string[] = []
+  servers: AcpServerNames = []
 ): Promise<string | null> {
   const allowOnce = request.options.find((o) => o.kind === 'allow_once')?.optionId
   const allowAlways = request.options.find((o) => o.kind === 'allow_always')?.optionId

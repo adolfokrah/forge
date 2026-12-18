@@ -31,6 +31,8 @@ export interface McpServer {
    * (Forge's browser: the AI uses it every turn, and guessed arguments fail).
    */
   alwaysLoad?: boolean
+  /** Its tools in plain words for the chat, by tool name ("make_image": "Made a picture"). */
+  titles?: Record<string, string>
 }
 
 /** The tools and skills a turn gets on top of the harness's own. */
