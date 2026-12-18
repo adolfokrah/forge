@@ -12,6 +12,33 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.4.2',
+    date: '2026-12-18',
+    title: 'Reviews that write themselves',
+    summary:
+      'Ask for a review and your AI writes the title and note from your changes. Every kind of project can start from a folder or GitHub.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          'Ask for a review fills in the title and the note for the reviewer from your changes. Change them if you like, or send as is.'
+        ]
+      },
+      {
+        heading: 'Improved',
+        items: [
+          'Design, Motion, Mobile and Desktop projects can start from a folder or a GitHub repository, like websites.'
+        ]
+      },
+      {
+        heading: 'Fixed',
+        items: [
+          'A desktop app built in Forge no longer stops the previews Forge is running when it opens.'
+        ]
+      }
+    ]
+  },
+  {
     version: '0.4.1',
     date: '2026-12-18',
     title: 'Straight to typing',
