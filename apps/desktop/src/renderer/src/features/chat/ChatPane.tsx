@@ -4,6 +4,7 @@ import { BackgroundToast } from './components/BackgroundToast'
 import { ChatHeader } from './components/ChatHeader'
 import { Composer } from './components/Composer'
 import { MessageList } from './components/MessageList'
+import { StarPrompt } from './components/StarPrompt'
 import { ImageViewer } from './components/viewer/ImageViewer'
 import { VideoViewer } from './components/viewer/VideoViewer'
 import { useChatPane } from './hooks/useChatPane'
@@ -25,6 +26,7 @@ export function ChatPane({ projectId }: { projectId: string }): React.JSX.Elemen
     >
       <ChatHeader projectId={projectId} />
       <BackgroundToast projectId={projectId} />
+      <StarPrompt projectId={projectId} />
       <MessageList projectId={projectId} />
       <Composer projectId={projectId} />
       {drop.dragging && <DropOverlay kinds={drop.kinds} />}
