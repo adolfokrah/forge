@@ -1,6 +1,7 @@
 import { mergeInProgress, saveVersion } from '../history/git'
 import { getProject } from '../projects/store'
 import { addToReview, sendForReview } from './reviews'
+import { gitRun } from './git-remote'
 import { branch, remote } from './local-repo'
 import { syncStatus } from './status'
 import { sync } from './sync'
@@ -14,7 +15,16 @@ const NOT_ON_GITHUB =
 
 async function project(projectId: string): Promise<string> {
   const { path } = await getProject(projectId)
-  if (!(await remote(path))) throw new Error(NOT_ON_GITHUB)
+  if (!(await remote(path))) {
+    // Another service (GitLab, Bitbucket, a company server): the person's own git login
+    // reaches it, so the AI uses git there itself.
+    const origin = await gitRun(path, ['config', '--get', 'remote.origin.url'])
+    if (origin.code === 0 && origin.stdout.trim())
+      throw new Error(
+        `This project's remote (${origin.stdout.trim()}) is not on GitHub, and these tools only reach GitHub. Use git fetch, pull and push yourself: they use the person's own login for that service.`
+      )
+    throw new Error(NOT_ON_GITHUB)
+  }
   if (await mergeInProgress(path))
     throw new Error(
       'A merge is still open. Settle every file, `git add` them and `git commit --no-edit`, then try again.'

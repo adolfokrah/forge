@@ -1,13 +1,21 @@
 ---
 name: forge-github
-description: Use whenever the person asks to save or send their changes to GitHub, get the latest from GitHub, ask for a review (pull request), or when changes on GitHub clash with changes here. Explains which git work you do yourself and which steps go through Forge's github_* tools.
+description: Use whenever the person asks to save, send or back up their changes with git (GitHub, GitLab, Bitbucket or any other service), get the latest changes, ask for a review (pull or merge request), or when changes on the server clash with changes here. Explains which git work you do yourself and which steps go through Forge's github_* tools.
 ---
 
 # Saving to GitHub with Forge
 
 The person may not know git. You do the git work for them and explain what happened in plain words: "saved", "brought in", "review", never "rebase" or "fast-forward" unless they use those words.
 
-## Who does what
+## GitHub or another service
+
+Check where the project is saved: `git remote get-url origin`.
+
+- **On github.com**: follow this whole skill. Forge's tools reach GitHub for you.
+- **On another service** (GitLab, Bitbucket, Azure DevOps, a company server): the steps below still apply, but run `git fetch`, `git pull` and `git push` yourself instead of the `github_*` tools. They use the person's own login for that service. If a push is refused for a password or key, tell the person how to sign in to that service with git, in plain words. Reviews there are merge requests or pull requests on that site: push a branch with `git push -u origin <branch>` and give the person the link git prints.
+- **No remote**: everything is saved on this computer already. To put it on GitHub, the person uses Save › Save to GitHub; for another service, they give you its address and you run `git remote add origin <url>` and `git push -u origin <branch>`.
+
+## Who does what (GitHub)
 
 - **You, with git on this computer:** `git status`, `git diff`, `git log`, `git show`, `git add`, `git rm`, `git commit`, `git merge`. Each command may show the person a card to approve; say in one line what you're about to do first.
 - **Forge, with its tools:** anything that talks to GitHub. Forge holds the GitHub key and checks every upload for passwords and keys.
@@ -20,7 +28,7 @@ Commands work the same on macOS, Linux and Windows (Git Bash, PowerShell or cmd)
 - Write paths with forward slashes, as `git status` prints them, even on Windows: `git show HEAD:src/App.tsx`, never `src\App.tsx`.
 - Quote paths with spaces: `git add "src/old page.ts"`.
 
-Never run `git fetch`, `git pull` or `git push` yourself: they fail without the key, and they skip the secret check. Never force anything, rebase, stash, or run `git reset --hard`, `git checkout -- <file>`, `git restore` or `git clean`: they can throw away the person's work.
+On GitHub, never run `git fetch`, `git pull` or `git push` yourself: they fail without the key, and they skip the secret check. Never force anything, rebase, stash, or run `git reset --hard`, `git checkout -- <file>`, `git restore` or `git clean`: they can throw away the person's work.
 
 ## Save my changes to GitHub
 

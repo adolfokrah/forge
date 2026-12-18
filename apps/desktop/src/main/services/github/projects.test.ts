@@ -140,6 +140,16 @@ describe('GitHub sync', () => {
     expect(await pushForAi('p2')).toBe('Done: uploaded 2 versions.')
   })
 
+  it('sends the AI to plain git for a project on another service', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'forge-gl-'))
+    execFileSync('git', ['init', '-q', '-b', 'main', dir])
+    sh(dir, 'remote', 'add', 'origin', 'https://gitlab.com/acme/site.git')
+    folders.p3 = dir
+    await expect(pushForAi('p3')).rejects.toThrow(
+      /gitlab\.com.*not on GitHub.*git fetch, pull and push yourself/
+    )
+  })
+
   it('refuses to upload files that look like secrets', async () => {
     const { mine } = await setup()
     await writeFile(

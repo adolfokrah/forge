@@ -51,7 +51,7 @@ export const FORGE_SKILLS = [
   },
   {
     name: 'forge-github',
-    when: 'when the person asks to save or send changes to GitHub, get the latest from GitHub or ask for a review, and when changes on GitHub clash with changes here'
+    when: 'when the person asks to save, send or back up changes with git (GitHub or any other service), get the latest changes or ask for a review, and when changes on the server clash with changes here'
   },
   {
     name: 'forge-review',
