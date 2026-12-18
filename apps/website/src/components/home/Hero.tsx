@@ -31,7 +31,24 @@ export function Hero(): React.JSX.Element {
             className="blur-in mt-5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-sm text-faint lg:justify-start"
             style={{ '--d': '640ms' } as React.CSSProperties}
           >
-            Choose from OpenCode’s wide range of AI models, including free options.
+            Choose from OpenCode’s models, including free options, or use the AI plans you already have:
+            <span className="inline-flex items-center gap-1.5 text-paper">
+              <img src="/claude.svg" alt="" width={16} height={16} className="size-4" />
+              Claude,
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-paper">
+              <img src="/openai.svg" alt="" width={16} height={16} className="size-4" />
+              ChatGPT,
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-paper">
+              <img src="/deepseek.svg" alt="" width={16} height={16} className="size-4" />
+              DeepSeek
+            </span>
+            or
+            <span className="inline-flex items-center gap-1.5 text-paper">
+              <img src="/gemini.svg" alt="" width={16} height={16} className="size-4" />
+              Gemini
+            </span>
           </p>
 
           <div className="blur-in mt-9" style={{ '--d': '760ms' } as React.CSSProperties}>
