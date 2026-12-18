@@ -58,6 +58,19 @@ clicked. When a flow goes through one, add a test switch: when the environment v
 Then test the rest of the flow in the window and tell the person which step needs their own
 click.
 
+## Tests
+
+The app has end-to-end tests in `tests/`, with Playwright's Electron mode: it opens the real
+app (built into `out-test/`, so it runs while the app is open) with a fresh data folder
+(`APP_TEST_DATA`) and clicks through it like a person. `npm test` runs them.
+
+- When the person asks to test something, or a feature is done, write a test for what they
+  asked ("saving a note keeps it after a restart") in `tests/`, run `npm test`, and fix
+  what fails. Use `launch()` from `tests/launch.ts`.
+- Check through the window (`win.getByRole`, `win.getByText`), and check what the main
+  process did with `app.evaluate` (a file saved, a setting stored).
+- Say plainly which tests ran and passed; never claim a test passed without running it.
+
 ## The preview in a browser
 
 The renderer also runs in a plain browser (`npm run dev`), where `window.api` is missing.

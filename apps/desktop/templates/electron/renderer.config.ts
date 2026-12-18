@@ -7,7 +7,6 @@ import tailwindcss from '@tailwindcss/vite'
 // The app's window contents (src/renderer): shared by the preview (vite.config.ts, in a
 // browser) and the real app (electron.vite.config.ts, in Electron's window).
 export const renderer: UserConfig = {
-  root: resolve('src/renderer'),
   resolve: { alias: { '@': resolve('src/renderer/src') } },
   plugins: [
     tanstackRouter({

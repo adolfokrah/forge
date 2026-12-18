@@ -1,7 +1,10 @@
 node_modules
 .DS_Store
 out
+out-test
 release
+test-results
+playwright-report
 .tanstack
 
 # Secrets and Forge's own files: never committed

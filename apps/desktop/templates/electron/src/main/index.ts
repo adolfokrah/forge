@@ -28,6 +28,9 @@ function createWindow(): void {
   else void win.loadFile(join(import.meta.dirname, '../renderer/index.html'))
 }
 
+// Tests run the app with a fresh data folder, so they never touch the person's own data.
+if (process.env.APP_TEST_DATA) app.setPath('userData', process.env.APP_TEST_DATA)
+
 app.whenReady().then(() => {
   createWindow()
   // macOS: clicking the Dock icon with no window open opens one.
