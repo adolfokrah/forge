@@ -28,3 +28,4 @@ test-results
 # Built by `pnpm motion:editor` (scripts/motion-editor.mjs).
 apps/desktop/resources/motion-editor
 .forge/
+*.tsbuildinfo
