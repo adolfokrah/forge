@@ -62,8 +62,8 @@ async function hasDependencies(dir: string): Promise<boolean> {
 }
 
 /**
- * Installs packages if needed, then starts the preview. Progress goes out as
- * `project:setup` events. Safe to call again: a running setup is reused.
+ * Installs packages if needed, then starts the preview (its status goes out as
+ * `preview:status`). Safe to call again: a running setup is reused.
  * With `attach` (the default), a dev server already running from the project's folder
  * is shown instead of starting a second one.
  */
@@ -73,11 +73,6 @@ export function prepareProject(project: Project, opts: { attach?: boolean } = {}
 
   const job = (async () => {
     const env = await getUserEnv()
-    const step = (
-      s: 'install' | 'preview',
-      state: 'running' | 'done' | 'failed',
-      message?: string
-    ): void => emit('project:setup', { projectId: project.id, step: s, state, message })
 
     const blocked = await check(project)
     if (blocked) {
@@ -90,12 +85,9 @@ export function prepareProject(project: Project, opts: { attach?: boolean } = {}
     const config = await readStartConfig(project.path)
 
     if (!(await hasDependencies(project.path))) {
-      step('install', 'running')
       try {
         await install(project, env, config?.install)
-        step('install', 'done')
       } catch (e) {
-        step('install', 'failed', (e as Error).message)
         // The preview shows why, with a way on (the AI fixes it, or try again).
         emit('preview:status', {
           projectId: project.id,
@@ -103,16 +95,9 @@ export function prepareProject(project: Project, opts: { attach?: boolean } = {}
         })
         return
       }
-    } else {
-      step('install', 'done')
     }
 
-    step('preview', 'running')
-    const status = await startPreview(project.id, project.path, project.path, {
-      attach: opts.attach ?? true
-    })
-    if (status.state === 'running') step('preview', 'done')
-    else step('preview', 'failed', status.state === 'failed' ? status.message : undefined)
+    await startPreview(project.id, project.path, project.path, { attach: opts.attach ?? true })
     // A mobile app next to the website, and the project's other processes, run beside it.
     if (config?.phone) void startProcess(project.id, PHONE_PROCESS, project.path, config.phone)
     for (const [name, command] of Object.entries(config?.also ?? {}))

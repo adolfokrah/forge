@@ -47,9 +47,8 @@ export function useCreateProject(): UseMutationResult<
     mutationFn: ({ prompt, kind }) => unwrap(window.forge.projects.create(prompt, kind)),
     onSuccess: (p) => {
       rememberProject(p)
-      // A video project has no site to set up, so no setup steps in the chat.
-      if (p.kind === 'motion') useProjects.setState({ currentId: p.id })
-      else useProjects.getState().started(p.id)
+      // Opened without starting anything: the AI installs and starts it (run_server).
+      useProjects.setState({ currentId: p.id })
     }
   })
 }

@@ -1,18 +1,9 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { useUi } from './ui'
-import type {
-  PreviewStatus,
-  Project,
-  SetupStep,
-  SiteLogLine,
-  StepState,
-  TailState
-} from '@shared/models'
+import type { PreviewStatus, Project, SiteLogLine, TailState } from '@shared/models'
 import { queryClient } from '@renderer/lib/query'
 import { projectsKey } from '@renderer/queries/projects'
-
-type Setup = Record<SetupStep, StepState>
 
 interface ProjectsState {
   /**
@@ -20,9 +11,6 @@ interface ProjectsState {
    * The list itself is a query (queries/projects.ts).
    */
   currentId: string | null
-  setup: Record<string, Setup>
-  /** Why a setup step failed, per project. */
-  setupError: Record<string, string>
   preview: Record<string, PreviewStatus>
   /** Every line of the project's preview log, all tabs together (for the AI and fixes). */
   logs: Record<string, string[]>
@@ -35,8 +23,6 @@ interface ProjectsState {
   /** The step a publish is at, per project; absent when none is running. */
   publishing: Record<string, string>
   setPublishing: (id: string, step: string | null) => void
-  /** A project Forge just made: open it, with its first setup steps still to come. */
-  started: (id: string) => void
   open: (id: string) => void
   /** Asks main for the preview's status again (which also restarts a stopped preview). */
   refreshPreview: (id: string) => void
@@ -45,16 +31,13 @@ interface ProjectsState {
 const LOG_LIMIT = 500
 /** The Logs tab of lines that don't name one: the website's server. */
 export const SERVER_TAB = 'Server'
-const FIRST_STEPS: Setup = { files: 'done', install: 'pending', preview: 'pending' }
 
 /** Which project is open, plus each project's setup steps, preview status and logs. */
 export const useProjects = create<ProjectsState>()(
   persist(
     (set) => ({
       currentId: null,
-      setup: {},
       preview: {},
-      setupError: {},
       logs: {},
       logTabs: {},
       siteLogs: {},
@@ -70,8 +53,6 @@ export const useProjects = create<ProjectsState>()(
           return { publishing }
         }),
 
-      started: (id) => set((s) => ({ currentId: id, setup: { ...s.setup, [id]: FIRST_STEPS } })),
-
       refreshPreview: (id) => {
         void window.forge.preview.status(id).then((res) => {
           if (res.success) set((s) => ({ preview: { ...s.preview, [id]: res.data } }))
@@ -82,8 +63,6 @@ export const useProjects = create<ProjectsState>()(
         set({ currentId: id })
         // Asking for the status also restarts the preview if it is not running.
         useProjects.getState().refreshPreview(id)
-        // No setup steps here: they start when main reports setup work (a new project), so
-        // a project that's long set up doesn't show "Setting up".
       }
     }),
     // Only which project was open is kept; the rest comes from main again.
@@ -104,19 +83,6 @@ export function subscribeProjectEvents(): () => void {
         useUi.getState().go('home')
       }
     }),
-    window.forge.projects.onSetup(({ projectId, step, state, message }) =>
-      useProjects.setState((s) => ({
-        setupError:
-          state === 'failed' && message ? { ...s.setupError, [projectId]: message } : s.setupError,
-        setup: {
-          ...s.setup,
-          [projectId]: {
-            ...(s.setup[projectId] ?? FIRST_STEPS),
-            [step]: state
-          }
-        }
-      }))
-    ),
     window.forge.preview.onStatus(({ projectId, status }) =>
       useProjects.setState((s) => ({ preview: { ...s.preview, [projectId]: status } }))
     ),

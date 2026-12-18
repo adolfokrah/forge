@@ -218,7 +218,10 @@ export async function startPreview(
   const up = !!found
   const status: PreviewStatus = found
     ? { state: 'running', url: found === url || ownWindow ? shown : found }
-    : { state: 'failed', message: 'The preview did not start.' }
+    : {
+        state: 'failed',
+        message: ownWindow ? 'Your app did not open.' : 'The preview did not start.'
+      }
   if (alive || !up) setStatus(projectId, status)
   return status
 }

@@ -24,6 +24,8 @@ export async function createProjectFromPrompt(
     return addProject(name, await scaffoldMotionProject(name, await getUserEnv()), { kind })
   if (kind === 'design')
     return addProject(name, await scaffoldDesignProject(name, await getUserEnv()), { kind })
+  // Nothing is installed or started here: the AI does both with the person's first message
+  // (run_server), so Forge and the AI never start the same app at once.
   // A mobile or desktop app: its starter, started the way its start file says (Forge wrote it).
   if (kind === 'mobile' || kind === 'desktop') {
     const stack = kind === 'mobile' ? 'expo' : 'electron'
@@ -31,13 +33,9 @@ export async function createProjectFromPrompt(
       kind
     })
     await approveStart(project)
-    void prepareProject(project)
     return project
   }
-  const dir = await scaffoldProject(name, await getUserEnv(), stackForPrompt(prompt))
-  const project = await addProject(name, dir)
-  void prepareProject(project)
-  return project
+  return addProject(name, await scaffoldProject(name, await getUserEnv(), stackForPrompt(prompt)))
 }
 
 /** Asks the person for a folder, without adding it yet (null when they cancel). */

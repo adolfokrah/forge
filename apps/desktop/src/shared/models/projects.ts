@@ -64,9 +64,6 @@ export interface RunApproval {
   files: string[]
 }
 
-export type SetupStep = 'files' | 'install' | 'preview'
-export type StepState = 'pending' | 'running' | 'done' | 'failed'
-
 export type PreviewStatus =
   | { state: 'stopped' }
   | { state: 'starting' }

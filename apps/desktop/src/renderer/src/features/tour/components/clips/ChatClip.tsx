@@ -14,7 +14,6 @@ import { DemoShot } from '../app/DemoShot'
 import { PreviewPane } from '../app/PreviewPane'
 import { BrandSite } from '../site/BrandSite'
 import { HomeScreen } from './HomeScreen'
-import { SetupList } from './SetupList'
 
 /**
  * Websites clip: a site is described on Home; the project opens with the chat alone while
@@ -81,7 +80,6 @@ export function ChatClip({
           )
         }
       >
-        <SetupList done={CHAT.setup} t={t} />
         <DemoTodos todos={brand.todos} done={CHAT.todosDone} t={t} />
       </ForgeMessage>
       <YouMessage text={brand.change} shown={changing} />
