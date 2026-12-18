@@ -60,6 +60,7 @@ export const antigravityHarness: Harness<AgentId, ModelOption> = {
       missed: turn.missed,
       model: turn.model,
       sessionId: turn.sessionId,
+      images: turn.images,
       instructions: turn.instructions,
       skillRoots: [...turn.tools.skillRoots, join(turn.forgePluginDir, 'skills')],
       connectors: turn.tools,

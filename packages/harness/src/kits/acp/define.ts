@@ -48,6 +48,8 @@ export interface AcpHarnessSpec<
     program: Program,
     host: HarnessHost
   ) => Record<string, string | undefined> | Promise<Record<string, string | undefined>>
+  /** The agent's own plan mode, as a session option (OpenCode: "mode", "plan" / "build"). */
+  planMode?: { configId: string; plan: string; build: string }
   /** Finds the program. By default: `binary` on PATH. */
   locate?: Harness<Id>['locate']
   /** Picks the turn's model and effort on a session. Log failures; don't throw. */
@@ -103,6 +105,8 @@ export function defineAcpHarness<Id extends string, S extends AcpSessionBase = A
         planFirst: turn.planFirst,
         permissions: turn.permissions,
         sessionId: turn.sessionId,
+        images: turn.images,
+        planMode: spec.planMode,
         mcp: turn.tools.mcp,
         ask: turn.ask,
         onEvent: turn.onEvent,

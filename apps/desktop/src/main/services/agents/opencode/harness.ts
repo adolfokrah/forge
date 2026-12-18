@@ -84,6 +84,8 @@ export const opencodeHarness: Harness<AgentId, ModelOption> = defineAcpHarness({
   // Forge's instructions go in OpenCode's own config when it starts (see config.ts).
   agent: { name: 'OpenCode', instructionsAtLaunch: true },
   args: () => ['acp'],
+  // OpenCode's own plan agent: read-only while planning, then its build agent.
+  planMode: { configId: 'mode', plan: 'plan', build: 'build' },
   env: (turn, program, host) => opencodeEnv(turn, program.env, host.dataDir),
   applyOptions: async (client, session, turn) => {
     // An image model can't drive tools: the chat runs on OpenCode's default model, and

@@ -139,11 +139,18 @@ export class AcpClient<
   }
 
   /** Sends one message and waits for the turn to end. Updates stream through `onUpdate`. */
-  prompt(sessionId: string, text: string): Promise<{ stopReason?: string }> {
+  prompt(
+    sessionId: string,
+    text: string,
+    images: { mimeType: string; data: string }[] = []
+  ): Promise<{ stopReason?: string }> {
     // No timeout: a turn can think, run commands and edit files for a long while.
     return this.request<{ stopReason?: string }>('session/prompt', {
       sessionId,
-      prompt: [{ type: 'text', text }]
+      prompt: [
+        ...images.map((i) => ({ type: 'image', mimeType: i.mimeType, data: i.data })),
+        { type: 'text', text }
+      ]
     })
   }
 

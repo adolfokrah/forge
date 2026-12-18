@@ -26,7 +26,7 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
   if (m.method === 'session/cancel') { if (waitingTurn !== null) send({ jsonrpc: '2.0', id: waitingTurn, result: { stopReason: 'cancelled' } }); waitingTurn = null; return }
   if (m.method === undefined && waiting.has(m.id)) return waiting.get(m.id)(m.result)
   const reply = (result) => send({ jsonrpc: '2.0', id: m.id, result })
-  if (m.method === 'initialize') reply({ protocolVersion: 1, agentInfo: { name: 'fake', version: '0' }, authMethods: [] })
+  if (m.method === 'initialize') reply({ protocolVersion: 1, agentInfo: { name: 'fake', version: '0' }, agentCapabilities: { promptCapabilities: { image: true } }, authMethods: [] })
   else if (m.method === 'session/new') reply(session('fake-' + ++sessions))
   else if (m.method === 'session/resume') {
     if (m.params.sessionId === 'gone') send({ jsonrpc: '2.0', id: m.id, error: { code: -32602, message: 'unknown session' } })

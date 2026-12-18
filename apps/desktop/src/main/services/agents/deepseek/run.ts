@@ -32,6 +32,8 @@ export function runDeepSeek(opts: {
   permissions: PermissionLevel
   /** A conversation from an earlier turn, picked back up. */
   sessionId?: string
+  /** Absolute paths of attached pictures (sent as images when the agent takes them). */
+  images?: string[]
   /** What every new session should be told (the project's notes and skills). */
   instructions?: string
   connectors?: TurnTools

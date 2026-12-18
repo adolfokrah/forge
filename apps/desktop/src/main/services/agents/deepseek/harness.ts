@@ -58,6 +58,7 @@ export const deepseekHarness: Harness<AgentId, ModelOption> = {
       missed: turn.missed,
       model: turn.model,
       sessionId: turn.sessionId,
+      images: turn.images,
       instructions: turn.instructions,
       connectors: turn.tools,
       effort: turn.effort,

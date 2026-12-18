@@ -43,4 +43,29 @@ describe('a picture in an ACP reply', () => {
     })
     expect(events.at(-1)).toMatchObject({ type: 'done', ok: true })
   })
+
+  it('sends attached pictures as images to an agent that takes them', async () => {
+    const { writeFile, readFile } = await import('fs/promises')
+    const dir = await mkdtemp(join(tmpdir(), 'acp-attach-'))
+    const log = join(dir, 'agent.log')
+    const pic = join(dir, 'shot.png')
+    await writeFile(pic, Buffer.from('89504e470d0a1a0a', 'hex'))
+    const { turn } = fakeTurn(dir, { prompt: 'Hello', images: [pic] })
+    const run = await harness.run(
+      turn,
+      { bin: process.execPath, env: { ...process.env, FAKE_ACP_LOG: log } },
+      { spawn: (c, a, o) => spawn(c, a, o), dataDir: dir }
+    )
+    await run.done
+    const prompt = (await readFile(log, 'utf-8'))
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l))
+      .find((l) => l.method === 'session/prompt')
+    expect(prompt.params.prompt[0]).toEqual({
+      type: 'image',
+      mimeType: 'image/png',
+      data: Buffer.from('89504e470d0a1a0a', 'hex').toString('base64')
+    })
+  })
 })
