@@ -18,13 +18,22 @@ export async function hostingStatus(projectId: string): Promise<HostingStatus> {
   }
 }
 
+// One publish at a time per project, from the Publish panel or the AI.
+const publishing = new Set<string>()
+
 /** Builds and publishes the project under the given name, once its build may run. */
 export async function publishProject(projectId: string, name: string): Promise<PublishedSite> {
-  const project = await getProject(projectId)
-  // Publishing runs the project's build script, so it needs the same approval as the preview.
-  const blocked = await runBlocked(project)
-  if (blocked) throw new Error(blocked)
-  return publish(projectId, project.path, name)
+  if (publishing.has(projectId)) throw new Error('Already publishing.')
+  publishing.add(projectId)
+  try {
+    const project = await getProject(projectId)
+    // Publishing runs the project's build script, so it needs the same approval as the preview.
+    const blocked = await runBlocked(project)
+    if (blocked) throw new Error(blocked)
+    return await publish(projectId, project.path, name)
+  } finally {
+    publishing.delete(projectId)
+  }
 }
 
 /** Opens the published site: in Forge's browser or the person's own, as they choose. */

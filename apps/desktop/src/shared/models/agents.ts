@@ -45,6 +45,8 @@ export type AgentStatus =
       apiKey?: boolean
       /** The "Ready · …" line its harness words for it. */
       readyText?: string
+      /** Listed first, but the default only when no other AI is ready (its harness's meta). */
+      fallback?: boolean
     }
 
 /** One entry in the model picker. Users pick a model; Forge routes it to the right CLI. */
@@ -63,6 +65,8 @@ export interface ModelOption {
   images?: boolean
   /** Its maker, for an AI that runs many makers' models ("openai"). */
   maker?: string
+  /** Its AI is a fallback: the first usable model only when no other AI has one. */
+  fallback?: boolean
 }
 
 /** A slash command or skill the AI can run, for the composer's / menu. */

@@ -25,3 +25,14 @@ describe('a new desktop app', () => {
     expect(await read('.gitignore')).toContain('release')
   })
 })
+
+describe('a new plain website', () => {
+  it('starts from the Astro starter, named after the project', async () => {
+    const dir = await scaffoldProject('Rosa’s Bakery', { PATH: '' }, 'astro')
+    const read = (p: string): Promise<string> => readFile(join(dir, p), 'utf-8')
+    expect(JSON.parse(await read('package.json')).scripts.dev).toBe('astro dev')
+    expect(await read('src/layouts/Layout.astro')).toContain(`title = "Rosa’s Bakery"`)
+    expect(JSON.parse(await read('.forge/stack.json')).stack).toBe('astro')
+    expect(await read('.gitignore')).toContain('.astro')
+  })
+})

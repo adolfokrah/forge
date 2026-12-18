@@ -15,8 +15,12 @@ describe('choosing a new project’s starter', () => {
       'A food ordering site for my restaurant, with a menu by category and an order basket.',
       'tanstack-start'
     ],
-    ['A blog about coffee.', 'tanstack-start'],
-    ['A portfolio for my photography.', 'tanstack-start'],
+    ['A blog about coffee.', 'astro'],
+    ['A portfolio for my photography.', 'astro'],
+    ['A website for my church with service times and a map.', 'astro'],
+    ['A restaurant website with our menu, opening hours and contact details.', 'astro'],
+    ['A booking site for my salon.', 'tanstack-start'],
+    ['A blog where readers sign in to leave comments.', 'tanstack-start'],
     [
       'A dashboard that shows sales, orders and visitors for this month with simple charts.',
       'tanstack-router'
@@ -29,7 +33,7 @@ describe('choosing a new project’s starter', () => {
     ['A customer portal where people log in.', 'tanstack-router'],
     ['A tool to track my expenses.', 'tanstack-router'],
     ['A calculator.', 'tanstack-router'],
-    ['Something for my bakery.', 'tanstack-start'],
+    ['Something for my bakery.', 'astro'],
     ['An app for my gym members.', 'tanstack-router'],
     ['A web app with a blog and a dashboard.', 'tanstack-start'],
     ['A dashboard for my team with sign-in.', 'tanstack-router'],

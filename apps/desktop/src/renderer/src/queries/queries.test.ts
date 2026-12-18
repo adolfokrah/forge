@@ -44,4 +44,11 @@ describe('default agent', () => {
       defaultAgent([{ id: 'claude', installed: true, loggedIn: false }] as AgentStatus[])
     ).toBe(null)
   })
+
+  it('lists the free AI first but defaults to it only when nothing else is ready', () => {
+    const free = { id: 'opencode', installed: true, loggedIn: true, fallback: true }
+    const claude = { id: 'claude', installed: true, loggedIn: true }
+    expect(defaultAgent([free, claude] as AgentStatus[])?.id).toBe('claude')
+    expect(defaultAgent([free] as AgentStatus[])?.id).toBe('opencode')
+  })
 })

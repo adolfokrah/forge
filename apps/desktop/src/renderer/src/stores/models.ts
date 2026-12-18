@@ -20,11 +20,16 @@ export const useModels = create<ModelsState>()(
   )
 )
 
-/** The model to use: the user's pick if still available, else the first usable one. */
+/**
+ * The model to use: the user's pick if still available, else the first usable one from an
+ * AI that isn't a fallback, else the first usable one.
+ */
 export function currentModel(
   options: ModelOption[] | null,
   selectedId: string | null
 ): ModelOption | null {
   const usable = (options ?? []).filter((m) => m.available)
-  return usable.find((m) => m.id === selectedId) ?? usable[0] ?? null
+  return (
+    usable.find((m) => m.id === selectedId) ?? usable.find((m) => !m.fallback) ?? usable[0] ?? null
+  )
 }

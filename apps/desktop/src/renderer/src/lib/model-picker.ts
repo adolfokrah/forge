@@ -8,7 +8,7 @@ export interface PlanRow {
   /** The harness that runs the plan's models. */
   agent: string
   name: string
-  /** "Claude pro · signed in", or what it needs first. */
+  /** "Claude pro · signed in", "Free models · ready", or what it needs first. */
   status: string
   /** Its models can be used now. */
   ready: boolean
@@ -25,8 +25,11 @@ export function planRows(
     const ready = options.some((m) => m.agent === id && m.available)
     const a = agents?.find((x) => x.id === id)
     const plan = a?.installed ? a.plan : null
+    // An AI with a tag of its own ("Free models") says that instead of "signed in".
     const status = ready
-      ? `${plan ? `${name} ${plan}` : name} · signed in`
+      ? meta.badge
+        ? `${meta.badge} · ready`
+        : `${plan ? `${name} ${plan}` : name} · signed in`
       : a?.installed && a.loggedIn === false
         ? 'Sign in to use it'
         : 'Set it up to use it'

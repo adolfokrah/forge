@@ -29,6 +29,8 @@ export function useQueryEvents(): void {
       window.forge.github.onProjectChanged(({ projectId }) =>
         now(keysFor({ type: 'github-project', projectId }))
       ),
+      // The AI published, unpublished or changed a domain: the Publish panel looks again.
+      window.forge.hosting.onChanged(({ projectId }) => now([['hosting', projectId]])),
       // The mobile app (or another process) started or stopped: what the project runs changed.
       window.forge.preview.onProcesses(({ projectId }) => soon(['project-apps', projectId])),
       window.forge.agents.onEvent(({ projectId, event }) => {

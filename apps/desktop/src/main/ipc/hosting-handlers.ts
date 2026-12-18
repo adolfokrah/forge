@@ -31,8 +31,6 @@ const Name = z
   .min(3, 'Use at least 3 characters.')
   .max(40, 'Use at most 40 characters.')
 
-const publishing = new Set<string>()
-
 export function registerHostingHandlers(): void {
   ipcMain.handle('hosting:status', (_e, projectId: unknown) => {
     const p = Id.safeParse(projectId)
@@ -56,11 +54,7 @@ export function registerHostingHandlers(): void {
     const a = z.tuple([Id, Name]).safeParse([projectId, name])
     if (!a.success) return err(a.error.issues[0]?.message ?? 'Check the name.', 'INVALID_NAME')
     if (isBusy(a.data[0])) return err('Wait for Forge to finish its current change.', 'BUSY')
-    if (publishing.has(a.data[0])) return err('Already publishing.', 'BUSY')
-    publishing.add(a.data[0])
-    return toResult('HOSTING_PUBLISH_FAILED', () => publishProject(...a.data)).finally(() =>
-      publishing.delete(a.data[0])
-    )
+    return toResult('HOSTING_PUBLISH_FAILED', () => publishProject(...a.data))
   })
 
   ipcMain.handle('hosting:unpublish', (_e, projectId: unknown) => {

@@ -7,9 +7,11 @@ import { slugify, uniqueSlug } from './naming'
 
 import type { Stack } from './stack'
 
-// A website (TanStack Start: pages, server functions, SEO) or an app (TanStack Router:
-// client-side, static). The caller picks from what the person described.
+// A plain website (Astro: static pages), a website that does more (TanStack Start: pages,
+// server functions, SEO) or an app (TanStack Router: client-side, static). The caller picks
+// from what the person described.
 const TEMPLATES: Record<Stack, string> = {
+  astro: 'astro',
   'tanstack-start': 'tanstack-start',
   'tanstack-router': 'tanstack-router',
   // A mobile app (Home's "Mobile app"): Expo Router, previewed in Expo Go.
@@ -38,11 +40,16 @@ export async function scaffoldProject(
   pkg.name = slug
   await writeFile(pkgPath, JSON.stringify(pkg, null, 2) + '\n')
   // The starter's placeholder title becomes the project's name: the root route in
-  // Start, index.html in Router. Quote/escape it for each file.
-  const rootRoute = join(dir, 'src', 'routes', '__root.tsx')
-  const rootText = await readFile(rootRoute, 'utf-8').catch(() => null)
-  if (rootText?.includes("'New site'"))
-    await writeFile(rootRoute, rootText.replace("'New site'", JSON.stringify(name)))
+  // Start, the layout in Astro, index.html in Router. Quote/escape it for each file.
+  for (const file of [
+    join('src', 'routes', '__root.tsx'),
+    join('src', 'layouts', 'Layout.astro')
+  ]) {
+    const path = join(dir, file)
+    const text = await readFile(path, 'utf-8').catch(() => null)
+    if (text?.includes("'New site'"))
+      await writeFile(path, text.replace("'New site'", JSON.stringify(name)))
+  }
   const indexHtml = join(dir, 'index.html')
   const htmlText = await readFile(indexHtml, 'utf-8').catch(() => null)
   if (htmlText?.includes('New site'))
@@ -64,7 +71,9 @@ export async function scaffoldProject(
   await saveFirstVersion(
     dir,
     env,
-    stack === 'tanstack-start' ? 'Started from a blank site' : 'Started from a blank app'
+    stack === 'tanstack-start' || stack === 'astro'
+      ? 'Started from a blank site'
+      : 'Started from a blank app'
   )
   return dir
 }

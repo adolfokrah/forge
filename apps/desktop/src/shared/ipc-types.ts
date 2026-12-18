@@ -529,6 +529,8 @@ export type IpcChannelMap = {
 export type IpcEventMap = {
   'projects:changed': null
   'hosting:progress': { projectId: string; step: string }
+  /** The AI published, unpublished or changed a domain: the Publish panel looks again. */
+  'hosting:changed': { projectId: string }
   /** A line from the live site's log (while its tail is on). */
   'hosting:site-log': { projectId: string; line: SiteLogLine }
   'hosting:tail': { projectId: string; status: TailState }

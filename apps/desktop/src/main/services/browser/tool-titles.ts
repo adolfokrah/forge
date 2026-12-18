@@ -24,6 +24,12 @@ export const TOOL_TITLES: Record<string, string> = {
   github_pull: 'Got the latest from GitHub',
   github_push: 'Sent the changes to GitHub',
   github_open_review: 'Opened a review on GitHub',
+  site_status: 'Checked the published site',
+  site_publish: 'Published the site',
+  site_unpublish: 'Took the site offline',
+  domain_connect: 'Connected a domain',
+  domain_check: 'Checked a domain',
+  domain_disconnect: 'Disconnected a domain',
   browser_console_messages: 'Checked the preview for errors',
   browser_network_requests: 'Checked the preview\u2019s requests'
 }
