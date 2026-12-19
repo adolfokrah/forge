@@ -7,6 +7,7 @@ import { chatSeen, getChat, setChatSeen, setChatSession } from '../chats/store'
 import { recordAttachments } from '../chats/attachments'
 import { isBlocked } from '../usage/usage'
 import { saveVersionFiles, unsavedFiles } from '../history/git'
+import { versionNote, versionTitle } from '../history/version-title'
 import { getAppSettings } from '../settings/app-settings'
 import { autoBackup } from '../github/projects'
 import { afterReply, runApprovedNow } from '../projects/setup'
@@ -451,7 +452,12 @@ export async function sendMessage({
     const start = takeBaseline(projectId, { approvedBefore, before })
     // With "Save versions automatically" off, the person saves from History instead.
     const changed = getAppSettings().saveVersions
-      ? await saveVersionFiles(project.path, projectId, text, lastText)
+      ? await saveVersionFiles(
+          project.path,
+          projectId,
+          versionTitle(lastText),
+          versionNote(lastText)
+        )
       : await unsavedFiles(project.path)
     if (changed?.length && getAppSettings().saveVersions) void autoBackup(projectId, project.path)
     const fetched = await getProject(projectId).catch(() => null)
