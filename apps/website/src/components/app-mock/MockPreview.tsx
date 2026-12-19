@@ -1,62 +1,56 @@
-import { useState } from 'react'
-import { MOCK_MENU } from '../../content/app-mock'
-import { DesktopIcon, ExternalIcon, PenIcon, PhoneIcon } from './mock-icons'
+import { ArrowClockwise, ArrowLeft, ArrowRight, ArrowSquareOut, DeviceMobile, Globe, Monitor, PencilSimple } from '@phosphor-icons/react'
+import { useEffect, useRef, useState } from 'react'
+import { useStradaShop } from '../../hooks/useStradaShop'
+import { ICON_BUTTON, PANE_BUTTON, PANE_OUTLINE } from './classes'
+import { StradaPage } from './strada/StradaPage'
 
-/** The Preview tab: an address bar and Ama's bakery website, which works when clicked. */
+const PATHS = { home: '/', shop: '/shop', product: '/shop/strada-02-road', bag: '/bag' }
+
+/** The Strada tab: the app's browser toolbar, then the shop, which works when clicked. */
 export function MockPreview(): React.JSX.Element {
+  const shop = useStradaShop()
   const [phone, setPhone] = useState(false)
   const [annotate, setAnnotate] = useState(false)
-  const [orders, setOrders] = useState(0)
-  const [showMenu, setShowMenu] = useState(false)
+  const page = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (page.current) page.current.scrollTop = 0
+  }, [shop.page])
 
   return (
-    <>
-      <div className="urlwrap">
-        <div className="url">
-          <span>←</span><span>→</span><span>↻</span>
-          <div className="field"><b>localhost</b>/</div>
-          <button type="button" className={`annb ${annotate ? 'on' : ''}`} aria-pressed={annotate} onClick={() => setAnnotate(!annotate)}>
-            <PenIcon />Annotate
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex h-[42px] flex-none items-center gap-1.5 px-2.5">
+        <button type="button" className={ICON_BUTTON} aria-label="Back" onClick={() => shop.go('home')}><ArrowLeft /></button>
+        <span className={ICON_BUTTON}><ArrowRight /></span>
+        <span className={ICON_BUTTON}><ArrowClockwise /></span>
+        <div className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-[8px] border border-(--am-line) bg-(--am-ink) px-2.5 text-[13.5px] text-(--am-muted)">
+          <Globe className="size-[13px] shrink-0 text-(--am-faint)" />
+          <span className="truncate">http://localhost:5173{PATHS[shop.page]}</span>
+        </div>
+        <button
+          type="button"
+          aria-pressed={annotate}
+          onClick={() => setAnnotate(!annotate)}
+          className={`${PANE_BUTTON} ${annotate ? 'bg-(--am-paper) text-(--am-ink)' : PANE_OUTLINE}`}
+        >
+          <PencilSimple /> Annotate
+        </button>
+        <span className="flex rounded-[8px] border border-(--am-line) p-0.5">
+          <button type="button" aria-label="Phone size" aria-pressed={phone} onClick={() => setPhone(true)} className={`grid h-6 w-7 place-items-center rounded-[6px] ${phone ? 'bg-(--am-ink-3) text-(--am-paper)' : 'text-(--am-faint)'}`}>
+            <DeviceMobile className="size-[14px]" />
           </button>
-          <span className="vtg">
-            <button type="button" className={`vb ${phone ? 'on' : ''}`} aria-label="Phone size" aria-pressed={phone} onClick={() => setPhone(true)}>
-              <PhoneIcon />
-            </button>
-            <button type="button" className={`vb ${phone ? '' : 'on'}`} aria-label="Desktop size" aria-pressed={!phone} onClick={() => setPhone(false)}>
-              <DesktopIcon />
-            </button>
-          </span>
-          <span className="vb ext" title="Open in your browser"><ExternalIcon /></span>
-        </div>
+          <button type="button" aria-label="Desktop size" aria-pressed={!phone} onClick={() => setPhone(false)} className={`grid h-6 w-7 place-items-center rounded-[6px] ${phone ? 'text-(--am-faint)' : 'bg-(--am-ink-3) text-(--am-paper)'}`}>
+            <Monitor className="size-[14px]" />
+          </button>
+        </span>
+        <span className={ICON_BUTTON}><ArrowSquareOut /></span>
       </div>
-      <div className={`view bake ${phone ? 'phone' : ''}`}>
-        <nav>
-          <b>Ama’s Bakery</b>
-          <span className="lk">
-            <span>Menu</span><span>Visit</span>
-            <span className="order">{orders ? `Pickup order (${orders})` : 'Order for pickup'}</span>
-          </span>
-        </nav>
-        <div className="bh">
-          <div>
-            <span className="kick">Osu, Accra · from 6am</span>
-            <h1>Bread baked before the city wakes.</h1>
-            <p>Sourdough, sugar bread and meat pies, out of the oven at six. Most mornings we sell out by noon.</p>
-            <div className="cta">
-              <button type="button" className="btn sm" onClick={() => setShowMenu(true)}>See today’s menu</button>
-              <span className="btn-secondary">Get directions</span>
-            </div>
+      <div className="mx-2 mb-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-(--am-line) bg-(--am-ink)">
+        <div ref={page} className={`no-scrollbar min-h-0 flex-1 overflow-y-auto ${annotate ? 'cursor-crosshair' : ''}`}>
+          <div className={phone ? 'mx-auto w-[390px]' : ''}>
+            <StradaPage page={shop.page} bag={shop.bag} added={shop.added} go={shop.go} add={shop.add} />
           </div>
-          <div className="loaf" aria-hidden="true"><i /><i /><i /></div>
-        </div>
-        <div className={`menu-list ${showMenu ? 'hl' : ''}`}>
-          {MOCK_MENU.map((m) => (
-            <button key={m.name} type="button" onClick={() => setOrders((n) => n + 1)} aria-label={`Add ${m.name} to the pickup order`}>
-              <b>{m.name}</b><span>{m.price}</span>
-            </button>
-          ))}
         </div>
       </div>
-    </>
+    </div>
   )
 }

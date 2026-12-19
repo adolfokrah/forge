@@ -1,69 +1,109 @@
-import { useState } from 'react'
-import { MOCK_FRAMES } from '../../content/app-mock'
-import { FrameSketch } from './FrameSketch'
-import { PagePicker } from './PagePicker'
-import { CursorIcon, DrawIcon, HandIcon, NoteIcon } from './mock-icons'
+import {
+  CaretDown,
+  ChatCircle,
+  Check,
+  Cube,
+  Cursor,
+  GridFour,
+  Hand,
+  Image,
+  MagnifyingGlassMinus,
+  MagnifyingGlassPlus,
+  Monitor,
+  Palette,
+  PencilSimple
+} from '@phosphor-icons/react'
+import { useRef, useState } from 'react'
+import { BOARD_FRAMES } from '../../content/app-mock'
+import { useBoardView } from '../../hooks/useBoardView'
+import { BoardFrame } from './BoardFrame'
+import { PANE_BUTTON, PANE_OUTLINE } from './classes'
 
 const TOOLS = [
-  { name: 'Select', icon: CursorIcon },
-  { name: 'Hand', icon: HandIcon },
-  { name: 'Note', icon: NoteIcon },
-  { name: 'Draw', icon: DrawIcon }
+  { name: 'Select', icon: Cursor },
+  { name: 'Hand', icon: Hand },
+  { name: 'Frame', icon: Monitor },
+  { name: 'Image', icon: Image },
+  { name: 'Component', icon: Cube },
+  { name: 'Draw', icon: PencilSimple },
+  { name: 'Comment', icon: ChatCircle }
 ]
+const DOCK_BUTTON = 'grid size-8 place-items-center rounded-[8px] text-(--am-muted) hover:bg-(--am-ink-3) hover:text-(--am-paper) [&_svg]:size-[17px]'
 
-/** The Design tab: three hero options side by side. Pick one, then build it or ask about it. */
-export function MockBoard({
-  onBuild,
-  onAsk
-}: {
-  onBuild: (frame: string) => void
-  onAsk: (frame: string) => void
-}): React.JSX.Element {
-  const [picked, setPicked] = useState<string>(MOCK_FRAMES[0].name)
+/**
+ * The Design tab: Strada's pages as frames on a grey canvas. Drag to move around, pick a
+ * frame to build it or ask about it, zoom with the dock.
+ */
+export function MockBoard({ onBuild, onAsk }: { onBuild: (frame: string) => void; onAsk: (frame: string) => void }): React.JSX.Element {
+  const view = useBoardView({ pan: { x: 34, y: 92 }, zoom: 0.19 })
+  const [picked, setPicked] = useState<string | null>('Home')
   const [tool, setTool] = useState('Select')
-  const [zoom, setZoom] = useState(100)
-  const zoomBy = (d: number): void => setZoom((z) => Math.max(50, Math.min(150, z + d)))
+  const box = useRef<HTMLDivElement>(null)
+  const size = (): { w: number; h: number } => ({ w: box.current?.clientWidth ?? 600, h: box.current?.clientHeight ?? 700 })
 
   return (
-    <div className="view bview">
-      <div className="board">
-        <PagePicker />
-        <div className="gl" style={{ left: 24, top: 64 }}>Homepage hero</div>
-        {MOCK_FRAMES.map((f, i) => (
-          <button
-            key={f.name}
-            type="button"
-            className={`fr ${f.name === picked ? 'pick' : ''}`}
-            aria-pressed={f.name === picked}
-            style={{ left: 24 + i * 170, top: 88, width: 154, height: 196, zoom: zoom / 100 }}
-            onClick={() => setPicked(f.name)}
-          >
-            <div className="t">{f.name}</div>
-            <div className="pg"><FrameSketch kind={f.kind} /></div>
-          </button>
+    <div
+      ref={box}
+      className={`relative min-h-0 flex-1 overflow-hidden border-t border-(--am-line) bg-(--am-canvas) select-none ${view.dragging || tool === 'Hand' ? 'cursor-grabbing' : 'cursor-default'}`}
+      onPointerDown={view.onPointerDown}
+      onPointerMove={view.onPointerMove}
+      onPointerUp={view.onPointerUp}
+      onPointerCancel={view.onPointerUp}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) setPicked(null)
+      }}
+    >
+      <div
+        className="absolute top-0 left-0 origin-top-left"
+        style={{ transform: `translate(${view.pan.x}px, ${view.pan.y}px) scale(${view.zoom})` }}
+      >
+        {BOARD_FRAMES.map((f) => (
+          <BoardFrame key={f.name} {...f} zoom={view.zoom} picked={picked === f.name} onPick={() => setPicked(f.name)} />
         ))}
-        <span className="note" style={{ left: 166, top: 100 }}>1</span>
-        <div className="seltool">
-          <span className="stn">{picked}</span>
-          <span className="sd" />
-          <span className="sa">Desktop ⌄</span>
-          <span className="sa">Phone &amp; tablet</span>
-          <button type="button" className="sa" onClick={() => onAsk(picked)}>Ask about it</button>
-          <span className="sd" />
-          <button type="button" className="btn sm" style={{ height: 28, fontSize: 12, padding: '0 12px' }} onClick={() => onBuild(picked)}>
-            Build this
-          </button>
-        </div>
-        <div className="dock">
+      </div>
+
+      <div className="absolute top-3 right-3 flex gap-1.5" onPointerDown={(e) => e.stopPropagation()}>
+        <span className={`${PANE_BUTTON} ${PANE_OUTLINE} bg-(--am-ink-2)`}><Palette /> Match my site’s style <CaretDown className="size-[10px]! text-(--am-faint)" /></span>
+        <span className={`${PANE_BUTTON} ${PANE_OUTLINE} bg-(--am-ink-2)`}><Cube /> Make components <CaretDown className="size-[10px]! text-(--am-faint)" /></span>
+      </div>
+
+      <div className="absolute bottom-3.5 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2" onPointerDown={(e) => e.stopPropagation()}>
+        {picked && (
+          <div className="flex items-center gap-1 rounded-[10px] border border-(--am-line-strong) bg-(--am-ink-2) p-1 pl-3 whitespace-nowrap shadow-[0_16px_40px_-16px_#000]">
+            <Check className="size-3.5 text-(--am-muted)" />
+            <span className="mr-1 ml-1.5 text-[13px]">{picked}</span>
+            <button type="button" className="rounded-[6px] px-2 py-1 text-[13px] text-(--am-muted) hover:bg-(--am-ink-3) hover:text-(--am-paper)" onClick={() => onAsk(picked)}>
+              Ask about it
+            </button>
+            <button type="button" className="h-7 rounded-[8px] bg-(--am-paper) px-3 text-[13px] font-medium text-(--am-ink)" onClick={() => onBuild(picked)}>
+              Build this
+            </button>
+          </div>
+        )}
+        <div className="flex items-center gap-0.5 rounded-[12px] border border-(--am-line-strong) bg-(--am-ink-2) p-1 shadow-[0_16px_40px_-16px_#000]">
           {TOOLS.map((t) => (
-            <button key={t.name} type="button" className={`dt2 ${t.name === tool ? 'on' : ''}`} aria-label={t.name} aria-pressed={t.name === tool} onClick={() => setTool(t.name)}>
-              <t.icon />
+            <button
+              key={t.name}
+              type="button"
+              aria-label={t.name}
+              aria-pressed={tool === t.name}
+              onClick={() => setTool(t.name)}
+              className={`${DOCK_BUTTON} ${tool === t.name ? 'bg-(--am-brand)! text-white!' : ''}`}
+            >
+              <t.icon weight={tool === t.name ? 'fill' : 'regular'} />
             </button>
           ))}
-          <span className="sd" />
-          <button type="button" className="zm" aria-label="Zoom out" onClick={() => zoomBy(-25)}>−</button>
-          <button type="button" className="zm" aria-label="Reset zoom" onClick={() => setZoom(100)}>{zoom}%</button>
-          <button type="button" className="zm" aria-label="Zoom in" onClick={() => zoomBy(25)}>＋</button>
+          <span className="mx-1 h-5 w-px bg-(--am-line-strong)" />
+          <span className={DOCK_BUTTON}><GridFour /></span>
+          <button type="button" aria-label="Zoom out" className={DOCK_BUTTON} onClick={() => view.zoomBy(1 / 1.25, size())}>
+            <MagnifyingGlassMinus />
+          </button>
+          <button type="button" aria-label="Reset zoom" className="w-11 text-center text-[13px] text-(--am-muted)" onClick={view.reset}>
+            {Math.round(view.zoom * 100)}%
+          </button>
+          <button type="button" aria-label="Zoom in" className={DOCK_BUTTON} onClick={() => view.zoomBy(1.25, size())}>
+            <MagnifyingGlassPlus />
+          </button>
         </div>
       </div>
     </div>

@@ -1,53 +1,55 @@
 import { useRef, useState } from 'react'
 import { MOCK_CHATS } from '../../content/app-mock'
 import { useMockChats } from '../../hooks/useMockChats'
-import { useFitScale } from '../../hooks/useFitScale'
 import { useModelChoice } from '../../hooks/useModelChoice'
+import { useWindowScale } from '../../hooks/useWindowScale'
+import { CARD } from './classes'
 import { MockChat } from './MockChat'
 import { MockPane } from './MockPane'
 import { MockSidebar } from './MockSidebar'
 
-/**
- * The Forge app drawn in HTML for the homepage hero: Ama's bakery with its chats, the
- * site in the Preview tab and hero options on the Design board. Visitors can click
- * through it, switch tabs and models, and send messages. Nothing moves on its own.
- * Drawn at desktop size and shrunk to fit narrower screens; on phones it stops shrinking
- * while still readable and visitors swipe across it.
- */
-const WIDTH = 1152
-const MIN_SCALE = 0.7
+/** The window's size in the app's own pixels; it's shrunk to fit the page. */
+const WIDTH = 1280
+const HEIGHT = 800
 
+/**
+ * The Forge app drawn in HTML for the homepage hero, like the desktop app: the Strada shop
+ * with its chats, its pages on the Design board, and the working shop in its tab. Visitors
+ * can click through it, switch tabs and models, and send messages. Nothing moves on its own.
+ */
 export function AppMock(): React.JSX.Element {
   const chats = useMockChats()
   const choice = useModelChoice()
   const [draft, setDraft] = useState('')
   const input = useRef<HTMLTextAreaElement>(null)
-  const fit = useFitScale<HTMLDivElement>(WIDTH, MIN_SCALE)
+  const fit = useWindowScale<HTMLDivElement>(WIDTH)
 
   return (
-    <div ref={fit.ref} className="app-mock-scroll">
+    <div ref={fit.ref}>
       <div
-        className="fw"
+        className="am flex overflow-hidden rounded-[14px] border border-[#2c2c30] bg-(--am-ink) shadow-[0_-1px_0_rgb(255_255_255/0.25),0_-30px_120px_-40px_rgb(255_255_255/0.25),0_40px_120px_-40px_#000]"
         role="region"
-        aria-label="Try Forge: a sample project, Ama’s bakery"
-        style={{ width: WIDTH, zoom: fit.scale }}
+        aria-label="Try Forge: a sample project, the Strada sneaker shop"
+        style={{ width: WIDTH, height: HEIGHT, zoom: fit.scale }}
       >
-        <div className="win">
-          <MockSidebar current={chats.current} onOpen={chats.openChat} />
-          <MockChat
-            title={MOCK_CHATS[chats.current].title}
-            items={chats.items}
-            choice={choice}
-            draft={draft}
-            setDraft={setDraft}
-            input={input}
-            onSend={(text) => chats.send(text, choice.model)}
-            onOpen={chats.setTab}
-          />
+        <MockSidebar current={chats.current} onOpen={chats.openChat} />
+        <div className="flex min-w-0 flex-1 gap-2 p-2">
+          <div className={`${CARD} flex w-[424px] shrink-0`}>
+            <MockChat
+              title={MOCK_CHATS[chats.current].title}
+              items={chats.items}
+              choice={choice}
+              draft={draft}
+              setDraft={setDraft}
+              input={input}
+              onSend={(text) => chats.send(text, choice.model)}
+              onOpen={chats.setTab}
+            />
+          </div>
           <MockPane
             tab={chats.tab}
             setTab={chats.setTab}
-            onBuild={(frame) => chats.send(`Build “${frame}” into the homepage.`, choice.model, 0)}
+            onBuild={(frame) => chats.send(`Build “${frame}” into the website.`, choice.model, 1)}
             onAsk={(frame) => {
               setDraft(`@${frame} `)
               input.current?.focus()

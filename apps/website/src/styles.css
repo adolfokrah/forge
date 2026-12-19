@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./showcase.css";
 @import "./app-mock.css";
+@import "./strada.css";
 
 @theme {
   --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;

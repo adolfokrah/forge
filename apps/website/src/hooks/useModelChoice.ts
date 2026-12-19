@@ -12,7 +12,7 @@ export function useModelChoice(): {
 } {
   const [plan, setPlan] = useState(MOCK_PLANS[0])
   const [model, setModel] = useState(MOCK_PLANS[0].models[0].name)
-  const [effort, chooseEffort] = useState<MockEffort>('High')
+  const [effort, chooseEffort] = useState<MockEffort>('Medium')
 
   const choosePlan = (next: MockPlan): void => {
     if (!next.signedIn) return

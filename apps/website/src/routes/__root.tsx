@@ -22,6 +22,12 @@ export const Route = createRootRoute({
       {
         rel: 'stylesheet',
         href: 'https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Instrument+Serif&family=Archivo+Black&display=swap'
+      },
+      // The Forge window in the hero uses the app's own font (its own link: a missing
+      // family would fail the whole request above).
+      {
+        rel: 'stylesheet',
+        href: 'https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&display=swap'
       }
     ]
   }),

@@ -26,7 +26,6 @@ export function useMockChats(): {
     if (chat !== current) openChat(chat)
     const reply: MockItem[] = [
       { kind: 'me', text },
-      { kind: 'ai', text: 'On it. I’ll show you when it’s done.' },
       { kind: 'live', text: `Working · ${model}` }
     ]
     setSent((all) => all.map((list, i) => (i === chat ? [...list, ...reply] : list)))

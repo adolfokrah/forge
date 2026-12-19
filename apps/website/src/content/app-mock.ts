@@ -1,12 +1,15 @@
 /**
- * What the Forge window on the homepage shows: Ama's bakery, three chats, the AI plans in
- * the model picker, and the hero options on the Design board. **Bold** marks a highlight.
+ * What the Forge window on the homepage shows: the Strada sneaker shop (the same shop as the
+ * desktop app's tour), its three chats, the AI plans in the model picker, and the shop's
+ * pages on the Design board. **Bold** marks a highlight in a reply.
  */
 
-export type MockTab = 'preview' | 'design'
+export type MockTab = 'design' | 'preview'
+export type StradaPageId = 'home' | 'shop' | 'product' | 'bag'
 
 export type MockItem =
   | { kind: 'me' | 'ai' | 'live'; text: string }
+  | { kind: 'steps'; list: string[] }
   | { kind: 'todo'; list: string[]; done: number }
   | { kind: 'card'; title: string; sub: string; tab: MockTab }
   | { kind: 'acts' }
@@ -15,46 +18,40 @@ export type MockChat = { title: string; tab: MockTab; age?: string; items: MockI
 
 export const MOCK_CHATS: MockChat[] = [
   {
-    title: 'Hero options',
+    title: 'Sketch the whole Strada website',
     tab: 'design',
     items: [
-      { kind: 'me', text: 'Sketch a few hero options for the homepage. Keep it warm, it’s a bakery.' },
-      {
-        kind: 'todo',
-        list: ['Read the current homepage', 'Sketch three heroes', 'Put them side by side'],
-        done: 3
-      },
-      {
-        kind: 'ai',
-        text: 'I sketched **three heroes** on the Design board: warm, a big photo, and one that opens on the menu. Your site hasn’t changed.'
-      },
-      { kind: 'card', title: 'Hero options', sub: '3 frames', tab: 'design' },
+      { kind: 'me', text: 'Sketch the whole Strada website: home, shop, product page and bag' },
+      { kind: 'steps', list: ['Sketching “Home”', 'Sketching “Shop”', 'Sketching “Product”', 'Sketching “Bag”'] },
+      { kind: 'ai', text: 'The whole Strada site is on the board: **home, shop, product page and bag**.' },
+      { kind: 'card', title: 'Home', sub: 'Design', tab: 'design' },
       { kind: 'acts' }
     ]
   },
   {
-    title: 'Menu with prices',
+    title: 'Build the Strada shop',
     tab: 'preview',
     age: '2h',
     items: [
-      { kind: 'me', text: 'Add today’s menu with prices under the hero.' },
-      { kind: 'todo', list: ['Add the menu list', 'Prices in cedis', 'Check it on a phone'], done: 3 },
-      { kind: 'ai', text: 'The homepage now lists **today’s menu** with prices, under the hero.' },
-      { kind: 'card', title: 'Home', sub: 'localhost:5173/', tab: 'preview' },
+      { kind: 'me', text: 'Build these as the website’s pages: Home, Shop, Product, Bag.' },
+      {
+        kind: 'todo',
+        list: ['Home page', 'Shop and product pages', 'Bag and checkout', 'Check it in the browser'],
+        done: 4
+      },
+      { kind: 'ai', text: 'Your Strada shop is live in the preview, built from those pages. Try adding a pair to the bag.' },
+      { kind: 'card', title: 'Home', sub: '/', tab: 'preview' },
       { kind: 'acts' }
     ]
   },
   {
-    title: 'Opening hours and map',
+    title: 'Free returns line',
     tab: 'preview',
     age: '1d',
     items: [
-      { kind: 'me', text: 'Show our opening hours and a map to the shop in Osu.' },
-      {
-        kind: 'ai',
-        text: 'Added a **Visit** section: open 6am to 2pm, closed Sundays, with a map to Oxford Street.'
-      },
-      { kind: 'card', title: 'Visit', sub: 'localhost:5173/#visit', tab: 'preview' },
+      { kind: 'me', text: 'Tell people returns are free, right under the hero.' },
+      { kind: 'ai', text: 'Added **Free returns within 30 days** under the hero.' },
+      { kind: 'card', title: 'Home', sub: '/', tab: 'preview' },
       { kind: 'acts' }
     ]
   }
@@ -100,28 +97,62 @@ export const MOCK_PLANS: MockPlan[] = [
       { name: 'Gemini 3 Flash', note: 'Quick edits and questions' }
     ]
   },
-  { name: 'DeepSeek', tile: '/ai/deepseek-tile.svg', account: 'Add a key to use it', signedIn: false, models: [] }
+  {
+    name: 'OpenCode',
+    tile: '/ai/opencode-tile.svg',
+    account: 'Free models',
+    signedIn: true,
+    models: [
+      { name: 'Big Pickle', note: 'Free, good for most changes', tag: 'Free' },
+      { name: 'Grok Code Fast', note: 'Free and quick' }
+    ]
+  }
 ]
 
 export const MOCK_EFFORTS = ['Low', 'Medium', 'High'] as const
 export type MockEffort = (typeof MOCK_EFFORTS)[number]
 
 export const MOCK_PERMISSIONS = [
-  { name: 'Always ask', note: 'Asks before commands, installs and web pages. Safest.', icon: 'shield' },
-  { name: 'Auto', note: 'Allows routine actions; only asks about risky ones.', icon: 'shield-check' },
-  { name: 'Skip all permissions', note: 'Never asks. Only if you know what you’re doing.', icon: 'warning' }
+  { name: 'Always ask', note: 'Asks before commands, installs and web pages. Safest.' },
+  { name: 'Auto', note: 'Allows routine actions; only asks about risky ones.' },
+  { name: 'Skip all permissions', note: 'Never asks. Only if you know what you’re doing.' }
 ] as const
 
-export const MOCK_MENU = [
-  { name: 'Sourdough loaf', price: 'GH₵ 45' },
-  { name: 'Sugar bread', price: 'GH₵ 20' },
-  { name: 'Meat pie', price: 'GH₵ 15' },
-  { name: 'Coconut bread', price: 'GH₵ 25' }
+/** A pair in the Strada shop: its photo (in public/app-mock/) and copy. */
+export type StradaProduct = { photo: string; name: string; sub: string; price: string }
+
+export const STRADA_PRODUCTS: StradaProduct[] = [
+  { photo: 'model-grey.jpg', name: 'Strada Court – Everyday', sub: '3 colours', price: '€149' },
+  { photo: 'model-stool.jpg', name: 'Strada 02 – Road', sub: '4 colours', price: '€179' },
+  { photo: 'model-orange.jpg', name: 'Strada Low – Canvas', sub: '2 colours', price: '€99' },
+  { photo: 'pair-red.jpg', name: 'Strada Pace – Light', sub: '3 colours', price: '€169' }
 ]
 
-export const MOCK_FRAMES = [
-  { name: 'Hero · Warm', kind: 'warm' },
-  { name: 'Hero · Big photo', kind: 'photo' },
-  { name: 'Hero · Menu first', kind: 'menu' }
-] as const
-export type MockFrame = (typeof MOCK_FRAMES)[number]
+export const STRADA_MORE: StradaProduct[] = [
+  { photo: 'pair-dark.jpg', name: 'Strada Night – Trail', sub: '2 colours', price: '€189' },
+  { photo: 'pair-stripes.jpg', name: 'Strada Stripe – Retro', sub: '3 colours', price: '€119' },
+  { photo: 'model-white.jpg', name: 'Strada High – Leather', sub: '2 colours', price: '€129' },
+  { photo: 'run-sunset.jpg', name: 'Strada 02 – Night run', sub: '1 colour', price: '€179' }
+]
+
+export const STRADA_DETAILS: [string, string][] = [
+  ['Cushioning', 'Responsive foam that gives back on every stride.'],
+  ['Upper', 'Engineered knit that breathes and holds the foot.'],
+  ['Outsole', 'Rubber that grips wet streets and lasts the miles.'],
+  ['Delivery', 'Free next-day delivery and 30-day returns.']
+]
+
+/** A photo's CSS background value. */
+export const stradaPhoto = (photo: string): string => `url("/app-mock/${photo}")`
+
+/**
+ * The shop's pages as frames on the board, in board pixels (the pages are drawn 1280 wide).
+ * `h` is how much of the page the frame shows.
+ */
+export const BOARD_FRAMES: { page: StradaPageId; name: string; x: number; y: number; h: number }[] = [
+  { page: 'home', name: 'Home', x: 0, y: 0, h: 1380 },
+  { page: 'shop', name: 'Shop', x: 1440, y: 0, h: 1270 },
+  { page: 'product', name: 'Product', x: 0, y: 1640, h: 980 },
+  { page: 'bag', name: 'Bag', x: 1440, y: 1640, h: 600 }
+]
+export const FRAME_W = 1280

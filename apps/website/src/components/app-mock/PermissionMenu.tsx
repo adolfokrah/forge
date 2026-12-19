@@ -1,45 +1,52 @@
+import { CaretDown, Check, Shield, ShieldCheck, Warning } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { MOCK_PERMISSIONS } from '../../content/app-mock'
 import { useMenu } from '../../hooks/useMenu'
-import { Chevron, ShieldCheckIcon, ShieldIcon, WarningIcon } from './mock-icons'
+import { MENU, MENU_LABEL, MENU_OPTION, SELECT } from './classes'
 
-const ICONS = { shield: ShieldIcon, 'shield-check': ShieldCheckIcon, warning: WarningIcon }
+const ICONS = [Shield, ShieldCheck, Warning]
 
-/** The composer's permissions menu: what the AI may do without asking. */
+/** The chat box's permissions button and menu: what the AI may do without asking. */
 export function PermissionMenu(): React.JSX.Element {
   const menu = useMenu<HTMLSpanElement>()
-  const [picked, setPicked] = useState('Auto')
+  const [picked, setPicked] = useState(0)
+  const Current = ICONS[picked]
   return (
-    <span className="anchor" ref={menu.ref}>
+    <span className="relative inline-flex" ref={menu.ref}>
       <button
         ref={menu.buttonRef}
         type="button"
-        className={`sel ${menu.open ? 'open' : ''}`}
+        className={`${SELECT} ${menu.open ? 'bg-(--am-ink-3) text-(--am-paper)' : ''}`}
         aria-expanded={menu.open}
         onClick={menu.toggle}
       >
-        <ShieldCheckIcon />
-        {picked}
-        <Chevron />
+        <Current className="size-[14px]" />
+        {MOCK_PERMISSIONS[picked].name}
+        <CaretDown className="size-[10px] text-(--am-faint)" />
       </button>
       {menu.open && (
-        <div className="menu up right" ref={menu.menuRef}>
-          <h6>What can the AI do without asking?</h6>
-          {MOCK_PERMISSIONS.map((p) => {
-            const Icon = ICONS[p.icon]
+        <div ref={menu.menuRef} className={`${MENU} right-0 bottom-9 w-[300px]`}>
+          <div className={MENU_LABEL}>What can the AI do without asking?</div>
+          {MOCK_PERMISSIONS.map((p, i) => {
+            const Icon = ICONS[i]
             return (
               <button
                 key={p.name}
                 type="button"
-                className={`o ${p.name === picked ? 'on' : ''}`}
+                className={`${MENU_OPTION} ${i === picked ? 'bg-(--am-ink-3)' : ''}`}
                 onClick={() => {
-                  setPicked(p.name)
+                  setPicked(i)
                   menu.close()
                 }}
               >
-                <span className="ic2"><Icon /></span>
-                <div className="tx">{p.name}<small>{p.note}</small></div>
-                {p.name === picked && <span className="ck">✓</span>}
+                <span className="grid size-[26px] flex-none place-items-center rounded-[7px] border border-(--am-line) bg-(--am-ink-3)">
+                  <Icon className="size-[14px]" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  {p.name}
+                  <small className="block text-[12px] leading-[1.4] text-(--am-faint)">{p.note}</small>
+                </span>
+                {i === picked && <Check className="mt-0.5 size-3.5" />}
               </button>
             )
           })}
