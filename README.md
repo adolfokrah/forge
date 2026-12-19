@@ -100,7 +100,7 @@ it's published.
 - Committers and reviewers: [@adolfokrah](https://github.com/adolfokrah)
 - Approvers: [@adolfokrah](https://github.com/adolfokrah)
 
-Privacy: see [forge-app.site/privacy](https://forge-app.site/privacy). Anonymous usage stats can
+Privacy: see [forgeai.run/privacy](https://forgeai.run/privacy). Anonymous usage stats can
 be switched off on Forge's Welcome screen or in Settings › Forge › Privacy.
 
 ## License
