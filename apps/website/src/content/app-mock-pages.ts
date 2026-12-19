@@ -19,9 +19,7 @@ export type MockProject = {
 
 export const MOCK_PROJECTS: MockProject[] = [
   { name: 'Strada', when: 'Dec 19', path: '~/Forge/projects/strada', mark: { letter: 'S', bg: '#0d0d0d', fg: '#fff' }, open: true },
-  { name: 'Ama’s Bakery', when: 'Dec 17', path: '~/Forge/projects/amas-bakery', mark: { letter: 'A', bg: '#f4e3c8', fg: '#7a4a1c' } },
   { name: 'Run club tracker', when: 'Dec 15', path: '~/Forge/projects/run-club' },
-  { name: 'Kofi & Esi’s wedding', when: 'Dec 11', path: '~/Forge/projects/wedding', mark: { letter: 'K', bg: '#e9efe6', fg: '#3c5a3a' } },
   { name: 'Studio Nima portfolio', when: 'Dec 4', path: '~/Forge/projects/studio-nima' },
   { name: 'Invoice helper', when: 'Nov 28', path: '~/Forge/projects/invoices' }
 ]
