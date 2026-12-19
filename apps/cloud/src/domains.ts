@@ -9,6 +9,7 @@
 
 import { cfZone, HttpError, type CfEnv } from './cf'
 import { getSite, putSite } from './sites'
+import { getDomain } from 'tldts'
 import { workerName } from './names'
 
 export interface DomainEnv extends CfEnv {
@@ -60,6 +61,8 @@ export interface DomainStatus {
   records: DnsRecord[]
   /** True for a root domain (bakery.com), which needs a provider that allows a CNAME there. */
   apex: boolean
+  /** The bare domain it counts as (www.bakery.com counts as bakery.com), for the app's count. */
+  unit: string
 }
 
 const domainKey = (host: string): string => `domain:${host}`
@@ -130,13 +133,51 @@ export function checkHostname(
   return { host }
 }
 
-/** Two labels (bakery.com) or a common two-part ending (bakery.co.uk) means the root. */
-export const isApex = (host: string): boolean => {
-  const parts = host.split('.')
-  return (
-    parts.length === 2 ||
-    (parts.length === 3 && /^(co|com|org|net|ac|gov|edu)$/.test(parts[1]) && parts[2].length === 2)
-  )
+/** A root domain (bakery.com, bakery.co.uk, bakery.id.au), by the public list of endings. */
+export const isApex = (host: string): boolean => getDomain(host) === host
+
+/**
+ * The other half of a domain's pair: www.bakery.com for bakery.com and back. Both are
+ * connected together, count as one domain, and one forwards to the other. Other
+ * subdomains (shop.bakery.com) have none.
+ */
+export function partnerHost(host: string): string | null {
+  const root = getDomain(host)
+  if (!root) return null
+  if (host === root) return `www.${root}`
+  if (host === `www.${root}`) return root
+  return null
+}
+
+/** The bare domain a hostname counts as: www.bakery.com counts as bakery.com. */
+export function domainUnit(host: string): string {
+  const root = getDomain(host)
+  return root && host === `www.${root}` ? root : host
+}
+
+/** How many domains these hostnames count as: a bare domain and its www count once. */
+export function domainUnits(hosts: string[]): number {
+  return new Set(hosts.map(domainUnit)).size
+}
+
+/** Whether a hostname is part of a domain these hostnames already count. */
+export function countedIn(hosts: string[], host: string): boolean {
+  return hosts.some((h) => domainUnit(h) === domainUnit(host))
+}
+
+/**
+ * Where each of a site's own domains forwards: to the other half of its pair, the first one
+ * listed (the one the person typed) when it's live, else nowhere. A domain only ever forwards
+ * within its pair, and a pair is added and removed together, so a forward never points at a
+ * domain the site no longer has.
+ */
+export function pairRedirects(hosts: string[], live: Set<string>): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const host of hosts) {
+    const main = hosts.find((h) => domainUnit(h) === domainUnit(host))
+    if (main && main !== host && live.has(main)) out[host] = main
+  }
+  return out
 }
 
 interface CustomHostname {
@@ -151,7 +192,13 @@ function base(host: string, env: DomainEnv, token?: string) {
   const proof: DnsRecord[] = token
     ? [{ type: 'TXT', name: proofName(host), value: proofValue(token) }]
     : []
-  return { hostname: host, record, records: [...proof, record], apex: isApex(host) }
+  return {
+    hostname: host,
+    record,
+    records: [...proof, record],
+    apex: isApex(host),
+    unit: domainUnit(host)
+  }
 }
 
 function pendingStatus(host: string, env: DomainEnv, token: string): DomainStatus {
@@ -413,9 +460,19 @@ export async function liveDomain(
   env: DomainEnv,
   site: { name: string; owner: number; domains?: string[] }
 ): Promise<string | null> {
+  const live = await liveHosts(env, site)
+  return (site.domains ?? []).find((h) => live.has(h)) ?? null
+}
+
+/** The site's own domains that are live now. */
+export async function liveHosts(
+  env: DomainEnv,
+  site: { name: string; owner: number; domains?: string[] }
+): Promise<Set<string>> {
+  const live = new Set<string>()
   for (const host of site.domains ?? []) {
     const status = await domainStatus(env, host, site.owner, site.name, false).catch(() => null)
-    if (status?.state === 'live') return host
+    if (status?.state === 'live') live.add(host)
   }
-  return null
+  return live
 }

@@ -60,7 +60,7 @@ export async function makeImage(o: MakeImage): Promise<string> {
     headers: {
       Authorization: `Bearer ${o.key}`,
       'Content-Type': 'application/json',
-      'HTTP-Referer': 'https://forge-app.site',
+      'HTTP-Referer': 'https://forgeai.run',
       'X-Title': 'Forge'
     },
     body: JSON.stringify(imageRequest(o.model || DEFAULT_IMAGE_MODEL, o.prompt, refs))

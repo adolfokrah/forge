@@ -93,21 +93,23 @@ export function DomainsDialog({
                   d={d}
                   busy={busy}
                   removing={o.removing}
+                  partner={o.partnerOf(d)}
                   openSite={o.openDomain}
                   remove={o.remove}
                 />
               ))}
               {o.isPro && (
                 <small className="text-[13px] text-text-faint">
-                  {info.domains.length} of {info.max} custom domains used on this site
+                  {o.used} of {info.max} custom domains used on this site
                   {o.siteFull &&
                     `. Forge Pro includes ${info.max} custom domains per site. Remove one to add another.`}
                 </small>
               )}
               {!info.domains.length && (
                 <p className="text-[13.5px] text-text-muted">
-                  Don&apos;t have one yet? Buy it from any domain company (Namecheap, GoDaddy,
-                  Cloudflare…), then connect it here. Your free address keeps working too.
+                  Type bakery.com or www.bakery.com: Forge connects both, and one sends visitors to
+                  the other. Don&apos;t have one yet? Buy it from any domain company (Namecheap,
+                  GoDaddy, Cloudflare…), then connect it here. Your free address keeps working too.
                 </p>
               )}
             </>

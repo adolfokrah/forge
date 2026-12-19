@@ -25,6 +25,7 @@ describe('site names', () => {
 describe('reserved names', () => {
   it("keeps Forge's own Workers out of reach (a site would replace them)", () => {
     expect(checkName('forge-site')).toMatch(/reserved/)
+    expect(checkName('forge-main-website')).toMatch(/reserved/)
     expect(checkName('forge-cloud')).toMatch(/reserved/)
   })
 })

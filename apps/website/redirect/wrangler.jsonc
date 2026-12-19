@@ -1,0 +1,13 @@
+{
+  // The old address of Forge's website: forge-app.site and www.forge-app.site send every
+  // page to forgeai.run (301, same path). Both are custom domains of this worker, set in
+  // Cloudflare, not here. Published sites (<name>.forge-app.site) are Forge Cloud's and
+  // aren't touched. Deploy once from this folder: npx wrangler deploy
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "forge-site",
+  "account_id": "e4813c4e11263c512bf57000e4b72634",
+  "workers_dev": false,
+  "preview_urls": false,
+  "compatibility_date": "2025-09-02",
+  "main": "index.js"
+}

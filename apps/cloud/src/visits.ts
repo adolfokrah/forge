@@ -47,24 +47,35 @@ export async function visitTag(secret: string, site: string): Promise<string> {
 export const PRIMARY_HOST_BINDING = 'FORGE_PRIMARY_HOST'
 
 /**
- * The entry module's shared part: the visit counter, and the forward from Forge's other
- * hostnames for the site (workers.dev, forge-app.site) to its home, which is its own
- * domain once live, else its forge-app.site address. One address per site: visitors
- * and search engines see only that one.
+ * The entry module's shared part: the visit counter, and the forwards that give a site one
+ * address: Forge's hostnames for it (workers.dev, forge-app.site) to its home (its own domain
+ * once live, else its forge-app.site address), and each own domain to the other half of its
+ * pair (www.bakery.com to bakery.com, see pairRedirects). GET and HEAD get a 301; other
+ * requests a 308, so a form post or webhook keeps its method and body.
  */
-function recorder(site: string, tag: string, own: string[]): string {
+function recorder(
+  site: string,
+  tag: string,
+  own: string[],
+  redirects: Record<string, string>
+): string {
   return `
 const SITE = ${JSON.stringify(site)}
 const TAG = ${JSON.stringify(tag)}
 const OWN = ${JSON.stringify(own)}
+const PAIRS = ${JSON.stringify(redirects)}
 function homeRedirect(request, env) {
-  const home = env.${PRIMARY_HOST_BINDING}
-  if (!home) return null
   const url = new URL(request.url)
-  if (url.host === home || !OWN.some((d) => url.host.endsWith('.' + d))) return null
+  const home = Object.prototype.hasOwnProperty.call(PAIRS, url.host)
+    ? PAIRS[url.host]
+    : OWN.some((d) => url.host.endsWith('.' + d))
+      ? env.${PRIMARY_HOST_BINDING}
+      : null
+  if (!home || url.host === home) return null
   url.protocol = 'https:'
   url.host = home
-  return Response.redirect(url.toString(), 301)
+  const keep = request.method !== 'GET' && request.method !== 'HEAD'
+  return Response.redirect(url.toString(), keep ? 308 : 301)
 }
 async function visitorId(request, env) {
   // Anonymous and rotating daily: the same person counts once per day, and the
@@ -111,11 +122,17 @@ async function recordVisit(request, env) {
  * object (each handler: fetch, scheduled, queue, …) or a class (WorkerEntrypoint style).
  * The full env stays in a private WeakMap the site's code can't reach.
  */
-export function wrapperModule(main: string, site: string, tag: string, own: string[] = []): string {
+export function wrapperModule(
+  main: string,
+  site: string,
+  tag: string,
+  own: string[] = [],
+  redirects: Record<string, string> = {}
+): string {
   const from = './' + main.replace(/^\.?\//, '')
   return `import * as site from ${JSON.stringify(from)}
 export * from ${JSON.stringify(from)}
-${recorder(site, tag, own)}
+${recorder(site, tag, own, redirects)}
 const app = site.default
 function trim(env) {
   if (!env || typeof env !== 'object') return env
@@ -159,8 +176,13 @@ export default wrapped
 }
 
 /** For a static site: record, then serve the uploaded file. */
-export function staticModule(site: string, tag: string, own: string[] = []): string {
-  return `${recorder(site, tag, own)}
+export function staticModule(
+  site: string,
+  tag: string,
+  own: string[] = [],
+  redirects: Record<string, string> = {}
+): string {
+  return `${recorder(site, tag, own, redirects)}
 export default { fetch(request, env, ctx) { const home = homeRedirect(request, env); if (home) return home; ctx.waitUntil(recordVisit(request, env)); return env.ASSETS.fetch(request) } }
 `
 }
