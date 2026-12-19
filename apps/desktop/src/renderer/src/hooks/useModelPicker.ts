@@ -6,14 +6,16 @@ import { useAgentList } from '@renderer/queries/agents'
 import { useAgentUsage } from '@renderer/queries/usage'
 import { useUi } from '@renderer/stores/ui'
 import { useComposerOptions } from '@renderer/features/chat/composerOptions'
+import type { ChatPrefsState } from '@renderer/features/chat/hooks/useChatPrefs'
 import { useHarnesses } from '@renderer/queries/harnesses'
 import { filterModels, planRows, planUsage, type PlanRow } from '@renderer/lib/model-picker'
 
 /**
  * The model picker (frame split-model): the AI plans on the left, the shown plan's models
- * on the right with how much of the plan is used, and how hard the AI thinks.
+ * on the right with how much of the plan is used, and how hard the AI thinks. In a chat it
+ * changes that chat's own choices (`chat`); on Home, the ones new chats start with.
  */
-export function useModelPicker(): {
+export function useModelPicker(chat?: ChatPrefsState): {
   options: ModelOption[] | null
   open: boolean
   setOpen: (open: boolean) => void
@@ -39,9 +41,11 @@ export function useModelPicker(): {
   const { agents } = useAgentList()
   const { usage } = useAgentUsage()
   const harnesses = useHarnesses()
-  const { effort, setEffort } = useComposerOptions()
+  const last = useComposerOptions()
+  const effort = chat?.effort ?? last.effort
+  const setEffort = (e: Effort): void => (chat ? chat.set({ effort: e }) : last.setEffort(e))
   const openSettings = useUi((s) => s.openSettings)
-  const current = currentModel(options, selectedId)
+  const current = chat ? chat.model : currentModel(options, selectedId)
   const [open, setOpenState] = useState(false)
   const [shown, setShown] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -80,7 +84,8 @@ export function useModelPicker(): {
     setQuery,
     usage: planUsage(usage[agent as keyof typeof usage]),
     pick: (id) => {
-      select(id)
+      if (chat) chat.set({ model: id })
+      else select(id)
       setOpenState(false)
     },
     effort,

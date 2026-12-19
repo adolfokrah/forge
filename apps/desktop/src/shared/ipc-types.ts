@@ -19,6 +19,7 @@ import type {
   AppInfo,
   AttachmentInput,
   Chat,
+  ChatPrefs,
   ChatSummary,
   ConnectorInfo,
   CustomMcp,
@@ -69,7 +70,10 @@ import type {
   ToolStatus,
   UploadMode,
   Version,
-  VersionFile
+  VersionFile,
+  VoiceModelId,
+  VoiceProgress,
+  VoiceStatus
 } from './models'
 
 /** Errors cross the IPC boundary as plain data: Electron only keeps `message` on real Errors. */
@@ -345,7 +349,11 @@ export type IpcChannelMap = {
     return: IpcResult<SlashCommandInfo[]>
   }
   'chats:list': { args: [projectId: string]; return: IpcResult<ChatSummary[]> }
-  'chats:create': { args: [projectId: string]; return: IpcResult<Chat> }
+  'chats:create': { args: [projectId: string, prefs?: ChatPrefs]; return: IpcResult<Chat> }
+  'chats:set-prefs': {
+    args: [projectId: string, chatId: string, prefs: ChatPrefs]
+    return: IpcResult<ChatPrefs>
+  }
   'chats:get': { args: [projectId: string, chatId: string]; return: IpcResult<Chat> }
   'chats:save-messages': {
     args: [projectId: string, chatId: string, messages: unknown[]]
@@ -357,6 +365,11 @@ export type IpcChannelMap = {
   'mobile:page': { args: [projectId: string]; return: IpcResult<string> }
   /** Whether the project runs a website, a mobile app, or both. */
   'mobile:apps': { args: [projectId: string]; return: IpcResult<ProjectApps> }
+  'voice:mic-access': { args: []; return: IpcResult<boolean> }
+  'voice:status': { args: []; return: IpcResult<VoiceStatus> }
+  'voice:install': { args: [id: VoiceModelId]; return: IpcResult<null> }
+  'voice:remove': { args: [id: VoiceModelId]; return: IpcResult<null> }
+  'voice:transcribe': { args: [pcm: Float32Array]; return: IpcResult<string> }
   'motion:status': { args: []; return: IpcResult<MotionRuntimeStatus> }
   'motion:install': { args: []; return: IpcResult<null> }
   'motion:videos': { args: [projectId: string]; return: IpcResult<MotionVideo[]> }
@@ -527,6 +540,8 @@ export type IpcChannelMap = {
 
 /** Push channels (main sends, renderer listens). */
 export type IpcEventMap = {
+  /** A voice model's download moved on, finished or failed. */
+  'voice:progress': VoiceProgress
   'projects:changed': null
   'hosting:progress': { projectId: string; step: string }
   /** The AI published, unpublished or changed a domain: the Publish panel looks again. */

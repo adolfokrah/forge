@@ -16,6 +16,59 @@ export const CODEX_VERSION = '0.177.4'
 /** OpenCode, from its per-platform npm packages (`opencode-<os>-<arch>`). */
 export const OPENCODE_VERSION = '1.19.6'
 
+/** xAI's Grok Build CLI, from its per-platform npm packages (`@xai-official/grok-<os>-<arch>`). */
+export const GROK_VERSION = '1.0.116'
+export const GROK_FOLDER = `grok-${GROK_VERSION}`
+
+/** The npm package that carries Grok's program for this computer. */
+export function grokPin(platform: Platform): Pin {
+  return { name: `@xai-official/grok-${platform}`, version: GROK_VERSION, folder: GROK_FOLDER }
+}
+
+/** Meta's Muse Code CLI, and the exact builds Forge downloads. */
+export const MUSE_VERSION = '1.5.1-R11278.1'
+export const MUSE_FOLDER = `muse-${MUSE_VERSION}`
+
+const MUSE_ROOT = `https://lookaside.facebook.com/lookaside/muse/download/?channel=muse&version=${MUSE_VERSION}&file=`
+
+// From https://api.meta.ai/muse-code/channels/muse-stable and the release manifest it
+// names. Pin the version, URL and checksum together, as for Gemini.
+const MUSE_BUILDS: Record<Platform, { url: string; sha256: string }> = {
+  'darwin-arm64': {
+    url: `${MUSE_ROOT}muse-aarch64-macos`,
+    sha256: 'b412695ab374939b701bec2811f934e14effdcc2a784968e45aa044fcdd159f1'
+  },
+  'darwin-x64': {
+    url: `${MUSE_ROOT}muse-x86-macos`,
+    sha256: 'e3445c328061aa7630991f522defea91f7e05f0c88f5e923e44fff4d64c0179f'
+  },
+  'linux-arm64': {
+    url: `${MUSE_ROOT}muse-aarch64-linux`,
+    sha256: '132420aa4fc4fc53adfea24443274bc62fe5648a44987854096803fc47e9f0de'
+  },
+  'linux-x64': {
+    url: `${MUSE_ROOT}muse-x86-linux`,
+    sha256: '2b1058e2aff3ed9e5d80c07a9e293ba90f27409efae0b1d9dff728c32197fbec'
+  },
+  'win32-arm64': {
+    url: `${MUSE_ROOT}muse-aarch64-windows.exe`,
+    sha256: '91c2b48aa8031c1b0b839bb3f2b6ae875460a5d7f1ca6b9985eb68b28613ab90'
+  },
+  'win32-x64': {
+    url: `${MUSE_ROOT}muse-x86-windows.exe`,
+    sha256: '0d247ef99e26098b7a03a020bb304558792ffbee7856e461598903513a335fd3'
+  }
+}
+
+export interface MuseBuild {
+  url: string
+  /** sha256 (hex), exactly as Meta's release manifest publishes it. */
+  sha256: string
+}
+
+/** The Muse Code build for this computer: a single program file. */
+export const museBuild = (platform: Platform): MuseBuild => MUSE_BUILDS[platform]
+
 /** DeepSeek Harness, and the Node build its own desktop runtime ships. */
 export const DSH_VERSION = '0.3.0-rc.1'
 export const DSH_NODE_VERSION = '24.22.3'

@@ -2,6 +2,8 @@ import claude from '@renderer/assets/brands/claude.svg?raw'
 import openai from '@renderer/assets/brands/openai.svg?raw'
 import deepseek from '@renderer/assets/brands/deepseek.svg?raw'
 import gemini from '@renderer/assets/brands/gemini.svg?raw'
+import grok from '@renderer/assets/brands/grok.svg?raw'
+import muse from '@renderer/assets/brands/muse.svg?raw'
 import apple from '@renderer/assets/brands/apple.svg?raw'
 import googlePlay from '@renderer/assets/brands/google-play.svg?raw'
 
@@ -10,6 +12,8 @@ const MARKS = {
   gpt: openai,
   deepseek,
   antigravity: gemini,
+  grok,
+  muse,
   apple,
   'google-play': googlePlay
 } as const

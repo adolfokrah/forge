@@ -9,11 +9,14 @@ export function MockSidebar({
   view,
   setView,
   current,
+  tiles,
   onOpen
 }: {
   view: MockView
   setView: (view: MockView) => void
   current: number
+  /** Each chat's AI tile: the AI of its latest reply, like the app. */
+  tiles: string[]
   onOpen: (i: number) => void
 }): React.JSX.Element {
   const page = (id: MockView) => ({
@@ -24,7 +27,13 @@ export function MockSidebar({
   })
   return (
     <aside className="flex h-full w-[216px] shrink-0 flex-col bg-(--am-ink)">
-      <div className="flex gap-0.5 px-3 py-2.5">
+      <div className="flex items-center gap-0.5 px-3 py-2.5">
+        {/* The Mac window buttons: close, minimise, full screen. */}
+        <span className="mr-3 ml-1 flex gap-2" aria-hidden="true">
+          <span className="size-3 rounded-full bg-[#ff5f57]" />
+          <span className="size-3 rounded-full bg-[#febc2e]" />
+          <span className="size-3 rounded-full bg-[#28c840]" />
+        </span>
         <span className={TOP_BUTTON}><Sidebar /></span>
         <span className={TOP_BUTTON}><MagnifyingGlass /></span>
       </div>
@@ -32,7 +41,10 @@ export function MockSidebar({
         <span className={ROW}><Plus /> New chat</span>
         <button {...page('projects')}><Folder /> Projects</button>
         <button {...page('connectors')}><Plug /> Connectors</button>
-        <div className="px-[9px] pt-4 pb-1.5 text-[12.5px] font-medium text-(--am-faint)">Strada</div>
+        <div className="flex items-center gap-1.5 px-[9px] pt-4 pb-1.5 text-[12.5px] font-medium text-(--am-faint)">
+          <img src="/app-mock/strada-favicon.svg" alt="" className="size-3.5 shrink-0 rounded-[3px]" />
+          Strada
+        </div>
         {MOCK_CHATS.map((chat, i) => (
           <button
             key={chat.title}
@@ -41,6 +53,7 @@ export function MockSidebar({
             aria-current={view === 'project' && i === current}
             onClick={() => onOpen(i)}
           >
+            <img src={tiles[i]} alt="" className="size-[15px] shrink-0 rounded-[4px]" />
             <span className="min-w-0 flex-1 truncate">{chat.title}</span>
             {chat.age ? (
               <span className="ml-auto shrink-0 text-[13px] text-(--am-faint)">{chat.age}</span>

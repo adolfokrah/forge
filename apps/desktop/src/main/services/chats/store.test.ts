@@ -32,6 +32,21 @@ describe('chat store (SQLite)', () => {
     expect(getChat(P, a.id).messages).toHaveLength(2)
   })
 
+  it('names the model of each chat’s latest reply, for its AI’s tile', () => {
+    const c = createChat(P)
+    expect(listChats(P).find((x) => x.id === c.id)?.model).toBeNull()
+    const saved = saveMessages(P, c.id, [
+      { role: 'user', text: 'hi' },
+      { role: 'assistant', model: 'grok-4.6' },
+      { role: 'user', text: 'again' },
+      { role: 'assistant', model: 'claude-opus-5-5' },
+      { role: 'user', text: 'one more' }
+    ])
+    expect(saved.model).toBe('claude-opus-5-5')
+    expect(listChats(P).find((x) => x.id === c.id)?.model).toBe('claude-opus-5-5')
+    expect(getChat(P, c.id).model).toBe('claude-opus-5-5')
+  })
+
   it('keeps the agent session per chat', () => {
     const c = createChat(P)
     setChatSession(P, c.id, 'claude', 'session-1')

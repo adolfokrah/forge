@@ -5,10 +5,19 @@ import { delimiter, join } from 'path'
 import { run } from '../../lib/process'
 import { installManaged, type ManagedAgent } from './managed'
 import { installAntigravity } from './antigravity/install'
-import { AGY_VERSION, CLAUDE_CODE_VERSION, CODEX_VERSION, OPENCODE_VERSION } from './pins'
+import { installGrok } from './grok/install'
+import { installMuse } from './muse/install'
+import {
+  AGY_VERSION,
+  CLAUDE_CODE_VERSION,
+  CODEX_VERSION,
+  GROK_VERSION,
+  MUSE_VERSION,
+  OPENCODE_VERSION
+} from './pins'
 import { parseAuthStatus } from './claude/detect'
 
-// Smoke check for Forge's pinned Claude Code, Codex, Gemini and OpenCode on this OS (CI runs it on
+// Smoke check for Forge's pinned Claude Code, Codex, Gemini, Grok, Muse and OpenCode on this OS (CI runs it on
 // macOS, Windows and Linux, see .github/workflows/agents-smoke.yml): download and verify
 // them, then check they start, report not signed in, and Codex's app-server answers.
 // Run with `pnpm --filter forge agents:smoke`. Needs the network; no accounts or keys.
@@ -79,6 +88,52 @@ describe(`pinned agents on ${process.platform}-${process.arch}`, () => {
     expect(version.code).toBe(0)
     expect(version.stdout).toContain(AGY_VERSION)
   })
+
+  it('downloads and starts the pinned Grok, which answers ACP signed out', async () => {
+    const grok = await installGrok(() => {}, fetch, agents)
+    const env = cleanEnv({ GROK_HOME: await temp('grok'), GROK_DISABLE_AUTOUPDATER: '1' })
+    const version = await run(grok.bin, ['--version'], { env, timeoutMs: 60_000 })
+    expect(version.code).toBe(0)
+    expect(version.stdout).toContain(GROK_VERSION)
+    const models = await run(grok.bin, ['models'], { env, timeoutMs: 60_000 })
+    expect(models.stdout).toMatch(/not authenticated/i)
+    const { AcpClient } = await import('@forge/harness/kits/acp')
+    const { spawn } = await import('child_process')
+    const acp = new AcpClient(
+      spawn(grok.bin, ['agent', '--no-leader', 'stdio'], { env, stdio: 'pipe' }),
+      {},
+      { name: 'Grok' }
+    )
+    try {
+      const init = await acp.initialize()
+      expect(JSON.stringify(init)).toContain('grok.com')
+    } finally {
+      acp.stop()
+    }
+  })
+
+  it('downloads and starts the pinned Muse Code, which answers ACP signed out', async () => {
+    const muse = await installMuse(() => {}, fetch, agents)
+    const env = cleanEnv({ XDG_CONFIG_HOME: await temp('muse'), MUSE_NO_AUTO_UPDATE: '1' })
+    const version = await run(muse.bin, ['--version'], { env, timeoutMs: 60_000 })
+    expect(version.code).toBe(0)
+    expect(version.stdout).toContain(MUSE_VERSION)
+    const usage = await run(muse.bin, ['usage'], { env, timeoutMs: 60_000 })
+    expect(`${usage.stdout}${usage.stderr}`).toMatch(/not logged in/i)
+    const { AcpClient } = await import('@forge/harness/kits/acp')
+    const { spawn } = await import('child_process')
+    const acp = new AcpClient(
+      spawn(muse.bin, ['acp'], { env, stdio: 'pipe' }),
+      {},
+      { name: 'Muse' }
+    )
+    try {
+      const init = await acp.initialize()
+      expect(JSON.stringify(init)).toContain('muse-login')
+    } finally {
+      acp.stop()
+    }
+  }, 600_000)
 
   it('downloads and starts the pinned OpenCode, which answers ACP', async () => {
     const opencode = await installManaged('opencode', () => {}, fetch, agents)

@@ -13,7 +13,7 @@ export function ModelPicker({ choice }: { choice: ReturnType<typeof useModelChoi
       <button
         ref={menu.buttonRef}
         type="button"
-        className={`${SELECT} ${menu.open ? 'bg-(--am-ink-3) text-(--am-paper)' : ''}`}
+        className={`${SELECT} min-w-0 max-w-full ${menu.open ? 'bg-(--am-ink-3) text-(--am-paper)' : ''}`}
         aria-expanded={menu.open}
         aria-label={`Model: ${model}, ${effort} thinking`}
         onClick={menu.toggle}

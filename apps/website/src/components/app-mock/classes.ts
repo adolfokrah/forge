@@ -16,10 +16,10 @@ export const SELECT =
   'inline-flex h-7 items-center gap-[6px] rounded-[8px] px-[8px] text-[13.5px] whitespace-nowrap text-(--am-muted) hover:bg-(--am-ink-3) hover:text-(--am-paper)'
 
 export const SELECT_ICON =
-  'grid size-7 place-items-center rounded-[8px] text-(--am-muted) hover:bg-(--am-ink-3) hover:text-(--am-paper) [&_svg]:size-[15px]'
+  'grid size-7 shrink-0 place-items-center rounded-[8px] text-(--am-muted) hover:bg-(--am-ink-3) hover:text-(--am-paper) [&_svg]:size-[15px]'
 
 export const ICON_BUTTON =
-  'grid size-7 place-items-center rounded-[7px] text-(--am-faint) hover:bg-(--am-ink-3) hover:text-(--am-paper) [&_svg]:size-[15px]'
+  'grid size-7 shrink-0 place-items-center rounded-[7px] text-(--am-faint) hover:bg-(--am-ink-3) hover:text-(--am-paper) [&_svg]:size-[15px]'
 
 export const MENU =
   'absolute z-20 rounded-xl border border-(--am-line) bg-(--am-card) p-1.5 text-(--am-paper) shadow-[0_10px_30px_-10px_#000]'

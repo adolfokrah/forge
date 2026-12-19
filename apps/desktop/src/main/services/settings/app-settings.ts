@@ -16,7 +16,8 @@ export const APP_SETTINGS_DEFAULTS: AppSettings = {
   saveVersions: true,
   usageStats: true,
   notifyWhenDone: true,
-  signInInForge: true
+  signInInForge: true,
+  voiceModel: 'parakeet-v3'
 }
 
 export const AppSettingsPatch = z
@@ -28,7 +29,8 @@ export const AppSettingsPatch = z
     saveVersions: z.boolean(),
     usageStats: z.boolean(),
     notifyWhenDone: z.boolean(),
-    signInInForge: z.boolean()
+    signInInForge: z.boolean(),
+    voiceModel: z.enum(['parakeet-v3', 'parakeet-en', 'whisper-small'])
   })
   .partial()
   .strict()

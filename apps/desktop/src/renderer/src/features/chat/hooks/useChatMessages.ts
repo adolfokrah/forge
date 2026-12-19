@@ -1,9 +1,10 @@
 import type { ModelOption } from '@shared/models'
 import { modelSwitches } from '@renderer/lib/chat-messages'
-import { useCurrentModel, useModelOptions } from '@renderer/queries/models'
+import { useModelOptions } from '@renderer/queries/models'
 import { useHarnesses } from '@renderer/queries/harnesses'
 import { useChat, type Message } from '@renderer/stores/chat'
 import { switchLabel } from '../lib/switch-label'
+import { useChatPrefs } from './useChatPrefs'
 
 const NO_MESSAGES: Message[] = []
 
@@ -19,7 +20,7 @@ export function useChatMessages(projectId: string): {
 } {
   const chatId = useChat((s) => s.currentChat[projectId] ?? '')
   const messages = useChat((s) => s.messages[chatId] ?? NO_MESSAGES)
-  const model = useCurrentModel()
+  const { model } = useChatPrefs(projectId)
   const { options } = useModelOptions()
   const harnesses = useHarnesses()
   const switches = modelSwitches(messages)

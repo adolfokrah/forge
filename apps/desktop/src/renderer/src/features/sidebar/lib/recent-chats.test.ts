@@ -6,7 +6,9 @@ const chat = (id: string, updatedAt: string, createdAt = '2026-01-01T00:00:00Z')
   id,
   title: id,
   createdAt,
-  updatedAt
+  updatedAt,
+  model: null,
+  prefs: {}
 })
 
 describe('recentChats', () => {

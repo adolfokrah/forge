@@ -20,7 +20,7 @@ import {
   grant,
   SERVER_NAME
 } from '../browser/mcp-server'
-import { getPermissionLevel, onPermissionChange } from '../settings/permissions'
+import { chatPermissionLevel, onChatPermissionChange } from '../chats/prefs'
 import { runConnectors } from '../connectors/run-config'
 import { copyProjectSkills } from './project-skills'
 import { ensureStorage } from '../connectors/storage'
@@ -275,7 +275,7 @@ export async function sendMessage({
     send(e)
   }
 
-  const permissions = getPermissionLevel(projectId)
+  const permissions = chatPermissionLevel(projectId, chatId)
   // What runs on start before the reply, so changes git can't see (installed packages,
   // configs in folders that aren't git repos) still wait for the person in "Always ask".
   const approvedBefore = await runApprovedNow(project).catch(() => false)
@@ -353,7 +353,7 @@ export async function sendMessage({
   const askUser: AskUser = (prompt) => {
     // Read the setting now, not when the reply started: switching to "Skip all
     // permissions" mid-reply stops the cards straight away.
-    if (prompt.kind === 'permission' && getPermissionLevel(projectId) === 'skip')
+    if (prompt.kind === 'permission' && chatPermissionLevel(projectId, chatId) === 'skip')
       return {
         id: 'auto',
         answer: Promise.resolve({ kind: 'permission', decision: 'allow' } as PromptAnswer)
@@ -415,7 +415,7 @@ export async function sendMessage({
   // A picked image model makes the pictures (make_image); the reply's own model talks.
   setImageModel(projectId, isImageModel(model.id) ? model.id.replace(/^openrouter\//, '') : null)
   // The person may change the permission level mid-reply: the AI follows it straight away.
-  const unwatchPermissions = onPermissionChange(projectId, (level) =>
+  const unwatchPermissions = onChatPermissionChange(projectId, chatId, (level) =>
     handle.setPermissions?.(level)
   )
   const watchdog = setInterval(() => {

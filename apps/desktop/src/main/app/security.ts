@@ -44,12 +44,22 @@ const APP_PERMISSIONS = new Set(['clipboard-sanitized-write', 'clipboard-read', 
 /** Allows Forge's own page its few permissions, and sites in the preview none. */
 export function limitPermissions(): void {
   const ses = session.defaultSession
-  ses.setPermissionRequestHandler((_wc, permission, cb, details) =>
-    cb(details.isMainFrame && isAppPage(details.requestingUrl) && APP_PERMISSIONS.has(permission))
-  )
+  ses.setPermissionRequestHandler((_wc, permission, cb, details) => {
+    const app = details.isMainFrame && isAppPage(details.requestingUrl)
+    // Voice typing: the microphone only (never the camera), and only for Forge's own page.
+    if (permission === 'media') {
+      const types = 'mediaTypes' in details ? (details.mediaTypes ?? []) : []
+      return cb(app && types.length > 0 && types.every((t) => t === 'audio'))
+    }
+    cb(app && APP_PERMISSIONS.has(permission))
+  })
   ses.setPermissionCheckHandler(
     (_wc, permission, _origin, details) =>
-      details.isMainFrame && isAppPage(details.requestingUrl) && APP_PERMISSIONS.has(permission)
+      details.isMainFrame &&
+      isAppPage(details.requestingUrl) &&
+      (APP_PERMISSIONS.has(permission) ||
+        // Chromium checks "media" first with no type, then per device: never the camera.
+        (permission === 'media' && details.mediaType !== 'video'))
   )
 }
 

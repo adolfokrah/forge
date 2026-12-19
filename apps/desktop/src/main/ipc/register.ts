@@ -13,6 +13,7 @@ import { registerConnectorHandlers } from './connector-handlers'
 import { registerCustomMcpHandlers } from './custom-mcp-handlers'
 import { registerHostingHandlers } from './hosting-handlers'
 import { registerMotionHandlers } from './motion-handlers'
+import { registerVoiceHandlers } from './voice-handlers'
 import { registerTerminalHandlers } from './terminal-handlers'
 
 /** Registers every IPC handler, each one only answering Forge's own page. */
@@ -32,5 +33,6 @@ export function registerHandlers(): void {
   registerCustomMcpHandlers()
   registerHostingHandlers()
   registerMotionHandlers()
+  registerVoiceHandlers()
   registerTerminalHandlers()
 }

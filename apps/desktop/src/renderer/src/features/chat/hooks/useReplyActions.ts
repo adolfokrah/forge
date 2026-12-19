@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import type { AssistantMessage } from '@renderer/lib/chat-messages'
-import { useCurrentModel } from '@renderer/queries/models'
 import { useChat } from '@renderer/stores/chat'
 import { askedBefore, replyAgo, replyText } from '../lib/reply'
+import { useChatPrefs } from './useChatPrefs'
 
 /** The row under a finished reply: copy its words, ask again, and when it finished. */
 export function useReplyActions(
@@ -17,7 +17,7 @@ export function useReplyActions(
   ago: string | null
 } {
   const [copied, setCopied] = useState(false)
-  const model = useCurrentModel()
+  const { model, effort } = useChatPrefs(projectId)
   const busy = useChat((s) => {
     const list = s.messages[s.currentChat[projectId] ?? '']
     const last = list?.[list.length - 1]
@@ -33,9 +33,10 @@ export function useReplyActions(
       })
     },
     copied,
-    // Asks the same thing again with the model picked now (what was attached isn't kept).
+    // Asks the same thing again with this chat's model (what was attached isn't kept).
     retry: () => {
-      if (asked && model) void useChat.getState().send(projectId, asked, model.id)
+      if (asked && model)
+        void useChat.getState().send(projectId, asked, model.id, undefined, { effort })
     },
     canRetry: !!asked && !!model && !busy,
     ago: msg.finishedAt ? replyAgo(msg.finishedAt) : null

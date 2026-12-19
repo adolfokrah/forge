@@ -1,5 +1,6 @@
 import { useAttachments } from '@renderer/features/attachments/useAttachments'
 import type { Queued } from '@renderer/stores/queue'
+import { useChatPrefs } from './useChatPrefs'
 import { useComposerKeys } from './useComposerKeys'
 import { useComposerModel } from './useComposerModel'
 import { useDraftText } from './useDraftText'
@@ -34,14 +35,15 @@ export function useComposer(projectId: string): {
   removeQueued: (q: Queued) => void
 } {
   const { lastStatus, working, cancel } = useReply(projectId)
-  const { model, blocked } = useComposerModel()
+  const { model, blocked } = useComposerModel(projectId)
+  const { keep } = useChatPrefs(projectId)
   const { text, setText } = useDraftText()
   const att = useAttachments(projectId)
   const { reloadSkills, openSettings, query, skillItems, skillIndex, setSkillIndex, pickSkill } =
     useSkillMenu({ projectId, modelId: model?.id ?? null, text, setText })
   const { effort, planFirst, target, motionVideo } = useMessageOptions(projectId)
   const { queued, queue, sendNow } = useMessageQueue({ projectId, lastStatus, blocked })
-  const { submit } = useSubmitMessage({
+  const { submit: sendOrQueue } = useSubmitMessage({
     projectId,
     text,
     setText,
@@ -56,6 +58,11 @@ export function useComposer(projectId: string): {
     target,
     motionVideo
   })
+  // An older chat keeps the choices it's used with, so picks in other chats don't move it.
+  const submit = (): void => {
+    keep()
+    sendOrQueue()
+  }
   const { onKeyDown } = useComposerKeys({
     query,
     skillItems,

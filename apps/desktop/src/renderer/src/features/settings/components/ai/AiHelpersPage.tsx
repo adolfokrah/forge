@@ -11,6 +11,7 @@ import { SettingRow } from '../layout/SettingRow'
 import { SettingsRows } from '../layout/SettingsRows'
 import { AgentCard } from './AgentCard'
 import { ModelSelect } from './ModelSelect'
+import { VoiceSettingRow } from '@renderer/features/voice/components/VoiceSettingRow'
 
 /** AI helpers: the AI apps on this computer, the model new chats start with, and looking again. */
 export function AiHelpersPage(): React.JSX.Element {
@@ -47,6 +48,7 @@ export function AiHelpersPage(): React.JSX.Element {
         >
           <ModelSelect models={models} current={current} onSelect={select} />
         </SettingRow>
+        <VoiceSettingRow />
         <SettingRow
           title="Sign in inside Forge"
           icon={TerminalWindow}

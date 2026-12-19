@@ -14,8 +14,8 @@ const info = (
   terminalSignIn,
   apiKey,
   providers,
-  // Every AI but OpenCode reports plan usage.
-  usage: id !== 'opencode'
+  // Every AI but OpenCode, Grok and Muse reports plan usage.
+  usage: !['opencode', 'grok', 'muse'].includes(id)
 })
 
 export const HARNESS_INFOS: HarnessInfo[] = [
@@ -94,5 +94,38 @@ export const HARNESS_INFOS: HarnessInfo[] = [
       'Builds with Gemini models. Forge downloads Google’s Antigravity CLI once (about 100 MB; Windows about 300 MB).',
     signInLabel: 'Sign in with Google',
     signedOutText: 'Sign in with Google to use Gemini.'
-  })
+  }),
+  info(
+    'grok',
+    {
+      product: 'Grok',
+      serves: ['xai'],
+      name: 'Grok Build',
+      planName: 'Grok',
+      maker: 'xAI',
+      bills: 'your SuperGrok or X Premium plan',
+      about: 'Builds with Grok models. Forge downloads xAI’s Grok Build CLI once (about 200 MB).',
+      signInLabel: 'Sign in with Grok',
+      signedOutText: 'Sign in with Grok to use its models.'
+    },
+    null,
+    true
+  ),
+  info(
+    'muse',
+    {
+      product: 'Muse',
+      serves: ['meta'],
+      name: 'Muse Code',
+      planName: 'Muse',
+      maker: 'Meta',
+      bills: 'your Meta AI plan',
+      about:
+        'Builds with Meta’s Muse Spark models. Forge downloads Meta’s Muse Code CLI once (about 540 MB).',
+      signInLabel: 'Sign in with Meta',
+      signedOutText: 'Sign in with your Meta account to use Muse.'
+    },
+    null,
+    true
+  )
 ]

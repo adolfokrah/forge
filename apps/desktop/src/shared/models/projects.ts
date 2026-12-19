@@ -1,6 +1,6 @@
 import type { MotionPick } from './motion'
 import type { AgentId } from './agents'
-import type { PermissionLevel } from '@forge/harness'
+import type { Effort, PermissionLevel } from '@forge/harness'
 
 // Projects and what they hold: the preview, chats, files, versions and settings.
 
@@ -85,6 +85,20 @@ export interface ChatSummary {
   title: string
   createdAt: string
   updatedAt: string
+  /** The model of the chat's latest reply (its AI's tile shows in the sidebar); null before one. */
+  model: string | null
+  /** How this chat runs its next message; each chat keeps its own. */
+  prefs: ChatPrefs
+}
+
+/**
+ * A chat's own choices: its model, how hard the AI thinks, and how much it asks. New chats
+ * start from the last ones picked; an unset one follows that default (older chats).
+ */
+export interface ChatPrefs {
+  model?: string
+  effort?: Effort
+  permissions?: PermissionLevel
 }
 
 export interface Chat extends ChatSummary {

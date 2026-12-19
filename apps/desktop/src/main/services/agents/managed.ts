@@ -19,7 +19,15 @@ import type { AgentId } from '@shared/models'
 import { run } from '../../lib/process'
 import { IS_MAC, IS_WIN } from '../../lib/platform'
 import { RUNTIME_DIR } from './shell-env'
-import { AGY_FOLDER, currentPlatform, DSH_VERSION, pinFor, type Pin } from './pins'
+import {
+  AGY_FOLDER,
+  currentPlatform,
+  DSH_VERSION,
+  GROK_FOLDER,
+  MUSE_FOLDER,
+  pinFor,
+  type Pin
+} from './pins'
 
 // Forge's own copies of Claude Code, Codex and OpenCode, at the versions in pins.ts.
 // They come straight from the npm registry on this computer, exactly as Anthropic
@@ -85,7 +93,7 @@ export async function registryEntry(
   return { tarball, integrity, size: body.dist?.unpackedSize ?? null }
 }
 
-/** Downloads to `dest`, hashing as it goes; throws (and deletes it) unless the sha512 matches. */
+/** Downloads to `dest`, hashing as it goes; throws (and deletes it) unless the sha512 or sha256 matches. */
 export async function downloadVerified(
   url: string,
   integrity: string,
@@ -94,10 +102,12 @@ export async function downloadVerified(
   onPercent: (percent: number | null, mb: number) => void = () => {},
   fetchImpl: Fetch = fetch
 ): Promise<void> {
+  const algorithm = integrity.match(/^(sha512|sha256)-/)?.[1]
+  if (!algorithm) throw new Error('Forge doesn’t have a checksum it can check for this download.')
   const res = await fetchImpl(url)
   if (!res.ok || !res.body) throw new Error(`The download failed (HTTP ${res.status}).`)
   const total = Number(res.headers.get('content-length')) || null
-  const hash = createHash('sha512')
+  const hash = createHash(algorithm)
   let got = 0
   let shown = ''
   const source = Readable.fromWeb(res.body as Parameters<typeof Readable.fromWeb>[0])
@@ -114,7 +124,7 @@ export async function downloadVerified(
     }
   })
   await pipeline(source, createWriteStream(dest))
-  if (`sha512-${hash.digest('base64')}` !== integrity) {
+  if (`${algorithm}-${hash.digest('base64')}` !== integrity) {
     await rm(dest, { force: true })
     throw new Error('The download didn’t match its published checksum, so Forge deleted it.')
   }
@@ -181,7 +191,7 @@ export async function managedAgent(
   return found ? { ...found, version: pin.version.replace(/-.*$/, '') } : null
 }
 
-async function unpack(archive: string, into: string): Promise<void> {
+export async function unpack(archive: string, into: string): Promise<void> {
   // Apple's and Windows' own tar, never one found on PATH on a Mac.
   const tar = IS_MAC ? '/usr/bin/tar' : 'tar'
   const res = await run(tar, ['-xzf', archive, '-C', into], { timeoutMs: 600_000 })
@@ -262,7 +272,9 @@ export async function removeOldAgents(dir = AGENTS_DIR): Promise<void> {
   const keep = new Set([
     ...(['claude', 'codex', 'opencode'] as const).map((a) => pinFor(a, platform).folder),
     `dsh-${DSH_VERSION}`,
-    AGY_FOLDER
+    AGY_FOLDER,
+    GROK_FOLDER,
+    MUSE_FOLDER
   ])
   for (const name of await readdir(dir).catch(() => [])) {
     if (!keep.has(name)) await rm(join(dir, name), { recursive: true, force: true })

@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import type {
   BuildAs,
+  ChatPrefs,
   ExportQuality,
   ProjectKind,
   AppSettings,
@@ -10,7 +11,8 @@ import type {
   EnvVar,
   Installable,
   PromptAnswer,
-  Skill
+  Skill,
+  VoiceModelId
 } from '@shared/models'
 import type {
   IpcChannel,
@@ -195,7 +197,9 @@ const forge = {
   },
   chats: {
     list: (projectId: string) => invoke('chats:list', projectId),
-    create: (projectId: string) => invoke('chats:create', projectId),
+    create: (projectId: string, prefs?: ChatPrefs) => invoke('chats:create', projectId, prefs),
+    setPrefs: (projectId: string, chatId: string, prefs: ChatPrefs) =>
+      invoke('chats:set-prefs', projectId, chatId, prefs),
     get: (projectId: string, chatId: string) => invoke('chats:get', projectId, chatId),
     saveMessages: (projectId: string, chatId: string, messages: unknown[]) =>
       invoke('chats:save-messages', projectId, chatId, messages),
@@ -246,6 +250,14 @@ const forge = {
   mobile: {
     page: (projectId: string) => invoke('mobile:page', projectId),
     apps: (projectId: string) => invoke('mobile:apps', projectId)
+  },
+  voice: {
+    micAccess: () => invoke('voice:mic-access'),
+    status: () => invoke('voice:status'),
+    install: (id: VoiceModelId) => invoke('voice:install', id),
+    remove: (id: VoiceModelId) => invoke('voice:remove', id),
+    transcribe: (pcm: Float32Array) => invoke('voice:transcribe', pcm),
+    onProgress: (cb: (p: IpcEventMap['voice:progress']) => void) => on('voice:progress', cb)
   },
   motion: {
     status: () => invoke('motion:status'),

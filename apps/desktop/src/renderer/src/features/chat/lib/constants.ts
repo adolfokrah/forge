@@ -6,7 +6,9 @@ export const NAME = {
   claude: 'Claude',
   codex: 'ChatGPT',
   deepseek: 'DeepSeek',
-  antigravity: 'Gemini'
+  antigravity: 'Gemini',
+  grok: 'Grok',
+  muse: 'Muse'
 } as const
 
 /** How hard the AI thinks (the model picker's Thinking), with what each is for. */

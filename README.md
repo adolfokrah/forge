@@ -62,12 +62,20 @@ Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md).
 ### AI program versions
 
 Forge runs exact versions of each AI, set in
-`apps/desktop/src/main/services/agents/pins.ts`. On first use it downloads Claude Code and Codex
-from npm (`@anthropic-ai/claude-agent-sdk-<platform>` and
-`@openai/codex@<version>-<platform>`), and Gemini's Antigravity CLI from Google's release
-manifest, and DeepSeek Harness plus its Node runtime. Each download is checked against its
-maker's published checksum and run unmodified; none of them are in the installer. Forge switches
-off the Gemini CLI's self-updater for its own copy, so the pinned version is the one that runs.
+`apps/desktop/src/main/services/agents/pins.ts`. On first use it downloads the ones a person
+picks:
+
+- Claude Code (Anthropic), from npm (`@anthropic-ai/claude-agent-sdk-<platform>`)
+- Codex (OpenAI), from npm (`@openai/codex@<version>-<platform>`)
+- Gemini's Antigravity CLI (Google), from Google's release manifest
+- DeepSeek Harness (DeepSeek), from npm, plus its Node runtime from nodejs.org
+- OpenCode (open source), from npm (`opencode-<os>-<arch>`)
+- Grok Build (xAI), from npm (`@xai-official/grok-<os>-<arch>`)
+- Muse Code (Meta), from Meta's download server and release manifest
+
+Each download is checked against its maker's published checksum and run unmodified; none of
+them are in the installer. Forge switches off the Gemini CLI's self-updater for its own copy, so
+the pinned version is the one that runs.
 
 To move the Codex pin, change `CODEX_VERSION`, open Forge once (or set `CODEX_BIN` to the new
 binary), then run `pnpm --filter forge codex:drift`. It lists every app-server protocol change
@@ -76,16 +84,18 @@ since the saved snapshot in `apps/desktop/scripts/codex-protocol/`; check `codex
 To move the Claude pin, change `CLAUDE_SDK_VERSION` and check that the flags in
 `claude/run.ts` still exist (`claude --help`).
 
-## Notice: Claude Code and Codex
+## Notice: the AI programs Forge runs
 
-Forge runs Claude Code (by Anthropic) and Codex (by OpenAI), downloaded unmodified from npm on
-your computer. Your use of Claude Code is subject to
-[Anthropic's terms](https://code.claude.com/docs/en/legal-and-compliance), and your use of Codex
-to OpenAI's terms. All usage is billed to your own Claude or ChatGPT plan, or your own API key;
-Forge doesn't pay for, resell or route it. Signing in happens in each program's own browser flow,
-and Forge never sees, stores or relays your Claude or ChatGPT credentials. An API key you add in
-Forge is kept in your system's keychain (Anthropic) or by Codex itself (OpenAI), and goes only to
-that program.
+Forge runs these AI programs, each made by its own company and downloaded unmodified on your
+computer: Claude Code (Anthropic), Codex (OpenAI), Antigravity CLI (Google), DeepSeek Harness
+(DeepSeek), OpenCode (open source), Grok Build (xAI) and Muse Code (Meta). Your use of each is
+subject to its maker's terms; for Claude Code, see
+[Anthropic's terms](https://code.claude.com/docs/en/legal-and-compliance). All usage is billed
+to your own plan or account with that company, or your own API key; Forge doesn't pay for,
+resell or route it. Signing in happens in each program's own flow, and Forge never sees, stores
+or relays your sign-in credentials. An API key you add in Forge is kept in your system's
+keychain (Anthropic) or by the program itself (OpenAI's Codex, OpenCode), and goes only to that
+program.
 
 ## Code signing policy
 

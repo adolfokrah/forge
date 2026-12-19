@@ -1,3 +1,4 @@
+import type { VoiceModelId } from './voice'
 import type { AgentId } from './agents'
 import type { PermissionLevel } from './projects'
 
@@ -64,4 +65,6 @@ export interface AppSettings {
   notifyWhenDone: boolean
   /** AI sign-ins that need a terminal run in Forge's own. Off: the computer's terminal app. */
   signInInForge: boolean
+  /** The speech model the composer's mic types with. */
+  voiceModel: VoiceModelId
 }

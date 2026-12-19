@@ -9,7 +9,7 @@ Dark, quiet, Linear/Resend-like. Keep new pages consistent with these.
 
 ## Type
 - Geist only (300 for big headings, 400/500 for UI). Headings: font-light, tight tracking (-0.03 to -0.045em), leading ~1.
-- Hero: split layout, text left (h1 44px phone, 60px tablet, 80px desktop) and the spinning block tower right; below it, the Forge window (AppMock in src/components/app-mock): the desktop app redrawn in HTML at 1280x800 with the app's own colours and font (Google Sans Flex, --am-* in src/app-mock.css), showing the Strada sneaker shop (src/strada.css, photos in public/app-mock/; its pages have desktop and phone frames on the board, the phone layout comes from a container query on .sd, and frame heights in src/content/app-mock.ts must match each page's real height). Visitors click through it: chats, model and permission menus, the Projects and Connectors pages from the sidebar, the grey Design canvas (drag to pan, pick a frame, zoom) and the working shop preview. Shrunk to fit; on phones about half of it shows and the rest runs off the right edge. Keep it matching the real app when the app's look changes.
+- Hero: split layout, text left (h1 44px phone, 60px tablet, 80px desktop) and the spinning block tower right; below it, the Forge window (AppMock in src/components/app-mock): the desktop app redrawn in HTML at 1280x800 with the app's own colours and font (Google Sans Flex, --am-* in src/app-mock.css), showing the Strada sneaker shop (src/strada.css, photos in public/app-mock/; its pages have desktop and phone frames on the board, the phone layout comes from a container query on .sd, and frame heights in src/content/app-mock.ts must match each page's real height). Visitors click through it: chats (each keeps its own AI, model, thinking and permission level, with its AI's tile in the sidebar, like the app), model and permission menus, the Projects and Connectors pages from the sidebar, the grey Design canvas (drag to pan, pick a frame, zoom) and the working shop preview. Shrunk to fit on tablets and desktops; on phones it shows at 75% (readable) and its box scrolls sideways, edge to edge. Keep it matching the real app when the app's look changes.
 - Body 16 to 19px, muted colour, line-height ~1.6, max ~52ch.
 
 ## Layout and shape
@@ -19,7 +19,7 @@ Dark, quiet, Linear/Resend-like. Keep new pages consistent with these.
 
 ## Motion
 - Hero text blurs in word by word on load (.blur-in with --d delays); sections fade up from a blur on scroll ([data-reveal]).
-- The hero Forge window stands straight (no tilt) and never animates by itself.
+- The hero Forge window stands straight (no tilt), has the Mac window buttons in its sidebar (no extra frame around it), and never animates by itself.
 - Always respect prefers-reduced-motion.
 
 ## Shared pieces (src/components/site/, one component per file)
