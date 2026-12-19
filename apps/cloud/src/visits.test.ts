@@ -153,8 +153,10 @@ describe('the counter wrapper at run time', () => {
     await app.fetch(as('/'), e, ctx)
     await app.fetch(as('/about.html', 3320), e, ctx) // a home internet provider
     await app.fetch(as('/install', 13335), e, ctx) // Cloudflare WARP: real people
+    await app.fetch(as('/users/jane.doe'), e, ctx) // dots in a page's address
+    await app.fetch(as('/docs/v1.2'), e, ctx)
     await Promise.all(waits)
-    expect(rows).toHaveLength(3)
+    expect(rows).toHaveLength(5)
   })
 
   it('hides the bindings from an object export, in fetch and in its other handlers', async () => {

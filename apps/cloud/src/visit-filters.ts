@@ -27,7 +27,9 @@ export const DATA_CENTRE_ASNS: readonly number[] = [
 ]
 
 /**
- * Paths that are files for robots or browsers' own fetches, not pages someone reads: any path
- * ending in a file extension other than .html/.htm, and everything under /.well-known/.
+ * Paths that are files for robots or browsers' own fetches, not pages someone reads: known
+ * file types (robots.txt, sitemap.xml, icons, images, scripts, fonts, feeds…) and everything
+ * under /.well-known/. Other dots stay pages (/users/jane.doe, /docs/v1.2).
  */
-export const NOT_A_PAGE = /(^\/\.well-known\/)|(\.(?!html?$)[a-z0-9]{1,8}$)/i
+export const NOT_A_PAGE =
+  /(^\/\.well-known\/)|(\.(txt|xml|json|webmanifest|rss|atom|ico|png|jpe?g|gif|svg|webp|avif|bmp|css|m?js|map|woff2?|ttf|otf|eot|pdf|zip|gz|mp4|webm|mov|mp3|wav|ogg|csv)$)/i
