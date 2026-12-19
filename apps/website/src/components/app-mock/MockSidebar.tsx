@@ -9,11 +9,14 @@ export function MockSidebar({
   view,
   setView,
   current,
+  tiles,
   onOpen
 }: {
   view: MockView
   setView: (view: MockView) => void
   current: number
+  /** Each chat's AI tile: the AI of its latest reply, like the app. */
+  tiles: string[]
   onOpen: (i: number) => void
 }): React.JSX.Element {
   const page = (id: MockView) => ({
@@ -47,6 +50,7 @@ export function MockSidebar({
             aria-current={view === 'project' && i === current}
             onClick={() => onOpen(i)}
           >
+            <img src={tiles[i]} alt="" className="size-[15px] shrink-0 rounded-[4px]" />
             <span className="min-w-0 flex-1 truncate">{chat.title}</span>
             {chat.age ? (
               <span className="ml-auto shrink-0 text-[13px] text-(--am-faint)">{chat.age}</span>

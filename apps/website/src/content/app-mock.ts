@@ -14,12 +14,22 @@ export type MockItem =
   | { kind: 'card'; title: string; sub: string; tab: MockTab }
   | { kind: 'acts' }
 
-export type MockChat = { title: string; tab: MockTab; age?: string; items: MockItem[] }
+/** A chat in the sidebar. Each keeps its own AI plan and model, like the app's chats. */
+export type MockChat = {
+  title: string
+  tab: MockTab
+  age?: string
+  plan: string
+  model: string
+  items: MockItem[]
+}
 
 export const MOCK_CHATS: MockChat[] = [
   {
     title: 'Sketch the whole Strada website',
     tab: 'design',
+    plan: 'Claude',
+    model: 'Opus 5.5',
     items: [
       { kind: 'me', text: 'Sketch the whole Strada website: home, shop, product page and bag' },
       { kind: 'steps', list: ['Sketching “Home”', 'Sketching “Shop”', 'Sketching “Product”', 'Sketching “Bag”'] },
@@ -32,6 +42,8 @@ export const MOCK_CHATS: MockChat[] = [
     title: 'Build the Strada shop',
     tab: 'preview',
     age: '2h',
+    plan: 'Grok',
+    model: 'Grok 4.6',
     items: [
       { kind: 'me', text: 'Build these as the website’s pages: Home, Shop, Product, Bag.' },
       {
@@ -48,6 +60,8 @@ export const MOCK_CHATS: MockChat[] = [
     title: 'Free returns line',
     tab: 'preview',
     age: '1d',
+    plan: 'Muse',
+    model: 'Muse Spark 1.3',
     items: [
       { kind: 'me', text: 'Tell people returns are free, right under the hero.' },
       { kind: 'ai', text: 'Added **Free returns within 30 days** under the hero.' },
@@ -105,6 +119,26 @@ export const MOCK_PLANS: MockPlan[] = [
     models: [
       { name: 'DeepSeek V4 Pro', note: 'Deep thinking for big builds', tag: 'Recommended' },
       { name: 'DeepSeek Flash', note: 'Fast and low cost, for quick edits' }
+    ]
+  },
+  {
+    name: 'Grok',
+    tile: '/ai/grok-tile.svg',
+    account: 'SuperGrok · signed in',
+    signedIn: true,
+    models: [
+      { name: 'Grok 4.6', note: 'xAI’s latest, strong at building whole features', tag: 'Recommended' },
+      { name: 'Grok 4.5', note: 'Steady and quick for everyday changes' }
+    ]
+  },
+  {
+    name: 'Muse',
+    tile: '/ai/muse-tile.svg',
+    account: 'Meta · signed in',
+    signedIn: true,
+    models: [
+      { name: 'Muse Spark 1.3', note: 'Meta’s newest, good for building and fixing', tag: 'Recommended' },
+      { name: 'Muse Spark 1.2', note: 'Fast, for smaller edits' }
     ]
   },
   {
@@ -172,7 +206,9 @@ export const MOCK_ACCOUNTS: MockAccount[] = [
     tile: '/ai/gemini-tile.svg',
     detail: 'Google AI Pro · signed in',
     usage: [{ label: 'Daily limit', value: '24% used', percent: 24 }]
-  }
+  },
+  { name: 'Grok Build', short: 'Grok', tile: '/ai/grok-tile.svg', detail: 'SuperGrok · signed in', usage: [] },
+  { name: 'Muse Code', short: 'Muse', tile: '/ai/muse-tile.svg', detail: 'Meta · signed in', usage: [] }
 ]
 
 export const MOCK_EFFORTS = ['Low', 'Medium', 'High'] as const

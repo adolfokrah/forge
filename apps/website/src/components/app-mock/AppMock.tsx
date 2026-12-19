@@ -22,7 +22,7 @@ const HEIGHT = 800
  */
 export function AppMock(): React.JSX.Element {
   const chats = useMockChats()
-  const choice = useModelChoice()
+  const choice = useModelChoice(chats.current)
   const [draft, setDraft] = useState('')
   const input = useRef<HTMLTextAreaElement>(null)
   const fit = useWindowScale<HTMLDivElement>(WIDTH)
@@ -44,6 +44,7 @@ export function AppMock(): React.JSX.Element {
           view={view}
           setView={setView}
           current={chats.current}
+          tiles={choice.tiles}
           onOpen={(i) => {
             chats.openChat(i)
             setView('project')

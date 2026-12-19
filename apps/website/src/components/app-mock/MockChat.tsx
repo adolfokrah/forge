@@ -72,7 +72,7 @@ export function MockChat({
             <span className={SELECT_ICON}><Plus /></span>
             <ModelPicker choice={choice} />
             <span className="flex-1" />
-            <PermissionMenu />
+            <PermissionMenu picked={choice.permission} onPick={choice.choosePermission} />
             <span className="mx-0.5 h-4 w-px bg-(--am-line)" />
             <button
               type="submit"

@@ -46,12 +46,20 @@ export function Hero(): React.JSX.Element {
             </span>
             <span className="inline-flex items-center gap-1.5 text-paper">
               <img src="/deepseek.svg" alt="" width={16} height={16} className="size-4" />
-              DeepSeek
+              DeepSeek,
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-paper">
+              <img src="/gemini.svg" alt="" width={16} height={16} className="size-4" />
+              Gemini,
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-paper">
+              <img src="/grok.svg" alt="" width={16} height={16} className="size-4" />
+              Grok
             </span>
             or
             <span className="inline-flex items-center gap-1.5 text-paper">
-              <img src="/gemini.svg" alt="" width={16} height={16} className="size-4" />
-              Gemini
+              <img src="/muse.svg" alt="" width={16} height={16} className="size-4" />
+              Muse
             </span>
           </p>
 

@@ -10,7 +10,7 @@ export const Route = createRootRoute({
       {
         name: 'description',
         content:
-          'Forge is a free app for Mac, Windows and Linux that turns your ideas into real websites, mobile apps, desktop apps, designs and videos, using Claude, ChatGPT, DeepSeek, Gemini or OpenCode models, including free options.'
+          'Forge is a free app for Mac, Windows and Linux that turns your ideas into real websites, mobile apps, desktop apps, designs and videos, using Claude, ChatGPT, DeepSeek, Gemini, Grok, Muse or OpenCode models, including free options.'
       }
     ],
     links: [

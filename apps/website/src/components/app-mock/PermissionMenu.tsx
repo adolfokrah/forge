@@ -1,15 +1,19 @@
 import { CaretDown, Check, Shield, ShieldCheck, Warning } from '@phosphor-icons/react'
-import { useState } from 'react'
 import { MOCK_PERMISSIONS } from '../../content/app-mock'
 import { useMenu } from '../../hooks/useMenu'
 import { MENU, MENU_LABEL, MENU_OPTION, SELECT } from './classes'
 
 const ICONS = [Shield, ShieldCheck, Warning]
 
-/** The chat box's permissions button and menu: what the AI may do without asking. */
-export function PermissionMenu(): React.JSX.Element {
+/** The chat box's permissions button and menu: what the AI may do without asking, in this chat. */
+export function PermissionMenu({
+  picked,
+  onPick
+}: {
+  picked: number
+  onPick: (i: number) => void
+}): React.JSX.Element {
   const menu = useMenu<HTMLSpanElement>()
-  const [picked, setPicked] = useState(0)
   const Current = ICONS[picked]
   return (
     <span className="relative inline-flex" ref={menu.ref}>
@@ -35,7 +39,7 @@ export function PermissionMenu(): React.JSX.Element {
                 type="button"
                 className={`${MENU_OPTION} ${i === picked ? 'bg-(--am-ink-3)' : ''}`}
                 onClick={() => {
-                  setPicked(i)
+                  onPick(i)
                   menu.close()
                 }}
               >

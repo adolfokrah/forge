@@ -54,7 +54,7 @@ export const showcase: {
       'Attach photos, screenshots and PDFs',
       'Paste a link to a site you like as a starting point',
       'A card in the chat opens whatever Forge just made',
-      'Switch between Claude, ChatGPT, DeepSeek and Gemini models, or choose from OpenCode’s wide range, including free options'
+      'Switch between Claude, ChatGPT, DeepSeek, Gemini, Grok and Muse models, or choose from OpenCode’s wide range, including free options'
     ]
   },
   {
@@ -158,7 +158,7 @@ export const AI_LOGOS = [
 export const appIncludes = [
   'Every feature, with unlimited projects',
   'Mac, Windows and Linux',
-  'Use your Claude, ChatGPT, DeepSeek or Gemini plan or API key, or choose from OpenCode models, including free options',
+  'Use your Claude, ChatGPT, DeepSeek, Gemini, Grok or Muse plan or API key, or choose from OpenCode models, including free options',
   'Open-source code you can read and change'
 ]
 
@@ -194,7 +194,7 @@ export const hostingPlans = [
 export const faqs = [
   [
     'Is Forge really free?',
-    'Yes. Forge is free for Mac, Windows and Linux, and its source is on GitHub. It works with your Claude, ChatGPT, DeepSeek or Gemini plan, or you can choose from OpenCode’s models, including free options. Some models have their own usage limits or costs. Forge hosting is an optional extra for when you want your site online without setting it up yourself.'
+    'Yes. Forge is free for Mac, Windows and Linux, and its source is on GitHub. It works with your Claude, ChatGPT, DeepSeek, Gemini, Grok or Muse plan, or you can choose from OpenCode’s models, including free options. Some models have their own usage limits or costs. Forge hosting is an optional extra for when you want your site online without setting it up yourself.'
   ],
   [
     'Do I need to know how to code?',
@@ -202,11 +202,11 @@ export const faqs = [
   ],
   [
     'What do I need to run Forge?',
-    'A Mac, Windows or Linux computer and a Claude, ChatGPT, DeepSeek or Gemini account (or API key), or OpenCode for access to a wide range of models, including free options.'
+    'A Mac, Windows or Linux computer and a Claude, ChatGPT, DeepSeek, Gemini, Grok or Muse account (or API key), or OpenCode for access to a wide range of models, including free options.'
   ],
   [
     'Does Forge charge for the AI?',
-    'Forge does not charge for AI use. You can use your existing Claude, ChatGPT, DeepSeek or Gemini plan, or choose a model through OpenCode, including free options. Limits or costs depend on the plan or model you choose.'
+    'Forge does not charge for AI use. You can use your existing Claude, ChatGPT, DeepSeek, Gemini, Grok or Muse plan, or choose a model through OpenCode, including free options. Limits or costs depend on the plan or model you choose.'
   ],
   [
     'What can I make with Forge?',
