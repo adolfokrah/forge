@@ -1,11 +1,14 @@
 import { useRef, useState } from 'react'
 import { MOCK_CHATS } from '../../content/app-mock'
+import type { MockView } from '../../content/app-mock-pages'
 import { useMockChats } from '../../hooks/useMockChats'
 import { useModelChoice } from '../../hooks/useModelChoice'
 import { useWindowScale } from '../../hooks/useWindowScale'
 import { CARD } from './classes'
 import { MockChat } from './MockChat'
+import { MockConnectors } from './MockConnectors'
 import { MockPane } from './MockPane'
+import { MockProjects } from './MockProjects'
 import { MockSidebar } from './MockSidebar'
 
 /** The window's size in the app's own pixels; it's shrunk to fit the page. */
@@ -23,6 +26,7 @@ export function AppMock(): React.JSX.Element {
   const [draft, setDraft] = useState('')
   const input = useRef<HTMLTextAreaElement>(null)
   const fit = useWindowScale<HTMLDivElement>(WIDTH)
+  const [view, setView] = useState<MockView>('project')
 
   return (
     <div ref={fit.ref}>
@@ -32,8 +36,29 @@ export function AppMock(): React.JSX.Element {
         aria-label="Try Forge: a sample project, the Strada sneaker shop"
         style={{ width: WIDTH, height: HEIGHT, zoom: fit.scale }}
       >
-        <MockSidebar current={chats.current} onOpen={chats.openChat} />
-        <div className="flex min-w-0 flex-1 gap-2 p-2">
+        <MockSidebar
+          view={view}
+          setView={setView}
+          current={chats.current}
+          onOpen={(i) => {
+            chats.openChat(i)
+            setView('project')
+          }}
+        />
+        {view !== 'project' && (
+          <div className="flex min-w-0 flex-1 p-2">
+            <div className={`${CARD} flex min-w-0 flex-1`}>
+              {view === 'projects' ? (
+                <div className="min-w-0 flex-1">
+                  <MockProjects onOpen={() => setView('project')} />
+                </div>
+              ) : (
+                <MockConnectors onBack={() => setView('project')} />
+              )}
+            </div>
+          </div>
+        )}
+        <div className="flex min-w-0 flex-1 gap-2 p-2" hidden={view !== 'project'}>
           <div className={`${CARD} relative z-10 flex w-[424px] shrink-0 overflow-visible!`}>
             <MockChat
               title={MOCK_CHATS[chats.current].title}

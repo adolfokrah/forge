@@ -1,10 +1,27 @@
 import { Folder, MagnifyingGlass, Plug, Plus, Sidebar } from '@phosphor-icons/react'
 import { MOCK_CHATS } from '../../content/app-mock'
+import type { MockView } from '../../content/app-mock-pages'
 import { AiAccounts } from './AiAccounts'
 import { ROW, ROW_ON, TOP_BUTTON } from './classes'
 
 /** The window's sidebar, like the app's: New chat, Projects, Connectors, Strada's chats, AI accounts. */
-export function MockSidebar({ current, onOpen }: { current: number; onOpen: (i: number) => void }): React.JSX.Element {
+export function MockSidebar({
+  view,
+  setView,
+  current,
+  onOpen
+}: {
+  view: MockView
+  setView: (view: MockView) => void
+  current: number
+  onOpen: (i: number) => void
+}): React.JSX.Element {
+  const page = (id: MockView) => ({
+    type: 'button' as const,
+    className: `${ROW} ${view === id ? ROW_ON : ''}`,
+    'aria-current': view === id,
+    onClick: () => setView(id)
+  })
   return (
     <aside className="flex h-full w-[216px] shrink-0 flex-col bg-(--am-ink)">
       <div className="flex gap-0.5 px-3 py-2.5">
@@ -13,15 +30,15 @@ export function MockSidebar({ current, onOpen }: { current: number; onOpen: (i: 
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-0.5 px-2">
         <span className={ROW}><Plus /> New chat</span>
-        <span className={ROW}><Folder /> Projects</span>
-        <span className={ROW}><Plug /> Connectors</span>
+        <button {...page('projects')}><Folder /> Projects</button>
+        <button {...page('connectors')}><Plug /> Connectors</button>
         <div className="px-[9px] pt-4 pb-1.5 text-[12.5px] font-medium text-(--am-faint)">Strada</div>
         {MOCK_CHATS.map((chat, i) => (
           <button
             key={chat.title}
             type="button"
-            className={`${ROW} ${i === current ? ROW_ON : ''}`}
-            aria-current={i === current}
+            className={`${ROW} ${view === 'project' && i === current ? ROW_ON : ''}`}
+            aria-current={view === 'project' && i === current}
             onClick={() => onOpen(i)}
           >
             <span className="min-w-0 flex-1 truncate">{chat.title}</span>
