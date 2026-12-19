@@ -13,6 +13,7 @@ import {
   type Plan
 } from './billing'
 import { HttpError } from './cf'
+import { domainUnits } from './domains'
 import { sitesOf } from './sites'
 
 const peakKey = (month: string, owner: number): string => `peak-sites:${month}:${owner}`
@@ -42,9 +43,9 @@ export async function notePeakSites(
   if (count > before) await env.SITES.put(key, String(count), { expirationTtl: 100 * 86_400 })
 }
 
-/** Custom domains across all the owner's sites (connected or still being checked). */
+/** Custom domains across all the owner's sites (a bare domain and its www count once). */
 export async function domainCount(env: BillingEnv, owner: number): Promise<number> {
-  return (await sitesOf(env, owner)).reduce((n, s) => n + (s.domains?.length ?? 0), 0)
+  return (await sitesOf(env, owner)).reduce((n, s) => n + domainUnits(s.domains ?? []), 0)
 }
 
 /** Sites and domains used against the plan, for the app's plan and billing pages. */
@@ -54,7 +55,7 @@ export async function planUsage(env: BillingEnv, owner: number, plan: Plan) {
     sites: { used: sites.length, included: LIMITS[plan].sites, extraPrice: EXTRA_SITE_CENTS },
     // Domains are per site, so the account's allowance grows with its sites.
     domains: {
-      used: sites.reduce((n, s) => n + (s.domains?.length ?? 0), 0),
+      used: sites.reduce((n, s) => n + domainUnits(s.domains ?? []), 0),
       included: LIMITS[plan].domains * sites.length
     }
   }

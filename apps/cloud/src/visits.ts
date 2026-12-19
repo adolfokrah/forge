@@ -47,21 +47,23 @@ export async function visitTag(secret: string, site: string): Promise<string> {
 export const PRIMARY_HOST_BINDING = 'FORGE_PRIMARY_HOST'
 
 /**
- * The entry module's shared part: the visit counter, and the forward from Forge's other
- * hostnames for the site (workers.dev, forge-app.site) to its home, which is its own
- * domain once live, else its forge-app.site address. One address per site: visitors
- * and search engines see only that one.
+ * The entry module's shared part: the visit counter, and the forward from the site's other
+ * hostnames (Forge's: workers.dev, forge-app.site; and its other own domains, like www and
+ * the bare domain) to its home, which is its own domain once live, else its forge-app.site
+ * address. One address per site: visitors and search engines see only that one.
  */
-function recorder(site: string, tag: string, own: string[]): string {
+function recorder(site: string, tag: string, own: string[], domains: string[]): string {
   return `
 const SITE = ${JSON.stringify(site)}
 const TAG = ${JSON.stringify(tag)}
 const OWN = ${JSON.stringify(own)}
+const DOMAINS = ${JSON.stringify(domains)}
 function homeRedirect(request, env) {
   const home = env.${PRIMARY_HOST_BINDING}
   if (!home) return null
   const url = new URL(request.url)
-  if (url.host === home || !OWN.some((d) => url.host.endsWith('.' + d))) return null
+  if (url.host === home) return null
+  if (!DOMAINS.includes(url.host) && !OWN.some((d) => url.host.endsWith('.' + d))) return null
   url.protocol = 'https:'
   url.host = home
   return Response.redirect(url.toString(), 301)
@@ -111,11 +113,17 @@ async function recordVisit(request, env) {
  * object (each handler: fetch, scheduled, queue, …) or a class (WorkerEntrypoint style).
  * The full env stays in a private WeakMap the site's code can't reach.
  */
-export function wrapperModule(main: string, site: string, tag: string, own: string[] = []): string {
+export function wrapperModule(
+  main: string,
+  site: string,
+  tag: string,
+  own: string[] = [],
+  domains: string[] = []
+): string {
   const from = './' + main.replace(/^\.?\//, '')
   return `import * as site from ${JSON.stringify(from)}
 export * from ${JSON.stringify(from)}
-${recorder(site, tag, own)}
+${recorder(site, tag, own, domains)}
 const app = site.default
 function trim(env) {
   if (!env || typeof env !== 'object') return env
@@ -159,8 +167,13 @@ export default wrapped
 }
 
 /** For a static site: record, then serve the uploaded file. */
-export function staticModule(site: string, tag: string, own: string[] = []): string {
-  return `${recorder(site, tag, own)}
+export function staticModule(
+  site: string,
+  tag: string,
+  own: string[] = [],
+  domains: string[] = []
+): string {
+  return `${recorder(site, tag, own, domains)}
 export default { fetch(request, env, ctx) { const home = homeRedirect(request, env); if (home) return home; ctx.waitUntil(recordVisit(request, env)); return env.ASSETS.fetch(request) } }
 `
 }

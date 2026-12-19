@@ -9,6 +9,7 @@ import {
   type HostingError
 } from '@renderer/queries/hosting'
 import { useUi } from '@renderer/stores/ui'
+import { domainUnits } from '@shared/domain-pairs'
 import { needsRecords } from '../lib/domain-steps'
 
 /** The site's own domains (Pro): connecting, checking and removing them, and its per-site limit. */
@@ -29,6 +30,8 @@ export function useOwnDomains(
   remove: (hostname: string) => Promise<void>
   upgrade: () => void
   isPro: boolean
+  /** Domains this site uses (a bare domain and its www count once). */
+  used: number
   /** Pro's custom domains are per site: this site has used them all. */
   siteFull: boolean
   canAdd: boolean
@@ -87,8 +90,9 @@ export function useOwnDomains(
   }
 
   const isPro = info?.plan === 'pro'
-  // Pro's custom domains are per site (info.max of them).
-  const siteFull = !!info && info.domains.length >= info.max
+  // Pro's custom domains are per site (info.max of them); bakery.com and www count once.
+  const used = info ? domainUnits(info.domains.map((d) => d.hostname)) : 0
+  const siteFull = !!info && used >= info.max
   const canAdd = !!info && info.ready && isPro && !siteFull
 
   return {
@@ -105,6 +109,7 @@ export function useOwnDomains(
     remove,
     upgrade,
     isPro,
+    used,
     siteFull,
     canAdd,
     waiting: info?.domains.find((d) => needsRecords(d) && d.state !== 'failed')?.hostname ?? null,
