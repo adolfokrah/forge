@@ -11,15 +11,9 @@ import { DownloadMenu } from './DownloadMenu'
  * Offers Forge for the visitor's computer. On phones (or before the page has loaded)
  * it says "Download Forge" and leads to the homepage's download section to pick one.
  * Leads to /install, which starts the download and shows the steps.
- * With `menu` (the default), an arrow beside it lists every other installer.
+ * An arrow beside it lists every other installer.
  */
-export function DownloadButton({
-  size = 'md',
-  menu = true
-}: {
-  size?: 'sm' | 'md'
-  menu?: boolean
-}): React.JSX.Element {
+export function DownloadButton({ size = 'md' }: { size?: 'sm' | 'md' }): React.JSX.Element {
   const os = useOs()
   const dd = useMenu<HTMLDivElement>()
   const menuId = useId()
@@ -29,20 +23,21 @@ export function DownloadButton({
   const base =
     'inline-flex items-center bg-paper font-medium text-ink transition-colors duration-200 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
 
-  const main = (
-    <a
-      href={os ? installHref(os) : '/#download'}
-      className={`${base} gap-2 ${height} ${sm ? 'px-3.5' : 'px-5'} ${menu ? 'rounded-l-lg' : 'rounded-lg'}`}
-    >
-      <Icon className={sm ? 'size-3.5' : 'size-4'} />
-      {os ? `Download for ${OS_LABEL[os]}` : 'Download Forge'}
-    </a>
-  )
-  if (!menu) return main
-
   return (
     <div ref={dd.ref} className="inline-flex">
-      {main}
+      <a
+        href={os ? installHref(os) : '/#download'}
+        className={`${base} gap-2 whitespace-nowrap ${height} ${sm ? 'px-3.5' : 'px-5'} rounded-l-lg`}
+      >
+        <Icon className={sm ? 'size-3.5' : 'size-4'} />
+        {os ? (
+          <span>
+            Download<span className={sm ? 'max-sm:hidden' : ''}> for {OS_LABEL[os]}</span>
+          </span>
+        ) : (
+          'Download Forge'
+        )}
+      </a>
       <button
         ref={dd.buttonRef}
         type="button"

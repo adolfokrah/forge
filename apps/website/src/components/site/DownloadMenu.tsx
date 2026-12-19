@@ -4,6 +4,8 @@ import { DOWNLOAD_CHOICES } from '../../lib/download-choices'
 import { installHref } from '../../lib/install-links'
 import { OS_ICON } from '../icons/os-icons'
 
+const MENU_WIDTH = 256
+
 /**
  * The list under a download button's arrow: every installer, the visitor's own marked.
  * Drawn on the page's top layer, under `anchor`, so sections below never cover it.
@@ -21,15 +23,15 @@ export function DownloadMenu({
   current: string | null
   onPick: () => void
 }): React.JSX.Element | null {
-  const pos = useAnchoredPosition(anchor, true)
+  const pos = useAnchoredPosition(anchor, true, MENU_WIDTH)
   if (!pos) return null
   return createPortal(
     <div
       ref={ref}
       id={id}
       role="menu"
-      style={{ top: pos.top, left: pos.left }}
-      className="fixed z-50 w-64 rounded-xl border border-line bg-ink-2 p-1.5 text-left shadow-[0_24px_60px_-16px_#000]"
+      style={{ top: pos.top, left: pos.left, width: MENU_WIDTH }}
+      className="fixed z-50 rounded-xl border border-line bg-ink-2 p-1.5 text-left shadow-[0_24px_60px_-16px_#000]"
     >
       {DOWNLOAD_CHOICES.map((c) => {
         const Icon = OS_ICON[c.os]
