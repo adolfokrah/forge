@@ -23,7 +23,15 @@ export function PermissionsMenu({ menu: m }: { menu: PermissionsMenuState }): Re
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className={cn(SELECT, 'min-w-0 shrink')} title="Permissions">
+          <Button
+            variant="ghost"
+            className={cn(
+              SELECT,
+              'min-w-0 shrink',
+              m.level === 'skip' && 'text-warning hover:text-warning'
+            )}
+            title="Permissions"
+          >
             <Icon name={m.icon} size={14} />
             <span className="truncate">
               {m.label}

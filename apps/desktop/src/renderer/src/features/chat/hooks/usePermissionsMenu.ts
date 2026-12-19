@@ -1,10 +1,7 @@
 import { useState } from 'react'
 import type { PermissionLevel } from '@shared/models'
-import {
-  useAppSettings,
-  useProjectPermissions,
-  useSetAppSettings
-} from '@renderer/queries/settings'
+import { useAppSettings, useSetAppSettings } from '@renderer/queries/settings'
+import type { ChatPrefsState } from './useChatPrefs'
 import { useComposerOptions } from '../composerOptions'
 import { PERMISSION_OPTIONS } from '../lib/constants'
 import type { IconName } from '@renderer/lib/icons'
@@ -22,10 +19,9 @@ export interface PermissionsMenuState {
   setPlanFirst: (on: boolean) => void
 }
 
-/** The composer's Permissions menu for one project: its level (skipping all is confirmed first), and "Plan first". */
-export function usePermissionsMenu(projectId: string): PermissionsMenuState {
-  const { level, setLevel } = useProjectPermissions(projectId)
-  return usePermissionsMenuFor(level, setLevel)
+/** The composer's Permissions menu for the open chat: its own level (skipping all is confirmed first), and "Plan first". */
+export function usePermissionsMenu(chat: ChatPrefsState): PermissionsMenuState {
+  return usePermissionsMenuFor(chat.permissions, (level) => chat.set({ permissions: level }))
 }
 
 /** Home's Permissions menu: the level a new project starts with (Settings' default). */

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useChatLists } from '@renderer/queries/chats'
+import { useModelOptions } from '@renderer/queries/models'
 import { useCurrentProject } from '@renderer/queries/projects'
 import { useChat } from '@renderer/stores/chat'
 import { showChat } from '@renderer/features/chat/lib/show-chat'
@@ -14,7 +15,10 @@ export function useRecentChats(): {
   showMore: () => void
   /** The project whose chats these are (the last one opened); null before any. */
   projectName: string | null
+  projectId: string | null
   isOpen: (r: RecentChat) => boolean
+  /** The AI that wrote the chat's latest reply, for its tile; null before a reply. */
+  agentOf: (r: RecentChat) => string | null
   /** Whether the AI is still writing a reply in this chat. */
   isWorking: (r: RecentChat) => boolean
   openChat: (r: RecentChat) => void
@@ -29,6 +33,7 @@ export function useRecentChats(): {
   const messages = useChat((s) => s.messages)
   const deleteChat = useChat((s) => s.deleteChat)
   const [showAll, setShowAll] = useState(false)
+  const { options } = useModelOptions()
 
   // Highlighted only while the project is on screen.
   const openId = page === 'project' && currentProject ? (currentChat[currentProject] ?? null) : null
@@ -40,7 +45,9 @@ export function useRecentChats(): {
     hiddenCount: all.length - shown.length,
     showMore: () => setShowAll(true),
     projectName: project?.name ?? null,
+    projectId: project?.id ?? null,
     isOpen: (r) => r.chat.id === openId,
+    agentOf: (r) => options?.find((m) => m.id === r.chat.model)?.agent ?? null,
     isWorking: (r) => {
       const last = messages[r.chat.id]?.at(-1)
       return last?.role === 'assistant' && last.status === 'working'

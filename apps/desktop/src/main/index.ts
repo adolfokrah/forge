@@ -12,6 +12,9 @@ import { cleanupMcpConfigs } from './services/agents/mcp-config'
 import { cleanupProjectSkills } from './services/agents/project-skills'
 import { removeOldAgents } from './services/agents/managed'
 import { cancelAntigravitySignIn } from './services/agents/antigravity/signin'
+import { cancelGrokSignIn } from './services/agents/grok/signin'
+import { cancelMuseSignIn } from './services/agents/muse/signin'
+import { stopVoiceWorker } from './services/voice/transcriber'
 import { stopAllPreviews } from './services/preview/dev-server'
 import { editorPorts, stopAllEditors } from './services/motion/editor-server'
 import { isEditorUrl } from './services/motion/frame-headers'
@@ -72,6 +75,9 @@ app.on('before-quit', () => {
   cancelAll()
   // A Gemini sign-in waiting on the browser must not outlive Forge and sign in later.
   void cancelAntigravitySignIn()
+  cancelGrokSignIn()
+  cancelMuseSignIn()
+  stopVoiceWorker()
   stopAllPreviews()
   closeAllTerminals()
   stopAllEditors()

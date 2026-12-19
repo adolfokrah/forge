@@ -5,6 +5,8 @@ import { codexHarness } from './codex/harness'
 import { antigravityHarness } from './antigravity/harness'
 import { deepseekHarness } from './deepseek/harness'
 import { opencodeHarness } from './opencode/harness'
+import { grokHarness } from './grok/harness'
+import { museHarness } from './muse/harness'
 
 // Every AI helper Forge can run. Adding one: write its harness (see packages/harness)
 // and list it here.
@@ -16,7 +18,9 @@ export const HARNESSES: Harness<AgentId, ModelOption>[] = [
   claudeHarness,
   codexHarness,
   deepseekHarness,
-  antigravityHarness
+  antigravityHarness,
+  grokHarness,
+  museHarness
 ]
 
 /** The harness for an AI, by its id. */

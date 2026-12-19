@@ -11,7 +11,9 @@ const PLAN: Record<AgentId, string> = {
   claude: 'Claude',
   codex: 'ChatGPT',
   deepseek: 'DeepSeek',
-  antigravity: 'Gemini'
+  antigravity: 'Gemini',
+  grok: 'Grok',
+  muse: 'Muse'
 }
 
 /** The model family in the picker, in the picker's order. */
@@ -19,7 +21,9 @@ const FAMILY: Record<AgentId, string> = {
   claude: 'Claude',
   codex: 'GPT',
   deepseek: 'DeepSeek',
-  antigravity: 'Gemini'
+  antigravity: 'Gemini',
+  grok: 'Grok',
+  muse: 'Muse'
 }
 
 /** "Claude, GPT or Gemini": every family but the one that is blocked. */

@@ -37,6 +37,11 @@ export interface AcpHarnessSpec<
   models: (status: HarnessStatus<Id>) => Promise<ModelChoice[]>
   /** The agent's name in messages, and how it takes Forge's instructions. */
   agent: AcpAgentInfo
+  /**
+   * Adds to Forge's instructions at launch (a list of skills the agent can't find on its
+   * own, say). Its text follows Forge's instructions.
+   */
+  instructions?: (turn: Turn) => string | Promise<string>
   /** The arguments that start the agent in ACP mode (`['acp']`, `['agent', 'stdio']`). */
   args: (turn: Turn, program: Program) => string[] | Promise<string[]>
   /**
@@ -130,7 +135,7 @@ export function defineAcpHarness<Id extends string, S extends AcpSessionBase = A
           const proc = host.spawn(run.bin, run.args, { env, stdio: 'pipe', cwd: turn.cwd })
           return {
             client: new AcpClient<S, unknown>(proc, handlers, spec.agent),
-            instructions: turn.instructions
+            instructions: turn.instructions + ((await spec.instructions?.(turn)) ?? '')
           }
         },
         applyOptions: (client, session) =>

@@ -16,6 +16,10 @@ asarUnpack:
   - 'resources/**'
   # The terminal's native part (node-pty) can't load from inside the archive.
   - '**/node_modules/@lydell/**'
+  # Voice typing's speech engine loads its native library from disk (koffi).
+  - '**/node_modules/transcribe-cpp/**'
+  - '**/node_modules/@transcribe-cpp/**'
+  - '**/node_modules/koffi/**'
 extraResources:
   # Starter templates for new projects (see services/projects/paths.ts).
   - from: templates
@@ -38,8 +42,11 @@ mac:
   hardenedRuntime: true
   gatekeeperAssess: false
   notarize: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
     NSHumanReadableCopyright: Forge
+    NSMicrophoneUsageDescription: Forge uses the microphone only while you hold voice typing on, to turn your words into text on this computer.
 win:
   icon: resources/icon.png
   target:

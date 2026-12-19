@@ -10,10 +10,11 @@ import { useModelPicker } from '@renderer/hooks/useModelPicker'
 import { shortModelLabel } from '@renderer/lib/model-picker'
 import { ModelPlans } from './ModelPlans'
 import { ModelList } from './ModelList'
+import type { ChatPrefsState } from '@renderer/features/chat/hooks/useChatPrefs'
 
 /** The composer's model button, "Opus 5.5 · High", and its two-pane picker. Users pick a model, never a tool. */
-export function ModelPicker(): React.JSX.Element {
-  const p = useModelPicker()
+export function ModelPicker({ chat }: { chat?: ChatPrefsState } = {}): React.JSX.Element {
+  const p = useModelPicker(chat)
   const level = LEVELS.find((l) => l.id === p.effort) ?? LEVELS[1]
   return (
     <Popover open={p.open} onOpenChange={p.setOpen}>

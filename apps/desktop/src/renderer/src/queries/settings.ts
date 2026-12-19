@@ -13,7 +13,8 @@ export const APP_SETTINGS_FALLBACK: AppSettings = {
   saveVersions: true,
   usageStats: true,
   notifyWhenDone: true,
-  signInInForge: true
+  signInInForge: true,
+  voiceModel: 'parakeet-v3'
 }
 
 /** Forge-wide settings (the Settings screen). They only change from that screen. */
@@ -122,7 +123,7 @@ export function setProjectPermissions(
   return window.forge.settings.setPermissions(projectId, level)
 }
 
-const permissionsKey = (projectId: string): readonly string[] => ['permissions', projectId]
+export const permissionsKey = (projectId: string): readonly string[] => ['permissions', projectId]
 
 /** How much the AI asks before acting in this project (the composer's Permissions), and changing it. */
 export function useProjectPermissions(projectId: string): {

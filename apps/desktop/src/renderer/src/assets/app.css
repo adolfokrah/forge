@@ -86,6 +86,8 @@
   --color-paper: var(--paper);
   --color-text-muted: var(--text-muted);
   --color-text-faint: var(--text-faint);
+  /* Orca's status-warning yellow: marks "Skip all" so it reads as a risk at a glance. */
+  --color-warning: #eab308;
   --color-text-dim: var(--text-dim);
   --color-brand: var(--brand);
   --font-sans: var(--font);

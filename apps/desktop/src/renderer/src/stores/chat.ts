@@ -13,6 +13,7 @@ import {
   type Message,
   type SentAttachment
 } from '@renderer/lib/chat-messages'
+import { newChatPrefs } from '@renderer/features/chat/lib/new-chat-prefs'
 
 // The message shapes live in lib/chat-messages.ts; the chat UI imports them from here.
 export type { AssistantMessage, Message, Part, SentAttachment } from '@renderer/lib/chat-messages'
@@ -161,10 +162,10 @@ async function createChat(projectId: string): Promise<string | null> {
   // An empty open chat is reused instead of piling up blank chats.
   const open = get().currentChat[projectId]
   if (open && !(get().messages[open] ?? []).length) return open
-  const res = await window.forge.chats.create(projectId)
+  const res = await window.forge.chats.create(projectId, newChatPrefs(projectId))
   if (!res.success) return null
-  const { id, title, createdAt, updatedAt } = res.data
-  setChatList(projectId, (list) => [{ id, title, createdAt, updatedAt }, ...list])
+  const { id, title, createdAt, updatedAt, model, prefs } = res.data
+  setChatList(projectId, (list) => [{ id, title, createdAt, updatedAt, model, prefs }, ...list])
   set((s) => ({
     currentChat: { ...s.currentChat, [projectId]: id },
     messages: { ...s.messages, [id]: [] }

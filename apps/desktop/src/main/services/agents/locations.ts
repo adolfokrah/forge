@@ -87,7 +87,7 @@ export async function findAgentBinary(id: AgentId, env: NodeJS.ProcessEnv): Prom
 
 /** Only while developing Forge (electron-vite dev): fall back to the developer's own CLIs. */
 // FORGE_MANAGED_ONLY=1 tests first-run set-up in dev, without falling back to the installed CLIs.
-const DEV = !!process.env['ELECTRON_RENDERER_URL'] && !process.env['FORGE_MANAGED_ONLY']
+export const DEV = !!process.env['ELECTRON_RENDERER_URL'] && !process.env['FORGE_MANAGED_ONLY']
 
 export interface AgentProgram {
   bin: string

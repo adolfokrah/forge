@@ -12,8 +12,13 @@ import {
 } from '@renderer/features/attachments/Attachments'
 import { dropHandlers } from '@renderer/features/attachments/useAttachments'
 import { cn } from '@renderer/lib/cn'
+import { MicButton } from '@renderer/features/voice/components/MicButton'
+import { VoiceLive } from '@renderer/features/voice/components/VoiceLive'
+import { useVoiceInput } from '@renderer/features/voice/hooks/useVoiceInput'
+import { useSendAfterVoice } from '@renderer/features/voice/hooks/useSendAfterVoice'
 import { useComposer } from '../hooks/useComposer'
 import { useComposerFocus } from '../hooks/useComposerFocus'
+import { useChatPrefs } from '../hooks/useChatPrefs'
 import { usePermissionsMenu } from '../hooks/usePermissionsMenu'
 import { PermissionsMenu } from './PermissionsMenu'
 import { QueueList } from './QueueList'
@@ -24,7 +29,10 @@ import { SkillMenu } from './SkillMenu'
 export function Composer({ projectId }: { projectId: string }): React.JSX.Element {
   const c = useComposer(projectId)
   const input = useComposerFocus(projectId)
-  const permissions = usePermissionsMenu(projectId)
+  const chat = useChatPrefs(projectId)
+  const permissions = usePermissionsMenu(chat)
+  const voice = useVoiceInput(c.text, c.type)
+  const sending = useSendAfterVoice(voice, c.submit)
   return (
     <div className="flex-none px-[12px] pb-[12px] group-data-[wide]/chat:mx-auto group-data-[wide]/chat:w-full group-data-[wide]/chat:max-w-[820px]">
       {c.queued.length > 0 && (
@@ -66,9 +74,10 @@ export function Composer({ projectId }: { projectId: string }): React.JSX.Elemen
           value={c.text}
           onFocus={c.reloadSkills}
           onChange={(e) => c.type(e.target.value)}
-          onKeyDown={c.onKeyDown}
+          onKeyDown={(e) => sending.onKeyDown(e, () => c.onKeyDown(e))}
           className="min-h-[36px] px-[2px] pt-0 pb-[16px] text-[14px] leading-[1.5] text-paper placeholder:text-text-faint"
         />
+        <VoiceLive voice={voice} />
         <AttachmentCount count={c.att.drafts.length} />
         <InputGroupAddon
           align="block-end"
@@ -79,19 +88,20 @@ export function Composer({ projectId }: { projectId: string }): React.JSX.Elemen
             onFiles={(f) => void c.att.addFiles(f)}
             onLink={c.att.addLink}
           />
-          <ModelPicker />
+          <ModelPicker chat={chat} />
           <span className="flex-1" />
           <PermissionsMenu menu={permissions} />
           <Separator
             orientation="vertical"
             className="mx-[2px] h-4 bg-line data-[orientation=vertical]:h-4"
           />
+          <MicButton voice={voice} />
           <SendButtons
             working={c.working}
             text={c.text}
             model={c.model}
             blocked={c.blocked}
-            submit={c.submit}
+            submit={sending.send}
             stop={c.stop}
           />
         </InputGroupAddon>
