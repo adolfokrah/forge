@@ -1,13 +1,10 @@
 {
   // How this site runs on Cloudflare Workers. Forge sets the name when you publish.
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "forge-site",
-  // The forge-sites account, which also holds the forge-app.site zone.
-  "account_id": "e4813c4e11263c512bf57000e4b72634",
-  // Forge's own website. forge-app.site and www are custom domains of this worker (set in
-  // Cloudflare, not here, so a deploy never adds or drops them). Deploy from main with:
-  //   pnpm build && npx wrangler deploy
-  // Publish in Forge does NOT update this site: it would make a new <name>.forge-app.site.
+  "name": "forge-main-website",
+  // Forge's own website, at forgeai.run. It is published with Forge itself (open this folder
+  // in Forge, then Publish or ask the AI to publish): never with wrangler deploy. The old
+  // address, forge-app.site, redirects here (see redirect/).
   "workers_dev": false,
   "preview_urls": false,
   "compatibility_date": "2025-09-02",
