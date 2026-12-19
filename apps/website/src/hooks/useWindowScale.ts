@@ -1,9 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 
+/** The window's size on phones: a little smaller than real, still easy to read. */
+const PHONE_SCALE = 0.75
+
 /**
  * How much to shrink a window drawn `width` pixels wide to fit its box (never grows it).
- * On phones (a box under 640px) it keeps its full size instead, so it stays readable: the
- * box scrolls sideways (unless `fullOnPhones` is false: then it always fits).
+ * On phones (a box under 640px) it stays readable instead, at PHONE_SCALE: the box
+ * scrolls sideways (unless `fullOnPhones` is false: then it always fits).
  */
 export function useWindowScale<T extends HTMLElement>(
   width: number,
@@ -17,7 +20,7 @@ export function useWindowScale<T extends HTMLElement>(
     if (!box) return
     const fit = (): void => {
       const w = box.clientWidth
-      setScale(fullOnPhones && w < 640 ? 1 : Math.min(1, w / width))
+      setScale(fullOnPhones && w < 640 ? PHONE_SCALE : Math.min(1, w / width))
     }
     fit()
     const observer = new ResizeObserver(fit)

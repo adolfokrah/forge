@@ -11,7 +11,7 @@ import { MockPane } from './MockPane'
 import { MockProjects } from './MockProjects'
 import { MockSidebar } from './MockSidebar'
 
-/** The window's size in the app's own pixels; it's shrunk to fit the page (not on phones). */
+/** The window's size in the app's own pixels; it's shrunk to fit the page (only a little on phones). */
 const WIDTH = 1280
 const HEIGHT = 800
 
@@ -29,7 +29,7 @@ export function AppMock(): React.JSX.Element {
   const [view, setView] = useState<MockView>('project')
 
   return (
-    // On phones the window keeps its full size and its box scrolls sideways, edge to edge.
+    // On phones the window stays readable (75%) and its box scrolls sideways, edge to edge.
     <div
       ref={fit.ref}
       className="max-sm:-mx-10 max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:-my-10 max-sm:px-5 max-sm:py-10 max-sm:[scrollbar-width:none]"
