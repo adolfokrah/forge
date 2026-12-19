@@ -14,8 +14,6 @@ import { MockSidebar } from './MockSidebar'
 /** The window's size in the app's own pixels; it's shrunk to fit the page (only a little on phones). */
 const WIDTH = 1280
 const HEIGHT = 800
-/** The device frame around the window (like a laptop's screen bezel), on each side. */
-const BEZEL = 10
 
 /**
  * The Forge app drawn in HTML for the homepage hero, like the desktop app: the Strada shop
@@ -27,7 +25,7 @@ export function AppMock(): React.JSX.Element {
   const choice = useModelChoice()
   const [draft, setDraft] = useState('')
   const input = useRef<HTMLTextAreaElement>(null)
-  const fit = useWindowScale<HTMLDivElement>(WIDTH + BEZEL * 2 + 2)
+  const fit = useWindowScale<HTMLDivElement>(WIDTH)
   const [view, setView] = useState<MockView>('project')
 
   return (
@@ -36,16 +34,11 @@ export function AppMock(): React.JSX.Element {
       ref={fit.ref}
       className="max-sm:-mx-10 max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:-my-10 max-sm:px-5 max-sm:py-10 max-sm:[scrollbar-width:none]"
     >
-      {/* The device frame: a dark bezel with a thin light rim, the window inside it. */}
       <div
-        className="w-fit rounded-[26px] border border-white/15 bg-[#0c0c0d] shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_-30px_120px_-40px_rgb(255_255_255/0.25),0_40px_120px_-40px_#000]"
-        style={{ padding: BEZEL, zoom: fit.scale }}
-      >
-      <div
-        className="am flex overflow-hidden rounded-[16px] border border-[#2c2c30] bg-(--am-ink)"
+        className="am flex overflow-hidden rounded-[14px] border border-[#2c2c30] bg-(--am-ink) shadow-[0_-1px_0_rgb(255_255_255/0.25),0_-30px_120px_-40px_rgb(255_255_255/0.25),0_40px_120px_-40px_#000]"
         role="region"
         aria-label="Try Forge: a sample project, the Strada sneaker shop"
-        style={{ width: WIDTH, height: HEIGHT }}
+        style={{ width: WIDTH, height: HEIGHT, zoom: fit.scale }}
       >
         <MockSidebar
           view={view}
@@ -92,7 +85,6 @@ export function AppMock(): React.JSX.Element {
             }}
           />
         </div>
-      </div>
       </div>
     </div>
   )
