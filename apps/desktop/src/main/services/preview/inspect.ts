@@ -1,5 +1,6 @@
 import type { WebContents, WebFrameMain } from 'electron'
 import { scrollToSection } from './page-shot'
+import { onPreviewSite } from './view-rules'
 import type { PickedElement } from '@shared/models'
 import { CLEAN, PAGE_INFO, picker, PLACE, SITE_COMPONENTS } from './inspect-scripts'
 import { clamp, type Rect } from './rect'
@@ -11,15 +12,7 @@ export type { Rect } from './rect'
 
 /** The frame showing the preview in `contents` (the preview's view), found by its URL. */
 export function previewFrame(contents: WebContents, previewUrl: string): WebFrameMain | null {
-  const origin = new URL(previewUrl).origin
-  const sameOrigin = (url: string): boolean => {
-    try {
-      return new URL(url).origin === origin
-    } catch {
-      return false
-    }
-  }
-  return contents.mainFrame.framesInSubtree.find((f) => sameOrigin(f.url)) ?? null
+  return contents.mainFrame.framesInSubtree.find((f) => onPreviewSite(f.url, previewUrl)) ?? null
 }
 
 /** Screenshot of part of `contents` (the window, or the preview's view), as PNG bytes. */
