@@ -119,13 +119,60 @@ export const MOCK_PLANS: MockPlan[] = [
   }
 ]
 
-/** The sidebar's AI accounts: each signed-in AI and how much of its plan is used this week. */
-export const MOCK_ACCOUNTS = [
-  { name: 'Claude', tile: '/ai/claude-code-tile.svg', plan: 'Claude Pro', used: 71 },
-  { name: 'ChatGPT', tile: '/ai/chatgpt-tile.svg', plan: 'ChatGPT Plus', used: 50 },
-  { name: 'Gemini', tile: '/ai/gemini-tile.svg', plan: 'Google AI Pro', used: 24 },
-  { name: 'DeepSeek', tile: '/ai/deepseek-tile.svg', plan: 'Pay as you go', used: null },
-  { name: 'OpenCode', tile: '/ai/opencode-tile.svg', plan: 'Free models', used: null }
+/** One usage figure in the AI accounts menu: a plan window with a bar, or a plain amount. */
+export type MockUsageCell = { label: string; value: string; percent: number | null; resets?: string }
+
+/** An AI signed in on this computer, as the app's AI accounts menu lists it (OpenCode first). */
+export type MockAccount = {
+  name: string
+  short: string
+  tile: string
+  detail: string
+  isDefault?: boolean
+  /** Shown in the sidebar row's line ("Claude 72%"). */
+  summary?: number
+  usage: MockUsageCell[]
+}
+
+export const MOCK_ACCOUNTS: MockAccount[] = [
+  { name: 'OpenCode', short: 'OpenCode', tile: '/ai/opencode-tile.svg', detail: 'OpenRouter · signed in', usage: [] },
+  {
+    name: 'Claude',
+    short: 'Claude',
+    tile: '/ai/claude-code-tile.svg',
+    detail: 'Claude Pro · signed in',
+    isDefault: true,
+    summary: 72,
+    usage: [
+      { label: '5-hour limit', value: '24% used', percent: 24, resets: '6:00 PM' },
+      { label: 'Weekly limit', value: '72% used', percent: 72, resets: 'Tue 8:00 AM' }
+    ]
+  },
+  {
+    name: 'ChatGPT (Codex)',
+    short: 'GPT',
+    tile: '/ai/chatgpt-tile.svg',
+    detail: 'Signed in',
+    summary: 50,
+    usage: [{ label: 'Monthly limit', value: '50% used', percent: 50, resets: 'Wed 2:43 PM' }]
+  },
+  {
+    name: 'DeepSeek',
+    short: 'DeepSeek',
+    tile: '/ai/deepseek-tile.svg',
+    detail: 'Signed in',
+    usage: [
+      { label: 'Balance', value: '$3.98', percent: null },
+      { label: 'Spent', value: '$6.02', percent: null }
+    ]
+  },
+  {
+    name: 'Gemini',
+    short: 'Gemini',
+    tile: '/ai/gemini-tile.svg',
+    detail: 'Google AI Pro · signed in',
+    usage: [{ label: 'Daily limit', value: '24% used', percent: 24 }]
+  }
 ]
 
 export const MOCK_EFFORTS = ['Low', 'Medium', 'High'] as const
