@@ -1,5 +1,6 @@
-import { CaretUp, Folder, MagnifyingGlass, Plug, Plus, Sidebar } from '@phosphor-icons/react'
+import { Folder, MagnifyingGlass, Plug, Plus, Sidebar } from '@phosphor-icons/react'
 import { MOCK_CHATS } from '../../content/app-mock'
+import { AiAccounts } from './AiAccounts'
 import { ROW, ROW_ON, TOP_BUTTON } from './classes'
 
 /** The window's sidebar, like the app's: New chat, Projects, Connectors, Strada's chats, AI accounts. */
@@ -32,13 +33,7 @@ export function MockSidebar({ current, onOpen }: { current: number; onOpen: (i: 
           </button>
         ))}
       </div>
-      <div className="p-2 pt-0">
-        <span className="mt-1.5 flex items-center gap-2.5 border-t border-(--am-line) px-[9px] py-2">
-          <img src="/ai/claude-code-tile.svg" alt="" className="size-[18px] shrink-0 rounded-[5px]" />
-          <b className="min-w-0 flex-1 text-[13.5px] font-medium">AI accounts</b>
-          <CaretUp className="size-3 text-(--am-faint)" />
-        </span>
-      </div>
+      <AiAccounts />
     </aside>
   )
 }

@@ -34,7 +34,7 @@ export function AppMock(): React.JSX.Element {
       >
         <MockSidebar current={chats.current} onOpen={chats.openChat} />
         <div className="flex min-w-0 flex-1 gap-2 p-2">
-          <div className={`${CARD} flex w-[424px] shrink-0`}>
+          <div className={`${CARD} relative z-10 flex w-[424px] shrink-0 overflow-visible!`}>
             <MockChat
               title={MOCK_CHATS[chats.current].title}
               items={chats.items}

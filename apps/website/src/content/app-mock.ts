@@ -98,6 +98,16 @@ export const MOCK_PLANS: MockPlan[] = [
     ]
   },
   {
+    name: 'DeepSeek',
+    tile: '/ai/deepseek-tile.svg',
+    account: 'DeepSeek · signed in',
+    signedIn: true,
+    models: [
+      { name: 'DeepSeek V4 Pro', note: 'Deep thinking for big builds', tag: 'Recommended' },
+      { name: 'DeepSeek Flash', note: 'Fast and low cost, for quick edits' }
+    ]
+  },
+  {
     name: 'OpenCode',
     tile: '/ai/opencode-tile.svg',
     account: 'Free models',
@@ -107,6 +117,15 @@ export const MOCK_PLANS: MockPlan[] = [
       { name: 'Grok Code Fast', note: 'Free and quick' }
     ]
   }
+]
+
+/** The sidebar's AI accounts: each signed-in AI and how much of its plan is used this week. */
+export const MOCK_ACCOUNTS = [
+  { name: 'Claude', tile: '/ai/claude-code-tile.svg', plan: 'Claude Pro', used: 71 },
+  { name: 'ChatGPT', tile: '/ai/chatgpt-tile.svg', plan: 'ChatGPT Plus', used: 50 },
+  { name: 'Gemini', tile: '/ai/gemini-tile.svg', plan: 'Google AI Pro', used: 24 },
+  { name: 'DeepSeek', tile: '/ai/deepseek-tile.svg', plan: 'Pay as you go', used: null },
+  { name: 'OpenCode', tile: '/ai/opencode-tile.svg', plan: 'Free models', used: null }
 ]
 
 export const MOCK_EFFORTS = ['Low', 'Medium', 'High'] as const
