@@ -38,7 +38,7 @@ function BoardCanvas({
   return (
     <div
       ref={box}
-      className={`relative min-h-0 flex-1 overflow-hidden border-t border-(--am-line) bg-(--am-canvas) select-none ${view.dragging || tool === 'hand' ? 'cursor-grabbing' : 'cursor-default'}`}
+      className={`relative min-h-0 flex-1 touch-none overflow-hidden border-t border-(--am-line) bg-(--am-canvas) select-none ${view.dragging || tool === 'hand' ? 'cursor-grabbing' : 'cursor-default'}`}
       onPointerDown={view.onPointerDown}
       onPointerMove={view.onPointerMove}
       onPointerUp={view.onPointerUp}

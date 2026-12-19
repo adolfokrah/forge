@@ -1,4 +1,5 @@
 import { STRADA_TILES, stradaPhoto, type StradaPageId } from '../../../content/app-mock'
+import { linkTo } from './linkTo'
 
 /** "Shop by activity": three big photo tiles, each opening the shop. */
 export function StradaTiles({ go }: { go?: (page: StradaPageId) => void }): React.JSX.Element {
@@ -28,7 +29,7 @@ export function StradaTile({
     <div
       className="sd-tile"
       style={{ backgroundImage: stradaPhoto(tile.photo) }}
-      {...(go ? { role: 'link', tabIndex: 0, onClick: () => go('shop') } : {})}
+      {...linkTo(go && (() => go('shop')))}
     >
       <span>
         <b>{tile.name}</b>

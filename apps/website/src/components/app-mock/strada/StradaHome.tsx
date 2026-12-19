@@ -3,6 +3,7 @@ import { StradaCard } from './StradaCard'
 import { StradaNewsletter } from './StradaNewsletter'
 import { StradaStory } from './StradaStory'
 import { StradaTiles } from './StradaTiles'
+import { linkTo } from './linkTo'
 
 /** Strada's home page: the running hero with the summer drop, free returns, best sellers, activities, the story and the newsletter. */
 export function StradaHome({
@@ -25,7 +26,7 @@ export function StradaHome({
             for everyday miles.
           </h1>
           <p>Light, springy, made to be worn every day.</p>
-          <span className="sd-btn" onClick={() => go?.('shop')} style={go ? { cursor: 'pointer' } : undefined}>
+          <span className="sd-btn" {...linkTo(go && (() => go('shop')))}>
             Shop now
           </span>
         </div>
@@ -40,7 +41,7 @@ export function StradaHome({
       <section className="sd-best">
         <div className="sd-best-head">
           <h2>The perfect pair for every day</h2>
-          <span className="sd-more" onClick={() => go?.('shop')}>View all</span>
+          <span className="sd-more" {...linkTo(go && (() => go('shop')))}>View all</span>
         </div>
         <div className="sd-grid">
           {STRADA_PRODUCTS.map((p, i) => (

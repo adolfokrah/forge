@@ -1,4 +1,5 @@
 import { stradaPhoto, type StradaProduct } from '../../../content/app-mock'
+import { linkTo } from './linkTo'
 
 /** One pair in Strada's grid: its photo with a tag and a heart, name, price and colours. */
 export function StradaCard({
@@ -17,7 +18,7 @@ export function StradaCard({
   added?: boolean
 }): React.JSX.Element {
   return (
-    <div className="sd-card" onClick={open} style={open ? { cursor: 'pointer' } : undefined}>
+    <div className="sd-card" {...linkTo(open)}>
       <div className="sd-ph" style={{ backgroundImage: stradaPhoto(product.photo) }}>
         <span className="sd-tag">New arrival</span>
         <span className="sd-heart">♡</span>
