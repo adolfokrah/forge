@@ -41,6 +41,8 @@ export const showcase: {
   body: string
   image: string
   points?: string[]
+  /** Shows the places Publish puts things (web and app stores) instead of points. */
+  stores?: boolean
 }[] = [
   {
     id: 'describe',
@@ -81,14 +83,9 @@ export const showcase: {
   {
     id: 'publish',
     title: 'Publish with one click',
-    body: 'Press Publish and your site is online at a free Forge address. Change something later, publish again, and visitors see the new version. No servers or hosting dashboards to learn.',
+    body: 'Press Publish and your site is online at a free Forge address. Phone and desktop apps go to the App Store, Google Play and the Microsoft Store from the same place. Change something later, publish again, and everyone gets the new version.',
     image: 'Publish button open, showing the live address of the site',
-    points: [
-      'A free Forge address to start with',
-      'Your own domain with Hosting Pro',
-      'Publish again whenever you change something',
-      'See who’s visiting once the site is live'
-    ]
+    stores: true
   }
 ]
 
