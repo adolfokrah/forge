@@ -38,7 +38,7 @@ export function DesignCard(): React.JSX.Element {
           style={{ width: W, height: H, zoom: fit.scale }}
         >
           <div
-            className="absolute top-[60px] left-[110px] h-[800px] w-[960px] overflow-hidden rounded-[14px] border border-(--am-line-strong) bg-(--am-canvas)"
+            className="absolute top-[60px] left-[110px] h-[800px] w-[960px] overflow-hidden"
             onClick={(e) => e.target === e.currentTarget && setPicked(null)}
           >
             <div className="absolute top-0 left-0 origin-top-left" style={{ transform: `translate(-73px, 92px) scale(${ZOOM})` }}>
