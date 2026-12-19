@@ -19,7 +19,7 @@ Dark, quiet, Linear/Resend-like. Keep new pages consistent with these.
 
 ## Motion
 - Hero text blurs in word by word on load (.blur-in with --d delays); sections fade up from a blur on scroll ([data-reveal]).
-- The hero Forge window stands straight (no tilt) and never animates by itself.
+- The hero Forge window stands straight (no tilt), sits in a dark device bezel (10px, radius 26, thin light rim) with the Mac window buttons in its sidebar, and never animates by itself.
 - Always respect prefers-reduced-motion.
 
 ## Shared pieces (src/components/site/, one component per file)

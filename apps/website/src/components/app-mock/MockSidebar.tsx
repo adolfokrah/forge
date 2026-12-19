@@ -24,7 +24,13 @@ export function MockSidebar({
   })
   return (
     <aside className="flex h-full w-[216px] shrink-0 flex-col bg-(--am-ink)">
-      <div className="flex gap-0.5 px-3 py-2.5">
+      <div className="flex items-center gap-0.5 px-3 py-2.5">
+        {/* The Mac window buttons: close, minimise, full screen. */}
+        <span className="mr-3 ml-1 flex gap-2" aria-hidden="true">
+          <span className="size-3 rounded-full bg-[#ff5f57]" />
+          <span className="size-3 rounded-full bg-[#febc2e]" />
+          <span className="size-3 rounded-full bg-[#28c840]" />
+        </span>
         <span className={TOP_BUTTON}><Sidebar /></span>
         <span className={TOP_BUTTON}><MagnifyingGlass /></span>
       </div>
