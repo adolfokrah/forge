@@ -20,7 +20,7 @@ export function PermissionMenu({
       <button
         ref={menu.buttonRef}
         type="button"
-        className={`${SELECT} ${menu.open ? 'bg-(--am-ink-3) text-(--am-paper)' : ''}`}
+        className={`${SELECT} ${menu.open ? 'bg-(--am-ink-3) text-(--am-paper)' : ''} ${picked === 2 ? 'text-(--am-warning)!' : ''}`}
         aria-expanded={menu.open}
         onClick={menu.toggle}
       >

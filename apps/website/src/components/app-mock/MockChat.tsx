@@ -1,4 +1,4 @@
-import { ArrowUp, DotsThree, Plus, SidebarSimple } from '@phosphor-icons/react'
+import { ArrowUp, DotsThree, Microphone, Plus, SidebarSimple } from '@phosphor-icons/react'
 import { useEffect, useRef } from 'react'
 import type { MockItem, MockTab } from '../../content/app-mock'
 import type { useModelChoice } from '../../hooks/useModelChoice'
@@ -72,6 +72,9 @@ export function MockChat({
             <span className={SELECT_ICON}><Plus /></span>
             <ModelPicker choice={choice} />
             <span className="flex-1" />
+            <span className={SELECT_ICON} title="Voice typing">
+              <Microphone />
+            </span>
             <PermissionMenu picked={choice.permission} onPick={choice.choosePermission} />
             <span className="mx-0.5 h-4 w-px bg-(--am-line)" />
             <button
