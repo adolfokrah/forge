@@ -49,7 +49,7 @@ export function AppMock(): React.JSX.Element {
           <MockPane
             tab={chats.tab}
             setTab={chats.setTab}
-            onBuild={(frame) => chats.send(`Build “${frame}” into the website.`, choice.model, 1)}
+            onBuild={(frame) => chats.send(`${frame === 'Site style' ? 'Apply' : 'Build'} “${frame}” ${frame === 'Site style' ? 'to' : 'into'} the website.`, choice.model, 1)}
             onAsk={(frame) => {
               setDraft(`@${frame} `)
               input.current?.focus()

@@ -1,33 +1,44 @@
-import { FRAME_W, type StradaPageId } from '../../content/app-mock'
+import type { BoardFrameData } from '../../content/app-mock'
 import { clickable } from './clickable'
 import { StradaPage } from './strada/StradaPage'
+import { StradaSheet } from './strada/StradaSheet'
+import { StradaStyle } from './strada/StradaStyle'
 
-/** One page on the Design board: its name above it, and when picked, the blue box, handles and size. */
+const PURPLE = '#9747ff'
+
+/** What's drawn inside a frame. */
+function Body({ body }: { body: BoardFrameData['body'] }): React.JSX.Element {
+  if (body === 'style') return <StradaStyle />
+  if (body.startsWith('cmp-')) return <StradaSheet body={body} />
+  return <StradaPage page={body as 'home' | 'shop' | 'product' | 'bag'} />
+}
+
+/**
+ * One frame on the Design board, drawn like the app's: its name above it, a thin line around
+ * pages (purple for Site style, dashed purple for component sheets), and when picked the blue
+ * edge, corner handles and its size underneath.
+ */
 export function BoardFrame({
-  page,
-  name,
-  x,
-  y,
-  h,
+  frame,
   zoom,
   picked,
   onPick
 }: {
-  page: StradaPageId
-  name: string
-  x: number
-  y: number
-  h: number
+  frame: BoardFrameData
   zoom: number
   picked: boolean
   onPick: () => void
 }): React.JSX.Element {
+  const { name, kind, x, y, w, h } = frame
   const px = (n: number): number => n / zoom
-  const handle = 'absolute bg-white border-(--am-brand)'
+  const edge =
+    kind === 'page'
+      ? `${px(1)}px solid ${picked ? 'transparent' : 'rgb(255 255 255 / 0.08)'}`
+      : `${px(kind === 'style' ? 2 : 1.5)}px ${kind === 'style' ? 'solid' : 'dashed'} ${PURPLE}`
   return (
-    <div className="absolute" style={{ left: x, top: y, width: FRAME_W, height: h }}>
+    <div className="absolute" style={{ left: x, top: y, width: w, height: h }}>
       <div
-        className={`absolute left-0 truncate ${picked ? 'text-(--am-paper)' : 'text-(--am-muted)'}`}
+        className={`absolute left-0 truncate ${kind !== 'page' ? 'text-[#b58cff]' : picked ? 'text-(--am-paper)' : 'text-(--am-muted)'}`}
         style={{ top: px(-22), fontSize: px(12), lineHeight: 1 }}
       >
         {name}
@@ -35,16 +46,16 @@ export function BoardFrame({
       <div
         {...clickable(onPick, `Frame: ${name}`)}
         aria-pressed={picked}
-        className="absolute inset-0 block cursor-default overflow-hidden bg-white text-left"
-        style={{ boxShadow: `0 ${px(8)}px ${px(30)}px rgb(0 0 0 / 0.35)` }}
+        className="absolute inset-0 cursor-default overflow-hidden bg-white"
+        style={{ outline: edge, boxShadow: `0 ${px(8)}px ${px(30)}px rgb(0 0 0 / 0.35)` }}
       >
         <div className="pointer-events-none" aria-hidden="true">
-          <StradaPage page={page} />
+          <Body body={frame.body} />
         </div>
       </div>
       {picked && (
         <>
-          <div className="pointer-events-none absolute border-(--am-brand)" style={{ inset: px(-1), borderWidth: px(1.5), borderStyle: 'solid' }} />
+          <div className="pointer-events-none absolute" style={{ inset: 0, outline: `${px(1.5)}px solid var(--am-brand)` }} />
           {[
             [0, 0],
             [1, 0],
@@ -53,22 +64,22 @@ export function BoardFrame({
           ].map(([cx, cy]) => (
             <span
               key={`${cx}${cy}`}
-              className={handle}
+              className="absolute border-(--am-brand) bg-white"
               style={{
                 width: px(8),
                 height: px(8),
                 borderWidth: px(1.5),
                 borderStyle: 'solid',
-                left: cx ? FRAME_W - px(4) : px(-4),
+                left: cx ? w - px(4) : px(-4),
                 top: cy ? h - px(4) : px(-4)
               }}
             />
           ))}
           <span
             className="absolute -translate-x-1/2 rounded-[4px] bg-(--am-brand) whitespace-nowrap text-white"
-            style={{ left: FRAME_W / 2, top: h + px(8), fontSize: px(11), padding: `${px(2)}px ${px(6)}px` }}
+            style={{ left: w / 2, top: h + px(8), fontSize: px(11), padding: `${px(2)}px ${px(6)}px` }}
           >
-            {FRAME_W} × {h}
+            {w} × {h}
           </span>
         </>
       )}

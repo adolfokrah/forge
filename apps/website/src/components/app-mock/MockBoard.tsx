@@ -14,10 +14,11 @@ import {
   PencilSimple
 } from '@phosphor-icons/react'
 import { useRef, useState } from 'react'
-import { BOARD_FRAMES } from '../../content/app-mock'
+import { BOARD_PAGES, type BoardPageId } from '../../content/app-mock'
 import { useBoardView } from '../../hooks/useBoardView'
 import { BoardFrame } from './BoardFrame'
 import { PANE_BUTTON, PANE_OUTLINE } from './classes'
+import { PagePicker } from './PagePicker'
 
 const TOOLS = [
   { name: 'Select', icon: Cursor },
@@ -30,13 +31,30 @@ const TOOLS = [
 ]
 const DOCK_BUTTON = 'grid size-8 place-items-center rounded-[8px] text-(--am-muted) hover:bg-(--am-ink-3) hover:text-(--am-paper) [&_svg]:size-[17px]'
 
+type Actions = { onBuild: (frame: string) => void; onAsk: (frame: string) => void }
+
 /**
- * The Design tab: Strada's pages as frames on a grey canvas. Drag to move around, pick a
- * frame to build it or ask about it, zoom with the dock.
+ * The Design tab: a grey canvas with the board's pages (the shop's pages, Site style,
+ * Components), picked at the top left. Each page keeps its own view.
  */
-export function MockBoard({ onBuild, onAsk }: { onBuild: (frame: string) => void; onAsk: (frame: string) => void }): React.JSX.Element {
-  const view = useBoardView({ pan: { x: 34, y: 92 }, zoom: 0.19 })
-  const [picked, setPicked] = useState<string | null>('Home')
+export function MockBoard(actions: Actions): React.JSX.Element {
+  const [page, setPage] = useState<BoardPageId>('home')
+  return <BoardCanvas key={page} page={page} setPage={setPage} {...actions} />
+}
+
+/**
+ * One page of the board: drag to move around, pick a frame to build it or ask about it,
+ * zoom with the dock.
+ */
+function BoardCanvas({
+  page,
+  setPage,
+  onBuild,
+  onAsk
+}: Actions & { page: BoardPageId; setPage: (page: BoardPageId) => void }): React.JSX.Element {
+  const data = BOARD_PAGES.find((p) => p.id === page)!
+  const view = useBoardView({ pan: data.pan, zoom: data.zoom })
+  const [picked, setPicked] = useState<string | null>(data.frames[0].name)
   const [tool, setTool] = useState('Select')
   const box = useRef<HTMLDivElement>(null)
   const size = (): { w: number; h: number } => ({ w: box.current?.clientWidth ?? 600, h: box.current?.clientHeight ?? 700 })
@@ -57,10 +75,12 @@ export function MockBoard({ onBuild, onAsk }: { onBuild: (frame: string) => void
         className="absolute top-0 left-0 origin-top-left"
         style={{ transform: `translate(${view.pan.x}px, ${view.pan.y}px) scale(${view.zoom})` }}
       >
-        {BOARD_FRAMES.map((f) => (
-          <BoardFrame key={f.name} {...f} zoom={view.zoom} picked={picked === f.name} onPick={() => setPicked(f.name)} />
+        {data.frames.map((f) => (
+          <BoardFrame key={f.name} frame={f} zoom={view.zoom} picked={picked === f.name} onPick={() => setPicked(f.name)} />
         ))}
       </div>
+
+      <PagePicker page={page} onPick={setPage} />
 
       <div className="absolute top-3 right-3 flex gap-1.5" onPointerDown={(e) => e.stopPropagation()}>
         <span className={`${PANE_BUTTON} ${PANE_OUTLINE} bg-(--am-ink-2)`}><Palette /> Match my site’s style <CaretDown className="size-[10px]! text-(--am-faint)" /></span>
@@ -76,7 +96,7 @@ export function MockBoard({ onBuild, onAsk }: { onBuild: (frame: string) => void
               Ask about it
             </button>
             <button type="button" className="h-7 rounded-[8px] bg-(--am-paper) px-3 text-[13px] font-medium text-(--am-ink)" onClick={() => onBuild(picked)}>
-              Build this
+              {data.forge ? 'Apply to my site' : 'Build this'}
             </button>
           </div>
         )}
