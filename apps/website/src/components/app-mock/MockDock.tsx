@@ -117,7 +117,7 @@ function FrameTool({ on, pick }: { on: boolean; pick: () => void }): React.JSX.E
           pick()
           menu.toggle()
         }}
-        className={`${BUTTON} w-auto! gap-0.5 px-1.5`}
+        className={`${BUTTON} flex! w-auto! items-center gap-0.5 px-1.5`}
       >
         <Hash weight={on ? 'fill' : 'regular'} />
         <CaretDown className="size-3! text-(--am-faint)" />
