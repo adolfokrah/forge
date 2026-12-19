@@ -41,7 +41,10 @@ export function MockSidebar({
         <span className={ROW}><Plus /> New chat</span>
         <button {...page('projects')}><Folder /> Projects</button>
         <button {...page('connectors')}><Plug /> Connectors</button>
-        <div className="px-[9px] pt-4 pb-1.5 text-[12.5px] font-medium text-(--am-faint)">Strada</div>
+        <div className="flex items-center gap-1.5 px-[9px] pt-4 pb-1.5 text-[12.5px] font-medium text-(--am-faint)">
+          <img src="/app-mock/strada-favicon.svg" alt="" className="size-3.5 shrink-0 rounded-[3px]" />
+          Strada
+        </div>
         {MOCK_CHATS.map((chat, i) => (
           <button
             key={chat.title}
