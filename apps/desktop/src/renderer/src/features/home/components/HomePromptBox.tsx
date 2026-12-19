@@ -29,7 +29,7 @@ export function HomePromptBox({
   const { prompt, setPrompt, att, model, busy, blocked, source, start } = box
   const permissions = useNewProjectPermissionsMenu()
   const voice = useVoiceInput(prompt, setPrompt)
-  const sending = useSendAfterVoice(voice, () => void start())
+  const sending = useSendAfterVoice(voice, () => void start(), 'home')
   return (
     <InputGroup
       className="h-auto w-full max-w-[640px] flex-col items-stretch rounded-[16px] border-line-strong bg-ink-hover px-[14px] pt-4 pb-[10px] has-[[data-slot=input-group-control]:focus-visible]:border-line-strong has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:bg-ink-hover"
@@ -41,6 +41,8 @@ export function HomePromptBox({
         autoFocus
         value={prompt}
         onChange={(e) => setPrompt(e.target.value)}
+        // Read-only while the words are being written in, so typed edits aren't replaced.
+        readOnly={voice.phase !== 'idle'}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) sending.send()
         }}

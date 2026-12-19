@@ -9,6 +9,8 @@ export function VoiceLive({ voice }: { voice: VoiceInputState }): React.JSX.Elem
       <p role="alert" className="px-[2px] pb-[10px] text-[13px] leading-[1.5] text-warning">
         {voice.error}
       </p>
+    ) : voice.notice ? (
+      <p className="px-[2px] pb-[10px] text-[13px] leading-[1.5] text-text-faint">{voice.notice}</p>
     ) : null
   return (
     <div className="flex items-center gap-2.5 px-[2px] pb-[10px]" aria-live="polite">
@@ -18,7 +20,11 @@ export function VoiceLive({ voice }: { voice: VoiceInputState }): React.JSX.Elem
         <Spinner className="size-3.5 text-text-faint" />
       )}
       <span className="text-[12.5px] text-text-faint">
-        {voice.phase === 'recording' ? 'Listening… click the mic to finish' : 'Finishing up…'}
+        {voice.phase === 'recording'
+          ? 'Listening… click the mic to finish'
+          : voice.phase === 'starting'
+            ? 'Starting the microphone…'
+            : 'Finishing up…'}
       </span>
     </div>
   )

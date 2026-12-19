@@ -7,6 +7,8 @@ import { useChat } from '@renderer/stores/chat'
 import { useComposerOptions } from '../composerOptions'
 
 export interface ChatPrefsState {
+  /** The open chat ('' before one is open). */
+  chatId: string
   /** The model the open chat's next message uses. */
   model: ModelOption | null
   effort: Effort
@@ -44,6 +46,7 @@ export function useChatPrefs(projectId: string): ChatPrefsState {
   }
 
   return {
+    chatId,
     model,
     effort,
     permissions,

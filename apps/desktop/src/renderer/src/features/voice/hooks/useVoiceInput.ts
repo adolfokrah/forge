@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { useAppSettings } from '@renderer/queries/settings'
 import { unwrap } from '@renderer/lib/query'
 import { appendDictation } from '../lib/models'
-import { startRecording, type Recording } from '../lib/record'
+import { MAX_SAMPLES, startRecording, type Recording } from '../lib/record'
 import { useVoiceModels, type VoiceModelsState } from './useVoiceModels'
 
-export type VoicePhase = 'idle' | 'recording' | 'transcribing'
+export type VoicePhase = 'idle' | 'starting' | 'recording' | 'transcribing'
 
 export interface VoiceInputState {
   phase: VoicePhase
@@ -15,6 +15,8 @@ export interface VoiceInputState {
   level: (() => number) | null
   supported: boolean
   error: string | null
+  /** A note that isn't a failure (it stopped at the time limit). */
+  notice: string | null
   /** The one-time download prompt is open. */
   asking: boolean
   setAsking: (open: boolean) => void
@@ -32,6 +34,10 @@ export function useVoiceInput(text: string, setText: (text: string) => void): Vo
   const { voiceModel } = useAppSettings()
   const [phase, setPhase] = useState<VoicePhase>('idle')
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const mounted = useRef(true)
+  // The live loop finishes at the time limit; it reads the latest finish through here.
+  const finishRef = useRef<() => Promise<void>>(async () => {})
   const [asking, setAsking] = useState(false)
   const rec = useRef<Recording | null>(null)
   const [preview, setPreview] = useState('')
@@ -45,7 +51,14 @@ export function useVoiceInput(text: string, setText: (text: string) => void): Vo
   const show = (words: string): void => write.current(appendDictation(before.current, words))
   const ready = models.status?.models.find((m) => m.id === voiceModel)?.installed ?? false
 
-  useEffect(() => () => rec.current?.cancel(), [])
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      rec.current?.cancel()
+      rec.current = null
+    }
+  }, [])
 
   // While recording, re-read everything said so far about once a second, so the words
   // show as they're spoken. A read still running is never doubled up.
@@ -55,7 +68,13 @@ export function useVoiceInput(text: string, setText: (text: string) => void): Vo
     let live = true
     const timer = setInterval(() => {
       const pcm = rec.current?.snapshot()
-      if (busy || !pcm || pcm.length < 8000) return
+      if (!pcm) return
+      // The longest recording Forge turns into text: finish there, and say so.
+      if (pcm.length >= MAX_SAMPLES) {
+        setNotice('Voice typing stops after 10 minutes. Start it again to keep going.')
+        return void finishRef.current()
+      }
+      if (busy || pcm.length < 8000) return
       busy = true
       window.forge.voice
         .transcribe(pcm)
@@ -75,12 +94,19 @@ export function useVoiceInput(text: string, setText: (text: string) => void): Vo
 
   const start = async (): Promise<void> => {
     setError(null)
+    setNotice(null)
+    // Busy until the microphone is open, so a second click can't open another.
+    setPhase('starting')
     try {
-      if (!(await unwrap(window.forge.voice.micAccess())))
+      if (!(await unwrap(window.forge.voice.micAccess()))) {
+        setPhase('idle')
         return setError(
           'Your computer blocked the microphone. Allow Forge under Microphone in your system’s Privacy settings, then try again.'
         )
+      }
       const r = await startRecording()
+      // The box went away while the microphone was opening: close it again.
+      if (!mounted.current) return r.cancel()
       before.current = text
       rec.current = r
       setPreview('')
@@ -94,6 +120,7 @@ export function useVoiceInput(text: string, setText: (text: string) => void): Vo
           : 'Forge couldn’t start the microphone. Try again.'
       )
       console.warn('[voice] microphone:', e)
+      setPhase('idle')
     }
   }
 
@@ -113,12 +140,17 @@ export function useVoiceInput(text: string, setText: (text: string) => void): Vo
     }
   }
 
+  useEffect(() => {
+    finishRef.current = finish
+  })
+
   return {
     phase,
     preview,
     level,
     supported: models.status?.supported ?? false,
     error,
+    notice,
     asking,
     setAsking,
     models,
@@ -127,7 +159,7 @@ export function useVoiceInput(text: string, setText: (text: string) => void): Vo
     },
     toggle: () => {
       if (phase === 'recording') return void finish()
-      if (phase === 'transcribing') return
+      if (phase !== 'idle') return
       if (!ready) return setAsking(true)
       void start()
     },

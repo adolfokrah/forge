@@ -1,4 +1,6 @@
 export const VOICE_RATE = 16_000
+/** Ten minutes: the longest recording Forge turns into text (the main process refuses more). */
+export const MAX_SAMPLES = VOICE_RATE * 600
 
 export interface Recording {
   /** Everything said so far, as 16 kHz mono (it keeps recording). */

@@ -32,7 +32,7 @@ export function Composer({ projectId }: { projectId: string }): React.JSX.Elemen
   const chat = useChatPrefs(projectId)
   const permissions = usePermissionsMenu(chat)
   const voice = useVoiceInput(c.text, c.type)
-  const sending = useSendAfterVoice(voice, c.submit)
+  const sending = useSendAfterVoice(voice, c.submit, chat.chatId || projectId)
   return (
     <div className="flex-none px-[12px] pb-[12px] group-data-[wide]/chat:mx-auto group-data-[wide]/chat:w-full group-data-[wide]/chat:max-w-[820px]">
       {c.queued.length > 0 && (
@@ -75,6 +75,8 @@ export function Composer({ projectId }: { projectId: string }): React.JSX.Elemen
           onFocus={c.reloadSkills}
           onChange={(e) => c.type(e.target.value)}
           onKeyDown={(e) => sending.onKeyDown(e, () => c.onKeyDown(e))}
+          // Read-only while the words are being written in, so typed edits aren't replaced.
+          readOnly={voice.phase !== 'idle'}
           className="min-h-[36px] px-[2px] pt-0 pb-[16px] text-[14px] leading-[1.5] text-paper placeholder:text-text-faint"
         />
         <VoiceLive voice={voice} />

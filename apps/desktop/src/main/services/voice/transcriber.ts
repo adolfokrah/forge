@@ -5,6 +5,9 @@ import type { VoiceModelId } from '@shared/models'
 
 type Reply = { id: number; text?: string; error?: string }
 
+/** A read that takes longer than this has hung (a stuck GPU call): the worker restarts. */
+const READ_LIMIT_MS = 120_000
+
 let child: UtilityProcess | null = null
 let next = 0
 const waiting = new Map<number, { resolve: (t: string) => void; reject: (e: Error) => void }>()
@@ -36,7 +39,21 @@ function worker(): UtilityProcess {
 export function transcribe(id: VoiceModelId, pcm: Float32Array, rate: number): Promise<string> {
   const job = { id: ++next, model: modelPath(voiceModel(id)), pcm, rate }
   return new Promise((resolve, reject) => {
-    waiting.set(job.id, { resolve, reject })
+    const timer = setTimeout(() => {
+      if (!waiting.has(job.id)) return
+      // Killing it rejects every waiting read (see 'exit'); the next read starts a fresh one.
+      child?.kill()
+    }, READ_LIMIT_MS)
+    waiting.set(job.id, {
+      resolve: (t) => {
+        clearTimeout(timer)
+        resolve(t)
+      },
+      reject: (e) => {
+        clearTimeout(timer)
+        reject(e)
+      }
+    })
     worker().postMessage(job)
   })
 }

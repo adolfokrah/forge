@@ -3,22 +3,28 @@ import type { VoiceInputState } from './useVoiceInput'
 
 /**
  * Sending while voice typing (as in T3 Code): the recording stops, the final words go in
- * the box, and then the message sends with them. Nothing is written back afterwards.
+ * the box, and then the message sends with them. It only sends if the words came through,
+ * and only from where Send was pressed (`owner`: the chat); switching away cancels it.
  */
 export function useSendAfterVoice(
   voice: VoiceInputState,
-  send: () => void
+  send: () => void,
+  owner: string
 ): { send: () => void; onKeyDown: (e: React.KeyboardEvent, fallback: () => void) => void } {
-  const waiting = useRef(false)
+  const waitingFor = useRef<string | null>(null)
   useEffect(() => {
-    if (voice.phase === 'idle' && waiting.current) {
-      waiting.current = false
-      send()
+    if (waitingFor.current === null) return
+    if (waitingFor.current !== owner) waitingFor.current = null
+    else if (voice.phase === 'idle') {
+      waitingFor.current = null
+      // A failed final read leaves the draft as it is, unsent.
+      if (!voice.error) send()
     }
   })
   const sendOrWait = (): void => {
     if (voice.phase === 'idle') return send()
-    waiting.current = true
+    if (voice.phase === 'starting') return
+    waitingFor.current = owner
     voice.finish()
   }
   return {

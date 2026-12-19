@@ -8,6 +8,7 @@ import { VoiceDownloadDialog } from './VoiceDownloadDialog'
 
 const TITLES = {
   idle: 'Voice typing',
+  starting: 'Starting the microphone…',
   recording: 'Stop and type what you said',
   transcribing: 'Turning your words into text…'
 } as const
@@ -27,10 +28,10 @@ export function MicButton({ voice }: { voice: VoiceInputState }): React.JSX.Elem
         title={voice.error ?? TITLES[voice.phase]}
         aria-label={TITLES[voice.phase]}
         aria-pressed={voice.phase === 'recording'}
-        disabled={voice.phase === 'transcribing'}
+        disabled={voice.phase === 'transcribing' || voice.phase === 'starting'}
         onClick={voice.toggle}
       >
-        {voice.phase === 'transcribing' ? (
+        {voice.phase === 'transcribing' || voice.phase === 'starting' ? (
           <Spinner className="size-[14px]" />
         ) : voice.phase === 'recording' ? (
           <Stop weight="fill" className="size-[13px]" />
