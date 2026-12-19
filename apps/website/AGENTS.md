@@ -9,7 +9,7 @@ Dark, quiet, Linear/Resend-like. Keep new pages consistent with these.
 
 ## Type
 - Geist only (300 for big headings, 400/500 for UI). Headings: font-light, tight tracking (-0.03 to -0.045em), leading ~1.
-- Hero: split layout, text left (h1 44px phone, 60px tablet, 80px desktop) and the spinning block tower right; the app video sits below.
+- Hero: split layout, text left (h1 44px phone, 60px tablet, 80px desktop) and the spinning block tower right; below it, the Forge window (AppMock in src/components/app-mock): the app drawn in HTML that visitors can click through.
 - Body 16 to 19px, muted colour, line-height ~1.6, max ~52ch.
 
 ## Layout and shape
@@ -19,7 +19,7 @@ Dark, quiet, Linear/Resend-like. Keep new pages consistent with these.
 
 ## Motion
 - Hero text blurs in word by word on load (.blur-in with --d delays); sections fade up from a blur on scroll ([data-reveal]).
-- The hero app video stands straight (no tilt) and plays once.
+- The hero Forge window stands straight (no tilt) and never animates by itself.
 - Always respect prefers-reduced-motion.
 
 ## Shared pieces (src/components/site/, one component per file)
