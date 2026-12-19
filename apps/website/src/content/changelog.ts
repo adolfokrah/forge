@@ -22,7 +22,7 @@ export const RELEASES: Release[] = [
         heading: 'New',
         items: [
           'Connecting a domain also connects its www version (and the other way round). The pair counts as one of the site’s domains.',
-          'A site with more than one of your domains sends visitors to one main address.'
+          'A domain and its www version send visitors to one main address, so the site lives at one address.'
         ]
       },
       {
