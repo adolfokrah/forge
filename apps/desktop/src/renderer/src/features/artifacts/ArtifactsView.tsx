@@ -25,7 +25,7 @@ export function ArtifactsView({
   const { tool, space, zoomHeld, setGhost } = b.core.tools
   const { board, toBoard } = b.core.boardView
   return (
-    <div className="relative h-full min-h-0 overflow-hidden bg-ink">
+    <div className="relative h-full min-h-0 overflow-hidden bg-board">
       <div
         ref={board}
         data-testid="board"

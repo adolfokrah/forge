@@ -4,7 +4,7 @@ import { CORNER_HANDLE, EDGE_HANDLE } from '../lib/classes'
 import { EDGES } from '../lib/constants'
 import type { Edge, Sizing } from '../types'
 
-/** The selected frame's sides and corners, to resize it, and its size while it's resized. */
+/** The selected frame's sides and corners, to resize it, and its size under it (live while it's resized). */
 export function ResizeHandles({
   f,
   k,
@@ -35,14 +35,12 @@ export function ResizeHandles({
           onDoubleClick={(e) => onFitPage(f, edge, e)}
         />
       ))}
-      {sizing?.id === f.id && (
-        <span
-          className="absolute top-full left-1/2 z-[6] translate-x-[-50%] translate-y-[calc(10px*var(--k))] rounded-[calc(6px*var(--k))] bg-paper px-[calc(8px*var(--k))] py-[calc(2px*var(--k))] text-[calc(11px*var(--k))] whitespace-nowrap text-ink"
-          style={{ '--k': k } as React.CSSProperties}
-        >
-          {sizing.w} × {sizing.h}
-        </span>
-      )}
+      <span
+        className="pointer-events-none absolute top-full left-1/2 z-[6] translate-x-[-50%] translate-y-[calc(8px*var(--k))] rounded-[calc(4px*var(--k))] bg-brand px-[calc(6px*var(--k))] py-[calc(2px*var(--k))] text-[calc(11px*var(--k))] whitespace-nowrap text-white"
+        style={{ '--k': k } as React.CSSProperties}
+      >
+        {sizing?.id === f.id ? sizing.w : Math.round(f.w)} × {sizing?.id === f.id ? sizing.h : Math.round(f.h)}
+      </span>
     </>
   )
 }
