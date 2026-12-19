@@ -131,6 +131,31 @@ export function checkHostname(
 }
 
 /** Two labels (bakery.com) or a common two-part ending (bakery.co.uk) means the root. */
+/**
+ * The other half of a domain's pair: www.bakery.com for bakery.com and back. Both are
+ * connected together, count as one domain, and one forwards to the other. Other
+ * subdomains (shop.bakery.com) have none.
+ */
+export function partnerHost(host: string): string | null {
+  if (isApex(host)) return `www.${host}`
+  if (host.startsWith('www.') && isApex(host.slice(4))) return host.slice(4)
+  return null
+}
+
+/** The bare domain a hostname counts as: www.bakery.com counts as bakery.com. */
+const unitOf = (host: string): string =>
+  host.startsWith('www.') && isApex(host.slice(4)) ? host.slice(4) : host
+
+/** How many domains these hostnames count as: a bare domain and its www count once. */
+export function domainUnits(hosts: string[]): number {
+  return new Set(hosts.map(unitOf)).size
+}
+
+/** Whether a hostname is part of a domain these hostnames already count. */
+export function countedIn(hosts: string[], host: string): boolean {
+  return hosts.some((h) => unitOf(h) === unitOf(host))
+}
+
 export const isApex = (host: string): boolean => {
   const parts = host.split('.')
   return (

@@ -205,8 +205,8 @@ export async function uploadForm(
     new File(
       [
         worker
-          ? wrapperModule(worker.mainModule, name, tag, ownSuffixes(env))
-          : staticModule(name, tag, ownSuffixes(env))
+          ? wrapperModule(worker.mainModule, name, tag, ownSuffixes(env), existing?.domains ?? [])
+          : staticModule(name, tag, ownSuffixes(env), existing?.domains ?? [])
       ],
       FORGE_ENTRY,
       {

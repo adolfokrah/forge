@@ -884,7 +884,19 @@ describe('plan limits', () => {
       hostname: 'www.new.test'
     })
     expect(other.status).toBe(200)
-    expect((await e.SITES.get<SiteRecord>('site:new', 'json'))?.domains).toEqual(['www.new.test'])
+    // The bare domain comes with it, and the pair counts as one of the site's two.
+    const saved = async (): Promise<string[] | undefined> =>
+      (await e.SITES.get<SiteRecord>('site:new', 'json'))?.domains
+    expect(await saved()).toEqual(['www.new.test', 'new.test'])
+    const second = await call(e, 'POST', '/v1/sites/new/domains', 'ghu_owner', {
+      hostname: 'other.test'
+    })
+    expect(second.status).toBe(200)
+    expect(await saved()).toEqual(['www.new.test', 'new.test', 'other.test', 'www.other.test'])
+    // Removing either half removes both.
+    const gone = await call(e, 'DELETE', '/v1/sites/new/domains/new.test', 'ghu_owner')
+    expect(gone.status).toBe(200)
+    expect(await saved()).toEqual(['other.test', 'www.other.test'])
   })
 
   it('stops an account at its custom domain ceiling, across all its sites', async () => {

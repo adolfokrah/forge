@@ -1,6 +1,7 @@
 import { emit } from '../../lib/events'
 import { allowed } from '../browser/permission'
 import { getProject } from '../projects/store'
+import { domainUnit } from '@shared/domain-pairs'
 import { domainText, statusText } from './ai-text'
 import {
   checkName,
@@ -84,12 +85,17 @@ export async function connectDomainForAi(projectId: string, hostname: string): P
   const ok = await allowed(
     projectId,
     `Connect ${host}?`,
-    `The AI wants to point ${host} at your site. You then add a few DNS records where you bought the domain.`
+    `The AI wants to point ${host} (and its www or bare form) at your site. You then add a few DNS records where you bought the domain.`
   )
   if (!ok) return 'The person said no: the domain was not connected.'
   const domain = await connectDomain(projectId, host)
   changed(projectId)
-  return domainText(domain)
+  // bakery.com comes with www.bakery.com (and back): give the records for both.
+  const all = await siteDomains(projectId).catch(() => null)
+  const pair = (all?.domains ?? []).filter(
+    (d) => d.hostname !== host && domainUnit(d.hostname) === domainUnit(host)
+  )
+  return [domainText(domain), ...pair.map(domainText)].join('\n\n')
 }
 
 /** Where a connected domain stands. */
