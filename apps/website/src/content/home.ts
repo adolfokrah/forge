@@ -136,10 +136,7 @@ export const features = [
     'Free, with its source on GitHub',
     'The whole app is free, and its code is public on GitHub. Read it, change it, or help build it.'
   ],
-  [
-    'Your own AI plan',
-    'Claude Code, GPT, OpenCode, DeepSeek and 100+ more models.'
-  ],
+  ['Your own AI plan', 'Claude Code, GPT, OpenCode, DeepSeek and 100+ more models.'],
   [
     'Real code you own',
     'Every website and app is an ordinary project folder on your computer. Move it, copy it, host it anywhere.'
@@ -227,7 +224,7 @@ export const hostingPlans = [
     items: [
       'Everything in Hosting',
       'Host up to 5 sites. Each additional site is $3 a month',
-      '2 custom domains, like www.bakery.com, with https set up for you',
+      '2 custom domains per site, like www.bakery.com, with https set up for you',
       'Server code up to 10 MB, for bigger apps',
       '2 million server requests a month, 20 times more',
       'Extra use at $1 per million requests, with a spending limit you choose',

@@ -862,20 +862,28 @@ describe('plan limits', () => {
     expect(new URLSearchParams(invoiceItems[0]).get('amount')).toBe('300')
   })
 
-  it('Pro includes 2 custom domains in all', async () => {
+  it('Pro includes 2 custom domains per site', async () => {
     onPro()
     const e = env({
       'customer:1': 'cus_1',
-      'site:shop': site({ domains: ['a.bakery.test'] }),
-      'site:blog': site({ name: 'blog', domains: ['b.bakery.test'] }),
+      'site:shop': site({ domains: ['a.bakery.test', 'b.bakery.test'] }),
+      'site:blog': site({ name: 'blog', domains: ['c.blog.test', 'd.blog.test'] }),
+      'site:new': site({ name: 'new' }),
       'owner:1:shop': '1',
-      'owner:1:blog': '1'
+      'owner:1:blog': '1',
+      'owner:1:new': '1'
     })
-    const res = await call(e, 'POST', '/v1/sites/shop/domains', 'ghu_owner', {
+    // A full site refuses a third domain…
+    const full = await call(e, 'POST', '/v1/sites/shop/domains', 'ghu_owner', {
       hostname: 'www.third.test'
     })
-    expect(res.status).toBe(409)
-    expect(((await res.json()) as { code: string }).code).toBe('domain-limit')
+    expect(full.status).toBe(409)
+    expect(((await full.json()) as { code: string }).code).toBe('domain-limit')
+    // …while another site still gets its own two, whatever the others use.
+    const other = await call(e, 'POST', '/v1/sites/new/domains', 'ghu_owner', {
+      hostname: 'www.new.test'
+    })
+    expect(other.status).not.toBe(409)
   })
 
   it('tells the app how many sites and domains are used', async () => {
