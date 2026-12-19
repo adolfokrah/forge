@@ -36,6 +36,10 @@ export interface SandboxPlaces {
   otherProjects: string[]
   /** Folders the agent needs that a blocked folder may hold (the program, Forge's skills). */
   keep: string[]
+  /** The agent's own folders, read and written (its sign-in, sessions, cache). OpenCode's by default. */
+  own?: string[]
+  /** Its own settings, read only. */
+  ownRead?: string[]
   home?: string
 }
 
@@ -45,19 +49,21 @@ export function sandboxProfile(p: SandboxPlaces): string {
   const r = (list: string[]): string[] => list.map((x) => real(x, home))
   const cwd = real(p.cwd, home)
   const keep = r(p.keep)
+  const own = r(p.own ?? OWN)
+  const ownRead = r(p.ownRead ?? OWN_READ)
   const blocked = r(blockedFor(p.cwd, p.otherProjects, p.keep, home))
-  const writable = [cwd, ...r(CACHES), ...r(OWN), '/private/tmp', '/private/var/folders', '/dev']
+  const writable = [cwd, ...r(CACHES), ...own, '/private/tmp', '/private/var/folders', '/dev']
   return [
     '(version 1)',
     '(allow default)',
     `(deny file-read* ${subpaths(blocked)})`,
-    `(allow file-read* ${subpaths([cwd, ...keep, ...r(READ), ...r(OWN), ...r(OWN_READ)])})`,
+    `(allow file-read* ${subpaths([cwd, ...keep, ...r(READ), ...own, ...ownRead])})`,
     '(deny file-write*)',
     `(allow file-write* ${subpaths(writable)})`
   ].join('\n')
 }
 
-/** The command that starts OpenCode in its sandbox, or null to start it as it is. */
+/** The command that starts an agent (OpenCode, Grok, Muse) in its sandbox, or null to start it as it is. */
 export function sandboxed(
   level: PermissionLevel,
   places: SandboxPlaces,
