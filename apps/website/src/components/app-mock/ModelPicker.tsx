@@ -44,7 +44,7 @@ export function ModelPicker({ choice }: { choice: ReturnType<typeof useModelChoi
               </button>
             ))}
           </div>
-          <div>
+          <div className="flex flex-col">
             <div className={MENU_LABEL}>{plan.name} models</div>
             {plan.models.map((m) => (
               <button
@@ -68,7 +68,7 @@ export function ModelPicker({ choice }: { choice: ReturnType<typeof useModelChoi
                 {m.name === model && <Check className="mt-0.5 size-3.5" />}
               </button>
             ))}
-            <div className="mt-1.5 flex items-center gap-2 border-t border-(--am-line) px-2 pt-2">
+            <div className="mt-auto flex items-center gap-2 border-t border-(--am-line) px-2 pt-2 pb-1">
               <span className="text-[13px] text-(--am-faint)">Thinking</span>
               <div className="ml-auto grid grid-cols-3 gap-0.5 rounded-[8px] border border-(--am-line) bg-(--am-ink) p-[3px]">
                 {MOCK_EFFORTS.map((e) => (
