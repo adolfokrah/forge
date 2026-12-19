@@ -43,7 +43,7 @@ export const MOCK_CHATS: MockChat[] = [
     tab: 'preview',
     age: '2h',
     plan: 'Grok',
-    model: 'Grok 4.6',
+    model: 'Grok 4.7',
     items: [
       { kind: 'me', text: 'Build these as the website’s pages: Home, Shop, Product, Bag.' },
       {
@@ -127,8 +127,7 @@ export const MOCK_PLANS: MockPlan[] = [
     account: 'SuperGrok · signed in',
     signedIn: true,
     models: [
-      { name: 'Grok 4.6', note: 'xAI’s latest, strong at building whole features', tag: 'Recommended' },
-      { name: 'Grok 4.5', note: 'Steady and quick for everyday changes' }
+      { name: 'Grok 4.7', note: 'xAI’s latest, strong at building whole features', tag: 'Recommended' }
     ]
   },
   {
