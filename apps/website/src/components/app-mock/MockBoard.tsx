@@ -1,11 +1,11 @@
-import { CaretDown, Check, Cube, Palette } from '@phosphor-icons/react'
+import { Check } from '@phosphor-icons/react'
 import { useRef, useState } from 'react'
 import { BOARD_PAGES, type BoardPageId } from '../../content/app-mock'
 import { useBoardView } from '../../hooks/useBoardView'
 import { BoardFrame } from './BoardFrame'
-import { PANE_BUTTON, PANE_OUTLINE } from './classes'
 import { MockDock, type DockTool } from './MockDock'
 import { PagePicker } from './PagePicker'
+import { SyncPill } from './SyncPill'
 
 type Actions = { onBuild: (frame: string) => void; onAsk: (frame: string) => void }
 
@@ -58,9 +58,9 @@ function BoardCanvas({
 
       <PagePicker page={page} onPick={setPage} />
 
-      <div className="absolute top-3 right-3 flex gap-1.5" onPointerDown={(e) => e.stopPropagation()}>
-        <span className={`${PANE_BUTTON} ${PANE_OUTLINE} bg-(--am-ink-2)`}><Palette /> Match my site’s style <CaretDown className="size-[10px]! text-(--am-faint)" /></span>
-        <span className={`${PANE_BUTTON} ${PANE_OUTLINE} bg-(--am-ink-2)`}><Cube /> Make components <CaretDown className="size-[10px]! text-(--am-faint)" /></span>
+      <div className="absolute top-3 right-3 z-10 flex gap-1.5" onPointerDown={(e) => e.stopPropagation()}>
+        <SyncPill label="Site style" />
+        <SyncPill label={`Components · ${BOARD_PAGES.find((p) => p.id === 'components')!.frames.length}`} />
       </div>
 
       <div className="absolute bottom-3.5 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2" onPointerDown={(e) => e.stopPropagation()}>
