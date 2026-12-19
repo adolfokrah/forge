@@ -22,7 +22,8 @@ export const PartView = memo(function PartView({
   projectId,
   linked,
   mentioned,
-  replyFailed
+  replyFailed,
+  editsOnly = false
 }: {
   part: Part
   working: boolean
@@ -34,6 +35,8 @@ export const PartView = memo(function PartView({
   linked: Set<string>
   /** Files the reply's text names, for the "used" marker on a grid of images. */
   mentioned: Set<string>
+  /** Steps show only their changed files (the reply's work is folded). */
+  editsOnly?: boolean
 }): React.JSX.Element | null {
   switch (part.kind) {
     case 'text':
@@ -71,7 +74,15 @@ export const PartView = memo(function PartView({
     case 'prompt':
       return <PromptCard projectId={projectId} prompt={part.prompt} answer={part.answer} />
     case 'steps':
-      return <Steps steps={part.steps} open={working} lastPart={last} replyFailed={replyFailed} />
+      return (
+        <Steps
+          steps={part.steps}
+          open={working}
+          lastPart={last}
+          replyFailed={replyFailed}
+          editsOnly={editsOnly}
+        />
+      )
     case 'media':
       return (
         <GeneratedMediaList

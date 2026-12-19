@@ -4,9 +4,12 @@ import { Message as MessageRow, MessageContent } from '@renderer/components/ui/m
 import { PartView } from './PartView'
 import { ReplyActions } from './ReplyActions'
 import { WorkingLine } from './WorkingLine'
+import { WorkedLine } from './WorkedLine'
+import { useTurnFold } from '../hooks/useTurnFold'
 import { useReplyMedia } from '../hooks/useReplyMedia'
 
-/** Forge's reply (.ai): its parts as they stream in, then a working line or Copy · Retry. */
+/** Forge's reply (.ai): its parts as they stream in, then a working line or Copy · Retry.
+ * Once finished, its work folds under a "Worked for …" line (useTurnFold). */
 export function AgentMessage({
   msg,
   index,
@@ -18,21 +21,27 @@ export function AgentMessage({
 }): React.JSX.Element {
   const working = msg.status === 'working'
   const { linked, mentioned } = useReplyMedia(projectId, msg.parts)
+  const { fold, open, toggle, showPart } = useTurnFold(msg)
   return (
     <MessageRow data-testid="chat-message" className="text-[14px]">
       <MessageContent className="gap-[14px]">
-        {msg.parts.map((p, i) => (
-          <PartView
-            key={i}
-            part={p}
-            working={working}
-            last={i === msg.parts.length - 1}
-            projectId={projectId}
-            linked={linked}
-            mentioned={mentioned}
-            replyFailed={msg.status === 'failed'}
-          />
-        ))}
+        {fold && <WorkedLine label={fold.label} open={open} onToggle={toggle} />}
+        {msg.parts.map((p, i) => {
+          const show = showPart(i)
+          return show === 'none' ? null : (
+            <PartView
+              key={i}
+              part={p}
+              working={working}
+              last={i === msg.parts.length - 1}
+              projectId={projectId}
+              linked={linked}
+              mentioned={mentioned}
+              replyFailed={msg.status === 'failed'}
+              editsOnly={show === 'edits'}
+            />
+          )
+        })}
         {working && (
           <WorkingLine
             startedAt={msg.startedAt}
