@@ -21,10 +21,11 @@ export function siteRoutes(app: App): void {
 
   app.get('/v1/names/:name', async (c) => {
     const name = c.req.param('name')
-    const problem = checkName(name)
-    if (problem) return c.json({ available: false, reason: problem })
     const site = await getSite(c.env, name)
     const mine = site?.owner === c.get('user').id
+    // A reserved or old-style name stays usable by the site's own owner.
+    const problem = mine ? null : checkName(name)
+    if (problem) return c.json({ available: false, mine: false, reason: problem })
     return c.json({
       available: !site || mine,
       mine,
