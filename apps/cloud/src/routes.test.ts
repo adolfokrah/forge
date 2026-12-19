@@ -320,6 +320,24 @@ describe('publishing', () => {
   })
 })
 
+describe('a site under a name that is now reserved', () => {
+  it('stays its owner’s to update, and nobody else’s', async () => {
+    const e = env({ 'site:forge-main-website': site({ name: 'forge-main-website' }) })
+    const mine = (await (
+      await call(e, 'GET', '/v1/names/forge-main-website', 'ghu_owner')
+    ).json()) as { available: boolean; mine: boolean }
+    expect(mine).toMatchObject({ available: true, mine: true })
+    const theirs = (await (
+      await call(e, 'GET', '/v1/names/forge-main-website', 'ghu_other')
+    ).json()) as { available: boolean; reason: string }
+    expect(theirs.available).toBe(false)
+    expect(theirs.reason).toMatch(/reserved/)
+    const start = (name: string, token: string) =>
+      call(env(), 'POST', `/v1/sites/${name}/deploy/start`, token, { manifest: {} })
+    expect((await start('forge-site', 'ghu_owner')).status).toBe(400)
+  })
+})
+
 describe('names Forge uses itself', () => {
   const withModules = (names: string[]) => ({
     ...serverCode,

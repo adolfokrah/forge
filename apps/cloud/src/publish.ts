@@ -45,13 +45,16 @@ import {
 
 type Worker = FinishRequest['worker']
 
-/** The name must be valid, and free or already this person's. */
+/**
+ * The name must be free and valid, or already this person's site. The owner of an existing
+ * site can always update it, even under a name now reserved (Forge's own website).
+ */
 export async function claimable(env: Env, name: string, user: User): Promise<SiteRecord | null> {
+  const site = await getSite(env, name)
+  if (site && site.owner === user.id) return site
   const problem = checkName(name)
   if (problem) throw new HttpError(400, problem)
-  const site = await getSite(env, name)
-  if (site && site.owner !== user.id)
-    throw new HttpError(409, `${name} is already taken. Try another name.`)
+  if (site) throw new HttpError(409, `${name} is already taken. Try another name.`)
   return site
 }
 

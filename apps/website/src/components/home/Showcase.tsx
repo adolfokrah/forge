@@ -1,6 +1,7 @@
 import { showcase } from '../../content/home'
 import { Placeholder } from '../Placeholder'
 import { PointIcon } from './PointIcon'
+import { PublishTargets } from './PublishTargets'
 import { CARDS } from './showcase-cards'
 
 /** From one sentence to something real: each thing Forge makes, with its picture and points. */
@@ -49,6 +50,7 @@ export function Showcase(): React.JSX.Element {
                     ))}
                   </ul>
                 )}
+                {item.stores && <PublishTargets />}
               </div>
               <div
                 data-reveal

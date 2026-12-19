@@ -1,0 +1,30 @@
+/*
+ * The Forge window on the homepage (AppMock): the desktop app's own colours and font
+ * (apps/desktop/src/renderer/src/assets/theme.css), scoped to .am and used as Tailwind
+ * values like bg-(--am-ink-2).
+ */
+.am {
+  --am-ink: #070708;
+  --am-ink-2: #111114;
+  --am-ink-3: #1f1f24;
+  --am-hover: #18181c;
+  --am-line: #1f1f24;
+  --am-line-strong: #2a2a30;
+  --am-card: #15151a;
+  --am-paper: #ffffff;
+  --am-muted: #bcbdc6;
+  --am-faint: #888889;
+  --am-dim: #5d5d63;
+  --am-brand: #2f71e3;
+  --am-canvas: #2e2e30;
+  font-family: "Google Sans Flex", "Google Sans", system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  color: var(--am-paper);
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+}
+.am button { cursor: pointer; }
+.am :focus-visible { outline: 2px solid var(--am-brand); outline-offset: 1px; }
+.am textarea:focus-visible { outline: none; }
+.am .no-scrollbar { scrollbar-width: none; }
+.am .no-scrollbar::-webkit-scrollbar { display: none; }

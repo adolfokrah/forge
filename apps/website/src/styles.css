@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "./showcase.css";
+@import "./app-mock.css";
+@import "./strada.css";
 
 @theme {
   --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
@@ -225,8 +227,6 @@ details > summary::-webkit-details-marker {
     linear-gradient(to bottom, var(--t) 0, var(--t) 25%, #000 55%, #000 45%, var(--b) 75%, var(--b) 100%);
 }
 
-/* Hero product video frame */
-.hero-video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; background: #181818; }
 
 
 /* ---------- Motion: blur-in on load, blur-up on scroll, hero tilt, grid spotlight ---------- */

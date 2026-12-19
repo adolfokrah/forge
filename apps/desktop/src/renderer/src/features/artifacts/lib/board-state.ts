@@ -2,11 +2,11 @@ import type { ArtifactFrame } from '@shared/models'
 import type { Rect, Tool } from '../types'
 
 /**
- * The board's pointer: a magnifier while Z is held, a hand while moving around, a crosshair
- * for tools that place things.
+ * The board's pointer: a magnifier while Z is held (zooming out with ⌥ too), a hand while
+ * moving around, a crosshair for tools that place things.
  */
-export function boardCursor(tool: Tool, space: boolean, zoomHeld = false): string {
-  if (zoomHeld) return 'zoom-in'
+export function boardCursor(tool: Tool, space: boolean, zoomHeld = false, zoomOut = false): string {
+  if (zoomHeld) return zoomOut ? 'zoom-out' : 'zoom-in'
   if (space || tool === 'hand') return 'grab'
   if (tool === 'note' || tool === 'frame' || tool === 'draw') return 'crosshair'
   return 'default'

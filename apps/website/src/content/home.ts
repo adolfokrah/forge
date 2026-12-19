@@ -41,6 +41,8 @@ export const showcase: {
   body: string
   image: string
   points?: string[]
+  /** Shows the places Publish puts things (web and app stores) instead of points. */
+  stores?: boolean
 }[] = [
   {
     id: 'describe',
@@ -79,55 +81,11 @@ export const showcase: {
     ]
   },
   {
-    id: 'desktop',
-    title: 'Make a desktop app for Mac, Windows and Linux',
-    body: 'Describe a tool for your computer: one that sorts your files, keeps your notes or works offline. Forge builds it and opens it in its own window, then clicks through it to check it works. When it’s ready, Forge makes installers you can share.',
-    image: 'A photo sorting app open in its own window, with installers for Mac, Windows and Linux',
-    points: [
-      'Opens in its own window while Forge works',
-      'Uses your files, menus and notifications',
-      'Installers for Mac, Windows and Linux'
-    ]
-  },
-  {
-    id: 'motion',
-    title: 'Make videos by asking',
-    body: 'A launch film for your product, a promo for your shop, a clip for social media. Ask for it in the chat and Forge makes it in Motion. Point at a scene and say what to change, then export the video to share anywhere.',
-    image: 'Motion playing a launch film, with the request and its video card',
-    points: [
-      'Launch films, promos, explainers and social clips',
-      'Change a scene by pointing at it and asking',
-      'Export a video file to share anywhere'
-    ]
-  },
-  {
-    id: 'figma',
-    title: 'Bring your own Figma design',
-    body: 'Already designed it? Export your Figma file and drop it into the chat. Forge shows the pages it found, you pick the ones you want, and it builds them as real, working pages.',
-    image: 'Figma picker listing website pages, phone screens and components to choose from'
-  },
-  {
     id: 'publish',
     title: 'Publish with one click',
-    body: 'Press Publish and your site is online at a free Forge address. Change something later, publish again, and visitors see the new version. No servers or hosting dashboards to learn.',
+    body: 'Press Publish and your site is online at a free Forge address. Phone and desktop apps go to the App Store, Google Play and the Microsoft Store from the same place. Change something later, publish again, and everyone gets the new version.',
     image: 'Publish button open, showing the live address of the site',
-    points: [
-      'A free Forge address to start with',
-      'Your own domain with Hosting Pro',
-      'Publish again whenever you change something',
-      'See who’s visiting once the site is live'
-    ]
-  },
-  {
-    id: 'visitors',
-    title: 'See who’s visiting',
-    body: 'Once your site is live, Forge shows how many people are on it right now, where they come from on a world map, and which pages they read. No cookies, no tracking code to add.',
-    image: 'Analytics with a world map of visitors',
-    points: [
-      'Live visitors, right now',
-      'Countries and cities on a map',
-      'Top pages and where visitors came from'
-    ]
+    stores: true
   }
 ]
 

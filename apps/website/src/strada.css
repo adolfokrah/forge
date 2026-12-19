@@ -1,0 +1,500 @@
+/*
+ * Strada, the running and sneaker shop in the homepage's Forge window (AppMock): the frames
+ * on its Design board and the site in its Preview. Copied from the desktop app's tour
+ * (apps/desktop/src/renderer/src/assets/tour-strada.css), which draws the same shop.
+ */
+@font-face { font-family: Archivo; src: url("/app-mock/fonts/archivo.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+@font-face { font-family: Anton; src: url("/app-mock/fonts/anton.woff2") format("woff2"); font-display: swap; }
+.sd {
+  --sd-ink: #0d0d0d;
+  --sd-soft: #6c6c6c;
+  --sd-grey: #f1f1ef;
+  font-family: Archivo, system-ui, sans-serif;
+  color: var(--sd-ink);
+  background: #fff;
+  width: 100%;
+  container: sd / inline-size;
+}
+.sd h1,
+.sd h2 {
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+}
+.sd-note {
+  background: var(--sd-ink);
+  color: #fff;
+  text-align: center;
+  font-size: 11px;
+  padding: 7px;
+  letter-spacing: 0.02em;
+}
+.sd-nav {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 58px;
+  padding: 0 28px;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.sd-links,
+.sd-icons {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  white-space: nowrap;
+}
+.sd-icons {
+  justify-content: flex-end;
+}
+.sd-logo {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  text-transform: none;
+}
+.sd-bag {
+  background: var(--sd-ink);
+  color: #fff;
+  padding: 7px 12px;
+  border-radius: 999px;
+}
+.sd-btn {
+  display: inline-block;
+  background: var(--sd-ink);
+  color: #fff;
+  padding: 14px 30px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  width: max-content;
+  transition: border-radius 0.4s;
+}
+.sd-round .sd-btn,
+.sd-round .sd-promo,
+.sd-round .sd-add {
+  border-radius: 999px;
+}
+.sd-hero {
+  position: relative;
+  margin: 0 28px;
+  height: 560px;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.sd-hero-photo {
+  position: absolute;
+  inset: 0;
+  background-color: #d8d4cc;
+  background-size: cover;
+  background-position: center 45%;
+}
+.sd-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.45), transparent 55%);
+}
+.sd-hero-copy {
+  position: absolute;
+  z-index: 1;
+  left: 36px;
+  bottom: 36px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sd-hero h1 {
+  font-size: 64px;
+}
+.sd-hero p {
+  margin: 0 0 8px;
+  font-size: 14px;
+  opacity: 0.85;
+}
+.sd-promo {
+  position: absolute;
+  z-index: 1;
+  right: 24px;
+  bottom: 24px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  background: #fff;
+  padding: 10px 18px 10px 10px;
+  font-size: 13px;
+  transition: border-radius 0.4s;
+}
+.sd-promo > div {
+  width: 76px;
+  height: 76px;
+  background-color: var(--sd-grey);
+  background-size: cover;
+  background-position: center 20%;
+}
+.sd-round .sd-promo > div {
+  border-radius: 999px;
+}
+.sd-promo span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+.sd-promo small {
+  color: var(--sd-soft);
+  font-weight: 500;
+}
+.sd-promo b {
+  margin-top: 6px;
+}
+.sd-returns {
+  margin: 28px 28px 0;
+  padding: 12px 16px;
+  background: #f2f58c;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  text-align: center;
+}
+.sd-round .sd-returns {
+  border-radius: 999px;
+}
+.sd-best {
+  padding: 40px 28px 56px;
+}
+.sd-best-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.sd-best h2 {
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.sd-more {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  border-bottom: 1.5px solid;
+}
+.sd-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.sd-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+}
+.sd-ph {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  background-size: cover;
+  background-position: center;
+  background-color: var(--sd-grey);
+  margin-bottom: 8px;
+}
+.sd-tag {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  background: #fff;
+  padding: 4px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.sd-heart {
+  position: absolute;
+  right: 12px;
+  top: 8px;
+  font-size: 18px;
+}
+.sd-add {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  background: var(--sd-ink);
+  color: #fff;
+  padding: 10px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  transition: border-radius 0.4s;
+}
+.sd-add.done {
+  background: #2f8a4c;
+}
+.sd-card-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sd-card b {
+  font-weight: 500;
+}
+.sd-card i {
+  font-style: normal;
+  font-weight: 600;
+}
+.sd-card > span {
+  color: var(--sd-soft);
+  font-size: 12px;
+}
+/* The pages sketched on the Design board in the hero video: shop, product and bag. */
+.sd-page {
+  padding: 26px 28px 40px;
+}
+.sd-page h1 {
+  font-size: 44px;
+}
+.sd-crumbs {
+  font-size: 12px;
+  color: var(--sd-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 14px;
+}
+.sd-filters {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0 22px;
+}
+.sd-filters i {
+  font-style: normal;
+  border: 1px solid #d9d9d9;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.sd-filters i.on {
+  background: var(--sd-ink);
+  border-color: var(--sd-ink);
+  color: #fff;
+}
+.sd-product {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 40px;
+}
+.sd-product-photo {
+  aspect-ratio: 4 / 5;
+  background: var(--sd-grey) center / cover;
+}
+.sd-product-info {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 10px;
+}
+.sd-product-info .sd-price {
+  font-size: 24px;
+  font-weight: 600;
+}
+.sd-product-info p {
+  margin: 0;
+  color: var(--sd-soft);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.sd-details {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid #ececec;
+}
+.sd-details div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 0;
+  border-bottom: 1px solid #ececec;
+  font-size: 14px;
+}
+.sd-details span {
+  color: var(--sd-soft);
+}
+.sd-sizes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.sd-sizes i {
+  font-style: normal;
+  border: 1px solid #d9d9d9;
+  padding: 12px 0;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 500;
+}
+.sd-sizes i.on {
+  border-color: var(--sd-ink);
+  box-shadow: inset 0 0 0 1px var(--sd-ink);
+}
+.sd-product-info .sd-btn {
+  width: 100%;
+  text-align: center;
+}
+.sd-bagpage {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 40px;
+}
+.sd-bag-line {
+  display: flex;
+  gap: 18px;
+  padding: 16px 0;
+  border-bottom: 1px solid #ececec;
+  font-size: 14px;
+}
+.sd-bag-line > i {
+  width: 110px;
+  height: 136px;
+  flex: none;
+  background: var(--sd-grey) center / cover;
+}
+.sd-bag-line small {
+  display: block;
+  margin-top: 4px;
+  color: var(--sd-soft);
+  font-size: 12.5px;
+}
+.sd-bag-sum {
+  background: var(--sd-grey);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 14px;
+  height: max-content;
+}
+.sd-bag-sum div {
+  display: flex;
+  justify-content: space-between;
+}
+.sd-bag-sum b {
+  font-size: 18px;
+}
+.sd-bag-sum .sd-btn {
+  width: 100%;
+  text-align: center;
+}
+/* In the homepage window the preview works: links and buttons can be clicked. */
+.sd button.sd-add { border: 0; font-family: inherit; cursor: pointer; }
+.sd [role="link"] { cursor: pointer; }
+
+/* The home page's longer half: activities, the story, the newsletter. */
+.sd-menu { display: none; }
+.sd-sec { padding: 0 28px 56px; }
+.sd-sec h2 { font-size: 26px; font-weight: 500; letter-spacing: -0.02em; }
+.sd-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.sd-tile {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  background: var(--sd-grey) center / cover;
+  color: #fff;
+  overflow: hidden;
+}
+.sd-tile::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgb(0 0 0 / 0.5), transparent 45%); }
+.sd-tile > * { position: absolute; z-index: 1; bottom: 20px; }
+.sd-tile span { left: 20px; display: flex; flex-direction: column; gap: 2px; }
+.sd-tile b { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+.sd-tile small { font-size: 12px; opacity: 0.85; }
+.sd-tile i { right: 20px; font-style: normal; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.sd-story {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0 28px 56px;
+  background: var(--sd-grey);
+}
+.sd-round .sd-story, .sd-round .sd-news { border-radius: 18px; overflow: hidden; }
+.sd-story-photo { min-height: 440px; background: #d8d4cc center / cover; }
+.sd-story-copy { padding: 48px 44px; display: flex; flex-direction: column; gap: 16px; justify-content: center; }
+.sd-story-copy small, .sd-news small { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--sd-soft); }
+.sd-story-copy h2 { font-size: 38px; }
+.sd-story-copy p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--sd-soft); max-width: 44ch; }
+.sd-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 12px; border-top: 1px solid #dcdcd8; padding-top: 18px; }
+.sd-facts span { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--sd-soft); }
+.sd-facts b { font-size: 24px; font-weight: 600; color: var(--sd-ink); letter-spacing: -0.02em; }
+.sd-news {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  margin: 0 28px 56px;
+  padding: 40px 44px;
+  background: var(--sd-ink);
+  color: #fff;
+}
+.sd-news h2 { font-size: 34px; }
+.sd-news p { margin: 10px 0 0; font-size: 14px; opacity: 0.7; }
+.sd-news-form { display: flex; flex: none; }
+.sd-input { display: flex; align-items: center; width: 280px; padding: 0 16px; background: #fff; color: var(--sd-soft); font-size: 13px; }
+.sd-news .sd-btn { background: #f2f58c; color: var(--sd-ink); }
+
+/* The footer on every page. */
+.sd-footer { border-top: 1px solid #ececec; padding: 44px 28px 24px; font-size: 13px; }
+.sd-footer-top { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 24px; padding-bottom: 36px; }
+.sd-footer-brand p { margin: 10px 0 0; max-width: 30ch; color: var(--sd-soft); line-height: 1.55; }
+.sd-footer-col { display: flex; flex-direction: column; gap: 9px; }
+.sd-footer-col b { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+.sd-footer-col span { color: var(--sd-soft); }
+.sd-footer-base { display: flex; justify-content: space-between; border-top: 1px solid #ececec; padding-top: 18px; font-size: 12px; color: var(--sd-soft); }
+
+/* Phone width (390): the frames on the board and the preview's phone size. */
+@container sd (max-width: 600px) {
+  .sd-note { font-size: 10px; }
+  .sd-nav { height: 52px; padding: 0 16px; font-size: 11px; }
+  .sd-links, .sd-search { display: none; }
+  .sd-menu { display: block; }
+  .sd-logo { font-size: 21px; }
+  .sd-hero { margin: 0 12px; height: 540px; border-radius: 14px; }
+  .sd-hero::after { background: linear-gradient(0deg, rgb(0 0 0 / 0.55), transparent 60%); }
+  .sd-hero-copy { left: 20px; right: 20px; bottom: 24px; }
+  .sd-hero h1 { font-size: 38px; }
+  .sd-hero h1 br { display: none; }
+  .sd-promo { display: none; }
+  .sd-returns { margin: 16px 12px 0; font-size: 11px; }
+  .sd-best { padding: 32px 16px 40px; }
+  .sd-best h2, .sd-sec h2 { font-size: 22px; }
+  .sd-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; row-gap: 18px; }
+  .sd-card { font-size: 12px; }
+  .sd-card-row { flex-direction: column; gap: 2px; }
+  .sd-sec { padding: 0 16px 40px; }
+  .sd-tiles { grid-template-columns: 1fr; gap: 10px; }
+  .sd-tile { aspect-ratio: 16 / 10; }
+  .sd-story { grid-template-columns: 1fr; margin: 0 12px 40px; }
+  .sd-story-photo { min-height: 260px; }
+  .sd-story-copy { padding: 28px 22px; }
+  .sd-story-copy h2 { font-size: 28px; }
+  .sd-facts b { font-size: 19px; }
+  .sd-news { flex-direction: column; align-items: stretch; margin: 0 12px 40px; padding: 28px 22px; gap: 20px; }
+  .sd-news h2 { font-size: 26px; }
+  .sd-input { flex: 1; width: auto; }
+  .sd-footer { padding: 32px 16px 20px; }
+  .sd-footer-top { grid-template-columns: repeat(3, 1fr); gap: 16px; row-gap: 28px; }
+  .sd-footer-brand { grid-column: 1 / -1; }
+  .sd-footer-base { flex-direction: column; gap: 6px; }
+  .sd-page { padding: 18px 16px 32px; }
+  .sd-page h1 { font-size: 32px; }
+  .sd-filters { flex-wrap: wrap; }
+  .sd-product, .sd-bagpage { grid-template-columns: 1fr; gap: 22px; }
+  .sd-bag-line > i { width: 84px; height: 104px; }
+}
