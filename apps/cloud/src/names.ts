@@ -9,6 +9,8 @@ const RESERVED = new Set([
   'forge',
   'forge-cloud',
   'forge-site',
+  // Forge's own website (forgeai.run) is published as an ordinary Forge site under this name.
+  'forge-main-website',
   'api',
   'www',
   'app',

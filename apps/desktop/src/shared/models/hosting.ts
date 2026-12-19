@@ -138,6 +138,8 @@ export interface SiteDomain {
   records?: DnsRecord[]
   /** A root domain (bakery.com), which needs a provider that allows a CNAME there. */
   apex: boolean
+  /** The bare domain it counts as (www.bakery.com counts as bakery.com). Older servers omit it. */
+  unit?: string
 }
 
 export interface SiteDomains {

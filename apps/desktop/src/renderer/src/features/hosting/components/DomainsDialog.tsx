@@ -93,6 +93,7 @@ export function DomainsDialog({
                   d={d}
                   busy={busy}
                   removing={o.removing}
+                  partner={o.partnerOf(d)}
                   openSite={o.openDomain}
                   remove={o.remove}
                 />

@@ -80,9 +80,10 @@ export function domainRoutes(app: App): void {
     const status = await claimDomain(c.env, checked.host, site.name, user.id)
     const added = [checked.host]
     // Its partner too, unless it's invalid here or someone else holds it: the typed one
-    // still works on its own.
+    // still works on its own. Asked again even when listed, so a lapsed claim comes back
+    // (claiming a connected domain only reports its state).
     const partner = partnerHost(checked.host)
-    if (partner && !domains.includes(partner) && !('problem' in checkHostname(partner, c.env))) {
+    if (partner && !('problem' in checkHostname(partner, c.env))) {
       const ok = await claimDomain(c.env, partner, site.name, user.id).then(
         () => true,
         () => false

@@ -1,21 +1,19 @@
+import type { SiteDomain } from './models'
+
 // A bare domain and its www (bakery.com and www.bakery.com) connect together, count as one
-// domain, and one forwards to the other. Forge Cloud keeps the same rule (apps/cloud).
+// domain, and one forwards to the other. Forge Cloud decides which hostnames pair (by the
+// public list of domain endings) and says so in each domain's `unit`.
 
-/** True for a root domain: bakery.com, bakery.co.uk. */
-export function isApexDomain(host: string): boolean {
-  const parts = host.split('.')
-  return (
-    parts.length === 2 ||
-    (parts.length === 3 && /^(co|com|org|net|ac|gov|edu)$/.test(parts[1]) && parts[2].length === 2)
-  )
+type Domain = Pick<SiteDomain, 'hostname' | 'unit'>
+
+const unitOf = (d: Domain): string => d.unit ?? d.hostname
+
+/** How many domains these count as: a bare domain and its www count once. */
+export function domainUnits(domains: Domain[]): number {
+  return new Set(domains.map(unitOf)).size
 }
 
-/** The bare domain a hostname counts as: www.bakery.com counts as bakery.com. */
-export function domainUnit(host: string): string {
-  return host.startsWith('www.') && isApexDomain(host.slice(4)) ? host.slice(4) : host
-}
-
-/** How many domains these hostnames count as. */
-export function domainUnits(hosts: string[]): number {
-  return new Set(hosts.map(domainUnit)).size
+/** The other half of a domain's pair among these, if it's there. */
+export function pairedWith(domains: Domain[], d: Domain): string | null {
+  return domains.find((o) => o.hostname !== d.hostname && unitOf(o) === unitOf(d))?.hostname ?? null
 }

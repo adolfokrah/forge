@@ -1,7 +1,7 @@
 import { emit } from '../../lib/events'
 import { allowed } from '../browser/permission'
 import { getProject } from '../projects/store'
-import { domainUnit } from '@shared/domain-pairs'
+import { pairedWith } from '@shared/domain-pairs'
 import { domainText, statusText } from './ai-text'
 import {
   checkName,
@@ -92,9 +92,9 @@ export async function connectDomainForAi(projectId: string, hostname: string): P
   changed(projectId)
   // bakery.com comes with www.bakery.com (and back): give the records for both.
   const all = await siteDomains(projectId).catch(() => null)
-  const pair = (all?.domains ?? []).filter(
-    (d) => d.hostname !== host && domainUnit(d.hostname) === domainUnit(host)
-  )
+  // Matched on the saved hostname (the server tidies what was typed: bakery.com. is bakery.com).
+  const partner = pairedWith(all?.domains ?? [], domain)
+  const pair = (all?.domains ?? []).filter((d) => d.hostname === partner)
   return [domainText(domain), ...pair.map(domainText)].join('\n\n')
 }
 
@@ -108,13 +108,18 @@ export async function checkDomainForAi(projectId: string, hostname: string): Pro
 /** Disconnects a domain from the site once the person says yes. */
 export async function disconnectDomainForAi(projectId: string, hostname: string): Promise<string> {
   const host = hostname.trim().toLowerCase()
+  // A bare domain and its www go together: name both before removing them.
+  const all = await siteDomains(projectId).catch(() => null)
+  const listed = all?.domains.find((d) => d.hostname === host)
+  const partner = listed ? pairedWith(all?.domains ?? [], listed) : null
+  const names = partner ? `${host} and ${partner}` : host
   const ok = await allowed(
     projectId,
-    `Disconnect ${host}?`,
-    `The AI wants to stop ${host} from showing your site.`
+    `Disconnect ${names}?`,
+    `The AI wants to stop ${names} from showing your site.`
   )
   if (!ok) return 'The person said no: the domain stays connected.'
   await disconnectDomain(projectId, host)
   changed(projectId)
-  return `Disconnected ${host}.`
+  return `Disconnected ${names}.`
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { UseMutationResult } from '@tanstack/react-query'
-import type { SiteDomains } from '@shared/models'
+import type { SiteDomain, SiteDomains } from '@shared/models'
 import {
   useDomainChange,
   useDomainCheck,
@@ -9,7 +9,7 @@ import {
   type HostingError
 } from '@renderer/queries/hosting'
 import { useUi } from '@renderer/stores/ui'
-import { domainUnits } from '@shared/domain-pairs'
+import { domainUnits, pairedWith } from '@shared/domain-pairs'
 import { needsRecords } from '../lib/domain-steps'
 
 /** The site's own domains (Pro): connecting, checking and removing them, and its per-site limit. */
@@ -34,6 +34,8 @@ export function useOwnDomains(
   used: number
   /** Pro's custom domains are per site: this site has used them all. */
   siteFull: boolean
+  /** The other half of a domain's pair (www or bare), which Remove takes too. */
+  partnerOf: (d: SiteDomain) => string | null
   canAdd: boolean
   /** The first domain still waiting on its records: the footer's Check now checks it. */
   waiting: string | null
@@ -91,7 +93,7 @@ export function useOwnDomains(
 
   const isPro = info?.plan === 'pro'
   // Pro's custom domains are per site (info.max of them); bakery.com and www count once.
-  const used = info ? domainUnits(info.domains.map((d) => d.hostname)) : 0
+  const used = info ? domainUnits(info.domains) : 0
   const siteFull = !!info && used >= info.max
   const canAdd = !!info && info.ready && isPro && !siteFull
 
@@ -111,6 +113,7 @@ export function useOwnDomains(
     isPro,
     used,
     siteFull,
+    partnerOf: (d) => (info ? pairedWith(info.domains, d) : null),
     canAdd,
     waiting: info?.domains.find((d) => needsRecords(d) && d.state !== 'failed')?.hostname ?? null,
     checking: check.isPending,

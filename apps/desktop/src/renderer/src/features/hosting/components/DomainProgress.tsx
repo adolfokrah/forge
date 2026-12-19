@@ -13,12 +13,15 @@ export function DomainProgress({
   d,
   busy,
   removing,
+  partner,
   openSite,
   remove
 }: {
   d: SiteDomain
   busy: boolean
   removing: string | null
+  /** The other half of its pair (www or bare): Remove takes both. */
+  partner: string | null
   openSite: (hostname: string) => void
   remove: (hostname: string) => Promise<void>
 }): React.JSX.Element {
@@ -44,7 +47,11 @@ export function DomainProgress({
           disabled={busy}
           onClick={() => void remove(d.hostname)}
         >
-          {removing === d.hostname ? 'Click again to remove' : 'Remove'}
+          {removing === d.hostname
+            ? partner
+              ? `Click again to remove ${d.hostname} and ${partner}`
+              : 'Click again to remove'
+            : 'Remove'}
         </Button>
       </div>
       {steps.slice(0, 2).map((s, i) => (

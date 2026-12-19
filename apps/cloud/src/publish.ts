@@ -5,7 +5,7 @@ import { LIMITS, gzipSize, planFor } from './billing'
 import { cf, HttpError } from './cf'
 import type { z } from 'zod'
 import { FORGE_ENTRY, type FinishRequest, type Manifest } from './deploy-request'
-import { liveDomain, removeDomain, removeSiteDomains } from './domains'
+import { liveHosts, pairRedirects, removeDomain, removeSiteDomains } from './domains'
 import type { Env, User } from './env'
 import { siteSalt } from './hash'
 import { checkNewSite, notePeakSites } from './limits'
@@ -146,7 +146,11 @@ export async function uploadForm(
   const { worker, secrets, bindings } = body.data
   // The site's one public address: its own domain once live, else its forge-app.site
   // address; every other Forge hostname for it forwards there.
-  const home = (existing ? await liveDomain(env, existing) : null) ?? siteHost(name, env)
+  const live = existing ? await liveHosts(env, existing) : new Set<string>()
+  const own = existing?.domains ?? []
+  const home = own.find((h) => live.has(h)) ?? siteHost(name, env)
+  // Each own domain forwards only to the other half of its pair, when that one is live.
+  const redirects = pairRedirects(own, live)
   const MIME = {
     esm: 'application/javascript+module',
     wasm: 'application/wasm',
@@ -205,8 +209,8 @@ export async function uploadForm(
     new File(
       [
         worker
-          ? wrapperModule(worker.mainModule, name, tag, ownSuffixes(env), existing?.domains ?? [])
-          : staticModule(name, tag, ownSuffixes(env), existing?.domains ?? [])
+          ? wrapperModule(worker.mainModule, name, tag, ownSuffixes(env), redirects)
+          : staticModule(name, tag, ownSuffixes(env), redirects)
       ],
       FORGE_ENTRY,
       {
