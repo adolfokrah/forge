@@ -97,8 +97,8 @@ Installers are built by GitHub Actions (`.github/workflows/release.yml`) from ta
 this repository, from Forge's own source only, and every release is approved by hand before
 it's published.
 
-- Committers and reviewers: [@adolfokrah](https://github.com/adolfokrah)
-- Approvers: [@adolfokrah](https://github.com/adolfokrah)
+- Committers and reviewers: the maintainers of this repository
+- Approvers: the maintainers of this repository
 
 Privacy: see [forgeai.run/privacy](https://forgeai.run/privacy). Anonymous usage stats can
 be switched off on Forge's Welcome screen or in Settings › Forge › Privacy.
