@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { SiteAnalytics } from '@shared/models'
-import { useHostingStatus, useSiteAnalytics } from '@renderer/queries/hosting'
+import { useDomainsInfo, useHostingStatus, useSiteAnalytics } from '@renderer/queries/hosting'
 import {
   DEVICE,
   LIST_ROWS,
@@ -11,6 +11,7 @@ import {
 } from '../lib/analytics-format'
 import { countRows, shareRows, type BarRow } from '../lib/analytics-lists'
 import { countryName } from '../lib/geo'
+import { mainHost } from '../lib/publish-menu'
 import type { MapCity } from '../types'
 
 /** The analytics dashboard's per-day series, totals, map and top lists. */
@@ -45,6 +46,8 @@ export function useAnalytics(projectId: string): {
   const [place, setPlace] = useState<Place>('countries')
   const q = useSiteAnalytics(projectId, days)
   const site = useHostingStatus(projectId)?.site
+  // Visits through every address count; the label names the one the site is known by.
+  const domains = useDomainsInfo(projectId, !!site).data?.domains
   const data: SiteAnalytics | null = q.data ?? null
   const error = q.error?.message ?? null
 
@@ -93,7 +96,7 @@ export function useAnalytics(projectId: string): {
     setDays,
     place,
     setPlace,
-    host: site ? site.url.replace(/^https?:\/\//, '') : null,
+    host: site ? mainHost(site, domains ?? []) : null,
     data,
     error,
     view,

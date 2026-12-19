@@ -18,6 +18,8 @@
 // untagged rows count until VISIT_TAGS_REQUIRED; after that only tagged rows do, so
 // publishing again (which adds the tag) keeps their visits counting.
 
+import { DATA_CENTRE_ASNS, NOT_A_PAGE } from './visit-filters'
+
 export const VISITS_DATASET = 'forge_visits'
 export const VISITS_BINDING = 'FORGE_VISITS'
 
@@ -64,6 +66,8 @@ const SITE = ${JSON.stringify(site)}
 const TAG = ${JSON.stringify(tag)}
 const OWN = ${JSON.stringify(own)}
 const PAIRS = ${JSON.stringify(redirects)}
+const DATA_CENTRES = new Set(${JSON.stringify(DATA_CENTRE_ASNS)})
+const NOT_A_PAGE = ${NOT_A_PAGE}
 function homeRedirect(request, env) {
   const url = new URL(request.url)
   const home = Object.prototype.hasOwnProperty.call(PAIRS, url.host)
@@ -93,7 +97,10 @@ async function recordVisit(request, env) {
     if (!(request.headers.get('accept') || '').includes('text/html')) return
     const ua = request.headers.get('user-agent') || ''
     if (/bot|crawl|spider|slurp|preview|monitor|curl|wget|python|headless/i.test(ua)) return
+    // Scrapers posing as a browser come from cloud networks; robot files aren't pages.
+    if (request.cf && DATA_CENTRES.has(Number(request.cf.asn))) return
     const url = new URL(request.url)
+    if (NOT_A_PAGE.test(url.pathname)) return
     let from = ''
     try { from = new URL(request.headers.get('referer') || '').host } catch {}
     if (from === url.host) from = ''
