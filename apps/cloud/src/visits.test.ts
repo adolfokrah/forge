@@ -12,6 +12,14 @@ import {
   wrapperModule
 } from './visits'
 
+/** What a browser sends when a person opens a page. */
+const BROWSER = {
+  accept: 'text/html,application/xhtml+xml,*/*;q=0.8',
+  'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  'sec-fetch-mode': 'navigate',
+  'sec-fetch-dest': 'document'
+}
+
 describe('visit tags', () => {
   it('differ per site and per secret, so one site cannot write as another', async () => {
     const a = await visitTag('secret', 'bakery')
@@ -99,7 +107,7 @@ describe('the counter wrapper at run time', () => {
   }
   const page = () =>
     new Request('https://bakery.example/', {
-      headers: { accept: 'text/html', 'user-agent': 'Mozilla/5.0' }
+      headers: BROWSER
     })
 
   it('forwards the free address to the site’s own live domain', async () => {
@@ -141,7 +149,7 @@ describe('the counter wrapper at run time', () => {
     const as = (path: string, asn?: number) =>
       Object.assign(
         new Request(`https://bakery.example${path}`, {
-          headers: { accept: 'text/html,*/*', 'user-agent': 'Mozilla/5.0' }
+          headers: BROWSER
         }),
         { cf: { asn, country: 'US' } }
       )
@@ -153,8 +161,54 @@ describe('the counter wrapper at run time', () => {
     await app.fetch(as('/'), e, ctx)
     await app.fetch(as('/about.html', 3320), e, ctx) // a home internet provider
     await app.fetch(as('/install', 13335), e, ctx) // Cloudflare WARP: real people
+    await app.fetch(as('/users/jane.doe'), e, ctx) // dots in a page's address
+    await app.fetch(as('/docs/v1.2'), e, ctx)
     await Promise.all(waits)
-    expect(rows).toHaveLength(3)
+    expect(rows).toHaveLength(5)
+  })
+
+  it('counts people opening a page, not scripts, prefetches, headless browsers or AI crawlers', async () => {
+    const mod = await load(`export default { fetch() { return new Response('site') } }`)
+    const { rows, env: e } = env()
+    const app = mod.default as { fetch: Function }
+    const waits: Promise<unknown>[] = []
+    const ctx = { waitUntil: (p: Promise<unknown>) => waits.push(p) }
+    const visit = (headers: Record<string, string>) =>
+      app.fetch(new Request('https://bakery.example/', { headers }), e, ctx)
+    const { 'sec-fetch-mode': _m, 'sec-fetch-dest': _d, ...noFetchMeta } = BROWSER
+    await visit(noFetchMeta) // a script with a browser's user agent
+    await visit({ ...BROWSER, 'sec-purpose': 'prefetch' })
+    await visit({ ...BROWSER, purpose: 'prefetch' })
+    await visit({ ...BROWSER, 'sec-fetch-dest': 'iframe' })
+    await visit({ ...BROWSER, 'user-agent': 'python-requests/2.32' })
+    await visit({ ...BROWSER, 'user-agent': 'Mozilla/5.0' })
+    await visit({
+      ...BROWSER,
+      'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36'
+    })
+    await visit({
+      ...BROWSER,
+      'user-agent': 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)'
+    })
+    await Promise.all(waits)
+    expect(rows).toHaveLength(0)
+    await visit(BROWSER)
+    await visit({
+      ...BROWSER,
+      'user-agent':
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
+    })
+    await visit({
+      ...BROWSER,
+      'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0'
+    })
+    await visit({
+      ...BROWSER,
+      'user-agent':
+        'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 DuckDuckGo/5'
+    })
+    await Promise.all(waits)
+    expect(rows).toHaveLength(4)
   })
 
   it('hides the bindings from an object export, in fetch and in its other handlers', async () => {

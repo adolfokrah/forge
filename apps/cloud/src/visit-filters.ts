@@ -1,5 +1,18 @@
-// What the visit counter leaves out besides bots that say so: requests from cloud data
-// centres (crawlers and scrapers posing as a browser) and robot files like /robots.txt.
+// What the visit counter leaves out, so it counts people: bots and tools by their user agent,
+// anything that isn't a browser loading a page, requests from cloud data centres (scrapers
+// posing as a browser) and robot files like /robots.txt.
+
+/**
+ * User agents of bots, crawlers, link previews, monitors, headless browsers and HTTP
+ * libraries. Many say "bot"; the rest are named. Never a word a real browser's agent has
+ * (DuckDuckGo, YaBrowser, Baidu's app and Telegram's in-app browser are people).
+ */
+export const BOT_AGENT =
+  /bot|crawl|spider|slurp|scrap|preview|monitor|uptime|pingdom|statuscake|headless|lighthouse|pagespeed|puppeteer|playwright|selenium|phantomjs|electron|curl|wget|python|httpx|aiohttp|axios|node-fetch|undici|got\/|okhttp|go-http|java\/|ruby|perl|php|libwww|apache-httpclient|postman|insomnia|facebookexternalhit|meta-externalagent|whatsapp|skype|embedly|vkshare|w3c_validator|feed|rss|chatgpt|gptbot|claude|anthropic|perplexity|cohere|bytespider|petalbot|ahrefs|semrush|mj12|dotbot|bingpreview|google-inspectiontool|google-read-aloud|mediapartners|adsbot|applebot|archive\.org|ia_archiver/i
+
+/** A browser's own user agent: every current one starts with Mozilla/5.0 and names its engine. */
+export const BROWSER_AGENT = /^Mozilla\/5\.0 .*(Chrome|Safari|Firefox|Gecko)\//
+
 
 /**
  * Networks of cloud and hosting providers (Cloudflare's request.cf.asn). People don't browse
@@ -27,7 +40,9 @@ export const DATA_CENTRE_ASNS: readonly number[] = [
 ]
 
 /**
- * Paths that are files for robots or browsers' own fetches, not pages someone reads: any path
- * ending in a file extension other than .html/.htm, and everything under /.well-known/.
+ * Paths that are files for robots or browsers' own fetches, not pages someone reads: known
+ * file types (robots.txt, sitemap.xml, icons, images, scripts, fonts, feeds…) and everything
+ * under /.well-known/. Other dots stay pages (/users/jane.doe, /docs/v1.2).
  */
-export const NOT_A_PAGE = /(^\/\.well-known\/)|(\.(?!html?$)[a-z0-9]{1,8}$)/i
+export const NOT_A_PAGE =
+  /(^\/\.well-known\/)|(\.(txt|xml|json|webmanifest|rss|atom|ico|png|jpe?g|gif|svg|webp|avif|bmp|css|m?js|map|woff2?|ttf|otf|eot|pdf|zip|gz|mp4|webm|mov|mp3|wav|ogg|csv)$)/i
