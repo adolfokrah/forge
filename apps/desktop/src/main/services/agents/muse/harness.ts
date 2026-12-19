@@ -1,6 +1,6 @@
 import type { Harness } from '@forge/harness'
 import { skillsListNote } from '../skills-note'
-import { agentSandbox } from '../own-sandbox'
+import { agentSandbox, envDir } from '../own-sandbox'
 import { defineAcpHarness } from '@forge/harness/kits/acp'
 import type { AgentId, ModelOption } from '@shared/models'
 import tile from '../tiles/muse-tile.svg?raw'
@@ -56,11 +56,11 @@ export const museHarness: Harness<AgentId, ModelOption> = defineAcpHarness<Agent
   // The connectors' and the project's skills: Muse only looks in its own skill folders.
   instructions: (turn) => skillsListNote(turn.tools.skillRoots),
   // On macOS, Muse and its commands run in Forge's sandbox in Always ask and Auto.
-  sandbox: agentSandbox([
-    '~/.config/muse',
-    '~/.local/share/muse',
-    '~/.local/state/muse',
-    '~/.cache/muse'
+  sandbox: agentSandbox((env) => [
+    `${envDir(env, 'XDG_CONFIG_HOME', '~/.config')}/muse`,
+    `${envDir(env, 'XDG_DATA_HOME', '~/.local/share')}/muse`,
+    `${envDir(env, 'XDG_STATE_HOME', '~/.local/state')}/muse`,
+    `${envDir(env, 'XDG_CACHE_HOME', '~/.cache')}/muse`
   ]),
   // Muse picks its model when it starts; the approval mode and thinking level per session.
   // --trust-workspace: Muse loads the project's own skills and rules (the person's own

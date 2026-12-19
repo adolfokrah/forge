@@ -1,6 +1,6 @@
 import type { Harness } from '@forge/harness'
 import { skillsListNote } from '../skills-note'
-import { agentSandbox } from '../own-sandbox'
+import { agentSandbox, envDir } from '../own-sandbox'
 import { defineAcpHarness } from '@forge/harness/kits/acp'
 import type { AgentId, ModelOption } from '@shared/models'
 import tile from '../tiles/grok-tile.svg?raw'
@@ -53,7 +53,10 @@ export const grokHarness: Harness<AgentId, ModelOption> = defineAcpHarness({
   // The connectors' and the project's skills: Grok only looks in its own skill folders.
   instructions: (turn) => skillsListNote(turn.tools.skillRoots),
   // On macOS, Grok and its commands run in Forge's sandbox in Always ask and Auto.
-  sandbox: agentSandbox(['~/.grok', '~/.cache/grok']),
+  sandbox: agentSandbox((env) => [
+    envDir(env, 'GROK_HOME', '~/.grok'),
+    `${envDir(env, 'XDG_CACHE_HOME', '~/.cache')}/grok`
+  ]),
   // Its own process for each chat (never a shared leader), so Forge's tools and folder hold.
   args: () => ['agent', '--no-leader', 'stdio'],
   applyOptions: async (client, session, turn) => {
