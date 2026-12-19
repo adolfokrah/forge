@@ -1,19 +1,18 @@
 // Customer domains (Pro): connecting, checking and removing a site's own domains.
 
 import { z } from 'zod'
-import { LIMITS, planFor } from '../billing'
+import { ACCOUNT_DOMAIN_CAP, LIMITS, planFor } from '../billing'
+import { domainCount } from '../limits'
 import { HttpError } from '../cf'
 import {
   checkHostname,
   claimDomain,
   domainsReady,
   domainStatus,
-  MAX_DOMAINS_PER_SITE,
   removeDomain,
   verifyDomain
 } from '../domains'
 import type { App, Env, User } from '../env'
-import { domainCount } from '../limits'
 import { putSite, type SiteRecord } from '../sites'
 import { ownedSite as owned } from './owned-site'
 
@@ -28,7 +27,7 @@ export function domainRoutes(app: App): void {
       ready: domainsReady(c.env),
       plan,
       target: c.env.SAAS_TARGET ?? null,
-      max: MAX_DOMAINS_PER_SITE,
+      max: LIMITS.pro.domains,
       // Domains still waiting for their TXT proof are checked again on every look.
       domains: await Promise.all(
         (site.domains ?? []).map((h) =>
@@ -60,19 +59,21 @@ export function domainRoutes(app: App): void {
     const checked = checkHostname(body.data.hostname, c.env)
     if ('problem' in checked) throw new HttpError(400, checked.problem)
     const domains = site.domains ?? []
+    // Pro's custom domains are per site: each site can have LIMITS.pro.domains of them.
+    if (!domains.includes(checked.host) && domains.length >= LIMITS.pro.domains)
+      throw new HttpError(
+        409,
+        `Forge Pro includes ${LIMITS.pro.domains} custom domains per site. Remove one to add another.`,
+        'domain-limit'
+      )
     if (
       !domains.includes(checked.host) &&
-      (await domainCount(c.env, user.id)) >= LIMITS.pro.domains
+      (await domainCount(c.env, user.id)) >= ACCOUNT_DOMAIN_CAP
     )
       throw new HttpError(
         409,
-        `Forge Pro includes ${LIMITS.pro.domains} custom domains. Remove one to add another.`,
+        `Your account has ${ACCOUNT_DOMAIN_CAP} custom domains, the most one account can have. Remove one, or write to Forge support for more.`,
         'domain-limit'
-      )
-    if (!domains.includes(checked.host) && domains.length >= MAX_DOMAINS_PER_SITE)
-      throw new HttpError(
-        400,
-        `A site can have up to ${MAX_DOMAINS_PER_SITE} domains. Remove one first.`
       )
     const status = await claimDomain(c.env, checked.host, site.name, user.id)
     if (!domains.includes(checked.host))

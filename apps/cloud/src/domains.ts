@@ -17,9 +17,6 @@ export interface DomainEnv extends CfEnv {
   SAAS_TARGET?: string
 }
 
-/** How many domains one site can have. */
-export const MAX_DOMAINS_PER_SITE = 3
-
 /** How long an unproven claim waits for its TXT record before it's forgotten. */
 export const PENDING_TTL_S = 7 * 86_400
 

@@ -52,9 +52,10 @@ export async function planUsage(env: BillingEnv, owner: number, plan: Plan) {
   const sites = await sitesOf(env, owner)
   return {
     sites: { used: sites.length, included: LIMITS[plan].sites, extraPrice: EXTRA_SITE_CENTS },
+    // Domains are per site, so the account's allowance grows with its sites.
     domains: {
       used: sites.reduce((n, s) => n + (s.domains?.length ?? 0), 0),
-      included: LIMITS[plan].domains
+      included: LIMITS[plan].domains * sites.length
     }
   }
 }

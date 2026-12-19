@@ -5,14 +5,13 @@ import {
   useDomainChange,
   useDomainCheck,
   useDomainsInfo,
-  useHostingPlan,
   useHostingStatus,
   type HostingError
 } from '@renderer/queries/hosting'
 import { useUi } from '@renderer/stores/ui'
 import { needsRecords } from '../lib/domain-steps'
 
-/** The site's own domains (Pro): connecting, checking and removing them, and the plan's limits. */
+/** The site's own domains (Pro): connecting, checking and removing them, and its per-site limit. */
 export function useOwnDomains(
   projectId: string,
   onClose: () => void
@@ -30,8 +29,8 @@ export function useOwnDomains(
   remove: (hostname: string) => Promise<void>
   upgrade: () => void
   isPro: boolean
-  account: { used: number; included: number } | undefined
-  accountFull: boolean
+  /** Pro's custom domains are per site: this site has used them all. */
+  siteFull: boolean
   canAdd: boolean
   /** The first domain still waiting on its records: the footer's Check now checks it. */
   waiting: string | null
@@ -88,10 +87,9 @@ export function useOwnDomains(
   }
 
   const isPro = info?.plan === 'pro'
-  // Pro's custom domains are counted across all of the account's sites.
-  const account = useHostingPlan(isPro)?.domains
-  const accountFull = !!account && account.used >= account.included
-  const canAdd = !!info && info.ready && isPro && info.domains.length < info.max && !accountFull
+  // Pro's custom domains are per site (info.max of them).
+  const siteFull = !!info && info.domains.length >= info.max
+  const canAdd = !!info && info.ready && isPro && !siteFull
 
   return {
     info,
@@ -107,8 +105,7 @@ export function useOwnDomains(
     remove,
     upgrade,
     isPro,
-    account,
-    accountFull,
+    siteFull,
     canAdd,
     waiting: info?.domains.find((d) => needsRecords(d) && d.state !== 'failed')?.hostname ?? null,
     checking: check.isPending,

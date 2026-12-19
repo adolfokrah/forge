@@ -97,11 +97,11 @@ export function DomainsDialog({
                   remove={o.remove}
                 />
               ))}
-              {o.account && (
+              {o.isPro && (
                 <small className="text-[13px] text-text-faint">
-                  {o.account.used} of {o.account.included} custom domains used
-                  {o.accountFull &&
-                    `. Forge Pro includes ${o.account.included} custom domains. Remove one to add another.`}
+                  {info.domains.length} of {info.max} custom domains used on this site
+                  {o.siteFull &&
+                    `. Forge Pro includes ${info.max} custom domains per site. Remove one to add another.`}
                 </small>
               )}
               {!info.domains.length && (

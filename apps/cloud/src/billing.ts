@@ -15,13 +15,19 @@ export interface PlanInfo {
 
 /**
  * What each plan allows. The server code limit matches the Workers Free plan (3 MB
- * compressed). Sites and custom domains count across the whole account. Pro can host
- * more than its included sites at EXTRA_SITE_CENTS a month each; domains are a hard cap.
+ * compressed). Sites count across the whole account; custom domains are per site. Pro can
+ * host more than its included sites at EXTRA_SITE_CENTS a month each; each site's domains
+ * are a hard cap.
  */
 export const LIMITS: Record<Plan, { serverBytes: number; sites: number; domains: number }> = {
   free: { serverBytes: 3 * 1024 * 1024, sites: 1, domains: 0 },
   pro: { serverBytes: 10 * 1024 * 1024, sites: 5, domains: 2 }
 }
+/**
+ * Custom domains across all of one account's sites: a ceiling against abuse (each domain is
+ * a Cloudflare custom hostname and route Forge pays for), far above what a person needs.
+ */
+export const ACCOUNT_DOMAIN_CAP = 20
 /** Each Pro site beyond LIMITS.pro.sites, per month. */
 export const EXTRA_SITE_CENTS = 300
 
