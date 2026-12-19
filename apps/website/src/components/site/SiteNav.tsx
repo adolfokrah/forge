@@ -34,7 +34,7 @@ export function SiteNav({ current }: { current?: string }): React.JSX.Element {
           >
             <GitHubIcon />
           </a>
-          <DownloadButton size="sm" />
+          <DownloadButton size="sm" menu={false} />
         </div>
       </nav>
     </header>
