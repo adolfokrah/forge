@@ -18,7 +18,7 @@
 // untagged rows count until VISIT_TAGS_REQUIRED; after that only tagged rows do, so
 // publishing again (which adds the tag) keeps their visits counting.
 
-import { DATA_CENTRE_ASNS, NOT_A_PAGE } from './visit-filters'
+import { BOT_AGENT, BROWSER_AGENT, DATA_CENTRE_ASNS, NOT_A_PAGE } from './visit-filters'
 
 export const VISITS_DATASET = 'forge_visits'
 export const VISITS_BINDING = 'FORGE_VISITS'
@@ -68,6 +68,8 @@ const OWN = ${JSON.stringify(own)}
 const PAIRS = ${JSON.stringify(redirects)}
 const DATA_CENTRES = new Set(${JSON.stringify(DATA_CENTRE_ASNS)})
 const NOT_A_PAGE = ${NOT_A_PAGE}
+const BOT_AGENT = ${BOT_AGENT}
+const BROWSER_AGENT = ${BROWSER_AGENT}
 function homeRedirect(request, env) {
   const url = new URL(request.url)
   const home = Object.prototype.hasOwnProperty.call(PAIRS, url.host)
@@ -94,9 +96,14 @@ async function visitorId(request, env) {
 async function recordVisit(request, env) {
   try {
     if (request.method !== 'GET') return
-    if (!(request.headers.get('accept') || '').includes('text/html')) return
-    const ua = request.headers.get('user-agent') || ''
-    if (/bot|crawl|spider|slurp|preview|monitor|curl|wget|python|headless/i.test(ua)) return
+    const h = request.headers
+    if (!(h.get('accept') || '').includes('text/html')) return
+    // A person opening a page: browsers mark that navigation (scripts and scrapers don't), and
+    // a link prefetched or prerendered in the background isn't a visit (yet).
+    if (h.get('sec-fetch-mode') !== 'navigate' || h.get('sec-fetch-dest') !== 'document') return
+    if (/prefetch|prerender/i.test((h.get('sec-purpose') || '') + (h.get('purpose') || ''))) return
+    const ua = h.get('user-agent') || ''
+    if (!BROWSER_AGENT.test(ua) || BOT_AGENT.test(ua)) return
     // Scrapers posing as a browser come from cloud networks; robot files aren't pages.
     if (request.cf && DATA_CENTRES.has(Number(request.cf.asn))) return
     const url = new URL(request.url)
