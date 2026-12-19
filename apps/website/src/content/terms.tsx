@@ -16,7 +16,7 @@ export const SECTIONS: DocSection[] = [
     title: 'Who provides Forge',
     body: (
       <p>
-        Forge is made and run by Adolphus Okrah. These terms cover the Forge app, the forge-app.site
+        Forge is made and run by Adolphus Okrah. These terms cover the Forge app, the forgeai.run
         website and Forge hosting. By using any of them you agree to these terms.
       </p>
     )
