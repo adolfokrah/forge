@@ -7,7 +7,8 @@ export function ImageCard({
   label,
   fade,
   zoom,
-  origin
+  origin,
+  lift
 }: {
   name: string
   label: string
@@ -18,6 +19,8 @@ export function ImageCard({
   zoom?: number
   /** The point the zoom grows from (CSS transform-origin), on the side opposite the fade. */
   origin?: string
+  /** Moves the piece up by this share of the card's height (e.g. "10%"). */
+  lift?: string
 }): React.JSX.Element {
   return (
     <div
@@ -34,7 +37,7 @@ export function ImageCard({
         className="feature-card__media"
         data-fade={fade}
         data-zoom={zoom ? '' : undefined}
-        style={zoom ? { transform: `scale(${zoom})`, transformOrigin: origin } : undefined}
+        style={zoom ? { transform: `${lift ? `translateY(-${lift}) ` : ''}scale(${zoom})`, transformOrigin: origin } : undefined}
       />
     </div>
   )
