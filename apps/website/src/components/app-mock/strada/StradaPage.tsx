@@ -1,5 +1,6 @@
 import type { StradaPageId } from '../../../content/app-mock'
 import { StradaBag } from './StradaBag'
+import { StradaFooter } from './StradaFooter'
 import { StradaHome } from './StradaHome'
 import { StradaNav } from './StradaNav'
 import { StradaProduct } from './StradaProduct'
@@ -30,10 +31,7 @@ export function StradaPage({
       {page === 'shop' && <StradaShop go={go} />}
       {page === 'product' && <StradaProduct add={add} />}
       {page === 'bag' && <StradaBag count={bag} />}
-      <footer className="sd-foot">
-        <span>Strada · Running and lifestyle footwear</span>
-        <span>Shipping · Returns · Contact</span>
-      </footer>
+      <StradaFooter />
     </div>
   )
 }

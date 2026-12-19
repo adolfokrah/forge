@@ -1,7 +1,10 @@
 import { STRADA_PRODUCTS, stradaPhoto, type StradaPageId } from '../../../content/app-mock'
 import { StradaCard } from './StradaCard'
+import { StradaNewsletter } from './StradaNewsletter'
+import { StradaStory } from './StradaStory'
+import { StradaTiles } from './StradaTiles'
 
-/** Strada's home page: the running hero with the summer drop, free returns, and best sellers. */
+/** Strada's home page: the running hero with the summer drop, free returns, best sellers, activities, the story and the newsletter. */
 export function StradaHome({
   go,
   add,
@@ -17,7 +20,7 @@ export function StradaHome({
         <div className="sd-hero-photo" style={{ backgroundImage: stradaPhoto('run-bridge.jpg') }} />
         <div className="sd-hero-copy">
           <h1>
-            Redefining footwear
+            Redefining footwear{' '}
             <br />
             for everyday miles.
           </h1>
@@ -52,6 +55,9 @@ export function StradaHome({
           ))}
         </div>
       </section>
+      <StradaTiles go={go} />
+      <StradaStory />
+      <StradaNewsletter />
     </>
   )
 }

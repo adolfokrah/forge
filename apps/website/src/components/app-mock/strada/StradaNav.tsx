@@ -7,6 +7,7 @@ export function StradaNav({ bag, go }: { bag: number; go?: (page: StradaPageId) 
     <>
       <div className="sd-note">Free next-day delivery on orders over €100</div>
       <nav className="sd-nav">
+        <span className="sd-menu">Menu</span>
         <span className="sd-links">
           <span {...link('shop')}>Shop all</span>
           <span {...link('shop')}>Running</span>
@@ -14,7 +15,7 @@ export function StradaNav({ bag, go }: { bag: number; go?: (page: StradaPageId) 
         </span>
         <span className="sd-logo" {...link('home')}>Strada</span>
         <span className="sd-icons">
-          <span>Search</span>
+          <span className="sd-search">Search</span>
           <span className="sd-bag" {...link('bag')}>Bag {bag}</span>
         </span>
       </nav>

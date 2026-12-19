@@ -1,6 +1,9 @@
-import { STRADA_PRODUCTS, stradaPhoto, type BoardFrameBody } from '../../../content/app-mock'
+import { STRADA_PRODUCTS, STRADA_TILES, stradaPhoto, type BoardFrameBody } from '../../../content/app-mock'
 import { StradaCard } from './StradaCard'
+import { StradaFooter } from './StradaFooter'
 import { StradaNav } from './StradaNav'
+import { StradaNewsletter } from './StradaNewsletter'
+import { StradaTile } from './StradaTiles'
 
 /** One variant on a component sheet: its name in purple, then the piece. */
 function Cell({ name, children }: { name: string; children: React.ReactNode }): React.JSX.Element {
@@ -17,7 +20,10 @@ const SHEETS: Record<string, { title: string; tag: string }> = {
   'cmp-header': { title: 'Header', tag: '<c-header> · src/components/Header.tsx' },
   'cmp-card': { title: 'Product card', tag: '<c-product-card> · src/components/ProductCard.tsx' },
   'cmp-promo': { title: 'Promo card', tag: '<c-promo> · src/components/Promo.tsx' },
-  'cmp-sizes': { title: 'Size picker', tag: '<c-sizes> · src/components/SizePicker.tsx' }
+  'cmp-sizes': { title: 'Size picker', tag: '<c-sizes> · src/components/SizePicker.tsx' },
+  'cmp-footer': { title: 'Footer', tag: '<c-footer> · src/components/Footer.tsx' },
+  'cmp-tile': { title: 'Activity tile', tag: '<c-activity-tile> · src/components/ActivityTile.tsx' },
+  'cmp-news': { title: 'Newsletter', tag: '<c-newsletter> · src/components/Newsletter.tsx' }
 }
 
 /** A component sheet on the board's Components page: every variant of one Strada component. */
@@ -73,6 +79,24 @@ export function StradaSheet({ body }: { body: BoardFrameBody }): React.JSX.Eleme
               ))}
             </div>
           </Cell>
+        )}
+        {body === 'cmp-footer' && (
+          <div className="w-full border border-[#ececec]">
+            <StradaFooter />
+          </div>
+        )}
+        {body === 'cmp-tile' &&
+          STRADA_TILES.map((t) => (
+            <Cell key={t.name} name={t.name === 'Road running' ? 'default' : t.name.toLowerCase()}>
+              <div className="sd-tiles w-[270px]" style={{ display: 'block' }}>
+                <StradaTile tile={t} />
+              </div>
+            </Cell>
+          ))}
+        {body === 'cmp-news' && (
+          <div className="w-full [&_.sd-news]:m-0">
+            <StradaNewsletter />
+          </div>
         )}
       </div>
     </div>

@@ -201,6 +201,13 @@ export const STRADA_MORE: StradaProduct[] = [
   { photo: 'run-sunset.jpg', name: 'Strada 02 – Night run', sub: '1 colour', price: '€179' }
 ]
 
+/** The home page's "Shop by activity" tiles. */
+export const STRADA_TILES = [
+  { name: 'Road running', count: '14 pairs', photo: 'run-sunset.jpg' },
+  { name: 'Everyday', count: '22 pairs', photo: 'model-white.jpg' },
+  { name: 'Trail', count: '8 pairs', photo: 'pair-dark.jpg' }
+]
+
 export const STRADA_DETAILS: [string, string][] = [
   ['Cushioning', 'Responsive foam that gives back on every stride.'],
   ['Upper', 'Engineered knit that breathes and holds the foot.'],
@@ -212,7 +219,7 @@ export const STRADA_DETAILS: [string, string][] = [
 export const stradaPhoto = (photo: string): string => `url("/app-mock/${photo}")`
 
 /** What a frame on the board shows: a shop page, Strada's site style, or a component sheet. */
-export type BoardFrameBody = StradaPageId | 'style' | `cmp-${'button' | 'card' | 'header' | 'promo' | 'sizes'}`
+export type BoardFrameBody = StradaPageId | 'style' | `cmp-${'button' | 'card' | 'header' | 'promo' | 'sizes' | 'footer' | 'news' | 'tile'}`
 
 /** How the app draws a frame: pages plain, Site style in purple, component sheets dashed purple. */
 export type BoardFrameKind = 'page' | 'style' | 'component'
@@ -231,8 +238,8 @@ export type BoardPageId = 'home' | 'site-style' | 'components'
 
 /**
  * The board's pages, like the app's page picker: the person's own (Homepage, with the shop's
- * pages) and Forge's (Site style, Components). Frames are in board pixels; pages are drawn
- * 1280 wide, and `h` is how much of each shows. `zoom` and `pan` are where the view starts.
+ * pages, each drawn 1280 wide with a 390-wide phone version beside it) and Forge's (Site style,
+ * Components). Frames are in board pixels; `h` is each page's full height. `zoom` and `pan` are where the view starts.
  */
 export const BOARD_PAGES: {
   id: BoardPageId
@@ -246,13 +253,17 @@ export const BOARD_PAGES: {
     id: 'home',
     name: 'Homepage',
     forge: false,
-    zoom: 0.19,
-    pan: { x: 34, y: 92 },
+    zoom: 0.15,
+    pan: { x: 30, y: 92 },
     frames: [
-      { body: 'home', name: 'Home', kind: 'page', x: 0, y: 0, w: 1280, h: 1380 },
-      { body: 'shop', name: 'Shop', kind: 'page', x: 1440, y: 0, w: 1280, h: 1270 },
-      { body: 'product', name: 'Product', kind: 'page', x: 0, y: 1640, w: 1280, h: 980 },
-      { body: 'bag', name: 'Bag', kind: 'page', x: 1440, y: 1640, w: 1280, h: 600 }
+      { body: 'home', name: 'Home', kind: 'page', x: 0, y: 0, w: 1280, h: 2878 },
+      { body: 'home', name: 'Home · Phone', kind: 'page', x: 1400, y: 0, w: 390, h: 3468 },
+      { body: 'shop', name: 'Shop', kind: 'page', x: 2030, y: 0, w: 1280, h: 1485 },
+      { body: 'shop', name: 'Shop · Phone', kind: 'page', x: 3430, y: 0, w: 390, h: 1924 },
+      { body: 'product', name: 'Product', kind: 'page', x: 0, y: 3860, w: 1280, h: 1256 },
+      { body: 'product', name: 'Product · Phone', kind: 'page', x: 1400, y: 3860, w: 390, h: 1676 },
+      { body: 'bag', name: 'Bag', kind: 'page', x: 2030, y: 3860, w: 1280, h: 814 },
+      { body: 'bag', name: 'Bag · Phone', kind: 'page', x: 3430, y: 3860, w: 390, h: 1049 }
     ]
   },
   {
@@ -267,14 +278,17 @@ export const BOARD_PAGES: {
     id: 'components',
     name: 'Components',
     forge: true,
-    zoom: 0.24,
+    zoom: 0.2,
     pan: { x: 40, y: 96 },
     frames: [
-      { body: 'cmp-button', name: 'Button', kind: 'component', x: 0, y: 0, w: 1040, h: 220 },
-      { body: 'cmp-header', name: 'Header', kind: 'component', x: 1200, y: 0, w: 1040, h: 220 },
-      { body: 'cmp-card', name: 'Product card', kind: 'component', x: 0, y: 380, w: 1040, h: 620 },
-      { body: 'cmp-promo', name: 'Promo card', kind: 'component', x: 1200, y: 380, w: 1040, h: 270 },
-      { body: 'cmp-sizes', name: 'Size picker', kind: 'component', x: 1200, y: 810, w: 1040, h: 250 }
+      { body: 'cmp-button', name: 'Button', kind: 'component', x: 0, y: 0, w: 1040, h: 221 },
+      { body: 'cmp-header', name: 'Header', kind: 'component', x: 1200, y: 0, w: 1040, h: 234 },
+      { body: 'cmp-card', name: 'Product card', kind: 'component', x: 0, y: 380, w: 1040, h: 600 },
+      { body: 'cmp-promo', name: 'Promo card', kind: 'component', x: 1200, y: 380, w: 1040, h: 273 },
+      { body: 'cmp-sizes', name: 'Size picker', kind: 'component', x: 1200, y: 810, w: 1040, h: 274 },
+      { body: 'cmp-footer', name: 'Footer', kind: 'component', x: 0, y: 1140, w: 1040, h: 424 },
+      { body: 'cmp-tile', name: 'Activity tile', kind: 'component', x: 1200, y: 1240, w: 1040, h: 512 },
+      { body: 'cmp-news', name: 'Newsletter', kind: 'component', x: 0, y: 1720, w: 1040, h: 344 }
     ]
   }
 ]
