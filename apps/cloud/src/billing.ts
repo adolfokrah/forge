@@ -23,6 +23,11 @@ export const LIMITS: Record<Plan, { serverBytes: number; sites: number; domains:
   free: { serverBytes: 3 * 1024 * 1024, sites: 1, domains: 0 },
   pro: { serverBytes: 10 * 1024 * 1024, sites: 5, domains: 2 }
 }
+/**
+ * Custom domains across all of one account's sites: a ceiling against abuse (each domain is
+ * a Cloudflare custom hostname and route Forge pays for), far above what a person needs.
+ */
+export const ACCOUNT_DOMAIN_CAP = 20
 /** Each Pro site beyond LIMITS.pro.sites, per month. */
 export const EXTRA_SITE_CENTS = 300
 

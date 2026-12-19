@@ -883,7 +883,25 @@ describe('plan limits', () => {
     const other = await call(e, 'POST', '/v1/sites/new/domains', 'ghu_owner', {
       hostname: 'www.new.test'
     })
-    expect(other.status).not.toBe(409)
+    expect(other.status).toBe(200)
+    expect((await e.SITES.get<SiteRecord>('site:new', 'json'))?.domains).toEqual(['www.new.test'])
+  })
+
+  it('stops an account at its custom domain ceiling, across all its sites', async () => {
+    onPro()
+    const seed: Record<string, unknown> = { 'customer:1': 'cus_1' }
+    // Ten full sites hold the account's 20 domains; an eleventh, empty site is refused.
+    for (let i = 0; i < 10; i++) {
+      seed[`site:s${i}`] = site({ name: `s${i}`, domains: [`a.s${i}.test`, `b.s${i}.test`] })
+      seed[`owner:1:s${i}`] = '1'
+    }
+    seed['site:last'] = site({ name: 'last' })
+    seed['owner:1:last'] = '1'
+    const res = await call(env(seed), 'POST', '/v1/sites/last/domains', 'ghu_owner', {
+      hostname: 'www.last.test'
+    })
+    expect(res.status).toBe(409)
+    expect(((await res.json()) as { code: string }).code).toBe('domain-limit')
   })
 
   it('tells the app how many sites and domains are used', async () => {

@@ -1,7 +1,8 @@
 // Customer domains (Pro): connecting, checking and removing a site's own domains.
 
 import { z } from 'zod'
-import { LIMITS, planFor } from '../billing'
+import { ACCOUNT_DOMAIN_CAP, LIMITS, planFor } from '../billing'
+import { domainCount } from '../limits'
 import { HttpError } from '../cf'
 import {
   checkHostname,
@@ -63,6 +64,15 @@ export function domainRoutes(app: App): void {
       throw new HttpError(
         409,
         `Forge Pro includes ${LIMITS.pro.domains} custom domains per site. Remove one to add another.`,
+        'domain-limit'
+      )
+    if (
+      !domains.includes(checked.host) &&
+      (await domainCount(c.env, user.id)) >= ACCOUNT_DOMAIN_CAP
+    )
+      throw new HttpError(
+        409,
+        `Your account has ${ACCOUNT_DOMAIN_CAP} custom domains, the most one account can have. Remove one, or write to Forge support for more.`,
         'domain-limit'
       )
     const status = await claimDomain(c.env, checked.host, site.name, user.id)

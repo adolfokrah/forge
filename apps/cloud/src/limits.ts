@@ -42,6 +42,11 @@ export async function notePeakSites(
   if (count > before) await env.SITES.put(key, String(count), { expirationTtl: 100 * 86_400 })
 }
 
+/** Custom domains across all the owner's sites (connected or still being checked). */
+export async function domainCount(env: BillingEnv, owner: number): Promise<number> {
+  return (await sitesOf(env, owner)).reduce((n, s) => n + (s.domains?.length ?? 0), 0)
+}
+
 /** Sites and domains used against the plan, for the app's plan and billing pages. */
 export async function planUsage(env: BillingEnv, owner: number, plan: Plan) {
   const sites = await sitesOf(env, owner)
