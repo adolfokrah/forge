@@ -19,6 +19,7 @@
   --ink: #070708; /* page, the chat */
   --ink-2: #111114; /* sidebar, top bars, panels */
   --ink-3: #1f1f24; /* selected rows, hovers, chips */
+  --board: #2e2e30; /* the Design board's canvas: grey, so white frames and dark ones both stand out (matches the website's hero) */
   --line: #1f1f24; /* borders and dividers */
   --card: #15151a; /* cards, menus, dialogs, the composer */
   --field: #111112; /* text fields */
@@ -95,6 +96,7 @@
   --ink: #fafafa;
   --ink-2: #f2f2f2;
   --ink-3: #e2e2e6; /* selected tab, row, chip: clearly darker than the panels */
+  --board: #e4e4e7; /* the Design board's canvas */
   --ink-hover: #eaeaed;
   --card: #ffffff;
   --field: #ffffff;

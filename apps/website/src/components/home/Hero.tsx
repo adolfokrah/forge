@@ -2,7 +2,7 @@ import { BlurWords } from '../BlurWords'
 import { HeroObject } from '../HeroObject'
 import { DownloadButton } from '../site/DownloadButton'
 import { OtherPlatforms } from '../site/OtherPlatforms'
-import { HeroVideo } from './HeroVideo'
+import { AppMock } from '../app-mock/AppMock'
 
 /** The homepage opening: headline, download button, the block tower and the app video. */
 export function Hero(): React.JSX.Element {
@@ -68,13 +68,9 @@ export function Hero(): React.JSX.Element {
         </div>
       </div>
 
-      <div className="hero-tilt-stage mx-auto mt-20 max-w-6xl">
-        {/* On phones the app runs off the right edge at a readable size, like a peek into it. */}
-        <div
-          className="hero-tilt blur-in w-[760px] sm:w-auto"
-          style={{ '--d': '1000ms' } as React.CSSProperties}
-        >
-          <HeroVideo />
+      <div className="mx-auto mt-20 max-w-6xl px-5 sm:px-8 xl:px-0">
+        <div className="blur-in" style={{ '--d': '1000ms' } as React.CSSProperties}>
+          <AppMock />
         </div>
       </div>
     </section>

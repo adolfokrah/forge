@@ -44,15 +44,15 @@ export const EDGE_HANDLE: Record<string, string> = {
   r: 'top-0 bottom-0 right-[calc(-5px*var(--k))] w-[calc(10px*var(--k))] cursor-ew-resize',
   t: 'left-0 right-0 top-[calc(-5px*var(--k))] h-[calc(10px*var(--k))] cursor-ns-resize',
   b: 'left-0 right-0 bottom-[calc(-5px*var(--k))] h-[calc(10px*var(--k))] cursor-ns-resize',
-  lt: 'left-[calc(-4.5px*var(--k))] top-[calc(-4.5px*var(--k))] cursor-nwse-resize',
-  rb: 'right-[calc(-4.5px*var(--k))] bottom-[calc(-4.5px*var(--k))] cursor-nwse-resize',
-  rt: 'right-[calc(-4.5px*var(--k))] top-[calc(-4.5px*var(--k))] cursor-nesw-resize',
-  lb: 'left-[calc(-4.5px*var(--k))] bottom-[calc(-4.5px*var(--k))] cursor-nesw-resize'
+  lt: 'left-[calc(-4px*var(--k))] top-[calc(-4px*var(--k))] cursor-nwse-resize',
+  rb: 'right-[calc(-4px*var(--k))] bottom-[calc(-4px*var(--k))] cursor-nwse-resize',
+  rt: 'right-[calc(-4px*var(--k))] top-[calc(-4px*var(--k))] cursor-nesw-resize',
+  lb: 'left-[calc(-4px*var(--k))] bottom-[calc(-4px*var(--k))] cursor-nesw-resize'
 }
 
-/** A resize handle at a corner: a small paper square. */
+/** A resize handle at a corner: a small white square edged in the accent blue. */
 export const CORNER_HANDLE =
-  'z-[7] size-[calc(9px*var(--k))] border-[calc(1.5px*var(--k))] border-ink bg-paper'
+  'z-[7] size-[calc(8px*var(--k))] border-[calc(1.5px*var(--k))] border-brand bg-white'
 
 /** A dock button: 32px, light icon; the tool in use turns the accent blue, with no fill. */
 export const DOCK_BUTTON =

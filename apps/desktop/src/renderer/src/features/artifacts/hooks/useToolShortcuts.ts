@@ -3,12 +3,13 @@ import type { Tool } from '../types'
 
 /**
  * The dock's tool keys (V, H, N, D, F, Escape), Space held to move around and Z held to
- * zoom (like Figma). Zoom keys: useZoomShortcuts.
+ * zoom (like Figma), with ⌥ to zoom out. Zoom keys: useZoomShortcuts.
  */
 export function useToolShortcuts({
   active,
   setSpace,
   setZoomHeld,
+  setZoomOut,
   setTool,
   setGhost,
   setSelIds
@@ -16,6 +17,7 @@ export function useToolShortcuts({
   active: boolean
   setSpace: (held: boolean) => void
   setZoomHeld: (held: boolean) => void
+  setZoomOut: (held: boolean) => void
   setTool: (t: Tool) => void
   setGhost: (g: { x: number; y: number } | null) => void
   setSelIds: React.Dispatch<React.SetStateAction<string[]>>
@@ -23,6 +25,7 @@ export function useToolShortcuts({
   useEffect(() => {
     if (!active) return
     const down = (e: KeyboardEvent): void => {
+      if (e.key === 'Alt') setZoomOut(true)
       const typing = (e.target as HTMLElement).closest('input, textarea, [contenteditable]')
       if (typing) return
       if (e.code === 'Space') setSpace(true)
@@ -39,6 +42,7 @@ export function useToolShortcuts({
       }
     }
     const up = (e: KeyboardEvent): void => {
+      if (e.key === 'Alt') setZoomOut(false)
       if (e.code === 'Space') setSpace(false)
       if (e.code === 'KeyZ') setZoomHeld(false)
     }
@@ -46,6 +50,7 @@ export function useToolShortcuts({
     const letGo = (): void => {
       setSpace(false)
       setZoomHeld(false)
+      setZoomOut(false)
     }
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)

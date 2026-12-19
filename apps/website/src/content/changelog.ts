@@ -12,6 +12,34 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.4.6',
+    date: '2026-12-19',
+    title: 'Two domains for every site',
+    summary:
+      'Each site on Hosting Pro gets its own two custom domains, a domain comes with its www, and the Design board is easier on the eyes.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          'Connecting a domain also connects its www version (and the other way round). The pair counts as one of the site’s domains.',
+          'A domain and its www version send visitors to one main address, so the site lives at one address.'
+        ]
+      },
+      {
+        heading: 'Improved',
+        items: [
+          'Hosting Pro includes 2 custom domains for each site, instead of 2 shared by all your sites.',
+          'The Design board has a soft grey background, so white frames stand out.',
+          'A picked frame shows a blue outline, white corner handles and its size underneath.'
+        ]
+      },
+      {
+        heading: 'Fixed',
+        items: ['Holding Z and Option on the Design board shows the zoom-out pointer, not zoom-in.']
+      }
+    ]
+  },
+  {
     version: '0.4.5',
     date: '2026-12-18',
     title: 'Your AI publishes for you',

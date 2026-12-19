@@ -29,7 +29,7 @@ describe('frameKind', () => {
 
 describe('frameOutline', () => {
   it('keeps lines the same width on screen at any zoom', () => {
-    expect(frameOutline('page', true, 2).outline).toBe('3px solid var(--paper)')
+    expect(frameOutline('page', true, 2).outline).toBe('3px solid var(--brand)')
     expect(frameOutline('page', false, 0.5).outline).toBe('0.5px solid var(--line)')
   })
   it('draws component sheets dashed', () => {

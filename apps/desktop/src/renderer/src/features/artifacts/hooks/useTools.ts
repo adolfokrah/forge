@@ -16,6 +16,9 @@ export function useTools(): {
   /** Z held: the zoom tool (click zooms in there, ⌥-click out), whatever the tool. */
   zoomHeld: boolean
   setZoomHeld: (held: boolean) => void
+  /** ⌥ held: with Z, a click zooms out (the pointer shows it). */
+  zoomOut: boolean
+  setZoomOut: (held: boolean) => void
 } {
   const [tool, setTool] = useState<Tool>('select')
   // The frame tool: which size it drops (remembered), and where its outline is (board pixels).
@@ -40,6 +43,7 @@ export function useTools(): {
   // Space held: move around, whatever the tool.
   const [space, setSpace] = useState(false)
   const [zoomHeld, setZoomHeld] = useState(false)
+  const [zoomOut, setZoomOut] = useState(false)
   return {
     tool,
     setTool,
@@ -50,6 +54,8 @@ export function useTools(): {
     space,
     setSpace,
     zoomHeld,
-    setZoomHeld
+    setZoomHeld,
+    zoomOut,
+    setZoomOut
   }
 }
