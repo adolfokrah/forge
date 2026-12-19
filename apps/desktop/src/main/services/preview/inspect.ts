@@ -115,11 +115,18 @@ export async function goToPage(
   path: string
 ): Promise<void> {
   const frame = previewFrame(contents, previewUrl)
-  if (!frame) throw new Error('The preview is not showing yet.')
-  // Only paths on the same site; JSON-encoding keeps the value a plain string.
-  await frame.executeJavaScript(
-    `(() => { const u = new URL(${JSON.stringify(path)}, location.origin); if (u.origin === location.origin) location.assign(u.href) })()`
-  )
+  if (frame) {
+    // Only paths on the same site; JSON-encoding keeps the value a plain string.
+    await frame.executeJavaScript(
+      `(() => { const u = new URL(${JSON.stringify(path)}, location.origin); if (u.origin === location.origin) location.assign(u.href) })()`
+    )
+  } else {
+    // The tab is on another website (a checkout's payment page, an address typed in it):
+    // the page loads from the site itself. Only on the site ("//other.com" is refused).
+    const to = new URL(path, previewUrl)
+    if (to.origin !== new URL(previewUrl).origin) throw new Error('That page is not on the site.')
+    await contents.loadURL(to.href)
+  }
   // A section (/#pricing): once the page has drawn, scroll to it (sites that draw after
   // loading miss the browser's own jump).
   const section = decodeURIComponent(new URL(path, 'http://x').hash.slice(1))
