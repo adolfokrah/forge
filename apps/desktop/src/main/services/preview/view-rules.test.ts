@@ -3,6 +3,7 @@ import {
   addressToUrl,
   browserAddress,
   freshHeaders,
+  onPreviewSite,
   outsideUrl,
   previewMayOpen,
   sameAddress,
@@ -64,6 +65,16 @@ describe('the live preview’s browser view', () => {
     expect(sameAddress('https://stripe.com/docs?a=1', 'https://stripe.com/docs')).toBe(false)
     expect(sameAddress('https://stripe.com/docs', 'https://stripe.com/pricing')).toBe(false)
     expect(sameAddress('https://a.com/', 'not a url')).toBe(false)
+  })
+
+  it('finds the site whichever local name its tab uses', () => {
+    const home = 'http://localhost:5173/'
+    expect(onPreviewSite('http://127.0.0.1:5173/changelog', home)).toBe(true)
+    expect(onPreviewSite('http://[::1]:5173/', home)).toBe(true)
+    expect(onPreviewSite('http://localhost:5173/about#team', home)).toBe(true)
+    expect(onPreviewSite('http://127.0.0.1:3000/', home)).toBe(false)
+    expect(onPreviewSite('https://stripe.com/', home)).toBe(false)
+    expect(onPreviewSite('about:blank', home)).toBe(false)
   })
 
   it('opens what the tab shows in the person’s browser', () => {

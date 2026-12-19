@@ -21,6 +21,7 @@ import {
   previewTabState,
   previewContents,
   showSiteTab,
+  showTabOnSite,
   siteContents,
   switchTab,
   tabGo,
@@ -37,6 +38,7 @@ import {
   clearPick,
   finishPick,
   goToPage,
+  scrollToPageSection,
   pickCount,
   pickElements
 } from '../services/preview/inspect'
@@ -297,7 +299,18 @@ export function registerProjectHandlers(): void {
       .safeParse([projectId, path])
     if (!a.success) return err('That page address is not valid.', 'INVALID_PATH')
     return toResult('PREVIEW_GO_FAILED', async () => {
-      await goToPage(siteView(), runningUrl(a.data[0]), a.data[1])
+      // A tab already on the site goes there (its address follows); else a new tab opens it.
+      const [id, path] = a.data
+      const site = runningUrl(id)
+      const page = new URL(path, site)
+      if (page.origin !== new URL(site).origin) throw new Error('That page is not on the site.')
+      const onSite = showTabOnSite(site)
+      if (onSite) await goToPage(onSite, site, path)
+      else if (openTab(page.href) === null) throw new Error('The preview is not showing yet.')
+      else {
+        const opened = previewContents()
+        if (opened) await scrollToPageSection(opened, site, path)
+      }
       return null
     })
   })

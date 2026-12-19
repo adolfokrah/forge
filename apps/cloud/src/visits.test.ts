@@ -132,6 +132,31 @@ describe('the counter wrapper at run time', () => {
     expect(await free.text()).toBe('site')
   })
 
+  it('leaves out robot files and visits from cloud data centres', async () => {
+    const mod = await load(`export default { fetch() { return new Response('site') } }`)
+    const { rows, env: e } = env()
+    const app = mod.default as { fetch: Function }
+    const waits: Promise<unknown>[] = []
+    const ctx = { waitUntil: (p: Promise<unknown>) => waits.push(p) }
+    const as = (path: string, asn?: number) =>
+      Object.assign(
+        new Request(`https://bakery.example${path}`, {
+          headers: { accept: 'text/html,*/*', 'user-agent': 'Mozilla/5.0' }
+        }),
+        { cf: { asn, country: 'US' } }
+      )
+    for (const path of ['/robots.txt', '/sitemap.xml', '/llms.txt', '/.well-known/x'])
+      await app.fetch(as(path), e, ctx)
+    await app.fetch(as('/', 16509), e, ctx) // AWS
+    await Promise.all(waits)
+    expect(rows).toHaveLength(0)
+    await app.fetch(as('/'), e, ctx)
+    await app.fetch(as('/about.html', 3320), e, ctx) // a home internet provider
+    await app.fetch(as('/install', 13335), e, ctx) // Cloudflare WARP: real people
+    await Promise.all(waits)
+    expect(rows).toHaveLength(3)
+  })
+
   it('hides the bindings from an object export, in fetch and in its other handlers', async () => {
     const mod = await load(`export default {
       fetch(req, env) { return new Response(Object.keys(env).sort().join(',')) },

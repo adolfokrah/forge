@@ -64,6 +64,29 @@ export function sameAddress(a: string, b: string): boolean {
   }
 }
 
+const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
+
+/**
+ * Whether `url` is on the site at `previewUrl`. A local server answers as localhost,
+ * 127.0.0.1 and [::1] alike (Forge itself shows 127.0.0.1 as localhost), so those count
+ * as one site on the same port; anything else needs the same origin.
+ */
+export function onPreviewSite(url: string, previewUrl: string): boolean {
+  try {
+    const a = new URL(url)
+    const b = new URL(previewUrl)
+    if (a.origin === b.origin) return true
+    return (
+      a.protocol === b.protocol &&
+      a.port === b.port &&
+      LOOPBACK.has(a.hostname) &&
+      LOOPBACK.has(b.hostname)
+    )
+  } catch {
+    return false
+  }
+}
+
 /**
  * What "Open in your browser" opens: the tab's address when it's a web page (https, or
  * the person's own site), else the site's home page.

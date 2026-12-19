@@ -1,0 +1,49 @@
+# Forge
+
+> Forge is a free, open-source desktop app for Mac, Windows and Linux that builds websites, web apps, mobile apps, desktop apps, designs and videos from plain-language requests. It runs on the AI you already have: Claude Code, ChatGPT (Codex), DeepSeek, Gemini, or OpenCode's 100+ models, including free ones. No coding experience needed.
+
+Everything happens inside Forge: describe what you want in the chat, watch it get built in a live preview, change it by pointing at it, and publish it. Every project is an ordinary folder of code on your computer that you own.
+
+## What you can make
+
+- Websites and web apps, previewed live while Forge builds them
+- Mobile apps for iPhone and Android: scan a QR code to try the app on your own phone, then get it ready for the App Store and Google Play
+- Desktop apps for Mac, Windows and Linux, with installers you can share
+- Designs: several options side by side on a Design board, before anything is built
+- Videos: launch films, promos, explainers and social clips, exported as video files
+
+## How it works
+
+- Type what you want in the chat; attach photos, screenshots, PDFs, a Figma export or a link to a site you like
+- Click or draw on any part of the preview and say what to change
+- Big requests get a short to-do list first, then are built step by step
+- Every change is saved as a version you can go back to
+- Connectors add payments (Stripe, Paystack), shops and bookings (Cashiar), data, files and accounts (Neon), email (Resend, your own mailbox), issues (Jira, Linear, Notion), error tracking (Sentry, Datadog), product analytics (PostHog) and AI images, video and voice (Higgsfield, Runway, ElevenLabs, HeyGen)
+- Save projects to GitHub, or open a project you already have there
+
+## Pricing
+
+- The app: free, every feature, unlimited projects. Forge does not charge for AI; you use your own AI plan or API key, or free OpenCode models
+- Hosting (optional, $0/month): publish 1 site at a free forge-app.site address, with visitor analytics and 100,000 server requests a month
+- Hosting Pro ($9/month): up to 5 sites, 2 custom domains per site with https, 2 million server requests a month
+
+## Download
+
+- [Mac (Apple silicon)](https://forgeai.run/install?os=mac&download=1)
+- [Mac (Intel)](https://forgeai.run/install?os=mac&file=intel&download=1)
+- [Windows](https://forgeai.run/install?os=windows&download=1)
+- [Linux](https://forgeai.run/install?os=linux&download=1)
+
+## Pages
+
+- [Home](https://forgeai.run/): features, pricing and frequently asked questions
+- [About](https://forgeai.run/about): why Forge exists and who makes it
+- [Changelog](https://forgeai.run/changelog): what's new in each version
+- [Support](https://forgeai.run/support): getting help
+- [Source code on GitHub](https://github.com/adolfokrah/forge)
+
+## Optional
+
+- [Privacy](https://forgeai.run/privacy)
+- [Terms](https://forgeai.run/terms)
+- [Code signing policy](https://forgeai.run/code-signing)

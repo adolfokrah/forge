@@ -1,5 +1,6 @@
 import type { WebContents, WebFrameMain } from 'electron'
 import { scrollToSection } from './page-shot'
+import { onPreviewSite } from './view-rules'
 import type { PickedElement } from '@shared/models'
 import { CLEAN, PAGE_INFO, picker, PLACE, SITE_COMPONENTS } from './inspect-scripts'
 import { clamp, type Rect } from './rect'
@@ -11,15 +12,7 @@ export type { Rect } from './rect'
 
 /** The frame showing the preview in `contents` (the preview's view), found by its URL. */
 export function previewFrame(contents: WebContents, previewUrl: string): WebFrameMain | null {
-  const origin = new URL(previewUrl).origin
-  const sameOrigin = (url: string): boolean => {
-    try {
-      return new URL(url).origin === origin
-    } catch {
-      return false
-    }
-  }
-  return contents.mainFrame.framesInSubtree.find((f) => sameOrigin(f.url)) ?? null
+  return contents.mainFrame.framesInSubtree.find((f) => onPreviewSite(f.url, previewUrl)) ?? null
 }
 
 /** Screenshot of part of `contents` (the window, or the preview's view), as PNG bytes. */
@@ -115,7 +108,7 @@ export async function pageInfo(
   return (await frame.executeJavaScript(PAGE_INFO).catch(() => null)) as PageInfo | null
 }
 
-/** Sends the preview to another page of the same site. */
+/** Sends a tab that's on the site to another page of it (the address bar follows). */
 export async function goToPage(
   contents: WebContents,
   previewUrl: string,
@@ -127,8 +120,18 @@ export async function goToPage(
   await frame.executeJavaScript(
     `(() => { const u = new URL(${JSON.stringify(path)}, location.origin); if (u.origin === location.origin) location.assign(u.href) })()`
   )
-  // A section (/#pricing): once the page has drawn, scroll to it (sites that draw after
-  // loading miss the browser's own jump).
+  await scrollToPageSection(contents, previewUrl, path)
+}
+
+/**
+ * A section (/#pricing): once the page has drawn, scrolls to it (sites that draw after
+ * loading miss the browser's own jump).
+ */
+export async function scrollToPageSection(
+  contents: WebContents,
+  previewUrl: string,
+  path: string
+): Promise<void> {
   const section = decodeURIComponent(new URL(path, 'http://x').hash.slice(1))
   if (!section) return
   for (const wait of [300, 900, 1800]) {

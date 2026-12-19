@@ -11,6 +11,7 @@ import type { Rect } from './rect'
 import {
   addressToUrl,
   freshHeaders,
+  onPreviewSite,
   outsideUrl,
   previewMayOpen,
   sameAddress,
@@ -357,6 +358,21 @@ export function siteContents(): WebContents | null {
 export function showSiteTab(): void {
   const t = siteTab()
   if (t && active !== t.id) switchTab(t.id)
+}
+
+/**
+ * Shows a tab that's on the site at `siteUrl` (the one showing first, then the site's own,
+ * then any other) and returns its page, or null when no tab is on the site.
+ */
+export function showTabOnSite(siteUrl: string): WebContents | null {
+  const on = (t: Tab | undefined): boolean =>
+    !!t && !t.view.webContents.isDestroyed() && onPreviewSite(t.view.webContents.getURL(), siteUrl)
+  const shownTab = activeTab()
+  const site = siteTab()
+  const t = on(shownTab) ? shownTab : on(site) ? site : tabs.find(on)
+  if (!t) return null
+  if (active !== t.id) switchTab(t.id)
+  return t.view.webContents
 }
 
 /** The project whose site the preview shows (its tabs belong to it). */

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { unwrap } from '@renderer/lib/query'
-import { showSite } from '@renderer/features/preview/lib/show-site'
+import { showBrowser } from '@renderer/features/preview/lib/show-site'
 import { openPreviewPage, previewShot } from '@renderer/queries/preview'
 import { shotKey } from '../lib/page-label'
 
@@ -27,8 +27,10 @@ export function usePreviewCard({
     gcTime: Infinity,
     retry: 1
   })
+  // The Preview shows; main picks the tab: one already on the site goes to the page, else
+  // a new tab opens it.
   const open = (): void => {
-    showSite(projectId)
+    showBrowser(projectId)
     openPreviewPage(projectId, path)
   }
   return { shot, open }
