@@ -234,13 +234,9 @@ details > summary::-webkit-details-marker {
   animation: blur-in 1000ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   animation-delay: var(--d, 0ms);
 }
+/* Starts faint, not invisible: the browser then counts the hero text as painted at once
+   (Largest Contentful Paint), instead of when its fade-in ends. */
 @keyframes blur-in {
-  from { opacity: 0; filter: blur(14px); transform: translateY(14px); }
-}
-/* Headline words: faint, not invisible, at the start (the page's largest text, so the
-   browser measures load speed by when it first shows). */
-.blur-in--soft { animation-name: blur-in-soft; }
-@keyframes blur-in-soft {
   from { opacity: 0.2; filter: blur(14px); transform: translateY(14px); }
 }
 

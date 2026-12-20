@@ -16,7 +16,7 @@ export function BlurWords({
       {text.split(' ').map((w, i, all) => (
         <span
           key={i}
-          className="blur-in blur-in--soft inline-block"
+          className="blur-in inline-block"
           style={{ '--d': `${start + i * step}ms` } as React.CSSProperties}
         >
           {w}

@@ -4,12 +4,12 @@ Dark, quiet, Linear/Resend-like. Keep new pages consistent with these.
 
 ## Stack and speed
 - Astro, built to static pages (src/pages/*.astro, wrapped in src/layouts/Layout.astro with each page's title and description). Forge publishes dist/ as plain files: no server code.
-- Sections are React components rendered to HTML at build time. Only parts people interact with load React, as islands: download buttons (client:idle or client:visible), the feature showcase (client:visible), the hero tower (client:media, desktop only), the install page (client:only) and the hero Forge window.
+- Sections are React components rendered to HTML at build time. Only parts people interact with load React, as islands: download buttons (client:idle or client:visible), the feature showcase (client:visible), the hero tower (client:media, desktop only), the install page (client:only) and the hero Forge window (client:idle).
 - A React component inside another React component can't be its own island, so sections holding a download button are .astro files (SiteNav, SiteFooter, Hero, Pricing, FinalCta, ClosingPanel).
-- The hero Forge window (AppMockLazy) loads after the page has finished loading, behind a placeholder of the same size. The feature cards draw their contents once their section's island starts (useMounted). Keep heavy photos and fonts out of the first load.
+- The hero Forge window (AppMockLazy) is rendered as a same-size placeholder in the HTML; its island starts when the browser is idle (client:idle, never client:only, so React stays out of the first paint) and loads the real window once the page has loaded and it is near the screen. The feature cards draw their contents once their section's island starts (useMounted). Keep heavy photos and fonts out of the first load.
 - Fonts are self-hosted with Fontsource (Geist, Google Sans Flex, Instrument Serif, Archivo Black); no Google Fonts links. The Geist file is preloaded in the layout.
 - Every image is WebP (the site and the Design board frames), except favicon.png and apple-touch-icon.png, which browsers and iPhones expect as PNG. Drop a new JPEG or PNG in public/, run pnpm images to make its WebP (photos are capped at the width the site needs), point the code at the .webp and delete the original.
-- Hero headline words start faint, not invisible (.blur-in--soft), so the browser counts the headline as painted at once (Largest Contentful Paint).
+- Every hero fade-in (.blur-in) starts faint (opacity 0.2), never invisible, so the browser counts the hero text as painted at once (Largest Contentful Paint). Text that starts at opacity 0 only counts when its fade ends, which cost about 3 seconds on phones.
 - Check speed with Lighthouse (mobile) on a production build (pnpm build, then astro preview).
 
 ## Colour (Tailwind theme tokens in src/styles.css)
