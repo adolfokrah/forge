@@ -22,8 +22,8 @@ export function UserMessage({
         <Bubble variant={null} className={cn('max-w-[82%]', withAttachments && 'max-w-[85%]')}>
           <BubbleContent
             className={cn(
-              'rounded-[16px] border border-line bg-ink-2 px-[14px] py-[8px] text-[14px] leading-[1.5] text-paper [overflow-wrap:anywhere]',
-              withAttachments && 'rounded-[14px] border-0 bg-ink-3 px-[13px] py-[9px]'
+              'rounded-[14px] border-0 bg-bubble px-[14px] py-[9px] text-[14px] leading-[1.5] text-paper [overflow-wrap:anywhere]',
+              withAttachments && 'px-[13px]'
             )}
           >
             <UserText text={text} />

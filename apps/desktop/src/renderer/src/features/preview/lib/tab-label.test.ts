@@ -8,6 +8,8 @@ const tab = (over: Partial<PreviewTab>): PreviewTab => ({
   title: '',
   url: '',
   loading: false,
+  canGoBack: false,
+  canGoForward: false,
   ...over
 })
 

@@ -9,8 +9,10 @@
 @import 'tailwindcss/utilities.css' layer(utilities);
 @import 'tw-animate-css';
 @import '@fontsource-variable/google-sans-flex';
+@import '@fontsource-variable/geist';
 @import '@fontsource-variable/google-sans-code';
 @import './theme.css';
+@import './panels.css';
 @import './workbench.css' layer(legacy);
 @import './tour.css' layer(legacy);
 @import './tour-site.css' layer(legacy);
@@ -66,6 +68,12 @@
   --color-line-strong: var(--line-strong);
   --color-line-soft: var(--line-soft);
   --color-ink-hover: var(--ink-hover);
+  --color-window: var(--window);
+  --color-row-field: var(--row-field);
+  --color-composer: var(--composer);
+  --color-bubble: var(--bubble);
+  --color-strip: var(--strip);
+  --color-strip-on: var(--strip-on);
   --color-field: var(--field);
   --color-link: var(--link);
   --color-diff-add: var(--diff-add);

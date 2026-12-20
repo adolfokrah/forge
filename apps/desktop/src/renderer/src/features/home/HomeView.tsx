@@ -50,7 +50,7 @@ export function HomeView(): React.JSX.Element {
       ) : (
         <RecentProjects />
       )}
-      <div className="flex w-full max-w-[640px] flex-col gap-2 empty:hidden">
+      <div className="mt-4 flex w-full max-w-[640px] flex-col gap-2 empty:hidden">
         <LimitNotice model={box.model} />
         {box.error && <span className="mt-3 text-[13px] text-destructive">{box.error}</span>}
       </div>

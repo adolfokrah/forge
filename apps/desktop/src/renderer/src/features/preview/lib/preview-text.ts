@@ -21,11 +21,11 @@ function hostOf(url: string | null): string {
   }
 }
 
-/** The Select toolbar's count, or how to start. */
+/** The Annotate bar's count of notes, or how to start. */
 export function pickCountText(count: number): string {
   return count
-    ? `${count} selected · click one again to unselect it`
-    : 'Click the parts you want to change'
+    ? `${count === 1 ? '1 note' : `${count} notes`} · click a mark to edit it`
+    : 'Click anything on the page to add a note'
 }
 
 /** The commands a run approval would allow, one line each. */

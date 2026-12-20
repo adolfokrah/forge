@@ -67,9 +67,9 @@ button.primary{margin-left:4px;background:${c.pill};color:${c.fg};font-weight:50
 button.primary:hover:not(:disabled){background:${c.pillHover}}
 button:disabled{opacity:.45;cursor:default}
 </style></head><body><div class="bar" role="toolbar" aria-label="Select parts of the page">
-<span class="count" id="count">Click the parts you want to change</span><span class="sep"></span>
+<span class="count" id="count">Click anything on the page to add a note</span><span class="sep"></span>
 <button id="draw">Draw</button><button id="clear" disabled>Clear</button><button id="cancel">Cancel</button>
-<button id="finish" class="primary" disabled>+ Attach to message</button></div>
+<button id="finish" class="primary" disabled>Save</button></div>
 <script>
 for (const id of ['draw', 'clear', 'cancel', 'finish'])
   document.getElementById(id).onclick = () => console.log('forge-pick-bar:' + id)

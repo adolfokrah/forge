@@ -145,6 +145,8 @@ export interface PickedElement {
   text: string
   html: string
   image: Uint8Array
+  /** What the person typed about it in Annotate's note popover. */
+  comment?: string
   /** Picked in an Artifacts frame (its id) rather than on the live site. */
   frame?: string
   /** "Build this": the brief the AI follows (.forge/artifacts/briefs/…). */

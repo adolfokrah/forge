@@ -34,7 +34,7 @@ export function Composer({ projectId }: { projectId: string }): React.JSX.Elemen
   const voice = useVoiceInput(c.text, c.type)
   const sending = useSendAfterVoice(voice, c.submit, chat.chatId || projectId)
   return (
-    <div className="flex-none px-[12px] pb-[12px] group-data-[wide]/chat:mx-auto group-data-[wide]/chat:w-full group-data-[wide]/chat:max-w-[820px]">
+    <div className="flex-none px-[12px] pb-[12px] mx-auto w-full max-w-[820px]">
       {c.queued.length > 0 && (
         <QueueList
           queued={c.queued}
@@ -48,7 +48,7 @@ export function Composer({ projectId }: { projectId: string }): React.JSX.Elemen
       <InputGroup
         data-testid="composer"
         className={cn(
-          'relative h-auto flex-col items-stretch gap-0 rounded-[16px] border-line-strong bg-ink-hover px-[12px] pt-[12px] pb-[8px] dark:bg-ink-hover',
+          'relative h-auto flex-col items-stretch gap-0 rounded-[16px] border-line-strong bg-composer px-[12px] pt-[12px] pb-[8px] dark:bg-composer',
           'has-[[data-slot=input-group-control]:focus-visible]:border-[color-mix(in_srgb,var(--paper)_30%,transparent)] has-[[data-slot=input-group-control]:focus-visible]:ring-0'
         )}
         // Drops are caught by the whole chat column (ChatPane); pasting stays here.

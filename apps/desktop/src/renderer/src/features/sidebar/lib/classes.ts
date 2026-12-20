@@ -13,7 +13,7 @@ export const FADE_FOR_DELETE =
   'group-hover/chat:[mask-image:linear-gradient(to_right,#000_calc(100%-28px),transparent_calc(100%-12px))] group-focus-within/chat:[mask-image:linear-gradient(to_right,#000_calc(100%-28px),transparent_calc(100%-12px))]'
 
 /** The Search row: a filled field, one step off the sidebar's own background. */
-export const SEARCH_ROW = 'mb-1 bg-ink-2 hover:bg-ink-hover'
+export const SEARCH_ROW = 'mb-1 bg-row-field hover:bg-ink-hover'
 
 /** The faint small rows: "Show 6 more", "All projects". */
 export const MORE_ROW = 'text-[13px] text-text-faint'

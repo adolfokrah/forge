@@ -11,7 +11,9 @@ const tab = (id: number, title: string, site = false): PreviewTab => ({
   site,
   title,
   url: `https://example.com/${id}`,
-  loading: false
+  loading: false,
+  canGoBack: false,
+  canGoForward: false
 })
 
 function Probe(): React.JSX.Element {

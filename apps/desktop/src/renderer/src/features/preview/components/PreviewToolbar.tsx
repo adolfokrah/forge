@@ -50,7 +50,7 @@ export function PreviewToolbar({
           size="icon"
           title="Back"
           className={NAV_BUTTON}
-          disabled={!tab}
+          disabled={!tab?.canGoBack}
           onClick={() => tab && previewTab('back', tab.id)}
         >
           <Icon name="arrow-left" />
@@ -60,7 +60,7 @@ export function PreviewToolbar({
           size="icon"
           title="Forward"
           className={NAV_BUTTON}
-          disabled={!tab}
+          disabled={!tab?.canGoForward}
           onClick={() => tab && previewTab('forward', tab.id)}
         >
           <Icon name="arrow-right" />
@@ -73,7 +73,7 @@ export function PreviewToolbar({
           disabled={!tab}
           onClick={() => tab && previewTab('reload', tab.id)}
         >
-          <Icon name="refresh" />
+          <Icon name="reload" />
         </Button>
       </div>
       {tab ? <TabAddress tab={tab} note={note} /> : <EmptyAddress />}

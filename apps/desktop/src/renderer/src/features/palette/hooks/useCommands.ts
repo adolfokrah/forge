@@ -72,6 +72,12 @@ export function useCommands(): Command[] {
         run: () => ui.setTourOpen(true)
       },
       {
+        id: 'whatsnew',
+        icon: 'sparkle',
+        label: 'Help: What’s New',
+        run: () => ui.setWhatsNewOpen(true)
+      },
+      {
         id: 'open',
         icon: 'folder-opened',
         label: `Project: Open from This ${COMPUTER}…`,
@@ -194,6 +200,30 @@ export function useCommands(): Command[] {
         icon: 'color-mode',
         label: 'Preferences: Color Theme: Light Modern',
         run: () => ui.setTheme('light')
+      },
+      {
+        id: 'theme-orca-dark',
+        icon: 'color-mode',
+        label: 'Preferences: Color Theme: Orca Dark',
+        run: () => ui.setTheme('orca-dark')
+      },
+      {
+        id: 'theme-orca-light',
+        icon: 'color-mode',
+        label: 'Preferences: Color Theme: Orca Light',
+        run: () => ui.setTheme('orca-light')
+      },
+      {
+        id: 'theme-ember',
+        icon: 'color-mode',
+        label: 'Preferences: Color Theme: Ember',
+        run: () => ui.setTheme('ember')
+      },
+      {
+        id: 'theme-moss',
+        icon: 'color-mode',
+        label: 'Preferences: Color Theme: Moss',
+        run: () => ui.setTheme('moss')
       },
       {
         id: 'theme-system',

@@ -14,6 +14,7 @@ import { usePreviewPageError } from './hooks/usePreviewPageError'
 import { PreviewErrorBar } from './components/PreviewErrorBar'
 import { usePreviewView } from './hooks/usePreviewView'
 import { usePreviewTabs } from './hooks/usePreviewTabs'
+import { useRecordVisits } from './hooks/useRecordVisits'
 import { PreviewOutsideBar } from './components/PreviewOutsideBar'
 import { PreviewAttachedBar } from './components/PreviewAttachedBar'
 import { usePreviewServer } from './hooks/usePreviewServer'
@@ -56,6 +57,7 @@ export function PreviewPane({
   const pageError = usePreviewPageError(projectId)
   // Pages the site (or the AI) opened in other tabs (shown in the pane's tab row).
   const { tabs, active } = usePreviewTabs()
+  useRecordVisits(tabs)
   const shownTab = tabs.find((t) => t.id === active) ?? null
   const openPage = useOpenInBrowser(projectId, shownTab, url)
   const backHome = (): void => setReloadKey((k) => k + 1)

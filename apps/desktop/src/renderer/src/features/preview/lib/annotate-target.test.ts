@@ -7,7 +7,9 @@ const tab = (url: string, site = false): PreviewTab => ({
   site,
   title: '',
   url,
-  loading: false
+  loading: false,
+  canGoBack: false,
+  canGoForward: false
 })
 
 describe('canAnnotate', () => {

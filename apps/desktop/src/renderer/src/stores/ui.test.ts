@@ -22,6 +22,14 @@ describe('Settings navigation', () => {
     expect(useUi.getState().settingsSection!.n).toBe(first + 1)
   })
 
+  it('remembers the page picked in the nav, so Settings reopens there', () => {
+    useUi.getState().openAppSettings()
+    useUi.getState().pickSettingsPage('appearance', null)
+    useUi.getState().closeAppSettings()
+    useUi.getState().openAppSettings()
+    expect(useUi.getState().settingsPick).toEqual({ id: 'appearance', request: null })
+  })
+
   it('remembers where it came from when opened again from Settings', () => {
     useUi.getState().openAppSettings()
     useUi.getState().openAppSettings('notes')

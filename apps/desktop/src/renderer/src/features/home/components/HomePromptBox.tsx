@@ -32,7 +32,7 @@ export function HomePromptBox({
   const sending = useSendAfterVoice(voice, () => void start(), 'home')
   return (
     <InputGroup
-      className="h-auto w-full max-w-[640px] flex-col items-stretch rounded-[16px] border-line-strong bg-ink-hover px-[14px] pt-4 pb-[10px] has-[[data-slot=input-group-control]:focus-visible]:border-line-strong has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:bg-ink-hover"
+      className="h-auto w-full max-w-[640px] flex-col items-stretch rounded-[16px] border-line-strong bg-composer px-[14px] pt-4 pb-[10px] has-[[data-slot=input-group-control]:focus-visible]:border-line-strong has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:bg-composer"
       {...dropHandlers((f) => void att.addFiles(f))}
     >
       <AttachmentTray drafts={att.drafts} error={att.error} onRemove={att.remove} />

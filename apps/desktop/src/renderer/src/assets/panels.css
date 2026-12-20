@@ -1,0 +1,17 @@
+/*
+ * Flat panels (Settings › Appearance): the chat, the panel and the pages run edge to edge,
+ * split by a hairline, instead of floating as rounded cards a gap apart. Not in a layer on
+ * purpose: Tailwind's utilities (p-2, rounded-xl, border) sit in a layer, and unlayered
+ * styles beat them.
+ */
+html[data-panels='flat'] .panel-group {
+  padding: 0;
+}
+html[data-panels='flat'] .panel-card {
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+}
+html[data-panels='flat'] .panel-sash {
+  width: 5px;
+  margin-inline: -2px;
+}

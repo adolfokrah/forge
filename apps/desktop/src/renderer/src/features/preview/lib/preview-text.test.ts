@@ -20,8 +20,8 @@ describe('addressParts', () => {
 
 describe('pickCountText', () => {
   it('counts what is selected', () => {
-    expect(pickCountText(0)).toBe('Click the parts you want to change')
-    expect(pickCountText(2)).toBe('2 selected · click one again to unselect it')
+    expect(pickCountText(0)).toBe('Click anything on the page to add a note')
+    expect(pickCountText(2)).toBe('2 notes · click a mark to edit it')
   })
 })
 

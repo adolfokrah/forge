@@ -75,7 +75,7 @@ export function ProjectPage({ projectId }: { projectId: string }): React.JSX.Ele
       <div className="flex min-h-0 min-w-0 flex-1" hidden={!!fullPage}>
         <ResizablePanelGroup
           orientation="horizontal"
-          className="min-h-0 min-w-0 flex-1 p-2 [&>[data-panel]]:overflow-hidden! [&>[data-panel]>div]:overflow-hidden!"
+          className="panel-group min-h-0 min-w-0 flex-1 p-2 [&>[data-panel]]:overflow-hidden! [&>[data-panel]>div]:overflow-hidden!"
           groupRef={groupRef}
           {...layout}
         >

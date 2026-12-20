@@ -1,3 +1,4 @@
+import type { ThemeId } from '@renderer/lib/themes'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
@@ -17,6 +18,12 @@ interface UiState {
   logsOpen: boolean
   /** A Settings section to jump to when it opens (e.g. "skills" from the chat). */
   settingsSection: { n: number; id: string } | null
+  /** The Settings page last picked in its nav, and which jump request was current then. Remembered across launches. */
+  settingsPick: { id: string; request: number | null } | null
+  /** The Projects page as cards or as a list (like Home's recent projects). Remembered across launches. */
+  projectsLayout: 'grid' | 'list'
+  /** The chat, panel and pages as rounded cards a gap apart, or flat columns split by a line. Remembered across launches. */
+  panels: 'rounded' | 'flat'
   /** Asks the project page to open its Connectors tab (optionally at one connector). */
   connectorsRequest: { n: number; id: string | null }
   /** Text for the chat box, e.g. a "Try asking" example picked in Connectors. */
@@ -25,8 +32,12 @@ interface UiState {
   palette: boolean
   /** The welcome tour dialog (first time after Setup, or from the palette). */
   tourOpen: boolean
+  /** The "What's new" dialog (opened from the sidebar card or the palette). */
+  whatsNewOpen: boolean
+  /** The version whose notes the sidebar card offers (null: no card). Not saved. */
+  whatsNewPending: string | null
   /** Dark Modern, Light Modern, or follow macOS. Remembered across launches. */
-  theme: 'dark' | 'light' | 'system'
+  theme: ThemeId
   /** Why Billing was opened (e.g. "site too big"), shown on its Plan page. Null when none. */
   billing: { n: number; tab: BillingTab; reason: string | null } | null
   /** Rename / remove / trash the open project, started from the palette. */
@@ -47,11 +58,16 @@ interface UiState {
   toggleLogs: () => void
   /** Settings for the open project (secrets, skills, notes, permissions), optionally at one section. */
   openSettings: (section?: string) => void
+  pickSettingsPage: (id: string, request: number | null) => void
+  setProjectsLayout: (layout: 'grid' | 'list') => void
+  setPanels: (panels: 'rounded' | 'flat') => void
   openConnectors: (id?: string) => void
   setDraft: (text: string) => void
   setPalette: (open: boolean) => void
   setTourOpen: (open: boolean) => void
-  setTheme: (theme: 'dark' | 'light' | 'system') => void
+  setWhatsNewOpen: (open: boolean) => void
+  setWhatsNewPending: (version: string | null) => void
+  setTheme: (theme: ThemeId) => void
   /** Settings at Billing › Plan, Usage or Invoices, optionally saying why (e.g. site too big). */
   openBilling: (tab?: BillingTab, reason?: string | null) => void
   closeBilling: () => void
@@ -89,10 +105,15 @@ export const useUi = create<UiState>()(
       paneHidden: false,
       logsOpen: false,
       settingsSection: null,
+      settingsPick: null,
+      projectsLayout: 'grid',
+      panels: 'flat',
       connectorsRequest: { n: 0, id: null },
       draft: { n: 0, text: '' },
       palette: false,
       tourOpen: false,
+      whatsNewOpen: false,
+      whatsNewPending: null,
       theme: 'dark',
       billing: null,
       projectAction: null,
@@ -125,6 +146,8 @@ export const useUi = create<UiState>()(
       setDraft: (text) => set((s) => ({ draft: { n: s.draft.n + 1, text } })),
       setPalette: (palette) => set({ palette }),
       setTourOpen: (tourOpen) => set({ tourOpen }),
+      setWhatsNewOpen: (whatsNewOpen) => set({ whatsNewOpen }),
+      setWhatsNewPending: (whatsNewPending) => set({ whatsNewPending }),
       setTheme: (theme) => set({ theme }),
       openBilling: (tab = 'plan', reason = null) => {
         set((s) => ({ billing: { n: (s.billing?.n ?? 0) + 1, tab, reason } }))
@@ -152,6 +175,9 @@ export const useUi = create<UiState>()(
               : s.settingsSection
           }
         }),
+      setProjectsLayout: (projectsLayout) => set({ projectsLayout }),
+      setPanels: (panels) => set({ panels }),
+      pickSettingsPage: (id, request) => set({ settingsPick: { id, request } }),
       closeAppSettings: () => set((s) => ({ page: s.beforeSettings })),
       seeHistory: (projectId, newest) =>
         set((s) =>
@@ -162,12 +188,22 @@ export const useUi = create<UiState>()(
     }),
     {
       name: 'forge.ui',
+      // 2: Flat panels became the default, so the 'rounded' every earlier launch saved by default is dropped.
+      version: 2,
+      migrate: (state) => {
+        const rest = { ...(state as Record<string, unknown>) }
+        delete rest.panels
+        return rest as never
+      },
       partialize: (s) => ({
         sidebarOpen: s.sidebarOpen,
         chatHidden: s.chatHidden,
         paneHidden: s.paneHidden,
         logsOpen: s.logsOpen,
         theme: s.theme,
+        settingsPick: s.settingsPick,
+        projectsLayout: s.projectsLayout,
+        panels: s.panels,
         historySeen: s.historySeen
       })
     }

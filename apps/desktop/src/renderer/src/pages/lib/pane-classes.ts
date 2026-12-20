@@ -8,11 +8,11 @@ export const ROW_ICON_BUTTON =
 export const WELL = 'flex min-h-0 flex-1 flex-col overflow-hidden border-t border-line bg-ink'
 
 /** The chat and the panel: cards floating on the window, a gap apart (see SASH). */
-export const CARD = 'h-full overflow-hidden rounded-xl border border-line bg-ink-2'
+export const CARD = 'panel-card h-full overflow-hidden rounded-xl border border-line bg-ink-2'
 
 /**
  * The chat | panel drag handle: the 8px gap between the two cards, showing a short brand
  * line while hovered or dragged.
  */
 export const SASH =
-  'mx-0 w-2 before:bg-transparent after:inset-x-[3px] after:inset-y-3 after:rounded-full after:bg-transparent after:transition-colors hover:after:bg-brand focus-visible:after:bg-brand data-[separator=active]:after:bg-brand'
+  'panel-sash mx-0 w-2 before:bg-transparent after:inset-x-[3px] after:inset-y-3 after:rounded-full after:bg-transparent after:transition-colors hover:after:bg-brand focus-visible:after:bg-brand data-[separator=active]:after:bg-brand'

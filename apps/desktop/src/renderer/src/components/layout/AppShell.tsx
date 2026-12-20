@@ -38,7 +38,7 @@ export function AppShell({ children }: { children: React.ReactNode }): React.JSX
           className={cn('before:bg-transparent', !sidebarOpen && 'pointer-events-none invisible')}
         />
         <ResizablePanel id="page" minSize={600}>
-          <SidebarInset className="flex h-full min-h-0 min-w-0 flex-1 flex-row bg-ink">
+          <SidebarInset className="flex h-full min-h-0 min-w-0 flex-1 flex-row bg-window">
             {children}
           </SidebarInset>
         </ResizablePanel>

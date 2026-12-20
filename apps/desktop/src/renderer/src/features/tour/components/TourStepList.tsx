@@ -1,10 +1,10 @@
 import { Tabs, TabsList, TabsTrigger } from '@renderer/components/ui/tabs'
 import { cn } from '@renderer/lib/cn'
-import type { TourStep } from '../lib/steps'
 
 /**
  * The tour's steps in a row above the clip: number and name, with a thin bar under each
- * that fills as its clip plays (full for the ones already seen).
+ * that fills as its clip plays (full for the ones already seen). Also the row of the
+ * "What's new" dialog.
  */
 export function TourStepList({
   steps,
@@ -12,7 +12,7 @@ export function TourStepList({
   played,
   onPick
 }: {
-  steps: TourStep[]
+  steps: { id: string; label: string }[]
   index: number
   /** How much of the playing clip has played, 0 to 1. */
   played: number
@@ -23,7 +23,11 @@ export function TourStepList({
       value={steps[index].id}
       onValueChange={(id) => onPick(steps.findIndex((s) => s.id === id))}
     >
-      <TabsList variant="line" className="grid h-auto w-full grid-cols-4 gap-2 p-0">
+      <TabsList
+        variant="line"
+        className="grid h-auto w-full gap-2 p-0"
+        style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}
+      >
         {steps.map((s, i) => (
           <TabsTrigger
             key={s.id}

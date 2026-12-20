@@ -110,7 +110,7 @@ export function ProjectTabBar({
             ref={rowRef}
             variant="line"
             aria-label="Project tabs"
-            className="h-auto min-w-0 justify-start gap-[2px] overflow-x-auto overflow-y-hidden rounded-none p-0 [scrollbar-width:none] group-data-[orientation=horizontal]/tabs:h-[30px] [&::-webkit-scrollbar]:hidden"
+            className="app-no-drag h-auto min-w-0 justify-start gap-[2px] overflow-x-auto overflow-y-hidden rounded-none p-0 [scrollbar-width:none] group-data-[orientation=horizontal]/tabs:h-[30px] [&::-webkit-scrollbar]:hidden"
           >
             {/* Before the preview starts there are no browser tabs yet: the site's tab stands in. */}
             {order.ordered.map((key, index) => {

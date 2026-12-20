@@ -49,6 +49,21 @@ describe('picked elements', () => {
     expect(prompt).toContain('Its text: "Hello from Forge"')
     expect(prompt).toContain('.forge/attachments/element-h1-abc.png')
   })
+
+  it("includes the person's note about an element", () => {
+    const prompt = promptWithAttachments('Fix these', [
+      {
+        kind: 'element',
+        path: '.forge/attachments/element-button-abc.png',
+        selector: 'main > button',
+        tag: 'button',
+        text: 'Buy',
+        html: '<button>Buy</button>',
+        comment: 'Make this\nbigger'
+      }
+    ])
+    expect(prompt).toContain('The user\'s note on it: "Make this bigger"')
+  })
 })
 
 describe('files of any kind', () => {

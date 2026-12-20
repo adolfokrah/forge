@@ -19,10 +19,12 @@ export function useProjectsView(): {
   renamingId: string | null
   startRename: (id: string) => void
   doneRenaming: () => void
+  layout: 'grid' | 'list'
+  setLayout: (layout: 'grid' | 'list') => void
 } {
   const { projects, loaded } = useProjectList()
   const open = useProjects((s) => s.open)
-  const { go, setProjectPage, startNewProject } = useUi()
+  const { go, setProjectPage, startNewProject, projectsLayout, setProjectsLayout } = useUi()
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<ProjectSort>('recent')
   const [renamingId, setRenamingId] = useState<string | null>(null)
@@ -43,6 +45,8 @@ export function useProjectsView(): {
     newProject: startNewProject,
     renamingId,
     startRename: setRenamingId,
-    doneRenaming: () => setRenamingId(null)
+    doneRenaming: () => setRenamingId(null),
+    layout: projectsLayout,
+    setLayout: setProjectsLayout
   }
 }
