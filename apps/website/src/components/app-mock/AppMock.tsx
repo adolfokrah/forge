@@ -14,8 +14,8 @@ import { MockProjects } from './MockProjects'
 import { MockSidebar } from './MockSidebar'
 
 /** The window's size in the app's own pixels; it's shrunk to fit the page (only a little on phones). */
-const WIDTH = 1760
-const HEIGHT = 1050
+const WIDTH = 1680
+const HEIGHT = 1000
 
 /**
  * The Forge app drawn in HTML for the homepage hero, like the desktop app: the Strada shop
