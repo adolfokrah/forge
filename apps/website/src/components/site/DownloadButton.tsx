@@ -35,7 +35,7 @@ export function DownloadButton({ size = 'md' }: { size?: 'sm' | 'md' }): React.J
             Download<span className={sm ? 'max-sm:hidden' : ''}> for {OS_LABEL[os]}</span>
           </span>
         ) : (
-          'Download forgeAi'
+          'Download Forgeai'
         )}
       </a>
       <button

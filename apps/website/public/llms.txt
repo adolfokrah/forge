@@ -1,12 +1,12 @@
-# forgeAi
+# Forgeai
 
-> forgeAi is a free, open-source desktop app for Mac, Windows and Linux that builds websites, web apps, mobile apps, desktop apps, designs and videos from plain-language requests. It runs on the AI you already have: Claude Code, ChatGPT (Codex), DeepSeek, Gemini, or OpenCode's 100+ models, including free ones. No coding experience needed.
+> Forgeai is a free, open-source desktop app for Mac, Windows and Linux that builds websites, web apps, mobile apps, desktop apps, designs and videos from plain-language requests. It runs on the AI you already have: Claude Code, ChatGPT (Codex), DeepSeek, Gemini, or OpenCode's 100+ models, including free ones. No coding experience needed.
 
-Everything happens inside forgeAi: describe what you want in the chat, watch it get built in a live preview, change it by pointing at it, and publish it. Every project is an ordinary folder of code on your computer that you own.
+Everything happens inside Forgeai: describe what you want in the chat, watch it get built in a live preview, change it by pointing at it, and publish it. Every project is an ordinary folder of code on your computer that you own.
 
 ## What you can make
 
-- Websites and web apps, previewed live while forgeAi builds them
+- Websites and web apps, previewed live while Forgeai builds them
 - Mobile apps for iPhone and Android: scan a QR code to try the app on your own phone, then get it ready for the App Store and Google Play
 - Desktop apps for Mac, Windows and Linux, with installers you can share
 - Designs: several options side by side on a Design board, before anything is built
@@ -23,7 +23,7 @@ Everything happens inside forgeAi: describe what you want in the chat, watch it 
 
 ## Pricing
 
-- The app: free, every feature, unlimited projects. forgeAi does not charge for AI; you use your own AI plan or API key, or free OpenCode models
+- The app: free, every feature, unlimited projects. Forgeai does not charge for AI; you use your own AI plan or API key, or free OpenCode models
 - Hosting (optional, $0/month): publish 1 site at a free forge-app.site address, with visitor analytics and 100,000 server requests a month
 - Hosting Pro ($9/month): up to 5 sites, 2 custom domains per site with https, 2 million server requests a month
 
@@ -37,7 +37,7 @@ Everything happens inside forgeAi: describe what you want in the chat, watch it 
 ## Pages
 
 - [Home](https://forgeai.run/): features, pricing and frequently asked questions
-- [About](https://forgeai.run/about): why forgeAi exists and who makes it
+- [About](https://forgeai.run/about): why Forgeai exists and who makes it
 - [Changelog](https://forgeai.run/changelog): what's new in each version
 - [Support](https://forgeai.run/support): getting help
 - [Source code on GitHub](https://github.com/adolfokrah/forge)

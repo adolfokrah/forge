@@ -19,8 +19,8 @@ export type Step = { art: React.ReactNode; title: string; body: React.ReactNode 
 /** The install page for each system: title, lead, help and the three steps. */
 export const STEPS: Record<Os, { title: string; lead: string; help: string; steps: Step[] }> = {
   mac: {
-    title: 'Install forgeAi in three steps',
-    lead: 'It takes about a minute. forgeAi is free, and there’s nothing to sign up for.',
+    title: 'Install Forgeai in three steps',
+    lead: 'It takes about a minute. Forgeai is free, and there’s nothing to sign up for.',
     help: 'Pick the file for your computer. Not sure which Mac you have? Apple menu → About This Mac: “Apple M…” means Apple silicon, “Intel” means Intel.',
     steps: [
       {
@@ -60,16 +60,16 @@ export const STEPS: Record<Os, { title: string; lead: string; help: string; step
           </>
         ),
         title: 'Open Forge',
-        body: 'Open it from Applications. On first launch, forgeAi sets up what it needs for you.'
+        body: 'Open it from Applications. On first launch, Forgeai sets up what it needs for you.'
       }
     ]
   },
   windows: {
-    title: 'Install forgeAi on Windows',
-    lead: 'It takes about a minute. forgeAi is free, and there’s nothing to sign up for.',
+    title: 'Install Forgeai on Windows',
+    lead: 'It takes about a minute. Forgeai is free, and there’s nothing to sign up for.',
     help: STORE_WINDOWS
-      ? 'Prefer no warnings? Get forgeAi from the Microsoft Store. Either way, forgeAi for Windows needs a 64-bit PC.'
-      : 'Pick the file for your computer. forgeAi for Windows needs a 64-bit PC.',
+      ? 'Prefer no warnings? Get Forgeai from the Microsoft Store. Either way, Forgeai for Windows needs a 64-bit PC.'
+      : 'Pick the file for your computer. Forgeai for Windows needs a 64-bit PC.',
     steps: [
       {
         art: (
@@ -115,13 +115,13 @@ export const STEPS: Record<Os, { title: string; lead: string; help: string; step
           </>
         ),
         title: 'Open Forge',
-        body: 'Find it in the Start menu. On first launch, forgeAi sets up what it needs for you.'
+        body: 'Find it in the Start menu. On first launch, Forgeai sets up what it needs for you.'
       }
     ]
   },
   linux: {
-    title: 'Install forgeAi on Linux',
-    lead: 'It takes a minute or two. forgeAi is free, and there’s nothing to sign up for.',
+    title: 'Install Forgeai on Linux',
+    lead: 'It takes a minute or two. Forgeai is free, and there’s nothing to sign up for.',
     help: 'Need a different file? Pick the one for your computer.',
     steps: [
       {
@@ -160,7 +160,7 @@ export const STEPS: Record<Os, { title: string; lead: string; help: string; step
           </>
         ),
         title: 'Open Forge',
-        body: 'Open it from your apps (if you installed the .deb). On first launch, forgeAi sets up what it needs.'
+        body: 'Open it from your apps (if you installed the .deb). On first launch, Forgeai sets up what it needs.'
       }
     ]
   }

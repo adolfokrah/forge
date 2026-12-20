@@ -22,7 +22,7 @@ export function Showcase(): React.JSX.Element {
             className="mt-5 max-w-[56ch] text-lg leading-relaxed text-muted text-pretty"
           >
             Websites, mobile apps, desktop apps, designs and videos, all made by asking. Everything
-            happens inside forgeAi: no code editor, no hosting dashboard, no settings to copy around.
+            happens inside Forgeai: no code editor, no hosting dashboard, no settings to copy around.
           </p>
         </div>
 

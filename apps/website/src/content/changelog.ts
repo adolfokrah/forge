@@ -22,7 +22,7 @@ export const RELEASES: Release[] = [
         heading: 'New',
         items: [
           'Voice typing: click the mic beside Send and talk. Your words appear in the box as you speak, with a live wave, and nothing leaves your computer.',
-          'Grok Build (xAI) and Muse Code (Meta) are new AIs to choose from, with forgeAi’s tools and skills.',
+          'Grok Build (xAI) and Muse Code (Meta) are new AIs to choose from, with Forgeai’s tools and skills.',
           'Each chat keeps its own AI, model, thinking level and permissions.',
           'A finished reply folds its steps under one line, like “Worked for 1m 05s”. Click it to see everything the AI did.'
         ]
@@ -32,7 +32,7 @@ export const RELEASES: Release[] = [
         items: [
           'The chat list shows each project’s icon next to its name.',
           '“Skip all permissions” shows in yellow, so it stands out.',
-          'Grok and Muse run inside forgeAi’s macOS sandbox in Always ask and Auto, as OpenCode does.'
+          'Grok and Muse run inside Forgeai’s macOS sandbox in Always ask and Auto, as OpenCode does.'
         ]
       },
       {
@@ -92,7 +92,7 @@ export const RELEASES: Release[] = [
         items: [
           'Simple websites (a business, restaurant, portfolio, blog or event page) start on a lighter setup that loads faster. Sites that sell, take bookings or sign people in work as before.',
           'Publish shows while your site is on screen, where you can see what goes live.',
-          'After forgeAi first builds something for you, a small card asks once whether you’d star forgeAi on GitHub.'
+          'After Forgeai first builds something for you, a small card asks once whether you’d star Forgeai on GitHub.'
         ]
       }
     ]
@@ -102,7 +102,7 @@ export const RELEASES: Release[] = [
     date: '2026-12-18',
     title: 'Several chats at once',
     summary:
-      'Start a new chat while forgeAi is still working on another one in the same project: both keep going.',
+      'Start a new chat while Forgeai is still working on another one in the same project: both keep going.',
     sections: [
       {
         heading: 'New',
@@ -113,7 +113,7 @@ export const RELEASES: Release[] = [
       {
         heading: 'Fixed',
         items: [
-          'A new chat no longer refuses every message while forgeAi works in another chat of the project.',
+          'A new chat no longer refuses every message while Forgeai works in another chat of the project.',
           'Stop ends only the reply in the chat you have open; other chats keep working.',
           'On Windows, Forge Motion no longer shows the video tool’s own header, Export, Share and side panels.'
         ]
@@ -146,7 +146,7 @@ export const RELEASES: Release[] = [
         items: [
           'A new message no longer fails with "still working" while the AI finishes background work.',
           'Getting updates from GitHub no longer throws away unsaved changes when an earlier merge was left open.',
-          'forgeAi’s skills picked from the / menu show as a skill in the chat and work with every AI.',
+          'Forgeai’s skills picked from the / menu show as a skill in the chat and work with every AI.',
           'Stopping a reply says “Stopped.” instead of “Claude stopped (code 143).”',
           'The chat shows when the AI uses a skill, and its preview steps read in plain words again (“Opened /about in the preview”).'
         ]
@@ -175,7 +175,7 @@ export const RELEASES: Release[] = [
       {
         heading: 'Fixed',
         items: [
-          'A desktop app built in forgeAi no longer stops the previews forgeAi is running when it opens.'
+          'A desktop app built in Forgeai no longer stops the previews Forgeai is running when it opens.'
         ]
       }
     ]
@@ -185,7 +185,7 @@ export const RELEASES: Release[] = [
     date: '2026-12-18',
     title: 'Straight to typing',
     summary:
-      'A new chat puts your cursor in the chat box, and the bar for pointing at parts of a page matches the rest of forgeAi.',
+      'A new chat puts your cursor in the chat box, and the bar for pointing at parts of a page matches the rest of Forgeai.',
     sections: [
       {
         heading: 'Improved',
@@ -201,13 +201,13 @@ export const RELEASES: Release[] = [
     date: '2026-12-18',
     title: 'Desktop apps, terminals, and a new layout',
     summary:
-      'forgeAi now builds desktop apps for Mac, Windows and Linux, has terminals of its own, and gets a calmer layout with the chat and your tabs side by side. Plus OpenCode as an AI helper, the Mobbin connector, and sharper design from every AI.',
+      'Forgeai now builds desktop apps for Mac, Windows and Linux, has terminals of its own, and gets a calmer layout with the chat and your tabs side by side. Plus OpenCode as an AI helper, the Mobbin connector, and sharper design from every AI.',
     sections: [
       {
         heading: 'New',
         items: [
-          'Desktop apps: describe a tool for your computer and forgeAi builds it as an app that opens in its own window, then makes installers for Mac, Windows and Linux.',
-          'Terminals in forgeAi: open as many as you like, each as its own tab, in your project\u2019s folder. AI sign-ins happen in forgeAi\u2019s own terminal too.',
+          'Desktop apps: describe a tool for your computer and Forgeai builds it as an app that opens in its own window, then makes installers for Mac, Windows and Linux.',
+          'Terminals in Forgeai: open as many as you like, each as its own tab, in your project\u2019s folder. AI sign-ins happen in Forgeai\u2019s own terminal too.',
           'OpenCode joins Claude, ChatGPT, DeepSeek and Gemini as an AI helper, with its wide range of models, including free ones.',
           'Mobbin connector: the AI looks at real app and website screens before it designs yours.',
           'Keyboard shortcuts for tabs: \u21e7\u2318B a browser tab, \u2318J a terminal, \u21e7\u2318E Code, and more (all in Settings, Keyboard shortcuts).'
@@ -222,7 +222,7 @@ export const RELEASES: Release[] = [
           'New projects: the AI installs and starts your app itself, with no setup card first.',
           'Every AI refines what it designs with a final polish pass before it\u2019s done.',
           'Pro hosts 5 sites, up from 3.',
-          'forgeAi\u2019s logo and the terminal follow light and dark.'
+          'Forgeai\u2019s logo and the terminal follow light and dark.'
         ]
       },
       {
@@ -239,13 +239,13 @@ export const RELEASES: Release[] = [
     date: '2026-12-16',
     title: 'The AI starts your app',
     summary:
-      'The AI now starts your website or mobile app itself, with whatever your project uses, and shows it in forgeAi\u2019s browser. Plus a calmer, solid sidebar and fixes for Windows.',
+      'The AI now starts your website or mobile app itself, with whatever your project uses, and shows it in Forgeai\u2019s browser. Plus a calmer, solid sidebar and fixes for Windows.',
     sections: [
       {
         heading: 'Improved',
         items: [
-          'The AI starts your app itself, for any kind of project (a website, a mobile app, or both), keeps it running and opens it in forgeAi\u2019s browser. Its output shows in Logs.',
-          'If a server for your project is already running, forgeAi simply opens it.',
+          'The AI starts your app itself, for any kind of project (a website, a mobile app, or both), keeps it running and opens it in Forgeai\u2019s browser. Its output shows in Logs.',
+          'If a server for your project is already running, Forgeai simply opens it.',
           'The sidebar is a solid, calm shade everywhere, with no desktop showing through.',
           'Lots of tabs? The tab row scrolls sideways.'
         ]
@@ -255,7 +255,7 @@ export const RELEASES: Release[] = [
         items: [
           'On Windows, the button to show your tabs is no longer hidden under the window’s close buttons.',
           'A project whose preview kept reloading with “Found another Vite dev process” now opens the server that’s already running.',
-          'When forgeAi needs your OK before running a project, the card that asks is no longer hidden.'
+          'When Forgeai needs your OK before running a project, the card that asks is no longer hidden.'
         ]
       }
     ]
@@ -265,20 +265,20 @@ export const RELEASES: Release[] = [
     date: '2026-12-16',
     title: 'Mobile apps, videos, and a new look',
     summary:
-      'forgeAi now makes mobile apps you try on your own phone and videos you make by asking, on a fresh new look. What forgeAi makes shows up as a card in the chat, and forgeAi tells you when it’s done.',
+      'Forgeai now makes mobile apps you try on your own phone and videos you make by asking, on a fresh new look. What Forgeai makes shows up as a card in the chat, and Forgeai tells you when it’s done.',
     sections: [
       {
         heading: 'New',
         items: [
-          'Mobile apps: describe an app for iPhone and Android, scan the QR code forgeAi shows, and it opens on your phone and updates by itself as forgeAi works. forgeAi helps you get it onto the App Store and Google Play.',
-          'A website and a mobile app can live in one project. forgeAi runs both: the website in one tab, the mobile app’s QR code in another.',
-          'Motion: ask for a launch film, a promo or a social clip, and forgeAi makes the video. Point at a scene to change it, then export it.',
+          'Mobile apps: describe an app for iPhone and Android, scan the QR code Forgeai shows, and it opens on your phone and updates by itself as Forgeai works. Forgeai helps you get it onto the App Store and Google Play.',
+          'A website and a mobile app can live in one project. Forgeai runs both: the website in one tab, the mobile app’s QR code in another.',
+          'Motion: ask for a launch film, a promo or a social clip, and Forgeai makes the video. Point at a scene to change it, then export it.',
           'Design is a starting point of its own: sketch options side by side before there’s a site, then build the one you like.',
           'Build it as a website, a mobile app or a video: the same Design pages become your site, your app’s screens, or a promo video with their look and notes.',
           'A new welcome tour shows websites, Design, Motion and mobile apps, each in a short clip of the real app.',
-          'Cards in the chat: when forgeAi makes a page, a design, a video or a mobile app change you aren’t looking at, a card opens it.',
-          'Notifications: when a chat finishes while you’re in another app or another chat, forgeAi tells you. Click it to go back. You can turn it off in Settings › Projects.',
-          'Big requests get a to-do list first, and forgeAi works through it one step at a time.',
+          'Cards in the chat: when Forgeai makes a page, a design, a video or a mobile app change you aren’t looking at, a card opens it.',
+          'Notifications: when a chat finishes while you’re in another app or another chat, Forgeai tells you. Click it to go back. You can turn it off in Settings › Projects.',
+          'Big requests get a to-do list first, and Forgeai works through it one step at a time.',
           'Home lists your recent projects under the chat box.',
           'The Logs panel has a tab for each thing your project runs: the website, the mobile app, publishing and anything else it needs.'
         ]
@@ -300,13 +300,13 @@ export const RELEASES: Release[] = [
     date: '2026-12-12',
     title: 'Let Forge fix it, and media in the chat',
     summary:
-      'When something breaks, a button hands it to the AI with what forgeAi saw. Pictures, video and sound the AI makes show in the chat, Build this tells the AI which components a frame uses, and forgeAi follows the framework and providers you ask for.',
+      'When something breaks, a button hands it to the AI with what Forgeai saw. Pictures, video and sound the AI makes show in the chat, Build this tells the AI which components a frame uses, and Forgeai follows the framework and providers you ask for.',
     sections: [
       {
         heading: 'New',
         items: [
           '“Let Forge fix it”: when the preview, an install, a publish or the page itself fails, one button sends the problem to the AI with the logs or build output it needs.',
-          'After publishing, forgeAi checks that the live site answers. If it shows an error instead, you see it right there with “Let Forge fix it”, and you get an email if a site starts failing later.',
+          'After publishing, Forgeai checks that the live site answers. If it shows an error instead, you see it right there with “Let Forge fix it”, and you get an email if a site starts failing later.',
           'Images, videos and sound the AI saves in your project show in the chat as it works, and YouTube, Vimeo and direct video or audio links in a reply play in place.',
           'Build this lists the board components a frame uses, so the AI builds with your site’s real components instead of copying their markup.',
           'A folder from this computer that isn’t set up yet (plain HTML, PHP) goes straight to the AI to get running, with no need to ask.',
@@ -316,9 +316,9 @@ export const RELEASES: Release[] = [
       {
         heading: 'Improved',
         items: [
-          'forgeAi recommends, never forces: ask for another framework, a named sign-in or file-storage provider, or Cloudflare KV, R2 or D1, and it follows.',
+          'Forgeai recommends, never forces: ask for another framework, a named sign-in or file-storage provider, or Cloudflare KV, R2 or D1, and it follows.',
           'Switching between Claude and GPT keeps the conversation: an AI picking up again is told what the other one did.',
-          'forgeAi is licensed under the Functional Source License (FSL-1.1-MIT): free for anyone to use, including for client work, and each release becomes MIT two years after it ships.'
+          'Forgeai is licensed under the Functional Source License (FSL-1.1-MIT): free for anyone to use, including for client work, and each release becomes MIT two years after it ships.'
         ]
       },
       {
@@ -363,7 +363,7 @@ export const RELEASES: Release[] = [
         heading: 'Fixed',
         items: [
           'The frame toolbar no longer covers the version tag.',
-          'Reloading forgeAi no longer leaves the preview showing over the Home screen.'
+          'Reloading Forgeai no longer leaves the preview showing over the Home screen.'
         ]
       }
     ]
@@ -373,12 +373,12 @@ export const RELEASES: Release[] = [
     date: '2026-12-11',
     title: 'A welcome tour, Fable, and Artifacts like a design tool',
     summary:
-      'A short tour of what forgeAi can do, Claude Fable 5.1 in the model picker, and Artifacts pages, components and a site style that syncs with your site.',
+      'A short tour of what Forgeai can do, Claude Fable 5.1 in the model picker, and Artifacts pages, components and a site style that syncs with your site.',
     sections: [
       {
         heading: 'New',
         items: [
-          'A welcome tour after setup: AI chat, Artifacts and Connectors, each with a 30-second clip of forgeAi at work. Anyone who set forgeAi up before sees it once after updating, and it’s always in the command palette under Help: Welcome Tour.',
+          'A welcome tour after setup: AI chat, Artifacts and Connectors, each with a 30-second clip of Forgeai at work. Anyone who set Forgeai up before sees it once after updating, and it’s always in the command palette under Help: Welcome Tour.',
           'Claude Fable 5.1 is in the model picker, next to Opus, Sonnet and Haiku.',
           'Artifacts pages: keep sketches on pages of their own, and move frames between them with Move to, cut and paste, or by dragging onto a page.',
           'Components on the board: your site’s buttons, inputs and cards get a sheet each, and both they and your site style sync with the site either way.',
@@ -399,14 +399,14 @@ export const RELEASES: Release[] = [
     date: '2026-12-10',
     title: 'Artifacts: sketch ideas before you build them',
     summary:
-      'A board where forgeAi sketches designs as frames you can compare, draw on, edit and build into your site, plus a faster chat.',
+      'A board where Forgeai sketches designs as frames you can compare, draw on, edit and build into your site, plus a faster chat.',
     sections: [
       {
         heading: 'New',
         items: [
-          'Artifacts: ask forgeAi to explore ideas and it sketches them as frames on a board, filling in live as it writes, without touching your site.',
-          'Pick a frame and click Build this: forgeAi builds it into your site, and the chat shows a picture of the built page that opens it in the Preview.',
-          'Draw on a frame with a pen and text labels, say what it should become, and forgeAi turns the sketch into a finished design.',
+          'Artifacts: ask Forgeai to explore ideas and it sketches them as frames on a board, filling in live as it writes, without touching your site.',
+          'Pick a frame and click Build this: Forgeai builds it into your site, and the chat shows a picture of the built page that opens it in the Preview.',
+          'Draw on a frame with a pen and text labels, say what it should become, and Forgeai turns the sketch into a finished design.',
           'Place new frames where you click (desktop, tablet, phone or a section), resize them by their edges, and select several to move, build or delete together.',
           'Double-click anything in a frame to add it to your message; press E to retype text yourself.'
         ]
@@ -453,15 +453,15 @@ export const RELEASES: Release[] = [
           'Your email (SMTP) connector: send your site’s emails from the mailbox you already have, like your domain’s webmail, Zoho, Gmail or Outlook.',
           'Connect with Resend now gives your site its own key that can only send emails. Or paste one API key for everything.',
           'Plain HTML sites publish as they are, with no build step.',
-          'The Welcome screen says what anonymous usage stats forgeAi sends, with a switch to turn them off.'
+          'The Welcome screen says what anonymous usage stats Forgeai sends, with a switch to turn them off.'
         ]
       },
       {
         heading: 'Improved',
         items: [
           'With ChatGPT models, commands the AI runs can no longer read your keys, logins, personal folders or other projects.',
-          'When publishing fails, forgeAi says why right in the publish box.',
-          'Publishing a PHP site explains that forgeAi hosting can’t run PHP, and how to put it online elsewhere.',
+          'When publishing fails, Forgeai says why right in the publish box.',
+          'Publishing a PHP site explains that Forgeai hosting can’t run PHP, and how to put it online elsewhere.',
           'Email addresses and server names in connector settings show as you type them.'
         ]
       },
@@ -479,14 +479,14 @@ export const RELEASES: Release[] = [
     date: '2026-12-10',
     title: 'Clear billing and a Datadog connector',
     summary:
-      'forgeAi tells you before anything costs money, shows what your plan includes, and adds Datadog.',
+      'Forgeai tells you before anything costs money, shows what your plan includes, and adds Datadog.',
     sections: [
       {
         heading: 'New',
         items: [
           'Datadog connector (US and EU): the AI can read logs, errors, monitors and traces from your live site, and asks before changing anything.',
           'Billing › Plan shows how many sites and custom domains you use out of what Pro includes.',
-          'Anonymous usage stats, once a day: a random install ID, forgeAi version, system and whether an AI is set up. Turn it off in Settings › Forge › Privacy.'
+          'Anonymous usage stats, once a day: a random install ID, Forgeai version, system and whether an AI is set up. Turn it off in Settings › Forge › Privacy.'
         ]
       },
       {
@@ -504,12 +504,12 @@ export const RELEASES: Release[] = [
     date: '2026-12-10',
     title: 'Nothing to install, more connectors',
     summary:
-      'forgeAi now sets up Claude and ChatGPT for you, adds five connectors, and has a new Settings page with Billing of its own.',
+      'Forgeai now sets up Claude and ChatGPT for you, adds five connectors, and has a new Settings page with Billing of its own.',
     sections: [
       {
         heading: 'New',
         items: [
-          'forgeAi downloads its own tested copy of Claude and Codex the first time you need them, so there’s nothing to install. Sign in with your own Claude or ChatGPT plan, or use an API key.',
+          'Forgeai downloads its own tested copy of Claude and Codex the first time you need them, so there’s nothing to install. Sign in with your own Claude or ChatGPT plan, or use an API key.',
           'Connectors for Context7 (up-to-date library docs), Sentry (errors from your live site), Resend (email), Notion and PostHog (analytics, feature flags and experiments).',
           'If the browser sign-in doesn’t finish, you can sign in to Claude or ChatGPT in a terminal instead.',
           'Billing has its own pages in Settings: your plan, this month’s usage and your invoices.'
@@ -518,7 +518,7 @@ export const RELEASES: Release[] = [
       {
         heading: 'Improved',
         items: [
-          'Settings shows your website’s settings and forgeAi’s on separate pages, with search at the top of the sidebar.',
+          'Settings shows your website’s settings and Forgeai’s on separate pages, with search at the top of the sidebar.',
           'Switching between Claude and GPT in a chat gives the new one a recap of the conversation so far.',
           'Skills you add to a project reach the AI again.',
           'Pro includes 3 sites and 2 custom domains; extra sites are $3 a month each. Plans cover hosting only: the AI runs on your own plan.',
@@ -528,7 +528,7 @@ export const RELEASES: Release[] = [
       {
         heading: 'Fixed',
         items: [
-          'Models are available as soon as you sign in, without restarting forgeAi.',
+          'Models are available as soon as you sign in, without restarting Forgeai.',
           'A chat whose earlier conversation can’t be found starts a fresh one instead of failing.',
           'Upgrading shows what went wrong if Stripe can’t open, and your plan updates as soon as you’ve paid.'
         ]
@@ -554,7 +554,7 @@ export const RELEASES: Release[] = [
       {
         heading: 'Improved',
         items: [
-          'One Settings page for the project and for forgeAi, with badges on tabs and a status bar.',
+          'One Settings page for the project and for Forgeai, with badges on tabs and a status bar.',
           'The preview uses your project’s own port when it’s free, and shows it as localhost so sign-in redirects and cookies work.',
           'Tooltips on icon buttons, and search as you type in storage.',
           'Selecting parts of the page shows a bar at the bottom to clear, cancel or attach what you picked.'
@@ -568,7 +568,7 @@ export const RELEASES: Release[] = [
           'Publishing asks for the same approval as the preview before it runs your build, and never uploads files from outside the project.',
           '“Always ask” also notices changes inside installed packages before the preview starts again.',
           'Your GitHub sign-in is only ever sent to GitHub, whatever a project’s git settings say.',
-          'forgeAi only works on the Neon project your site was set up with, and asks before switching.'
+          'Forgeai only works on the Neon project your site was set up with, and asks before switching.'
         ]
       }
     ]
@@ -578,15 +578,15 @@ export const RELEASES: Release[] = [
     date: '2026-12-09',
     title: 'Safer by default',
     summary:
-      'A security update. forgeAi now asks before it runs anything new in your project, and “Always ask” means what it says.',
+      'A security update. Forgeai now asks before it runs anything new in your project, and “Always ask” means what it says.',
     sections: [
       {
         heading: 'Improved',
         items: [
-          'Before a project runs new start commands or changed package scripts (for example after opening a project from GitHub or getting updates), forgeAi shows exactly what will run and waits for you to allow it.',
+          'Before a project runs new start commands or changed package scripts (for example after opening a project from GitHub or getting updates), Forgeai shows exactly what will run and waits for you to allow it.',
           '“Always ask” now asks before the AI runs code, installs packages or opens web pages, and before the preview starts again after the AI changes how your project runs.',
           'Previewing an older version only runs it if it starts the same way as your project.',
-          'forgeAi’s own saving, syncing and uploading never runs scripts that come with a project.'
+          'Forgeai’s own saving, syncing and uploading never runs scripts that come with a project.'
         ]
       },
       {
@@ -601,27 +601,27 @@ export const RELEASES: Release[] = [
   {
     version: '0.1.1',
     date: '2026-12-09',
-    title: 'forgeAi updates itself',
+    title: 'Forgeai updates itself',
     summary:
-      'From this version on, forgeAi downloads new versions in the background and installs them when you restart. If you have 0.1.0, download 0.1.1 once and you’re set.',
+      'From this version on, Forgeai downloads new versions in the background and installs them when you restart. If you have 0.1.0, download 0.1.1 once and you’re set.',
     sections: [
       {
         heading: 'New',
         items: [
           'Automatic updates on Mac, Windows and Linux (AppImage). A “Restart to update” button appears in the status bar when a new version is ready, and “Forge: Check for Updates” in the command palette checks right away.',
-          'Your own domain (Pro): put a published site on an address like www.bakery.com. Add one DNS record and forgeAi sets up https for you.',
+          'Your own domain (Pro): put a published site on an address like www.bakery.com. Add one DNS record and Forgeai sets up https for you.',
           'A clear Usage page: what your sites used this month, what it costs, an estimate for the month, and which site used what.',
           'Spending limit (Pro): choose the most you’ll pay on top of your plan each month. Sites pause instead of costing more.',
           'The AI can use your live preview like a visitor: it looks, clicks, types and opens pages to check its own work, and you watch it happen.',
           'Hosting & billing tab: compare plans, see what your sites used this month, and find every invoice.',
-          'Queue messages while forgeAi is working. They send one at a time when the current reply finishes.'
+          'Queue messages while Forgeai is working. They send one at a time when the current reply finishes.'
         ]
       },
       {
         heading: 'Improved',
         items: [
           'One Select tool: click as many parts of the page as you like, then press Enter to attach them all.',
-          'forgeAi suggests its built-in connectors (database, sign-in, uploads, shop) instead of outside services.',
+          'Forgeai suggests its built-in connectors (database, sign-in, uploads, shop) instead of outside services.',
           'A paused site shows visitors a friendly “taking a short break” page, and comes back exactly as it was.',
           'The upload and publish buttons and their menus now read as one button.',
           'Projects inside a bigger code folder keep their versions to their own folder.'
@@ -630,8 +630,8 @@ export const RELEASES: Release[] = [
       {
         heading: 'Fixed',
         items: [
-          'The preview no longer fails to start after forgeAi was force-quit.',
-          'Typing into the preview with the AI no longer closes forgeAi.'
+          'The preview no longer fails to start after Forgeai was force-quit.',
+          'Typing into the preview with the AI no longer closes Forgeai.'
         ]
       }
     ]
@@ -649,7 +649,7 @@ export const RELEASES: Release[] = [
           'Chat with Claude or Codex and watch the live preview update as each part lands.',
           'Every change is saved as a version you can view and restore.',
           'Bring a Figma file, a screenshot or a link to a site you like.',
-          'Save to GitHub, publish to a free forgeAi address, and see your visitors on a world map.',
+          'Save to GitHub, publish to a free Forgeai address, and see your visitors on a world map.',
           'Connectors for a database (Neon), sign-in, photo uploads (UploadThing) and selling with Cashiar.'
         ]
       }
