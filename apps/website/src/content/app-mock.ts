@@ -120,6 +120,19 @@ export const MOCK_CHATS: MockChat[] = [
       { kind: 'card', title: 'Shop', sub: '/shop', tab: 'preview' },
       { kind: 'acts' }
     ]
+  },
+  {
+    title: 'Alt text for the photos',
+    tab: 'preview',
+    age: '2w',
+    plan: 'OpenCode',
+    model: 'Big Pickle',
+    items: [
+      { kind: 'me', text: 'Add short alt text to every shoe photo on the shop page.' },
+      { kind: 'ai', text: 'Added alt text to all **12 shoe photos**, like “Strada 02 in road blue, side view”.' },
+      { kind: 'card', title: 'Shop', sub: '/shop', tab: 'preview' },
+      { kind: 'acts' }
+    ]
   }
 ]
 
