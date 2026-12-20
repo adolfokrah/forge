@@ -39,8 +39,8 @@ export function MockSidebar({
         </span>
         <span className={TOP_BUTTON}><Sidebar /></span>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-0.5 px-2">
-        <span className={`${ROW} mb-1 bg-[#2b2b31] hover:bg-[#33333a]`}>
+      <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 [scrollbar-width:none]">
+        <span className={`${ROW} mb-1 bg-[#242429] hover:bg-[#2b2b31]`}>
           <MagnifyingGlass /> Search
           <span className="ml-auto shrink-0 text-[13px] text-(--am-faint)">⌘K</span>
         </span>

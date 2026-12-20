@@ -1,6 +1,6 @@
 /**
  * What the Forge window on the homepage shows: the Strada sneaker shop (the same shop as the
- * desktop app's tour), its three chats, the AI plans in the model picker, and the shop's
+ * desktop app's tour), its chats, the AI plans in the model picker, and the shop's
  * pages on the Design board. **Bold** marks a highlight in a reply.
  */
 
@@ -66,6 +66,58 @@ export const MOCK_CHATS: MockChat[] = [
       { kind: 'me', text: 'Tell people returns are free, right under the hero.' },
       { kind: 'ai', text: 'Added **Free returns within 30 days** under the hero.' },
       { kind: 'card', title: 'Home', sub: '/', tab: 'preview' },
+      { kind: 'acts' }
+    ]
+  },
+  {
+    title: 'Size guide page',
+    tab: 'preview',
+    age: '2d',
+    plan: 'ChatGPT',
+    model: 'GPT-5.5',
+    items: [
+      { kind: 'me', text: 'Add a size guide to the product page, with a table in EU and US sizes.' },
+      { kind: 'ai', text: 'Added a **Size guide** link under the sizes that opens a table with EU, US and foot length in cm.' },
+      { kind: 'card', title: 'Product', sub: '/product', tab: 'preview' },
+      { kind: 'acts' }
+    ]
+  },
+  {
+    title: 'Run club page',
+    tab: 'design',
+    age: '3d',
+    plan: 'Gemini',
+    model: 'Gemini 3 Pro',
+    items: [
+      { kind: 'me', text: 'Sketch a page for the Lisbon run club: weekly runs, a map and a sign-up form.' },
+      { kind: 'ai', text: 'Sketched the **Run club** page: next three runs, the route map and a short sign-up form.' },
+      { kind: 'card', title: 'Home', sub: 'Design', tab: 'design' },
+      { kind: 'acts' }
+    ]
+  },
+  {
+    title: 'Fix the bag total',
+    tab: 'preview',
+    age: '5d',
+    plan: 'Claude',
+    model: 'Sonnet 5.5',
+    items: [
+      { kind: 'me', text: 'The bag total ignores the free-delivery threshold. Can you fix it?' },
+      { kind: 'ai', text: 'Fixed. Delivery now shows **Free** once the bag reaches €100, and the total updates with it.' },
+      { kind: 'card', title: 'Bag', sub: '/bag', tab: 'preview' },
+      { kind: 'acts' }
+    ]
+  },
+  {
+    title: 'Translate to Portuguese',
+    tab: 'preview',
+    age: '1w',
+    plan: 'DeepSeek',
+    model: 'DeepSeek V4 Pro',
+    items: [
+      { kind: 'me', text: 'Add a Portuguese version of the shop, with a language switch in the header.' },
+      { kind: 'ai', text: 'Done. The header has a **PT / EN** switch, and every page now reads in Portuguese.' },
+      { kind: 'card', title: 'Shop', sub: '/shop', tab: 'preview' },
       { kind: 'acts' }
     ]
   }
