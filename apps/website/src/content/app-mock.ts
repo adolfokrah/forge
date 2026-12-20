@@ -45,9 +45,30 @@ export const MOCK_CHATS: MockChat[] = [
     ]
   },
   {
-    title: 'Build the Strada shop',
+    title: 'Build the Strada home page',
     tab: 'preview',
     age: '2h',
+    plan: 'Grok',
+    model: 'Grok 4.7',
+    items: [
+      {
+        kind: 'me',
+        text: 'Build the home page for Strada, my running and sneaker brand: a big running photo with a headline, the summer drop, and a free returns line.'
+      },
+      { kind: 'worked', time: '48s', items: [{ kind: 'steps', list: ['Read the project', 'Wrote Home.astro'] }] },
+      {
+        kind: 'ai',
+        text: 'The home page is up. I added a **full-width running photo** with the headline and a Shop now button, the summer drop card, and the free returns line.'
+      },
+      { kind: 'ai', text: 'The delivery note and bag count sit in the header, so they stay in view while people scroll.' },
+      { kind: 'card', title: 'Strada home', sub: 'Preview · just now', tab: 'preview', page: 'home' },
+      { kind: 'live', text: 'Adding the best sellers…' }
+    ]
+  },
+  {
+    title: 'Build the Strada shop',
+    tab: 'preview',
+    age: '4h',
     plan: 'Grok',
     model: 'Grok 4.7',
     items: [

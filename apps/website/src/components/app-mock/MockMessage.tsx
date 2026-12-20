@@ -89,7 +89,7 @@ export function MockMessage({
     case 'live':
       return (
         <span className="flex items-center gap-2 text-(--am-faint)">
-          <CircleNotch className="size-[14px]" />
+          <CircleNotch className="size-[14px] animate-spin motion-reduce:animate-none" />
           {item.text}
         </span>
       )
