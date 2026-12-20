@@ -20,7 +20,8 @@ const CSP = [
   // The AI's own images and videos come from forge-media: (agents/media/protocol.ts).
   "img-src 'self' data: http://127.0.0.1:* forge-media:",
   // Video links in the chat play in place (direct files, YouTube, Vimeo).
-  'media-src http://127.0.0.1:* forge-media: https:',
+  // 'self': the What's new clips ship inside the app.
+  "media-src 'self' http://127.0.0.1:* forge-media: https:",
   // The live preview is the user's site, served by a local dev server.
   `frame-src http://127.0.0.1:* http://localhost:* ${EMBED_ORIGINS.join(' ')}`,
   // Monaco runs its language services in web workers.

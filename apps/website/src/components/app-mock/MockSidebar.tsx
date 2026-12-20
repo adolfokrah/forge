@@ -43,7 +43,7 @@ export function MockSidebar({
       <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 [scrollbar-width:none]">
         <span className={`${ROW} mb-1 bg-(--am-ink-3) hover:bg-(--am-ink-3)`}>
           <MagnifyingGlass /> Search
-          <span className="ml-auto shrink-0 text-[13px] text-(--am-faint)">⌘K</span>
+          <span className="ml-auto shrink-0 text-[13px] text-(--am-muted)">⌘K</span>
         </span>
         <span className={ROW}><Plus /> New chat</span>
         <button {...page('projects')}><Folder /> Projects</button>
