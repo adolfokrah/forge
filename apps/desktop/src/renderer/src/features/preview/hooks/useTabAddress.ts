@@ -12,7 +12,11 @@ export function useTabAddress(tab: PreviewTab): {
   setValue: (v: string) => void
   error: string | null
   blank: boolean
+  /** The person has changed the address (so the drop-down may open). */
+  editing: boolean
   go: () => void
+  /** Goes to a page picked from the drop-down. */
+  goTo: (address: string) => void
   reset: () => void
 } {
   const shown = tab.url === 'about:blank' ? '' : tab.url
@@ -26,12 +30,17 @@ export function useTabAddress(tab: PreviewTab): {
     if (!value.trim()) return
     void previewTabGo(tab.id, value).then((error) => setEdit({ key, value, error }))
   }
+  const goTo = (address: string): void => {
+    void previewTabGo(tab.id, address).then((error) => setEdit({ key, value: address, error }))
+  }
   return {
     value,
     setValue: (v) => setEdit({ key, value: v, error: null }),
     error: mine?.error ?? null,
     blank: !shown,
+    editing: !!mine && mine.value !== shown,
     go,
+    goTo,
     reset: () => setEdit(null)
   }
 }

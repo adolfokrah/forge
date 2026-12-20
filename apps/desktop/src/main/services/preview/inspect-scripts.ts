@@ -2,10 +2,13 @@
 // elements and read the page. Each one cleans up whatever it adds.
 
 // Runs inside the user's site. Highlights what's under the mouse; a click picks
-// it. Shift- or Cmd-click (or every click, in "several" mode) adds to a numbered
-// selection instead; Enter or a plain click finishes, Escape cancels. The picked
-// elements stay in window.__forgePicked so Forge can photograph each one.
-// Everything it adds is removed afterwards.
+// it. Shift- or Cmd-click adds to a numbered selection instead; Enter or a plain click
+// finishes, Escape cancels. In "several" mode (Annotate) every click asks Forge for a note
+// about the element: the note is typed in Forge's own bar (pick-bar.ts), never in this
+// page, whose scripts could otherwise read or change it. The page only sees the request
+// (window.__forgeNoteAsk) and Forge's answer (window.__forgeNoteDone). The picked elements
+// stay in window.__forgePicked so Forge can photograph each one. Everything it adds is
+// removed afterwards.
 export const picker = (multi: boolean): string => `new Promise((resolve) => {
   const MULTI = ${multi}
   const css = (el, s) => { el.style.cssText = s; return el }
@@ -17,6 +20,23 @@ export const picker = (multi: boolean): string => `new Promise((resolve) => {
   const picked = []
   const marks = []
   let current = null
+  let editing = null
+  // A click asks Forge for a note; Forge answers through __forgeNoteDone (see inspect.ts).
+  let asks = 0
+  const labelOf = (el) => el.tagName.toLowerCase() + (el.classList[0] ? '.' + el.classList[0] : '')
+  const askNote = (el, isNew) => {
+    editing = el
+    box.style.display = 'none'; tag.style.display = 'none'
+    window.__forgeNoteAsk = { n: ++asks, index: picked.indexOf(el), isNew, label: labelOf(el) }
+    drawMarks()
+  }
+  window.__forgeNoteDone = (remove) => {
+    if (editing && remove) { const at = picked.indexOf(editing); if (at >= 0) picked.splice(at, 1) }
+    editing = null
+    window.__forgeNoteAsk = undefined
+    box.style.display = ''; tag.style.display = ''
+    drawMarks()
+  }
   const selectorFor = (el) => {
     const parts = []
     while (el && el.nodeType === 1 && parts.length < 5 && el !== document.body) {
@@ -44,6 +64,7 @@ export const picker = (multi: boolean): string => `new Promise((resolve) => {
     window.__forgePickCount = picked.length
   }
   const move = (e) => {
+    if (editing) return
     const el = document.elementFromPoint(e.clientX, e.clientY)
     if (!el || el === current || layer.contains(el)) return
     current = el
@@ -57,7 +78,7 @@ export const picker = (multi: boolean): string => `new Promise((resolve) => {
     removeEventListener('click', click, true)
     removeEventListener('keydown', key, true)
     removeEventListener('scroll', drawMarks, true)
-    window.__forgePickCancel = window.__forgePickFinish = undefined
+    window.__forgePickCancel = window.__forgePickFinish = window.__forgeNoteAsk = window.__forgeNoteDone = undefined
   }
   const finish = () => {
     off()
@@ -74,8 +95,17 @@ export const picker = (multi: boolean): string => `new Promise((resolve) => {
   const cancel = () => { picked.length = 0; finish() }
   const click = (e) => {
     e.preventDefault(); e.stopPropagation()
-    const el = current || document.elementFromPoint(e.clientX, e.clientY)
-    if (!el) return
+    // While Forge's bar asks for a note, clicks on the page wait.
+    if (editing) return
+    const el = document.elementFromPoint(e.clientX, e.clientY)
+    if (!el || layer.contains(el)) return
+    if (MULTI) {
+      // Every click is a note: a new element asks for an empty one, a marked one for its note.
+      const known = picked.indexOf(el) >= 0
+      if (!known) picked.push(el)
+      askNote(el, !known)
+      return
+    }
     const adding = MULTI || e.shiftKey || e.metaKey || e.ctrlKey
     const at = picked.indexOf(el)
     if (adding) {
@@ -88,12 +118,14 @@ export const picker = (multi: boolean): string => `new Promise((resolve) => {
     finish()
   }
   const key = (e) => {
+    // The note is typed in Forge's bar; keys here wait.
+    if (editing) return
     if (e.key === 'Escape') { e.preventDefault(); cancel() }
     else if (e.key === 'Enter' && picked.length) { e.preventDefault(); finish() }
   }
   window.__forgePickCancel = cancel
   window.__forgePickFinish = () => (picked.length ? finish() : cancel())
-  window.__forgePickClear = () => { picked.length = 0; drawMarks() }
+  window.__forgePickClear = () => { editing = null; window.__forgeNoteAsk = undefined; picked.length = 0; drawMarks() }
   window.__forgePickCount = 0
   addEventListener('mousemove', move, true)
   addEventListener('click', click, true)

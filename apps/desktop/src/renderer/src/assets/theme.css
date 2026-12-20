@@ -10,7 +10,9 @@
  *  2. shadcn/ui variables (--background, --primary, --sidebar…), read by the Tailwind
  *     colours in app.css's @theme block, so shadcn components look like the design.
  *
- * The design is dark only; the light set mirrors it (same steps, inverted).
+ * The default look is dark with a light set that mirrors it (same steps, inverted). Other
+ * themes (Settings › Appearance) are palettes: data-palette on <html> re-colours the same
+ * tokens, on top of data-theme (dark or light), so nothing else has to know about them.
  */
 
 :root,
@@ -29,6 +31,12 @@
     var(--line)
   ); /* tree guides, outlined New chat */
   --ink-hover: #18181c;
+  --window: var(--ink); /* the window itself and the sidebar: the chat and panel float on it */
+  --row-field: var(--ink-2); /* the sidebar's Search row */
+  --composer: var(--ink-hover); /* the message box */
+  --bubble: var(--ink-3); /* what you said, in the chat */
+  --strip: var(--ink-3); /* a tab strip, like Home's what-to-create tabs */
+  --strip-on: var(--line-strong); /* its chosen tab: a pill */
   --line-strong: #2a2a30; /* the composer box, cards waiting on you */
   --paper: #ffffff; /* text */
   --text-muted: #bcbdc6; /* body copy, sidebar rows */
@@ -81,7 +89,7 @@
   --chart-3: #34d399;
   --chart-4: var(--brand);
   --chart-5: #fb7185;
-  --sidebar: var(--ink); /* on the window itself: the chat and panel float beside it */
+  --sidebar: var(--window); /* on the window itself: the chat and panel float beside it */
   --sidebar-foreground: var(--text-muted);
   --sidebar-primary: var(--paper);
   --sidebar-primary-foreground: var(--ink);
@@ -93,6 +101,7 @@
 }
 
 [data-theme='light'] {
+  --strip-on: #ffffff;
   --ink: #fafafa;
   --ink-2: #f2f2f2;
   --ink-3: #e2e2e6; /* selected tab, row, chip: clearly darker than the panels */
@@ -133,6 +142,102 @@
   --chart-3: #6b7078;
   --chart-5: #5c5c5c;
   color-scheme: light;
+}
+
+/* Orca: neutral greys, hairline borders. Colours sampled from Orca's own window: the sidebar sits much lighter (#2a2a2a) than the chat (#151515), the browser is #0a0a0a, selected rows #3c3c3c. */
+[data-theme='dark'][data-palette='orca'] {
+  --strip: #262626;
+  --strip-on: #3c3c3c;
+  --font: 'Geist Variable', 'Google Sans Flex Variable', system-ui, -apple-system, sans-serif;
+  --window: #2a2a2a;
+  --ink: #0a0a0a;
+  --ink-2: #151515;
+  --ink-3: #3c3c3c;
+  --ink-hover: #333333;
+  --row-field: #343434;
+  --composer: #1e1e1e;
+  --bubble: #242424;
+  --line: #2c2c2c;
+  --line-strong: #434343;
+  --card: #1f1f1f;
+  --field: #1e1e1e;
+  --paper: #f0f0f0;
+  --text-muted: #acacac;
+  --text-faint: #7d7d7d;
+  --text-dim: #5a5a5a;
+  --brand: #4d7cff;
+  --brand-hover: #6b92ff;
+  --link: #7c9dff;
+}
+[data-theme='light'][data-palette='orca'] {
+  --strip: #ebebeb;
+  --strip-on: #ffffff;
+  --font: 'Geist Variable', 'Google Sans Flex Variable', system-ui, -apple-system, sans-serif;
+  --window: #fafafa;
+  --ink: #ffffff;
+  --ink-2: #ffffff;
+  --ink-3: #ebebeb;
+  --ink-hover: #f5f5f5;
+  --row-field: #ebebeb;
+  --line: #e5e5e5;
+  --line-strong: #d4d4d4;
+  --card: #ffffff;
+  --field: #ffffff;
+  --paper: #0a0a0a;
+  --text-muted: #525252;
+  --text-faint: #7a7a7a;
+  --text-dim: #a3a3a3;
+  --brand: #1447e6;
+  --brand-hover: #0f37b8;
+  --link: #1447e6;
+}
+
+/* Ember: warm charcoal with an orange accent (small things only: focus, running dots, links). */
+[data-theme='dark'][data-palette='ember'] {
+  --strip: #221e1b;
+  --strip-on: #3a332e;
+  --font: 'Geist Variable', 'Google Sans Flex Variable', system-ui, -apple-system, sans-serif;
+  --ink: #0e0c0b;
+  --ink-2: #1a1715;
+  --ink-3: #26211e;
+  --ink-hover: #221e1b;
+  --row-field: #26211e;
+  --line: #2d2824;
+  --line-strong: #3a332e;
+  --card: #1f1b18;
+  --field: #151210;
+  --paper: #f4efe9;
+  --text-muted: #b4aaa1;
+  --text-faint: #8a7f76;
+  --text-dim: #5f5650;
+  --brand: #ff6a2b;
+  --brand-hover: #ff8350;
+  --link: #ff9a6b;
+  --on-brand: #1a0d06;
+}
+
+/* Moss: a quiet light theme, soft off-white with a deep green accent. */
+[data-theme='light'][data-palette='moss'] {
+  --strip: #e4e8df;
+  --strip-on: #ffffff;
+  --font: 'Geist Variable', 'Google Sans Flex Variable', system-ui, -apple-system, sans-serif;
+  --window: #eff1ec;
+  --ink: #f8f9f6;
+  --ink-2: #ffffff;
+  --ink-3: #e4e8df;
+  --ink-hover: #f1f3ee;
+  --row-field: #e4e8df;
+  --line: #dde2d8;
+  --line-strong: #cdd3c8;
+  --card: #ffffff;
+  --field: #ffffff;
+  --paper: #151a16;
+  --text-muted: #55605a;
+  --text-faint: #7f8a84;
+  --text-dim: #a3ada7;
+  --brand: #1f7a5c;
+  --brand-hover: #17614a;
+  --link: #1f7a5c;
 }
 
 :root {

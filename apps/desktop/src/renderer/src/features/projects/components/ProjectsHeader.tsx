@@ -1,4 +1,10 @@
-import { ArrowsDownUp as ArrowUpDown, MagnifyingGlass as Search } from '@phosphor-icons/react'
+import {
+  ArrowsDownUp as ArrowUpDown,
+  MagnifyingGlass as Search,
+  Rows,
+  SquaresFour
+} from '@phosphor-icons/react'
+import { ToggleGroup, ToggleGroupItem } from '@renderer/components/ui/toggle-group'
 import { Button } from '@renderer/components/ui/button'
 import {
   DropdownMenu,
@@ -17,12 +23,16 @@ export function ProjectsHeader({
   setQuery,
   sort,
   setSort,
+  layout,
+  setLayout,
   onNew
 }: {
   query: string
   setQuery: (q: string) => void
   sort: ProjectSort
   setSort: (s: ProjectSort) => void
+  layout: 'grid' | 'list'
+  setLayout: (layout: 'grid' | 'list') => void
   onNew: () => void
 }): React.JSX.Element {
   return (
@@ -41,6 +51,30 @@ export function ProjectsHeader({
           onChange={(e) => setQuery(e.target.value)}
         />
       </InputGroup>
+      <ToggleGroup
+        type="single"
+        value={layout}
+        onValueChange={(v) => v && setLayout(v as 'grid' | 'list')}
+        aria-label="Layout"
+        className="gap-0.5 rounded-[9px] border border-line bg-strip p-[2px]"
+      >
+        <ToggleGroupItem
+          value="grid"
+          aria-label="Grid"
+          title="Grid"
+          className="size-7 min-w-7 rounded-[7px]! text-text-faint data-[state=on]:bg-strip-on data-[state=on]:text-paper"
+        >
+          <SquaresFour className="size-[15px]" />
+        </ToggleGroupItem>
+        <ToggleGroupItem
+          value="list"
+          aria-label="List"
+          title="List"
+          className="size-7 min-w-7 rounded-[7px]! text-text-faint data-[state=on]:bg-strip-on data-[state=on]:text-paper"
+        >
+          <Rows className="size-[15px]" />
+        </ToggleGroupItem>
+      </ToggleGroup>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button

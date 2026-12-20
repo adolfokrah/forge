@@ -9,11 +9,15 @@ import {
 } from '@renderer/components/ui/empty'
 import { ProjectCard } from './components/ProjectCard'
 import { ProjectsHeader } from './components/ProjectsHeader'
+import { RecentRow } from '@renderer/features/home/components/RecentRow'
+import { projectStatus } from '@renderer/features/home/lib/project-status'
+import { useHostingStatuses } from '@renderer/queries/hosting'
 import { useProjectsView } from './hooks/useProjectsView'
 
 /** The Projects page (from the sidebar): every project as a card, searchable, two to a row. */
 export function ProjectsView(): React.JSX.Element {
   const v = useProjectsView()
+  const hosting = useHostingStatuses(v.layout === 'list' ? v.projects.map((p) => p.id) : [])
   return (
     <main className="relative flex min-h-0 flex-1 flex-col overflow-y-auto text-[14px]">
       <div className="app-drag absolute inset-x-0 top-0 h-[42px]" />
@@ -23,6 +27,8 @@ export function ProjectsView(): React.JSX.Element {
           setQuery={v.setQuery}
           sort={v.sort}
           setSort={v.setSort}
+          layout={v.layout}
+          setLayout={v.setLayout}
           onNew={v.newProject}
         />
         {v.loaded && v.total === 0 ? (
@@ -42,6 +48,20 @@ export function ProjectsView(): React.JSX.Element {
           </Empty>
         ) : v.projects.length === 0 ? (
           <p className="text-text-muted">No projects match “{v.query}”.</p>
+        ) : v.layout === 'list' ? (
+          <div className="overflow-hidden rounded-[12px] border border-line">
+            {v.projects.map((p, i) => (
+              <RecentRow
+                key={p.id}
+                project={p}
+                status={projectStatus(p.kind, hosting[i]?.site ?? null)}
+                renaming={v.renamingId === p.id}
+                onOpen={() => v.openProject(p.id)}
+                onRename={() => v.startRename(p.id)}
+                onRenamed={v.doneRenaming}
+              />
+            ))}
+          </div>
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-3">
             {v.projects.map((p) => (

@@ -44,6 +44,7 @@ export type SavedAttachment =
       tag: string
       text: string
       html: string
+      comment?: string
       frame?: string
       brief?: string
       motion?: MotionPick
@@ -105,6 +106,7 @@ export async function saveAttachments(
           tag: a.tag,
           text: a.text,
           html: a.html,
+          ...(a.comment ? { comment: a.comment } : {}),
           ...(a.frame ? { frame: a.frame } : {}),
           ...(a.brief ? { brief: a.brief } : {}),
           ...(a.motion ? { motion: a.motion } : {})
@@ -189,6 +191,9 @@ export function promptWithAttachments(text: string, saved: SavedAttachment[]): s
     if (a.kind === 'element')
       return [
         `- An element the user picked on the live page. Their message is about this element.`,
+        a.comment
+          ? `  The user's note on it: "${a.comment.replace(/\s+/g, ' ').slice(0, 500)}"`
+          : null,
         `  Selector: ${a.selector}`,
         a.text ? `  Its text: "${a.text.replace(/\s+/g, ' ').slice(0, 200)}"` : null,
         `  Screenshot: ${a.path} (open it with the Read tool)`,

@@ -81,7 +81,11 @@ function homeRedirect(request, env) {
   url.protocol = 'https:'
   url.host = home
   const keep = request.method !== 'GET' && request.method !== 'HEAD'
-  return Response.redirect(url.toString(), keep ? 308 : 301)
+  // A short cache, so a browser that once got a wrong forward doesn't keep it for good.
+  return new Response(null, {
+    status: keep ? 308 : 301,
+    headers: { Location: url.toString(), 'Cache-Control': 'public, max-age=3600' }
+  })
 }
 async function visitorId(request, env) {
   // Anonymous and rotating daily: the same person counts once per day, and the

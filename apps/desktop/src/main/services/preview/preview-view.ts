@@ -78,7 +78,9 @@ export function previewTabState(): { tabs: PreviewTab[]; active: number } {
         site: t.id === siteId,
         title: (wc.isDestroyed() ? '' : wc.getTitle()) || url,
         url,
-        loading: !wc.isDestroyed() && wc.isLoading()
+        loading: !wc.isDestroyed() && wc.isLoading(),
+        canGoBack: !wc.isDestroyed() && wc.navigationHistory.canGoBack(),
+        canGoForward: !wc.isDestroyed() && wc.navigationHistory.canGoForward()
       }
     })
   }

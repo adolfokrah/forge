@@ -12,6 +12,11 @@ export interface SiteRecord {
   serverBytes?: number
   /** Customer domains connected to it (Pro). */
   domains?: string[]
+  /**
+   * false: a bare domain and its www both serve the site, neither forwards to the other.
+   * Unset: the first one listed is the main address and the other forwards to it.
+   */
+  forwardPairs?: boolean
   /** The month (YYYY-MM) the site was paused in, and why. */
   paused?: string
   /** free: over the free allowance; cap: the owner's spending limit was reached. */

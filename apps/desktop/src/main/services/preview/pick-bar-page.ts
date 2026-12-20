@@ -25,6 +25,25 @@ export function pickBarAction(message: string): PickBarAction | null {
   return m ? (m[1] as PickBarAction) : null
 }
 
+/** What the person did in the bar's note row. */
+export interface PickNote {
+  action: 'save' | 'cancel' | 'remove'
+  text: string
+}
+
+/** The note answer a message from the bar's page carries ("forge-pick-bar:note-save:text"), or null. */
+export function pickBarNote(message: string): PickNote | null {
+  const m = /^forge-pick-bar:note-(save|cancel|remove)(?::([\s\S]*))?$/.exec(message)
+  return m ? { action: m[1] as PickNote['action'], text: (m[2] ?? '').trim().slice(0, 1000) } : null
+}
+
+/** The name of the element a note is about, as the bar shows it: the page's word only when it looks like a tag. */
+export function noteLabel(raw: unknown): string {
+  return typeof raw === 'string' && /^[a-z][a-z0-9]{0,11}(\.[\w-]{1,30})?$/i.test(raw)
+    ? raw
+    : 'element'
+}
+
 /**
  * The bar's page, in Forge's colours. A button press logs "forge-pick-bar:<button>",
  * which main reads from this page only; it has no other way out.
@@ -66,13 +85,37 @@ button:hover:not(:disabled){background:${c.hover};color:${c.fg}}
 button.primary{margin-left:4px;background:${c.pill};color:${c.fg};font-weight:500}
 button.primary:hover:not(:disabled){background:${c.pillHover}}
 button:disabled{opacity:.45;cursor:default}
+.note{display:none;flex:1;min-width:0;align-items:center;gap:2px}
+.note input{flex:1;min-width:0;height:32px;box-sizing:border-box;padding:0 10px;margin-right:4px;background:transparent;color:${c.fg};border:1px solid ${c.line};border-radius:8px;font:inherit;outline:none}
+.note input:focus{border-color:#2f71e3}
+.note button.remove{color:#ff8a80}
+.bar.noting .tools{display:none}.bar.noting .note{display:flex}
+.tools{display:contents}
 </style></head><body><div class="bar" role="toolbar" aria-label="Select parts of the page">
-<span class="count" id="count">Click the parts you want to change</span><span class="sep"></span>
+<div class="tools"><span class="count" id="count">Click anything on the page to add a note</span><span class="sep"></span>
 <button id="draw">Draw</button><button id="clear" disabled>Clear</button><button id="cancel">Cancel</button>
-<button id="finish" class="primary" disabled>+ Attach to message</button></div>
+<button id="finish" class="primary" disabled>Save</button></div>
+<div class="note"><input id="noteText" maxlength="1000" autocomplete="off"><button id="noteRemove" class="remove">Remove</button><button id="noteCancel">Cancel</button><button id="noteSave" class="primary">Save</button></div></div>
 <script>
 for (const id of ['draw', 'clear', 'cancel', 'finish'])
   document.getElementById(id).onclick = () => console.log('forge-pick-bar:' + id)
+const bar = document.querySelector('.bar'), input = document.getElementById('noteText')
+const say = (a) => console.log('forge-pick-bar:note-' + a + (a === 'save' ? ':' + input.value : ''))
+document.getElementById('noteSave').onclick = () => say('save')
+document.getElementById('noteCancel').onclick = () => say('cancel')
+document.getElementById('noteRemove').onclick = () => say('remove')
+input.onkeydown = (e) => {
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); say('save') }
+  else if (e.key === 'Escape') { e.preventDefault(); say('cancel') }
+}
+window.askNote = (label, text, canRemove) => {
+  input.value = text
+  input.placeholder = 'Note on ' + label + ': what should change?'
+  document.getElementById('noteRemove').style.display = canRemove ? '' : 'none'
+  bar.classList.add('noting')
+  input.focus()
+}
+window.endNote = () => bar.classList.remove('noting')
 window.setBar = (text, count) => {
   document.getElementById('count').textContent = text
   document.getElementById('clear').disabled = !count

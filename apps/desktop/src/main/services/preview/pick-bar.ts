@@ -2,7 +2,13 @@ import { WebContentsView } from 'electron'
 import { emit } from '../../lib/events'
 import { getMainWindow } from '../../lib/main-window'
 import type { Rect } from './rect'
-import { pickBarAction, pickBarBounds, pickBarHtml } from './pick-bar-page'
+import {
+  pickBarAction,
+  pickBarBounds,
+  pickBarHtml,
+  pickBarNote,
+  type PickNote
+} from './pick-bar-page'
 
 // Select's bar floating over the live preview: a small view of its own, laid above the
 // preview's view (nothing of Forge's page can be). Its buttons tell the renderer, which
@@ -10,6 +16,8 @@ import { pickBarAction, pickBarBounds, pickBarHtml } from './pick-bar-page'
 
 let bar: WebContentsView | null = null
 let dark: boolean | null = null
+/** Answers the note row waiting for the person (null: none is open). */
+let settleNote: ((note: PickNote) => void) | null = null
 /** What the renderer last said: shown while Select runs, with its count. */
 let want = { visible: false, text: '', count: 0, dark: true }
 
@@ -26,6 +34,8 @@ function create(): WebContentsView | null {
   v.webContents.on('console-message', (e) => {
     const action = pickBarAction(e.message)
     if (action) emit('preview:pick-bar-action', { action })
+    const note = pickBarNote(e.message)
+    if (note && settleNote) settleNote(note)
   })
   // Its own page only.
   v.webContents.on('will-navigate', (e) => e.preventDefault())
@@ -67,4 +77,38 @@ export async function placePickBar(preview: Rect | null): Promise<void> {
     .executeJavaScript(`window.setBar(${JSON.stringify(s.text)}, ${Number(s.count) || 0})`)
     .catch(() => undefined)
   bar.setVisible(true)
+}
+
+/**
+ * Asks for a note in the bar's own page, which the site being annotated can't see into, and
+ * resolves with what the person did (saved text, cancelled, or removed the element).
+ */
+export async function askPickNote(
+  label: string,
+  text: string,
+  canRemove: boolean
+): Promise<PickNote> {
+  cancelPickNote()
+  if (!bar) return { action: 'cancel', text: '' }
+  const view = bar
+  const answer = new Promise<PickNote>((resolve) => {
+    settleNote = (note) => {
+      settleNote = null
+      resolve(note)
+    }
+  })
+  await view.webContents
+    .executeJavaScript(
+      `window.askNote(${JSON.stringify(label)}, ${JSON.stringify(text)}, ${canRemove})`
+    )
+    .catch(() => undefined)
+  view.webContents.focus()
+  const note = await answer
+  await view.webContents.executeJavaScript('window.endNote()').catch(() => undefined)
+  return note
+}
+
+/** Closes the note row without saving, when Select stops or is cleared while it is open. */
+export function cancelPickNote(): void {
+  settleNote?.({ action: 'cancel', text: '' })
 }

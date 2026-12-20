@@ -8,10 +8,13 @@ import { SettingsView } from '@renderer/features/settings/SettingsView'
 import { useAppPage } from '@renderer/pages/hooks/useAppPage'
 import { useLaunchRedirect } from '@renderer/pages/hooks/useLaunchRedirect'
 import { useAppEventSubscriptions } from '@renderer/pages/hooks/useAppEventSubscriptions'
+import { useNavHistory } from '@renderer/features/navigation/hooks/useNavHistory'
 import { useApplyTheme } from '@renderer/hooks/useApplyTheme'
 import { ConnectDialog } from '@renderer/features/github/ConnectDialog'
 import { CommandPalette } from '@renderer/features/palette/CommandPalette'
 import { TourDialog } from '@renderer/features/tour/TourDialog'
+import { WhatsNewDialog } from '@renderer/features/whatsnew/components/WhatsNewDialog'
+import { useWhatsNewOnLaunch } from '@renderer/features/whatsnew/hooks/useWhatsNewOnLaunch'
 import { LinkChoiceDialog } from '@renderer/features/links/components/LinkChoiceDialog'
 import { Tooltips } from '@renderer/components/ui/Tooltips'
 import { SignInTerminalDialog } from '@renderer/features/terminal/SignInTerminalDialog'
@@ -19,8 +22,10 @@ import { SignInTerminalDialog } from '@renderer/features/terminal/SignInTerminal
 /** The Forge window: Setup on its own, then the sidebar beside Home, a project or Settings. */
 export default function App(): React.JSX.Element {
   useApplyTheme()
+  useNavHistory()
   const { page, project } = useAppPage()
   useLaunchRedirect()
+  useWhatsNewOnLaunch()
   useAppEventSubscriptions()
 
   const showProject = page === 'project' && project
@@ -54,6 +59,7 @@ export default function App(): React.JSX.Element {
       <ConnectDialog />
       <CommandPalette />
       <TourDialog />
+      <WhatsNewDialog />
       <LinkChoiceDialog />
       <SignInTerminalDialog />
     </div>

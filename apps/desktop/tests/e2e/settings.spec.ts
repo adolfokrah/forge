@@ -43,7 +43,8 @@ test('Settings: a page per section; Forge from Home, the project’s own from a 
   await expect(heading(win, 'Plan')).toHaveCount(0)
   await sidebarRow(win, 'New chat').click()
 
-  // From a project: its own group (named after it) between Forge and Billing, opened first.
+  // From a project: its own group (named after it) between Forge and Billing. Settings opens on
+  // the page left last (Accounts, picked above); the project's own pages are one click away.
   await openSample(win)
   await win.mouse.move(0, 0)
   await openSettings(win)
@@ -61,8 +62,10 @@ test('Settings: a page per section; Forge from Home, the project’s own from a 
     ...FORGE_SECTIONS
   ])
     await expect(navItem(win, s)).toBeVisible()
+  await expect(heading(win, 'Accounts')).toBeVisible()
+  await navItem(win, 'Secrets & keys').click()
   await expect(heading(win, 'Secrets & keys')).toBeVisible()
-  await expect(heading(win, 'AI helpers')).toHaveCount(0)
+  await expect(heading(win, 'Accounts')).toHaveCount(0)
   await navItem(win, 'Permissions').click()
   await expect(heading(win, 'Permissions')).toBeVisible()
   await expect(win.getByRole('radio', { name: /Always ask/ })).toBeVisible()

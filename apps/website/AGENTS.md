@@ -45,3 +45,7 @@ Dark, quiet, Linear/Resend-like. Keep new pages consistent with these.
 - About (/about): centred opening (eyebrow, h1 96px max 14ch, lead 52ch); photo (560px, radius 12) beside the story at 5fr / 6fr with a 2px paper-coloured left-border pull quote at 30px light; three big facts (56px light) in a lined grid; ClosingPanel.
 - Install (/install?os=mac|windows|linux): centred title, system switch (rounded segmented control on ink-2), three step cards (260px drawing area on a soft radial ink gradient, then number, title, text), then "Download didn't start?" with every file.
 - Photos are saved as WebP in public/<page>/ with a CREDITS.md next to them; never hotlink.
+
+## Hero window details
+- The Strada shop's open page and bag live in AppMock (useStradaShop), not in the preview tab, so a chat card (Shop, Product, Bag) opens the page it shows, not only the tab.
+- A Design card in a chat opens the Design tab only; the board keeps its own page picker (MockBoard).

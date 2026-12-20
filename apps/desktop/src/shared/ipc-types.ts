@@ -90,6 +90,9 @@ export interface PreviewTab {
   title: string
   url: string
   loading: boolean
+  /** The page has one before it / after it to go to (Back and Forward are on only then). */
+  canGoBack: boolean
+  canGoForward: boolean
 }
 
 /** What the renderer tells main about the preview's browser view. */

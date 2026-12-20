@@ -5,6 +5,7 @@ import { useRef, useState } from 'react'
 import { MOCK_CHATS } from '../../content/app-mock'
 import type { MockView } from '../../content/app-mock-pages'
 import { useMockChats } from '../../hooks/useMockChats'
+import { useStradaShop } from '../../hooks/useStradaShop'
 import { useModelChoice } from '../../hooks/useModelChoice'
 import { useWindowScale } from '../../hooks/useWindowScale'
 import { CARD } from './classes'
@@ -26,6 +27,8 @@ const HEIGHT = 800
 export function AppMock(): React.JSX.Element {
   const chats = useMockChats()
   const choice = useModelChoice(chats.current)
+  // The shop is kept here, so a chat's card can open the page it shows, not just the tab.
+  const shop = useStradaShop()
   const [draft, setDraft] = useState('')
   const input = useRef<HTMLTextAreaElement>(null)
   const fit = useWindowScale<HTMLDivElement>(WIDTH)
@@ -77,10 +80,14 @@ export function AppMock(): React.JSX.Element {
               setDraft={setDraft}
               input={input}
               onSend={(text) => chats.send(text, choice.model)}
-              onOpen={chats.setTab}
+              onOpen={(tab, page) => {
+                chats.setTab(tab)
+                if (tab === 'preview' && page) shop.go(page)
+              }}
             />
           </div>
           <MockPane
+            shop={shop}
             tab={chats.tab}
             setTab={chats.setTab}
             onBuild={(frame) => chats.send(`${frame === 'Site style' ? 'Apply' : 'Build'} “${frame}” ${frame === 'Site style' ? 'to' : 'into'} the website.`, choice.model, 1)}

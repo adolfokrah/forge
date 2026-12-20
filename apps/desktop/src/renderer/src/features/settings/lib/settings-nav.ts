@@ -28,6 +28,18 @@ export function navGroups(project: { name: string } | null, admin: boolean): Nav
 }
 
 /**
+ * The page Settings is asked to show: the one picked in the nav, unless a newer "open Settings
+ * at…" request (e.g. Billing from Publish) came after it. Null: none asked for.
+ */
+export function wantedSection(
+  picked: { id: string; request: number | null } | null,
+  section: { n: number; id: string } | null
+): string | null {
+  const request = section?.n ?? null
+  return picked && picked.request === request ? picked.id : (section?.id ?? picked?.id ?? null)
+}
+
+/**
  * The page to show: the one picked, while it's still in the nav; otherwise the project's
  * first page when Settings was opened from a project, else Forge's first.
  */

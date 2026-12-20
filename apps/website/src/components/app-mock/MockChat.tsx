@@ -1,6 +1,6 @@
 import { ArrowUp, DotsThree, Microphone, Plus, SidebarSimple } from '@phosphor-icons/react'
 import { useEffect, useRef } from 'react'
-import type { MockItem, MockTab } from '../../content/app-mock'
+import type { MockItem, MockTab, StradaPageId } from '../../content/app-mock'
 import type { useModelChoice } from '../../hooks/useModelChoice'
 import { ICON_BUTTON, SELECT_ICON } from './classes'
 import { MockMessage } from './MockMessage'
@@ -25,7 +25,7 @@ export function MockChat({
   setDraft: (text: string) => void
   input: React.RefObject<HTMLTextAreaElement | null>
   onSend: (text: string) => void
-  onOpen: (tab: MockTab) => void
+  onOpen: (tab: MockTab, page?: StradaPageId) => void
 }): React.JSX.Element {
   const log = useRef<HTMLDivElement>(null)
   useEffect(() => {

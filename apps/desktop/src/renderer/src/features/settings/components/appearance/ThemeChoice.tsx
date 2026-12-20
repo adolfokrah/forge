@@ -2,16 +2,18 @@ import { Check } from '@phosphor-icons/react'
 import { Label } from '@renderer/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@renderer/components/ui/radio-group'
 import { cn } from '@renderer/lib/cn'
+import type { ThemeId } from '@renderer/lib/themes'
 import { THEMES } from '../../lib/appearance'
+import { DARK_ART, LIGHT_ART } from '../../lib/appearance'
 import { ThemePreview } from './ThemePreview'
 
-/** Dark, light or match the system, each as a little Forge window in that theme. */
+/** The themes: dark, light, match the system, and the palettes, each as a little Forge window. */
 export function ThemeChoice({
   theme,
   onChange
 }: {
-  theme: 'dark' | 'light' | 'system'
-  onChange: (theme: 'dark' | 'light' | 'system') => void
+  theme: ThemeId
+  onChange: (theme: ThemeId) => void
 }): React.JSX.Element {
   return (
     <RadioGroup
@@ -31,17 +33,17 @@ export function ThemeChoice({
         >
           <RadioGroupItem id={`theme-${t.id}`} value={t.id} className="sr-only" />
           <span className="relative h-[92px] w-full overflow-hidden border-b border-line">
-            {t.id === 'system' ? (
+            {t.art ? (
+              <ThemePreview art={t.art} />
+            ) : (
               <>
                 <span className="absolute inset-0">
-                  <ThemePreview mode="dark" />
+                  <ThemePreview art={DARK_ART} />
                 </span>
                 <span className="absolute inset-0 [clip-path:polygon(55%_0,100%_0,100%_100%,45%_100%)]">
-                  <ThemePreview mode="light" />
+                  <ThemePreview art={LIGHT_ART} />
                 </span>
               </>
-            ) : (
-              <ThemePreview mode={t.id} />
             )}
           </span>
           <span className="flex w-full items-center justify-between px-3 py-[9px]">

@@ -16,7 +16,7 @@ body {
 
 body {
   font: 450 14px/1.45 var(--font);
-  background: var(--ink);
+  background: var(--window);
   color: var(--paper);
   overflow: hidden;
   -webkit-font-smoothing: antialiased;

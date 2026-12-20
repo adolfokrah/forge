@@ -1,10 +1,13 @@
+import type { ThemeId } from '@renderer/lib/themes'
 import { useUi } from '@renderer/stores/ui'
 
 /** The window's theme and changing it. */
 export function useAppearance(): {
-  theme: 'dark' | 'light' | 'system'
-  setTheme: (theme: 'dark' | 'light' | 'system') => void
+  theme: ThemeId
+  setTheme: (theme: ThemeId) => void
+  panels: 'rounded' | 'flat'
+  setPanels: (panels: 'rounded' | 'flat') => void
 } {
-  const { theme, setTheme } = useUi()
-  return { theme, setTheme }
+  const { theme, setTheme, panels, setPanels } = useUi()
+  return { theme, setTheme, panels, setPanels }
 }
