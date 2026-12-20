@@ -61,6 +61,30 @@ describe('turnFold', () => {
   })
 })
 
+describe('turnFold edge cases', () => {
+  it('keeps the answer when a step lands after it', () => {
+    const fold = turnFold(
+      reply([
+        { kind: 'steps', steps: [step('a')] },
+        { kind: 'text', text: 'Done.' },
+        { kind: 'steps', steps: [step('media-check', { state: 'failed' })] }
+      ])
+    )
+    expect(fold?.show).toEqual(['none', 'all', 'none'])
+  })
+
+  it('reads padded card lines as the chat does', () => {
+    const fold = turnFold(
+      reply([
+        { kind: 'text', text: 'See:\n  [preview:/menu]  ' },
+        { kind: 'steps', steps: [step('a')] },
+        { kind: 'text', text: 'Done.' }
+      ])
+    )
+    expect(fold?.show[0]).toBe('all')
+  })
+})
+
 describe('foldLabel', () => {
   it('says how the reply ended', () => {
     expect(foldLabel(reply([], { finishedAt: 13_000 }))).toBe('Worked for 12s')

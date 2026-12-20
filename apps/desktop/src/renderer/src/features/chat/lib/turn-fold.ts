@@ -1,4 +1,5 @@
 import type { AssistantMessage, Part } from '@renderer/lib/chat-messages'
+import { splitConnectorMarkers } from '@renderer/features/connectors/lib/chat-markers'
 import { isFileEdit } from './steps'
 import { elapsed } from './reply'
 
@@ -16,16 +17,20 @@ export interface TurnFold {
   show: FoldedShow[]
 }
 
-const CARD_LINE = /^\[(connect|preview|video|design|app)(:[^\]]*)?\]$/m
-
 /** Whether a reply is still showing work rather than words (anything but text and media). */
 function isWork(p: Part): boolean {
   return p.kind !== 'text' && p.kind !== 'media'
 }
 
-function showWhenFolded(p: Part, i: number, lastWork: number): FoldedShow {
+/** Whether text holds a card line ([preview:/], [connect:…]…), read as the chat reads it. */
+function hasCard(text: string): boolean {
+  return splitConnectorMarkers(text).some((seg) => !('text' in seg))
+}
+
+function showWhenFolded(p: Part, i: number, lastWork: number, answer: number): FoldedShow {
   if (p.kind === 'media') return 'all'
-  if (p.kind === 'text') return i > lastWork || CARD_LINE.test(p.text) ? 'all' : 'none'
+  // The answer stays even when work came after it (a last media check adds a step).
+  if (p.kind === 'text') return i > lastWork || i === answer || hasCard(p.text) ? 'all' : 'none'
   if (p.kind === 'steps') return p.steps.some(isFileEdit) ? 'edits' : 'none'
   return 'none'
 }
@@ -47,7 +52,8 @@ export function turnFold(msg: AssistantMessage): TurnFold | null {
   if (msg.status === 'working') return null
   const lastWork = msg.parts.findLastIndex(isWork)
   if (lastWork < 0) return null
-  const show = msg.parts.map((p, i) => showWhenFolded(p, i, lastWork))
+  const answer = msg.parts.findLastIndex((p) => p.kind === 'text')
+  const show = msg.parts.map((p, i) => showWhenFolded(p, i, lastWork, answer))
   const hides = msg.parts.some(
     (p, i) =>
       show[i] === 'none' ||

@@ -20,8 +20,8 @@ export function AgentMessage({
   projectId: string
 }): React.JSX.Element {
   const working = msg.status === 'working'
-  const { linked, mentioned } = useReplyMedia(projectId, msg.parts)
-  const { fold, open, toggle, showPart } = useTurnFold(msg)
+  const { fold, open, toggle, showPart, shownParts } = useTurnFold(msg)
+  const { linked, mentioned } = useReplyMedia(projectId, shownParts)
   return (
     <MessageRow data-testid="chat-message" className="text-[14px]">
       <MessageContent className="gap-[14px]">
