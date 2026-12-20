@@ -2,6 +2,9 @@
 
 Dark, quiet, Linear/Resend-like. Keep new pages consistent with these.
 
+## Name
+- The website calls the product forgeAi (exactly that spelling, also at the start of a sentence). Only what names the installed app keeps "Forge": installer files (Forge.dmg, Forge-Setup.exe), the app in Applications or the Start menu ("Open Forge"), app menu paths and button labels (Settings › Forge, "Let Forge fix it"), and everything inside the drawings of the app (the hero Forge window, feature cards, install art).
+
 ## Stack and speed
 - Astro, built to static pages (src/pages/*.astro, wrapped in src/layouts/Layout.astro with each page's title and description). Forge publishes dist/ as plain files: no server code.
 - Sections are React components rendered to HTML at build time. Only parts people interact with load React, as islands: download buttons (client:afterpaint in the nav and hero, client:visible lower down), the feature showcase (client:visible), the hero tower (client:media, desktop only), the install page (client:only) and the hero Forge window (client:afterpaint). client:afterpaint is our own directive (src/directives/after-paint.ts, added in astro.config.mjs): the island's code is fetched only after the first paint, so React never competes with the hero on phones. Use it, not client:idle or client:load, for anything in the first screen.

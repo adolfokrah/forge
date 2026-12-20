@@ -15,7 +15,7 @@ export function AboutOpening(): React.JSX.Element {
         className="blur-in mx-auto mt-6 max-w-[52ch] text-lg leading-relaxed text-muted text-pretty"
         style={d(520)}
       >
-        Forge began with a simple frustration: the people with the clearest ideas for their sites
+        forgeAi began with a simple frustration: the people with the clearest ideas for their sites
         were the ones least able to build them.
       </p>
     </section>

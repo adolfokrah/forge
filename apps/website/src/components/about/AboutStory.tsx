@@ -21,7 +21,7 @@ export function AboutStory(): React.JSX.Element {
       </figure>
       <div data-reveal style={d(140)}>
         <p className="text-xs font-medium tracking-[0.12em] text-faint uppercase">
-          Why Forge exists
+          Why forgeAi exists
         </p>
         <h2 className="mt-[18px] max-w-[18ch] text-4xl leading-[1.08] font-light tracking-[-0.035em] text-balance sm:text-[44px]">
           Close the gap between the idea and the first version.
@@ -32,7 +32,7 @@ export function AboutStory(): React.JSX.Element {
           a clear picture in their head.
         </p>
         <p className="mt-[18px] max-w-[56ch] text-[17px] leading-[1.7] text-muted text-pretty">
-          Forge sits in that gap. You talk, it writes the code, and the page changes in front of
+          forgeAi sits in that gap. You talk, it writes the code, and the page changes in front of
           you. When it’s right, you publish it, or take the code and host it anywhere.
         </p>
         <blockquote className="mt-10 max-w-[24ch] border-l-2 border-paper pl-6 text-[26px] leading-[1.25] font-light tracking-[-0.02em] sm:text-[30px]">
