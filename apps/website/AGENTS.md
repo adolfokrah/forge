@@ -48,3 +48,4 @@ Dark, quiet, Linear/Resend-like. Keep new pages consistent with these.
 
 ## Hero window details
 - The Strada shop's open page and bag live in AppMock (useStradaShop), not in the preview tab, so a chat card (Shop, Product, Bag) opens the page it shows, not only the tab.
+- A Design card in a chat opens the Design tab only; the board keeps its own page picker (MockBoard).
