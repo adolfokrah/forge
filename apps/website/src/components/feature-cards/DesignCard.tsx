@@ -39,7 +39,7 @@ export function DesignCard(): React.JSX.Element {
     >
       <div className="feature-card__media" data-fade="left">
         <div
-          className="am relative"
+          className={`am relative${mounted ? ' am-font' : ''}`}
           role="img"
           aria-label="Forge's Design board: Strada's shop, home and phone pages side by side, the home page picked, with Build this"
           style={{ width: W, height: H, zoom: fit.scale }}

@@ -27,5 +27,9 @@ export default defineConfig({
   trailingSlash: 'never',
   // No developer toolbar in the preview: it sits over the page like part of the site.
   devToolbar: { enabled: false },
-  vite: { plugins: [tailwindcss()] }
+  vite: {
+    plugins: [tailwindcss()],
+    // Font files stay files: a font written into the page as text makes every page heavier.
+    build: { assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) }
+  }
 })

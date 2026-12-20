@@ -52,7 +52,7 @@ export function CardStage({
         }
       >
         <div role="img" aria-label={label} style={{ width: W, height: H, zoom: fit.scale }}>
-          <div inert className="am relative h-full w-full select-none">
+          <div inert className="am am-font relative h-full w-full select-none">
             {mounted && children}
           </div>
         </div>
