@@ -1,15 +1,23 @@
 import { d } from '../../lib/style'
-import { AboutScene } from './AboutScene'
 
-/** The story of why Forge exists, with its pull quote and a picture of it built in HTML. */
+/** The photo beside the story of why Forge exists, with its pull quote. */
 export function AboutStory(): React.JSX.Element {
   return (
     <section className="mt-20 grid items-start gap-10 sm:mt-[104px] lg:grid-cols-[5fr_6fr] lg:gap-[72px]">
       <figure
         data-reveal
-        className="h-[460px] overflow-hidden rounded-xl border border-line bg-ink-3 lg:h-[560px]"
+        className="h-[340px] overflow-hidden rounded-xl border border-line bg-ink-3 sm:h-[460px] lg:h-[560px]"
       >
-        <AboutScene />
+        {/* Photo: mehdi lamaaffar on Unsplash (public/about/CREDITS.md) */}
+        <img
+          src="/about/laptop.jpg"
+          alt="Someone working at a laptop in the evening"
+          width={1000}
+          height={667}
+          loading="lazy"
+          decoding="async"
+          className="size-full object-cover saturate-[0.9]"
+        />
       </figure>
       <div data-reveal style={d(140)}>
         <p className="text-xs font-medium tracking-[0.12em] text-faint uppercase">
