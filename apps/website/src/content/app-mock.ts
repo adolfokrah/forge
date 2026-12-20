@@ -11,7 +11,7 @@ export type MockItem =
   | { kind: 'me' | 'ai' | 'live'; text: string }
   | { kind: 'steps'; list: string[] }
   | { kind: 'todo'; list: string[]; done: number }
-  | { kind: 'card'; title: string; sub: string; tab: MockTab }
+  | { kind: 'card'; title: string; sub: string; tab: MockTab; page?: StradaPageId }
   | { kind: 'acts' }
 
 /** A chat in the sidebar. Each keeps its own AI plan and model, like the app's chats. */
@@ -52,7 +52,7 @@ export const MOCK_CHATS: MockChat[] = [
         done: 4
       },
       { kind: 'ai', text: 'Your Strada shop is live in the preview, built from those pages. Try adding a pair to the bag.' },
-      { kind: 'card', title: 'Home', sub: '/', tab: 'preview' },
+      { kind: 'card', title: 'Shop', sub: '/shop', tab: 'preview', page: 'shop' },
       { kind: 'acts' }
     ]
   },
@@ -78,20 +78,20 @@ export const MOCK_CHATS: MockChat[] = [
     items: [
       { kind: 'me', text: 'Add a size guide to the product page, with a table in EU and US sizes.' },
       { kind: 'ai', text: 'Added a **Size guide** link under the sizes that opens a table with EU, US and foot length in cm.' },
-      { kind: 'card', title: 'Product', sub: '/product', tab: 'preview' },
+      { kind: 'card', title: 'Product', sub: '/product', tab: 'preview', page: 'product' },
       { kind: 'acts' }
     ]
   },
   {
-    title: 'Run club page',
+    title: 'Shop filters',
     tab: 'design',
     age: '3d',
     plan: 'Gemini',
     model: 'Gemini 3 Pro',
     items: [
-      { kind: 'me', text: 'Sketch a page for the Lisbon run club: weekly runs, a map and a sign-up form.' },
-      { kind: 'ai', text: 'Sketched the **Run club** page: next three runs, the route map and a short sign-up form.' },
-      { kind: 'card', title: 'Home', sub: 'Design', tab: 'design' },
+      { kind: 'me', text: 'Sketch filters for the shop page: size, colour and price.' },
+      { kind: 'ai', text: 'Sketched **filters** for the shop: size, colour and price, on a side panel that folds away on phones.' },
+      { kind: 'card', title: 'Shop', sub: 'Design', tab: 'design', page: 'shop' },
       { kind: 'acts' }
     ]
   },
@@ -104,7 +104,7 @@ export const MOCK_CHATS: MockChat[] = [
     items: [
       { kind: 'me', text: 'The bag total ignores the free-delivery threshold. Can you fix it?' },
       { kind: 'ai', text: 'Fixed. Delivery now shows **Free** once the bag reaches €100, and the total updates with it.' },
-      { kind: 'card', title: 'Bag', sub: '/bag', tab: 'preview' },
+      { kind: 'card', title: 'Bag', sub: '/bag', tab: 'preview', page: 'bag' },
       { kind: 'acts' }
     ]
   },
@@ -117,7 +117,7 @@ export const MOCK_CHATS: MockChat[] = [
     items: [
       { kind: 'me', text: 'Add a Portuguese version of the shop, with a language switch in the header.' },
       { kind: 'ai', text: 'Done. The header has a **PT / EN** switch, and every page now reads in Portuguese.' },
-      { kind: 'card', title: 'Shop', sub: '/shop', tab: 'preview' },
+      { kind: 'card', title: 'Home', sub: '/pt', tab: 'preview' },
       { kind: 'acts' }
     ]
   },
@@ -128,9 +128,9 @@ export const MOCK_CHATS: MockChat[] = [
     plan: 'OpenCode',
     model: 'Big Pickle',
     items: [
-      { kind: 'me', text: 'Add short alt text to every shoe photo on the shop page.' },
-      { kind: 'ai', text: 'Added alt text to all **12 shoe photos**, like “Strada 02 in road blue, side view”.' },
-      { kind: 'card', title: 'Shop', sub: '/shop', tab: 'preview' },
+      { kind: 'me', text: 'Add short alt text to every photo on the product page.' },
+      { kind: 'ai', text: 'Added alt text to all **6 product photos**, like “Strada 02 in road blue, side view”.' },
+      { kind: 'card', title: 'Product', sub: '/product', tab: 'preview', page: 'product' },
       { kind: 'acts' }
     ]
   }

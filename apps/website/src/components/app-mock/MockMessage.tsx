@@ -109,7 +109,7 @@ export function MockMessage({
             className="absolute inset-0 z-10 cursor-pointer rounded-[12px]"
           />
           <div className="h-[176px] overflow-hidden border-b border-(--am-line)" aria-hidden="true">
-            <FrameShot page="home" scale={378 / 1280} height={176 / (378 / 1280)} />
+            <FrameShot page={item.page ?? 'home'} scale={378 / 1280} height={176 / (378 / 1280)} />
           </div>
           <span className="flex items-center gap-2 px-3.5 py-2.5">
             <span className="min-w-0 flex-1">
