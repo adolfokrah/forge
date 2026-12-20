@@ -2,6 +2,16 @@
 
 Dark, quiet, Linear/Resend-like. Keep new pages consistent with these.
 
+## Stack and speed
+- Astro, built to static pages (src/pages/*.astro, wrapped in src/layouts/Layout.astro with each page's title and description). Forge publishes dist/ as plain files: no server code.
+- Sections are React components rendered to HTML at build time. Only parts people interact with load React, as islands: download buttons (client:idle or client:visible), the feature showcase (client:visible), the hero tower (client:media, desktop only), the install page (client:only) and the hero Forge window.
+- A React component inside another React component can't be its own island, so sections holding a download button are .astro files (SiteNav, SiteFooter, Hero, Pricing, FinalCta, ClosingPanel).
+- The hero Forge window (AppMockLazy) loads after the page has finished loading, behind a placeholder of the same size. The feature cards draw their contents once their section's island starts (useMounted). Keep heavy photos and fonts out of the first load.
+- Fonts are self-hosted with Fontsource (Geist, Google Sans Flex, Instrument Serif, Archivo Black); no Google Fonts links. The Geist file is preloaded in the layout.
+- Photos: the site loads WebP copies (pnpm images makes them from the JPEGs in public/showcase, public/app-mock and public/about). Keep the JPEGs: the Design board frames use them.
+- Hero headline words start faint, not invisible (.blur-in--soft), so the browser counts the headline as painted at once (Largest Contentful Paint).
+- Check speed with Lighthouse (mobile) on a production build (pnpm build, then astro preview).
+
 ## Colour (Tailwind theme tokens in src/styles.css)
 - ink #070707 (page), ink-2 #0f0f0f, ink-3 #171717 (raised surfaces), line #222222
 - paper #ededed (text), muted #a0a0a0, faint #858585 (small print)
@@ -26,7 +36,7 @@ Dark, quiet, Linear/Resend-like. Keep new pages consistent with these.
 - Every page uses SiteNav (Features, Pricing, About, GitHub stars, download button) and SiteFooter.
 - Download buttons never link to files directly: they go to /install?os=…&download=1, which starts the file and shows the install steps. Use installHref(os, file) (src/lib/install-links.ts) for new links. /install is only shown after a download click (remembered for the browser tab); opened on its own it redirects home, and it is noindex. The footer "Download" link works like the buttons (install page for this computer); only phones fall back to /#download.
 - ClosingPanel: the rounded ink-2 panel with "Bring the first sentence…" and both buttons, for the end of inner pages.
-- Motion helpers: BlurWords (src/components/BlurWords.tsx) and useReveal (src/hooks/useReveal.ts).
+- Motion helpers: BlurWords (src/components/BlurWords.tsx) and the scroll reveal (src/scripts/reveal.ts, started in the layout).
 
 ## Inner pages
 - About (/about): centred opening (eyebrow, h1 96px max 14ch, lead 52ch); photo (560px, radius 12) beside the story at 5fr / 6fr with a 2px paper-coloured left-border pull quote at 30px light; three big facts (56px light) in a lined grid; ClosingPanel.

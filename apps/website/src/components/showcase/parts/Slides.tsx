@@ -14,7 +14,7 @@ export function Slides({
     <div className={`ms-slides ms-n${n} ${className}`}>
       {images.map((src, i) => (
         <div key={src} className="ms-slide" style={{ '--i': i } as CSSProperties}>
-          <img src={IMG(src)} alt="" decoding="async" />
+          <img src={IMG(src)} alt="" loading="lazy" decoding="async" />
         </div>
       ))}
     </div>

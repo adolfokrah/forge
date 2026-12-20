@@ -1,0 +1,9 @@
+---
+import Layout from '../layouts/Layout.astro'
+import { DocPage } from '../components/DocPage'
+import { SECTIONS } from '../content/support'
+---
+
+<Layout title="Support · Forge" description="Where to get help with Forge: bug reports, questions, installing and updating.">
+  <DocPage title="Support" lede="Where to get help with Forge." sections={SECTIONS} />
+</Layout>

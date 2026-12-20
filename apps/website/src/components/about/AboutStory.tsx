@@ -10,7 +10,7 @@ export function AboutStory(): React.JSX.Element {
       >
         {/* Photo: mehdi lamaaffar on Unsplash (public/about/CREDITS.md) */}
         <img
-          src="/about/laptop.jpg"
+          src="/about/laptop.webp"
           alt="Someone working at a laptop in the evening"
           width={1000}
           height={667}

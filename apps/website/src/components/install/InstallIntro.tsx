@@ -9,12 +9,15 @@ export function InstallIntro({
   os,
   started,
   title,
-  lead
+  lead,
+  onPickOs
 }: {
   os: Os
   started: boolean
   title: string
   lead: string
+  /** Shows another system's steps (from the switch). */
+  onPickOs: (os: Os) => void
 }): React.JSX.Element {
   const { startDownload } = useDownload()
   return (
@@ -55,7 +58,7 @@ export function InstallIntro({
       </p>
 
       {/* Switch between systems without downloading anything */}
-      <SystemSwitch os={os} />
+      <SystemSwitch os={os} onPick={onPickOs} />
     </section>
   )
 }

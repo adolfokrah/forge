@@ -1,0 +1,22 @@
+---
+import Layout from '../layouts/Layout.astro'
+import { ReleaseEntry } from '../components/changelog/ReleaseEntry'
+import { BackHeader } from '../components/site/BackHeader'
+import { RELEASES } from '../content/changelog'
+---
+
+<Layout title="Changelog · Forge" description="What’s new in each version of Forge.">
+  <BackHeader />
+  <main class="px-5 pt-20 pb-36 sm:px-8 sm:pt-28">
+    <div class="mx-auto max-w-6xl">
+      <h1 class="text-5xl leading-[1.02] font-light tracking-[-0.04em] sm:text-7xl">Changelog</h1>
+      <p class="mt-5 max-w-[48ch] text-lg text-muted text-pretty">
+        New features, improvements and fixes in each version of Forge. Forge updates itself, so
+        you’re always on the latest.
+      </p>
+      <ol class="mt-20 space-y-20 sm:mt-28 sm:space-y-28">
+        {RELEASES.map((r) => <ReleaseEntry r={r} />)}
+      </ol>
+    </div>
+  </main>
+</Layout>

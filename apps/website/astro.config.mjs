@@ -1,0 +1,18 @@
+// @ts-check
+import { defineConfig } from 'astro/config'
+import react from '@astrojs/react'
+import tailwindcss from '@tailwindcss/vite'
+
+// Static pages: every page is plain HTML, and only the parts people click (the Forge
+// window, download menus, the install page) load React, as islands.
+export default defineConfig({
+  integrations: [react()],
+  // about.html instead of about/index.html, so /about is served without a redirect.
+  // The CSS goes into each page, so the first paint doesn't wait for a separate file.
+  build: { format: 'file', inlineStylesheets: 'always' },
+  // Links are written without a trailing slash (/about), matching the published addresses.
+  trailingSlash: 'never',
+  // No developer toolbar in the preview: it sits over the page like part of the site.
+  devToolbar: { enabled: false },
+  vite: { plugins: [tailwindcss()] }
+})

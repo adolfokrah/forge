@@ -1,0 +1,40 @@
+---
+import '@fontsource-variable/geist'
+import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url'
+import '../styles.css'
+
+interface Props {
+  /** The page's title in the browser tab and search results. */
+  title: string
+  /** The page's summary for search results and link previews. */
+  description: string
+  /** Keeps the page out of search results (the install page). */
+  noindex?: boolean
+}
+
+const { title, description, noindex = false } = Astro.props
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#070707" />
+    <link rel="icon" type="image/png" href="/favicon.png?v=2" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- The headline font, fetched with the page instead of after the CSS. -->
+    <link rel="preload" href={geistLatin} as="font" type="font/woff2" crossorigin />
+    <slot name="head" />
+  </head>
+  <body class="bg-ink font-sans text-paper antialiased">
+    <slot />
+    <script>
+      import { startReveal } from '../scripts/reveal'
+      startReveal()
+    </script>
+  </body>
+</html>

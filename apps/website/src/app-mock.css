@@ -18,7 +18,7 @@
   --am-dim: #5d5d63;
   --am-brand: #2f71e3;
   --am-canvas: #2e2e30;
-  font-family: "Google Sans Flex", "Google Sans", system-ui, -apple-system, sans-serif;
+  font-family: "Google Sans Flex Variable", "Google Sans Flex", "Google Sans", system-ui, -apple-system, sans-serif;
   font-size: 14px;
   color: var(--am-paper);
   text-align: left;

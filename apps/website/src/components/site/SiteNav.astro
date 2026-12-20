@@ -1,0 +1,49 @@
+---
+import { NAV, SOURCE_URL } from '../../content/site'
+import { GitHubIcon } from '../icons/GitHubIcon'
+import { DownloadButton } from './DownloadButton'
+
+interface Props {
+  /** The page it's on, marked in the menu (e.g. "/about"). */
+  current?: string
+}
+
+/* The top bar on every page. */
+const { current } = Astro.props
+---
+
+<header class="sticky top-0 z-20 border-b border-line/60 bg-ink/85 px-5 backdrop-blur sm:px-8">
+  <nav class="mx-auto flex h-16 max-w-6xl items-center justify-between">
+    <div class="flex items-center gap-10">
+      <a href="/" class="flex items-center gap-2.5" aria-label="Forge home">
+        <img src="/logo.png" alt="" width="24" height="24" class="size-6" />
+        <span class="text-[17px] font-semibold tracking-tight">Forge</span>
+      </a>
+      <ul class="hidden items-center gap-7 text-sm text-muted md:flex">
+        {
+          NAV.map((n) => (
+            <li>
+              <a
+                href={n.href}
+                aria-current={current === n.href ? 'page' : undefined}
+                class:list={['transition-colors hover:text-paper', current === n.href && 'text-paper']}
+              >
+                {n.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <div class="flex items-center gap-2 sm:gap-4">
+      <a
+        href={SOURCE_URL}
+        aria-label="Forge on GitHub"
+        class="inline-flex size-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-ink-3 hover:text-paper sm:size-auto sm:gap-2 sm:px-2.5 sm:py-2 sm:text-sm"
+      >
+        <GitHubIcon />
+      </a>
+      <DownloadButton client:idle size="sm" />
+    </div>
+  </nav>
+</header>

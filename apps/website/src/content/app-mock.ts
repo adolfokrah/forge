@@ -250,8 +250,9 @@ export const STRADA_DETAILS: [string, string][] = [
   ['Delivery', 'Free next-day delivery and 30-day returns.']
 ]
 
-/** A photo's CSS background value. */
-export const stradaPhoto = (photo: string): string => `url("/app-mock/${photo}")`
+/** A photo's CSS background value: its WebP copy (the JPEG stays for the Design board). */
+export const stradaPhoto = (photo: string): string =>
+  `url("/app-mock/${photo.replace(/\.jpg$/, '.webp')}")`
 
 /** What a frame on the board shows: a shop page, Strada's site style, or a component sheet. */
 export type BoardFrameBody = StradaPageId | 'style' | `cmp-${'button' | 'card' | 'header' | 'promo' | 'sizes' | 'footer' | 'news' | 'tile'}`

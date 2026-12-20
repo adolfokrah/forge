@@ -4,7 +4,7 @@
 @import "./strada.css";
 
 @theme {
-  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif;
 
   --color-ink: #070707;
   --color-ink-2: #0f0f0f;
@@ -236,6 +236,12 @@ details > summary::-webkit-details-marker {
 }
 @keyframes blur-in {
   from { opacity: 0; filter: blur(14px); transform: translateY(14px); }
+}
+/* Headline words: faint, not invisible, at the start (the page's largest text, so the
+   browser measures load speed by when it first shows). */
+.blur-in--soft { animation-name: blur-in-soft; }
+@keyframes blur-in-soft {
+  from { opacity: 0.2; filter: blur(14px); transform: translateY(14px); }
 }
 
 [data-reveal] {

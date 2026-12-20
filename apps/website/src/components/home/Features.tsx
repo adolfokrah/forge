@@ -1,11 +1,12 @@
 import { features } from '../../content/home'
-import { useSpotlight } from '../../hooks/useSpotlight'
 import { AiLogos } from './AiLogos'
 import { ConnectorLogos } from './ConnectorLogos'
 
-/** The grid of features that usually need a developer; the cell under the cursor lights up. */
+/**
+ * The grid of features that usually need a developer; the cell under the cursor lights up
+ * (scripts/spotlight.ts moves the light).
+ */
 export function Features(): React.JSX.Element {
-  const { trackPointer } = useSpotlight()
   return (
     <section id="features" className="scroll-mt-16 px-5 pt-36 sm:px-8 sm:pt-48">
       <div className="mx-auto max-w-6xl">
@@ -17,7 +18,6 @@ export function Features(): React.JSX.Element {
         </h2>
         <div
           className="spotlight-grid mt-14 grid border-t border-l border-line sm:grid-cols-2 lg:grid-cols-3"
-          onPointerMove={trackPointer}
         >
           {features.map(([title, body], i) => (
             <div

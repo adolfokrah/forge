@@ -22,7 +22,7 @@
   overflow: hidden;
   transform: scale(var(--ms-scale));
   transform-origin: 0 0;
-  font-family: "Geist", sans-serif;
+  font-family: "Geist Variable", "Geist", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -73,7 +73,7 @@
 .ms-levain__kicker { position: absolute; z-index: 3; left: 56px; bottom: 268px; font-size: 22px; opacity: 0.85; }
 .ms-levain__name { position: absolute; z-index: 3; left: 44px; bottom: 40px; font-family: "Instrument Serif", serif; font-weight: 400; font-size: 260px; line-height: 0.85; letter-spacing: -0.03em; }
 .ms-levain__card { position: absolute; z-index: 3; right: 56px; bottom: 64px; display: flex; align-items: center; gap: 20px; width: 430px; padding: 16px; border-radius: 22px; background: rgb(30 20 12 / 0.55); }
-.ms-levain__thumb { width: 84px; height: 84px; border-radius: 14px; background: url(/showcase/bakery-1.jpg) center / cover; flex: none; }
+.ms-levain__thumb { width: 84px; height: 84px; border-radius: 14px; object-fit: cover; flex: none; }
 .ms-levain__swap { flex: 1; }
 .ms-levain__swap .ms-swap__item { display: grid; gap: 4px; font-size: 20px; }
 .ms-levain__swap strong { font-size: 24px; font-weight: 600; }

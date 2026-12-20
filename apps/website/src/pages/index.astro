@@ -1,0 +1,38 @@
+---
+import '@fontsource/instrument-serif'
+import '@fontsource/archivo-black'
+import Layout from '../layouts/Layout.astro'
+import { Faq } from '../components/home/Faq'
+import { Features } from '../components/home/Features'
+import FinalCta from '../components/home/FinalCta.astro'
+import { Gallery } from '../components/home/Gallery'
+import Hero from '../components/home/Hero.astro'
+import Pricing from '../components/home/Pricing.astro'
+import { Showcase } from '../components/home/Showcase'
+import { Statement } from '../components/home/Statement'
+import SiteFooter from '../components/site/SiteFooter.astro'
+import SiteNav from '../components/site/SiteNav.astro'
+---
+
+<Layout
+  title="Forge: vibe code apps the right way"
+  description="Forge is a free app for Mac, Windows and Linux that turns your ideas into real websites, mobile apps, desktop apps, designs and videos, using Claude, ChatGPT, DeepSeek, Gemini, Grok, Muse or OpenCode models, including free options."
+>
+  <SiteNav />
+  <main>
+    <Hero />
+    <Showcase client:visible={{ rootMargin: '400px' }} />
+    <Features />
+    <Statement />
+    <Gallery />
+    <Pricing />
+    <Faq />
+    <FinalCta />
+  </main>
+  <SiteFooter />
+</Layout>
+
+<script>
+  import { startSpotlight } from '../scripts/spotlight'
+  startSpotlight()
+</script>

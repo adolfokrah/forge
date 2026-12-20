@@ -1,6 +1,7 @@
 import { Check } from '@phosphor-icons/react'
 import { useState } from 'react'
 import type { BoardFrameData } from '../../content/app-mock'
+import { useMounted } from '../../hooks/useMounted'
 import { useWindowScale } from '../../hooks/useWindowScale'
 import { BoardFrame } from '../app-mock/BoardFrame'
 import { MockDock, type DockTool } from '../app-mock/MockDock'
@@ -25,6 +26,8 @@ const FRAMES: BoardFrameData[] = [
  */
 export function DesignCard(): React.JSX.Element {
   const fit = useWindowScale<HTMLDivElement>(W, false)
+  // The frames (with their photos) are drawn once the section's island starts.
+  const mounted = useMounted()
   const [picked, setPicked] = useState<string | null>('Home')
   const [tool, setTool] = useState<DockTool>('select')
 
@@ -49,7 +52,8 @@ export function DesignCard(): React.JSX.Element {
               className="absolute top-0 left-0 origin-top-left"
               style={{ transform: `translate(-73px, 92px) scale(${ZOOM})` }}
             >
-              {FRAMES.map((f) => (
+              {mounted &&
+                FRAMES.map((f) => (
                 <BoardFrame
                   key={f.name}
                   frame={f}
