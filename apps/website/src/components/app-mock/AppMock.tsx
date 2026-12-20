@@ -32,7 +32,7 @@ export function AppMock(): React.JSX.Element {
     // On phones the window stays readable (75%) and its box scrolls sideways, edge to edge.
     <div
       ref={fit.ref}
-      className="max-sm:-mx-10 max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:-my-10 max-sm:px-5 max-sm:py-10 max-sm:[scrollbar-width:none]"
+      className="max-sm:-mx-5 max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:-my-10 max-sm:px-5 max-sm:py-10 max-sm:[scrollbar-width:none]"
     >
       <div
         className="am flex overflow-hidden rounded-[14px] border border-[#2c2c30] bg-(--am-ink) shadow-[0_-1px_0_rgb(255_255_255/0.25),0_-30px_120px_-40px_rgb(255_255_255/0.25),0_40px_120px_-40px_#000]"
