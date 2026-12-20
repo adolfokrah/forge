@@ -50,6 +50,21 @@ async function openBoard(): Promise<{
   await openSample(win)
   await openToolTab(win, 'Design')
   await expect(win.locator('[data-frame-id="alpha"]')).toBeVisible({ timeout: 15_000 })
+  // TEMP-DEBUG
+  console.log(
+    'DEBUG-GEOM',
+    JSON.stringify(
+      await win.evaluate(() => {
+        const r = (el: Element | null): unknown => (el ? el.getBoundingClientRect().toJSON() : null)
+        return {
+          win: [window.innerWidth, window.innerHeight],
+          chat: r(document.querySelector('[data-testid="chat"]')),
+          alpha: r(document.querySelector('[data-frame-id="alpha"]')),
+          head: r(document.querySelector('[data-frame-id="alpha"] [data-testid="frame-head"]'))
+        }
+      })
+    )
+  )
   return { app, win, root }
 }
 
