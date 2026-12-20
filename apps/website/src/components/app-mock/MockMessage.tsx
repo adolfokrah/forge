@@ -2,6 +2,7 @@ import { CaretRight, CircleNotch, Sparkle } from '@phosphor-icons/react'
 import { useState } from 'react'
 import type { MockItem, MockTab, StradaPageId } from '../../content/app-mock'
 import { FrameShot } from './FrameShot'
+import { MockWorked } from './MockWorked'
 
 /** Text with **bold** highlights, as the AI writes it. */
 function Rich({ text }: { text: string }): React.JSX.Element {
@@ -75,6 +76,8 @@ export function MockMessage({
           ))}
         </div>
       )
+    case 'worked':
+      return <MockWorked time={item.time} items={item.items} onOpen={onOpen} />
     case 'todo':
       return <Todo list={item.list} done={item.done} />
     case 'ai':
