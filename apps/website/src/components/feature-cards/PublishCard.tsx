@@ -49,7 +49,7 @@ export const PublishCard = (): React.JSX.Element => (
     </span>
     <div
       className="absolute top-[118px] left-[530px] w-[320px] origin-top-left rounded-[12px] border border-(--am-line) bg-(--am-card) p-[6px] shadow-[0_24px_60px_-16px_#000]"
-      style={{ zoom: 1.3 }}
+      style={{ transform: 'scale(1.3)' }}
     >
       <MenuHead
         icon={Globe}
