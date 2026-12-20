@@ -330,6 +330,7 @@ export async function saveSite(
         projectId: body.data.projectId ?? existing?.projectId ?? null,
         serverBytes,
         domains: domains ?? [],
+        ...(existing?.forwardPairs === false ? { forwardPairs: false } : {}),
         visitTagSince: existing?.visitTagSince ?? now,
         env: siteEnv,
         ...(routeId ? { routeId } : {}),
