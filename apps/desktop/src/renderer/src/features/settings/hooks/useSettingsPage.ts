@@ -2,7 +2,13 @@ import type { Project } from '@shared/models'
 import { useUi } from '@renderer/stores/ui'
 import { useIsAdmin } from '@renderer/queries/admin'
 import { useCurrentProject } from '@renderer/queries/projects'
-import { currentSection, navGroups, searchGroups, type NavGroup } from '../lib/settings-nav'
+import {
+  currentSection,
+  navGroups,
+  searchGroups,
+  wantedSection,
+  type NavGroup
+} from '../lib/settings-nav'
 
 /**
  * The Settings screen's navigation: its groups, the page shown (one per section), and the
@@ -29,8 +35,7 @@ export function useSettingsPage(
   // The open project's own settings show when Settings was opened from it.
   const project = beforeSettings === 'project' && open ? open : null
   const groups = navGroups(project, admin)
-  const wanted =
-    picked && picked.request === request ? picked.id : (settingsSection?.id ?? picked?.id ?? null)
+  const wanted = wantedSection(picked, settingsSection)
   const current = currentSection(groups, wanted)
   const results = query.trim() ? searchGroups(groups, query) : null
 

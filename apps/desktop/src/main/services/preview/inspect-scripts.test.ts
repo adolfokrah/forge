@@ -15,14 +15,20 @@ function start(multi: boolean): { button: HTMLElement; done: Promise<Picked> } {
   return { button, done }
 }
 
-const press = (target: Element, key: string): void => {
-  target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
-}
-
 const finish = (): void =>
   (window as unknown as { __forgePickFinish: () => void }).__forgePickFinish()
 
-describe('picker note popover', () => {
+type Win = {
+  __forgeNoteAsk?: { n: number; index: number; isNew: boolean; label: string }
+  __forgeNoteDone: (remove: boolean) => void
+}
+const win = (): Win => window as unknown as Win
+
+const click = (el: Element): void => {
+  el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+}
+
+describe('picker notes', () => {
   beforeEach(() => {
     document.body.innerHTML = ''
   })
@@ -30,37 +36,53 @@ describe('picker note popover', () => {
     document.body.innerHTML = ''
   })
 
-  it('opens a note box on click and returns the typed note with the element', async () => {
+  it('asks Forge for a note on click, without a text box in the site’s page', async () => {
     const { button, done } = start(true)
-    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
-    const box = document.querySelector('textarea')!
-    expect(box).toBeTruthy()
-    box.value = 'Make this bigger'
-    press(box, 'Enter')
+    click(button)
+    expect(win().__forgeNoteAsk).toMatchObject({ index: 0, isNew: true, label: 'button' })
+    // The note is typed in Forge's own bar, so a site's scripts can never read or change it.
+    expect(document.querySelector('textarea, input')).toBeNull()
+    win().__forgeNoteDone(false)
     finish()
-    expect(await done).toMatchObject([{ tag: 'button', comment: 'Make this bigger' }])
+    const picked = await done
+    expect(picked).toMatchObject([{ tag: 'button' }])
+    expect(picked[0]).not.toHaveProperty('comment')
   })
 
-  it('drops a new element when its note is cancelled with Escape', async () => {
+  it('drops the element when Forge says to remove it', async () => {
     const { button, done } = start(true)
-    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
-    press(document.querySelector('textarea')!, 'Escape')
+    click(button)
+    win().__forgeNoteDone(true)
     finish()
     expect(await done).toEqual([])
   })
 
-  it('saves the open note when finishing', async () => {
+  it('ignores clicks on the page while a note is being asked for', async () => {
     const { button, done } = start(true)
-    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
-    document.querySelector('textarea')!.value = 'Rename to Add to bag'
+    click(button)
+    const first = win().__forgeNoteAsk?.n
+    click(button)
+    expect(win().__forgeNoteAsk?.n).toBe(first)
+    win().__forgeNoteDone(false)
     finish()
-    expect(await done).toMatchObject([{ comment: 'Rename to Add to bag' }])
+    expect(await done).toHaveLength(1)
   })
 
-  it('picks straight away, without a note box, when not in several mode', async () => {
+  it('asks again for the same element once it is marked', async () => {
+    const { button, done } = start(true)
+    click(button)
+    win().__forgeNoteDone(false)
+    click(button)
+    expect(win().__forgeNoteAsk).toMatchObject({ index: 0, isNew: false })
+    win().__forgeNoteDone(false)
+    finish()
+    expect(await done).toHaveLength(1)
+  })
+
+  it('picks straight away, without asking for a note, when not in several mode', async () => {
     const { button, done } = start(false)
-    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    click(button)
     expect(await done).toMatchObject([{ tag: 'button' }])
-    expect(document.querySelector('textarea')).toBeNull()
+    expect(win().__forgeNoteAsk).toBeUndefined()
   })
 })

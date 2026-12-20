@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { PICK_BAR_H, pickBarAction, pickBarBounds, pickBarHtml } from './pick-bar-page'
+import {
+  noteLabel,
+  PICK_BAR_H,
+  pickBarAction,
+  pickBarBounds,
+  pickBarHtml,
+  pickBarNote
+} from './pick-bar-page'
 
 describe('Select’s floating bar over the live preview', () => {
   it('sits at the bottom centre of the preview', () => {
@@ -24,5 +31,25 @@ describe('Select’s floating bar over the live preview', () => {
   it('draws in the theme’s colours', () => {
     expect(pickBarHtml(true)).toContain('#111114')
     expect(pickBarHtml(false)).toContain('#f2f2f2')
+  })
+
+  it('reads a note answer from its page’s message', () => {
+    expect(pickBarNote('forge-pick-bar:note-save:Make it bigger')).toEqual({
+      action: 'save',
+      text: 'Make it bigger'
+    })
+    expect(pickBarNote('forge-pick-bar:note-save:a: b')).toMatchObject({ text: 'a: b' })
+    expect(pickBarNote('forge-pick-bar:note-cancel')).toEqual({ action: 'cancel', text: '' })
+    expect(pickBarNote('forge-pick-bar:note-remove')).toEqual({ action: 'remove', text: '' })
+    expect(pickBarNote('forge-pick-bar:note-hack:x')).toBeNull()
+    // A button press is not a note.
+    expect(pickBarNote('forge-pick-bar:finish')).toBeNull()
+  })
+
+  it('shows the element’s name only when it looks like one', () => {
+    expect(noteLabel('button.cta')).toBe('button.cta')
+    expect(noteLabel('div')).toBe('div')
+    expect(noteLabel('Enter your password to continue')).toBe('element')
+    expect(noteLabel(42)).toBe('element')
   })
 })

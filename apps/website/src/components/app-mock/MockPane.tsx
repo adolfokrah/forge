@@ -1,4 +1,5 @@
 import { Globe, Layout, Plus, TerminalWindow, X } from '@phosphor-icons/react'
+import type { StradaShop } from '../../hooks/useStradaShop'
 import type { MockTab } from '../../content/app-mock'
 import { CARD, ICON_BUTTON } from './classes'
 import { MockBoard } from './MockBoard'
@@ -15,9 +16,11 @@ const TABS: { id: MockTab; label: string; icon: typeof Layout }[] = [
 export function MockPane({
   tab,
   setTab,
+  shop,
   onBuild,
   onAsk
 }: {
+  shop: StradaShop
   tab: MockTab
   setTab: (tab: MockTab) => void
   onBuild: (frame: string) => void
@@ -56,7 +59,7 @@ export function MockPane({
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-b-xl">
-        {tab === 'design' ? <MockBoard onBuild={onBuild} onAsk={onAsk} /> : <MockPreview />}
+        {tab === 'design' ? <MockBoard onBuild={onBuild} onAsk={onAsk} /> : <MockPreview shop={shop} />}
       </div>
     </main>
   )

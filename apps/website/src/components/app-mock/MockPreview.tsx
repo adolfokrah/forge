@@ -1,14 +1,13 @@
 import { ArrowClockwise, ArrowLeft, ArrowRight, ArrowSquareOut, DeviceMobile, Globe, Monitor, PencilSimple } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
-import { useStradaShop } from '../../hooks/useStradaShop'
+import type { StradaShop } from '../../hooks/useStradaShop'
 import { ICON_BUTTON, PANE_BUTTON, PANE_OUTLINE } from './classes'
 import { StradaPage } from './strada/StradaPage'
 
 const PATHS = { home: '/', shop: '/shop', product: '/shop/strada-02-road', bag: '/bag' }
 
 /** The Strada tab: the app's browser toolbar, then the shop, which works when clicked. */
-export function MockPreview(): React.JSX.Element {
-  const shop = useStradaShop()
+export function MockPreview({ shop }: { shop: StradaShop }): React.JSX.Element {
   const [phone, setPhone] = useState(false)
   const [annotate, setAnnotate] = useState(false)
   const page = useRef<HTMLDivElement>(null)

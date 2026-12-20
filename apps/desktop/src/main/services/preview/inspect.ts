@@ -4,6 +4,8 @@ import { onPreviewSite } from './view-rules'
 import type { PickedElement } from '@shared/models'
 import { CLEAN, PAGE_INFO, picker, PLACE, SITE_COMPONENTS } from './inspect-scripts'
 import { clamp, type Rect } from './rect'
+import { askPickNote, cancelPickNote } from './pick-bar'
+import { noteLabel } from './pick-bar-page'
 
 // Annotation tools for the live preview. The preview is its own browser view
 // (preview-view.ts), so the renderer can't reach into it; the main process can.
@@ -21,6 +23,41 @@ export async function capture(contents: WebContents, rect: Rect): Promise<Uint8A
   return new Uint8Array(image.toPNG())
 }
 
+/** The notes of the running pick, in the order of the elements picked (undefined: none yet). */
+let liveNotes: (string | undefined)[] = []
+
+/**
+ * While Annotate runs, answers the page's requests for a note. The note is typed in Forge's
+ * own bar and kept here, so the site never sees it. Returns what stops the watching.
+ */
+function watchNotes(frame: WebFrameMain, notes: (string | undefined)[]): () => void {
+  let busy = false
+  let last = 0
+  const timer = setInterval(async () => {
+    if (busy) return
+    busy = true
+    try {
+      const ask = (await frame
+        .executeJavaScript('window.__forgeNoteAsk || null')
+        .catch(() => null)) as { n: number; index: number; isNew: boolean; label: unknown } | null
+      if (!ask || ask.n === last || !Number.isInteger(ask.index) || ask.index < 0) return
+      last = ask.n
+      if (ask.isNew) notes[ask.index] = undefined
+      const answer = await askPickNote(noteLabel(ask.label), notes[ask.index] ?? '', !ask.isNew)
+      // A new element asked about and then cancelled is dropped, like Remove.
+      const remove = answer.action === 'remove' || (answer.action === 'cancel' && ask.isNew)
+      if (answer.action === 'save') notes[ask.index] = answer.text || undefined
+      if (remove) notes.splice(ask.index, 1)
+      await frame
+        .executeJavaScript(`window.__forgeNoteDone && window.__forgeNoteDone(${remove})`)
+        .catch(() => undefined)
+    } finally {
+      busy = false
+    }
+  }, 150)
+  return () => clearInterval(timer)
+}
+
 /**
  * Lets the user click elements in the preview: one, or several with Shift-click
  * (or every click when `multi`). `frameRect` is the preview's box in `contents`,
@@ -34,10 +71,16 @@ export async function pickElements(
 ): Promise<PickedElement[]> {
   const frame = previewFrame(contents, previewUrl)
   if (!frame) throw new Error('The preview is not showing yet.')
-  const picked = (await frame.executeJavaScript(picker(multi), true)) as Omit<
-    PickedElement,
-    'image'
-  >[]
+  const notes: (string | undefined)[] = []
+  liveNotes = notes
+  const stopWatching = multi ? watchNotes(frame, notes) : () => undefined
+  let picked: Omit<PickedElement, 'image'>[]
+  try {
+    picked = (await frame.executeJavaScript(picker(multi), true)) as Omit<PickedElement, 'image'>[]
+  } finally {
+    stopWatching()
+    cancelPickNote()
+  }
   const out: PickedElement[] = []
   const pad = 8
   for (let i = 0; i < picked.length; i++) {
@@ -54,7 +97,11 @@ export async function pickElements(
       },
       frameRect
     )
-    out.push({ ...picked[i], image: await capture(contents, area) })
+    out.push({
+      ...picked[i],
+      ...(notes[i] ? { comment: notes[i] } : {}),
+      image: await capture(contents, area)
+    })
   }
   await frame.executeJavaScript(CLEAN).catch(() => {})
   return out
@@ -78,6 +125,8 @@ export async function pickCount(contents: WebContents, previewUrl: string): Prom
 
 /** Unselects everything in a running pick, and keeps picking. */
 export async function clearPick(contents: WebContents, previewUrl: string): Promise<void> {
+  liveNotes.length = 0
+  cancelPickNote()
   await previewFrame(contents, previewUrl)
     ?.executeJavaScript('window.__forgePickClear && window.__forgePickClear()')
     .catch(() => {})

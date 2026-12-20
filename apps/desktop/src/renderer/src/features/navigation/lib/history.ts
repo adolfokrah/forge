@@ -6,7 +6,13 @@ export interface Place {
   projectId: string | null
   /** The project's full page (Connectors, Neon) in place of the chat and panel. */
   projectPage: 'connectors' | 'neon' | null
+  /** The Settings page shown (the one asked for, or picked last). */
   settingsPage: string | null
+  /**
+   * Where Settings goes back to. With 'project', Settings shows that project's own settings, so
+   * the project is kept in `projectId` too.
+   */
+  returnTo: Page | null
 }
 
 /** The places visited, oldest first, and where in them the person is. */
@@ -27,7 +33,8 @@ export function samePlace(a: Place | undefined, b: Place | undefined): boolean {
     a.page === b.page &&
     a.projectId === b.projectId &&
     a.projectPage === b.projectPage &&
-    a.settingsPage === b.settingsPage
+    a.settingsPage === b.settingsPage &&
+    a.returnTo === b.returnTo
   )
 }
 

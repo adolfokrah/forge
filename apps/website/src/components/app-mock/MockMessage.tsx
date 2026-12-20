@@ -1,6 +1,6 @@
 import { CaretRight, CircleNotch, Sparkle } from '@phosphor-icons/react'
 import { useState } from 'react'
-import type { MockItem, MockTab } from '../../content/app-mock'
+import type { MockItem, MockTab, StradaPageId } from '../../content/app-mock'
 import { FrameShot } from './FrameShot'
 
 /** Text with **bold** highlights, as the AI writes it. */
@@ -55,7 +55,7 @@ export function MockMessage({
   onOpen
 }: {
   item: MockItem
-  onOpen: (tab: MockTab) => void
+  onOpen: (tab: MockTab, page?: StradaPageId) => void
 }): React.JSX.Element {
   switch (item.kind) {
     case 'me':
@@ -105,7 +105,7 @@ export function MockMessage({
           <button
             type="button"
             aria-label={`${item.title}: ${item.tab === 'design' ? 'open in Design' : 'open in the Preview'}`}
-            onClick={() => onOpen(item.tab)}
+            onClick={() => onOpen(item.tab, item.page)}
             className="absolute inset-0 z-10 cursor-pointer rounded-[12px]"
           />
           <div className="h-[176px] overflow-hidden border-b border-(--am-line)" aria-hidden="true">

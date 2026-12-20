@@ -10,13 +10,24 @@ export function useNavCan(): { back: boolean; forward: boolean } {
   return { back: canStep(history, -1, exists), forward: canStep(history, 1, exists) }
 }
 
-/** Records each page the person visits (except Setup), for the Back and Forward buttons. Call once. */
+/**
+ * Records each page the person visits (except Setup), for the Back and Forward buttons. Call
+ * once. A move often changes several settings one after the other (New chat sets the page,
+ * then clears the project's full page), so the place is read once they have all settled, never
+ * halfway.
+ */
 export function useNavHistory(): void {
   useEffect(() => {
+    let queued = false
     const note = (): void => {
-      const place = here()
-      if (place.page === 'onboarding' || useNav.getState().moving) return
-      useNav.getState().record(place)
+      if (queued) return
+      queued = true
+      queueMicrotask(() => {
+        queued = false
+        const place = here()
+        if (place.page === 'onboarding' || useNav.getState().moving) return
+        useNav.getState().record(place)
+      })
     }
     note()
     const offs = [useUi.subscribe(note), useProjects.subscribe(note)]

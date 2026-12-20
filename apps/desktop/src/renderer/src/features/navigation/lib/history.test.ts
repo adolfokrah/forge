@@ -5,7 +5,8 @@ const at = (page: Place['page'], projectId: string | null = null): Place => ({
   page,
   projectId,
   projectPage: null,
-  settingsPage: null
+  settingsPage: null,
+  returnTo: null
 })
 const all = (): boolean => true
 
@@ -52,5 +53,15 @@ describe('navigation history', () => {
     for (let i = 0; i < HISTORY_LIMIT + 10; i++) h = visit(h, at('project', String(i)))
     expect(h.stack).toHaveLength(HISTORY_LIMIT)
     expect(h.stack[h.index].projectId).toBe(String(HISTORY_LIMIT + 9))
+  })
+
+  it('tells Settings opened from two different projects apart', () => {
+    const settings = (projectId: string): Place => ({
+      ...at('settings', projectId),
+      settingsPage: 'skills',
+      returnTo: 'project'
+    })
+    const h = visit(visit(EMPTY_HISTORY, settings('a')), settings('b'))
+    expect(h.stack).toHaveLength(2)
   })
 })

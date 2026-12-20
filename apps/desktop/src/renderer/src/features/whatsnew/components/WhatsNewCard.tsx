@@ -15,7 +15,8 @@ export function WhatsNewCard(): React.JSX.Element | null {
       tabIndex={0}
       aria-label="What’s new in Forge"
       onClick={open}
-      onKeyDown={(e) => e.key === 'Enter' && open()}
+      // Only the card's own Enter: the Close button's Enter belongs to the button.
+      onKeyDown={(e) => e.target === e.currentTarget && e.key === 'Enter' && open()}
       className="mb-2 flex cursor-pointer flex-col gap-[9px] rounded-[12px] border border-line bg-ink-3 p-2.5 hover:border-line-soft"
     >
       <div className="flex items-center justify-between pl-0.5">
