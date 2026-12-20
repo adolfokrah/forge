@@ -14,6 +14,21 @@ const lines = profile.split('\n')
 const line = (start: string): string => lines.find((l) => l.startsWith(start)) ?? ''
 
 describe('projectSandboxProfile', () => {
+  it("lets a saved version's preview write only its project's build caches", () => {
+    const version = projectSandboxProfile({
+      cwd: '/Users/me/Forge/previews/p1/abc',
+      keep: ['/Users/me/Desktop/shop'],
+      otherProjects: [],
+      appData: [],
+      forgeFiles: [],
+      home
+    })
+    const allow = version.split('\n').find((l) => l.startsWith('(allow file-write*'))!
+    expect(allow).toContain('"/Users/me/Desktop/shop/node_modules/.vite"')
+    expect(allow).toContain('"/Users/me/Desktop/shop/node_modules/.cache"')
+    expect(allow).not.toContain('(subpath "/Users/me/Desktop/shop")')
+  })
+
   it('shuts out keys, logins, shell files and other projects, for reading and writing', () => {
     const deny = line('(deny file-read* file-write*')
     for (const p of [

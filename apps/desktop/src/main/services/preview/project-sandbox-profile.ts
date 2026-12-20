@@ -1,4 +1,5 @@
 import { homedir } from 'os'
+import { join } from 'path'
 import { CACHES, READ, blockedFor } from '../agents/sandbox-paths'
 import { real, subpaths } from '../agents/opencode/sandbox'
 
@@ -11,6 +12,13 @@ import { real, subpaths } from '../agents/opencode/sandbox'
 // the system temp folder and the few folders dev tools keep their state in. Forge's own
 // files (its database holds every chat and each project's permission level) can't be
 // read or written. Pure: no Electron, no disk.
+
+/**
+ * The build caches inside node_modules (Vite's prebundled packages, other tools' caches).
+ * A saved version's preview reuses its project's node_modules through a link, so these
+ * are the only folders of the project itself it may write.
+ */
+export const MODULE_CACHES = ['node_modules/.vite', 'node_modules/.cache']
 
 /**
  * Where dev servers and builds keep their own state: Expo, Cloudflare's tools (logs and
@@ -54,6 +62,7 @@ export function projectSandboxProfile(p: ProjectSandboxPlaces): string {
     ...r(CACHES),
     ...r(DEV_STATE),
     ...appData,
+    ...r(p.keep).flatMap((k) => MODULE_CACHES.map((c) => join(k, c))),
     '/private/tmp',
     '/private/var/folders',
     '/dev'
