@@ -155,7 +155,7 @@ export async function uploadForm(
   const own = existing?.domains ?? []
   const home = own.find((h) => live.has(h)) ?? siteHost(name, env)
   // Each own domain forwards only to the other half of its pair, when that one is live.
-  const redirects = pairRedirects(own, live)
+  const redirects = existing?.forwardPairs === false ? {} : pairRedirects(own, live)
   const MIME = {
     esm: 'application/javascript+module',
     wasm: 'application/wasm',
