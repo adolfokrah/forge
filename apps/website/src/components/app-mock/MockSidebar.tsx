@@ -55,17 +55,19 @@ export function MockSidebar({
           <img src="/app-mock/strada-favicon.svg" alt="" className="size-3.5 shrink-0 rounded-[3px]" />
           Strada
         </div>
-        {MOCK_CHATS.map((chat, i) => (
+        {MOCK_CHATS.map((chat, i) => {
+          const on = view === 'project' && i === current
+          return (
           <button
             key={chat.title}
             type="button"
-            className={`${ROW} ${view === 'project' && i === current ? ROW_ON : ''}`}
-            aria-current={view === 'project' && i === current}
+            className={`${ROW} ${on ? ROW_ON : ''}`}
+            aria-current={on}
             onClick={() => onOpen(i)}
           >
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="truncate">{chat.title}</span>
-              <span className="flex items-center gap-1.5 text-[12px] leading-[1.3] text-(--am-faint)">
+              <span className={`flex items-center gap-1.5 text-[12px] leading-[1.3] ${on ? 'text-(--am-muted)' : 'text-(--am-faint)'}`}>
                 <img src={tiles[i]} alt="" className="size-[13px] shrink-0 rounded-[4px]" />
                 <span className="min-w-0 flex-1 truncate">{models[i]}</span>
                 {chat.age ? (
@@ -76,7 +78,8 @@ export function MockSidebar({
               </span>
             </span>
           </button>
-        ))}
+          )
+        })}
       </div>
       <AiAccounts />
     </aside>
