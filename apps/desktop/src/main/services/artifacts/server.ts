@@ -1,10 +1,12 @@
 import { createServer, type Server } from 'http'
+import type { AddressInfo } from 'net'
 import { readFile } from 'fs/promises'
 import { extname } from 'path'
 import { projectPath } from '../files/safe-write'
 import { LIVE_FRAME, withHelper } from './frame-helper'
 import { componentsScript, listComponents, registry } from './components'
 import { frameFile } from './paths'
+import { isLocalHost } from '../../lib/local-host'
 
 // Shows Artifacts frames to the board: a small local server (127.0.0.1 only) that
 // serves the files in a project's .forge/artifacts/frames folder and nothing else. The
@@ -45,6 +47,11 @@ export async function artifactsBase(projectId: string): Promise<string> {
 function start(): Promise<{ s: Server; port: number }> {
   server ??= new Promise((resolve, reject) => {
     const s = createServer((req, res) => {
+      // Only requests addressed to this computer (no DNS rebinding).
+      if (!isLocalHost(req.headers.host, (s.address() as AddressInfo).port)) {
+        res.writeHead(403).end()
+        return
+      }
       void (async () => {
         const [pathname, search = ''] = (req.url ?? '/').split('?')
         const parts = pathname.split('/')
@@ -81,8 +88,9 @@ function start(): Promise<{ s: Server; port: number }> {
               : 'application/json; charset=utf-8',
             'Cache-Control': 'no-store',
             'X-Content-Type-Options': 'nosniff',
-            // Frames are sandboxed (an opaque origin): they may read the definitions.
-            ...(js ? {} : { 'Access-Control-Allow-Origin': '*' })
+            // Frames are sandboxed (an opaque origin, "null"): only they may read the
+            // definitions from another page, not any website.
+            ...(js ? {} : { 'Access-Control-Allow-Origin': 'null' })
           })
           res.end(js ? componentsScript(list) : JSON.stringify(registry(list)))
           return

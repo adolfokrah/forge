@@ -109,7 +109,9 @@ export async function check(project: Project): Promise<Blocked | null> {
   }
   if (fresh.approvedStart !== fingerprint)
     return {
-      message: 'How this project starts has changed. Check it before Forge runs it.',
+      message: fresh.approvedStart
+        ? 'How this project starts has changed. Check it before Forge runs it.'
+        : 'Check how this project starts before Forge runs it.',
       approve: true
     }
   return null
@@ -156,6 +158,14 @@ export async function approveRun(project: Project, fingerprint: string): Promise
     approvalVersion: APPROVAL_VERSION,
     pendingRun: []
   })
+}
+
+/**
+ * A project Forge didn't make (a folder the person opened): nothing it runs is approved
+ * yet, and it isn't mistaken for one from before approvals existed (those are trusted once).
+ */
+export async function askBeforeFirstRun(project: Project): Promise<void> {
+  await updateProject(project.id, { approvedStart: '', approvalVersion: APPROVAL_VERSION })
 }
 
 /**

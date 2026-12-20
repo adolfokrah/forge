@@ -8,8 +8,8 @@ import { nameFromPrompt } from './naming'
 import { scaffoldProject } from './scaffold'
 import { scaffoldDesignProject, scaffoldMotionProject } from './scaffold-empty'
 import { stackForPrompt } from './stack'
-import { approveRun, approveStart, prepareProject } from './setup'
-import { addProject, getProject } from './store'
+import { approveRun, approveStart, askBeforeFirstRun, prepareProject } from './setup'
+import { addProject, getProject, listProjects } from './store'
 
 // Making, opening and approving projects: the steps behind the project buttons.
 
@@ -64,10 +64,13 @@ export async function addFolderProject(dir: string): Promise<Project> {
     () => true,
     () => false
   )
+  const added = !(await listProjects()).some((p) => p.path === dir)
   const project = await addProject(basename(dir), dir, { needsSetup: !known })
-  // The person picked this folder, so how it starts is theirs to run.
-  await approveStart(project)
-  void prepareProject(project)
+  // Picking a folder isn't vouching for its scripts (it may have been downloaded): the
+  // person checks how it starts on the approval card before Forge runs anything, as for
+  // a project cloned from GitHub.
+  if (added) await askBeforeFirstRun(project)
+  void prepareProject(await getProject(project.id))
   return project
 }
 

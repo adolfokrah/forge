@@ -2,6 +2,7 @@ import { getProject } from '../projects/store'
 import { getPermissionLevel } from '../settings/permissions'
 import { startPreview, stopSite } from '../preview/dev-server'
 import { PHONE_PROCESS, startProcess, stopProcess } from '../preview/processes'
+import { projectSandboxOn } from '../preview/project-sandbox'
 import { allowed } from './permission'
 import { ToolError } from './tool-error'
 import type { ToolResult } from './tools'
@@ -30,8 +31,11 @@ export async function runServer(projectId: string, args: RunServerArgs): Promise
   if (!/^[\w][\w .:-]{0,29}$/.test(name))
     throw new ToolError('Give it a short name, like "Worker".')
   // "Always ask": the person allows each command first, as they would in a terminal.
+  // "Auto" too where Forge has no sandbox to run it in (Windows, Linux): this tool isn't
+  // seen by the AI's own safety check, and its commands run outside the AI's sandbox.
+  const level = getPermissionLevel(projectId)
   if (
-    getPermissionLevel(projectId) === 'ask' &&
+    (level === 'ask' || (level === 'auto' && !projectSandboxOn(projectId))) &&
     !(await allowed(
       projectId,
       `Run ${command}`,

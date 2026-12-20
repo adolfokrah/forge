@@ -1,5 +1,6 @@
 import { createServer } from 'http'
 import type { AddressInfo } from 'net'
+import { isLocalHost } from '../../lib/local-host'
 import { mobileConnect } from './connect'
 import { phonePageHtml } from '@shared/phone-page-html'
 
@@ -20,7 +21,9 @@ function start(): Promise<string> {
   base ??= new Promise((resolve, reject) => {
     const s = createServer((req, res) => {
       const id = (req.url ?? '/').split('?')[0].slice(1)
-      if (req.method !== 'GET' || !ID.test(id)) {
+      const local = isLocalHost(req.headers.host, (s.address() as AddressInfo).port)
+      // Only requests addressed to this computer (no DNS rebinding).
+      if (req.method !== 'GET' || !local || !ID.test(id)) {
         res.writeHead(404).end()
         return
       }

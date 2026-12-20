@@ -11,6 +11,7 @@ import { PHONE_PROCESS, startProcess } from '../preview/processes'
 import { findPackageManager, readStartConfig } from './package-manager'
 import { check } from './run-approval'
 import { getProject } from './store'
+import { inProjectSandbox } from '../preview/project-sandbox'
 
 // Getting a project running: install what it needs, then start its preview, once
 // Forge may run its commands (see run-approval.ts).
@@ -19,6 +20,7 @@ export {
   afterReply,
   approveRun,
   approveStart,
+  askBeforeFirstRun,
   holdRunInputs,
   isRunInput,
   runApprovedNow,
@@ -35,8 +37,10 @@ function install(project: Project, env: NodeJS.ProcessEnv, command?: string): Pr
   const log = (line: string): void => emit('preview:log', { projectId: project.id, line })
   return new Promise((resolve, reject) => {
     findPackageManager(env, project.path)
-      .then((found) => {
-        const [bin, args] = command ? shellCommand(command) : [found.bin, found.install]
+      .then(async (found) => {
+        const [plainBin, plainArgs] = command ? shellCommand(command) : [found.bin, found.install]
+        // Packages' install scripts run here too: inside the project's sandbox.
+        const [bin, args] = await inProjectSandbox(project.id, project.path, plainBin, plainArgs)
         log(command ? `$ ${command}` : `$ ${found.name} ${found.install.join(' ')}`)
         const proc = spawn(bin, args, { cwd: project.path, env, stdio: 'pipe' })
         for (const s of [proc.stdout, proc.stderr]) {

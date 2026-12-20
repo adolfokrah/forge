@@ -1,7 +1,9 @@
+import { join } from 'path'
 import { ipcMain, session } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { EMBED_ORIGINS } from '@shared/video-embed'
 import { withoutFrameBlock } from '../services/motion/frame-headers'
+import { isAppFile } from './app-page'
 
 export { isLocalOrigin } from '@shared/local-origin'
 
@@ -28,12 +30,15 @@ const CSP = [
   "base-uri 'self'"
 ].join('; ')
 
-/** Forge's own page: the built files, or the Vite server in dev. */
+/** The built page window.ts loads (this file is bundled beside it, in out/main). */
+export const APP_FILE = join(__dirname, '../renderer/index.html')
+
+/** Forge's own page: its built index.html (no other local file), or the Vite server in dev. */
 export function isAppPage(url: string | undefined): boolean {
   if (!url) return false
   const dev = is.dev ? process.env['ELECTRON_RENDERER_URL'] : undefined
   if (dev) return url.startsWith(new URL(dev).origin + '/')
-  return url.startsWith('file://')
+  return isAppFile(url, APP_FILE)
 }
 
 // Forge's page may write to the clipboard (copy buttons) and read it (pasting in the

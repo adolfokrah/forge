@@ -19,7 +19,7 @@ const OWN = ['~/.local/share/opencode', '~/.local/state/opencode', '~/.cache/ope
 const OWN_READ = ['~/.config/opencode']
 
 /** A real, absolute path ("~/x" expanded, /var as /private/var), quoted for a profile. */
-function real(p: string, home: string): string {
+export function real(p: string, home: string): string {
   const abs = p === '~' ? home : p.startsWith('~/') ? join(home, p.slice(2)) : p
   try {
     return realpathSync(abs)
@@ -29,7 +29,8 @@ function real(p: string, home: string): string {
   }
 }
 const quote = (p: string): string => JSON.stringify(p)
-const subpaths = (paths: string[]): string => paths.map((p) => `(subpath ${quote(p)})`).join(' ')
+export const subpaths = (paths: string[]): string =>
+  paths.map((p) => `(subpath ${quote(p)})`).join(' ')
 
 export interface SandboxPlaces {
   cwd: string
