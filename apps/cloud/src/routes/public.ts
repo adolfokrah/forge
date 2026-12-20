@@ -5,6 +5,7 @@ import { donePage } from '../billing'
 import { FILES, LATEST_PAGE, latestFile, latestVersion, releaseFile } from '../downloads'
 import { countDownload, updatePayload } from '../download-stats'
 import type { App } from '../env'
+import { networkOf, within } from '../rate-limit'
 import { recordUpdateCheck, updateCheckPlatform } from '../update-checks'
 import { Heartbeat, recordHeartbeat } from '../usage-stats'
 
@@ -34,14 +35,12 @@ export function publicRoutes(app: App): void {
     })
   })
   app.get('/download/:target', async (c) => {
-    const item = FILES[c.req.param('target')]
-    if (!item) return c.json({ error: 'Unknown download.' }, 404)
+    const target = c.req.param('target')
+    if (!Object.hasOwn(FILES, target)) return c.json({ error: 'Unknown download.' }, 404)
+    const item = FILES[target]
     const version = await latestVersion()
-    await countDownload(c.env, c.req.raw, {
-      kind: 'install',
-      target: c.req.param('target'),
-      version
-    })
+    if (await within(c.env.COUNT_LIMIT, networkOf(c.req.raw)))
+      await countDownload(c.env, c.req.raw, { kind: 'install', target, version })
     // GitHub unreachable: its releases page still lists every installer.
     return c.redirect(version ? releaseFile(version, item.file(version)) : LATEST_PAGE, 302)
   })
@@ -61,7 +60,7 @@ export function publicRoutes(app: App): void {
       headers: { 'User-Agent': 'forge-cloud', ...(range ? { Range: range } : {}) }
     })
     if (!upstream.ok) return c.json({ error: 'No such installer.' }, 404)
-    if (c.req.method === 'GET' && !range)
+    if (c.req.method === 'GET' && !range && (await within(c.env.COUNT_LIMIT, networkOf(c.req.raw))))
       await countDownload(c.env, c.req.raw, {
         kind: 'install',
         target: `store-${file.endsWith('-arm64.exe') ? 'windows-arm64' : 'windows-x64'}`,
@@ -95,12 +94,15 @@ export function publicRoutes(app: App): void {
     if (!/^[A-Za-z0-9._-]{1,120}$/.test(file) || file.startsWith('.'))
       return c.json({ error: 'Unknown file.' }, 404)
     // Only the installer itself counts as an update, not the small files the updater checks first.
+    // One network adds to the counts only so often: the install id is whatever the caller
+    // sends, so without this anyone could add rows (and stored keys) without end.
+    const counted = await within(c.env.COUNT_LIMIT, networkOf(c.req.raw))
     const payload = updatePayload(file)
-    if (payload) await countDownload(c.env, c.req.raw, { kind: 'update', ...payload })
+    if (payload && counted) await countDownload(c.env, c.req.raw, { kind: 'update', ...payload })
     // The update feed itself: one check from an installed copy (any version), counted
     // per network and day without keeping the address.
     const platform = updateCheckPlatform(file)
-    if (platform) {
+    if (platform && counted) {
       const counting = recordUpdateCheck(
         c.env.FORGE_UPDATE_CHECKS,
         c.env.VISIT_SALT,
@@ -125,12 +127,13 @@ export function publicRoutes(app: App): void {
   app.post('/v1/heartbeat', async (c) => {
     const body = Heartbeat.safeParse(await c.req.json().catch(() => null))
     if (!body.success) return c.json({ error: 'Bad heartbeat.' }, 400)
+    // The same answer whether it was counted or over a limit.
+    if (!(await within(c.env.COUNT_LIMIT, networkOf(c.req.raw)))) return c.body(null, 204)
     const cf = (c.req.raw as Request & { cf?: { country?: string } }).cf
     await recordHeartbeat(c.env, body.data, {
       ip: c.req.header('cf-connecting-ip') ?? '',
       country: cf?.country ?? 'XX'
     })
-    // The same answer whether it was counted or over a limit.
     return c.body(null, 204)
   })
 }

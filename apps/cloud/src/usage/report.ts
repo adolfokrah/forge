@@ -16,7 +16,7 @@ import {
   type Used
 } from './cost'
 import { measure } from './measure'
-import { spendingCap } from './pausing'
+import { spendingCap } from './spending-cap'
 import { measuredSites } from './script-use'
 import type { UsageEnv } from './types'
 

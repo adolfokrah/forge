@@ -23,7 +23,8 @@ export {
   openScriptUse,
   recordScriptUse
 } from './script-use'
-export { pausedOwner, resumeSites, setSpendingCap, spendingCap } from './pausing'
+export { pausedOwner, resumeSites, setSpendingCap } from './pausing'
+export { billLimit, capReached, keepOwed, spendingCap } from './spending-cap'
 export { dailyUsageJob } from './job'
 export { usageReport, type UsageReport } from './report'
 export type { UsageEnv } from './types'
