@@ -4,7 +4,7 @@
  * values like bg-(--am-ink-2).
  */
 .am {
-  /* Orca · Dark · Flat, like the app's Settings › Appearance default: grey sidebar, darker columns edge to edge. */
+  /* Graphite · Dark · Flat, like the app's Settings › Appearance default: grey sidebar, darker columns edge to edge. */
   --am-window: #2a2a2a;
   --am-ink: #0a0a0a;
   --am-ink-2: #151515;
