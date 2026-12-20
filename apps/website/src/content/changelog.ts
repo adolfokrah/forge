@@ -12,6 +12,39 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.4.7',
+    date: '2026-12-20',
+    title: 'Talk to your AI',
+    summary:
+      'Speak instead of typing: your words appear in the chat box as you talk. Grok Build and Muse Code join the AIs, and finished replies fold away their steps.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          'Voice typing: click the mic beside Send and talk. Your words appear in the box as you speak, with a live wave, and nothing leaves your computer.',
+          'Grok Build (xAI) and Muse Code (Meta) are new AIs to choose from, with Forge’s tools and skills.',
+          'Each chat keeps its own AI, model, thinking level and permissions.',
+          'A finished reply folds its steps under one line, like “Worked for 1m 05s”. Click it to see everything the AI did.'
+        ]
+      },
+      {
+        heading: 'Improved',
+        items: [
+          'The chat list shows each project’s icon next to its name.',
+          '“Skip all permissions” shows in yellow, so it stands out.',
+          'Grok and Muse run inside Forge’s macOS sandbox in Always ask and Auto, as OpenCode does.'
+        ]
+      },
+      {
+        heading: 'Fixed',
+        items: [
+          'Signing in to Muse Code opens the sign-in page in your browser.',
+          'Sending while you dictate waits for your last words instead of leaving them in the box.'
+        ]
+      }
+    ]
+  },
+  {
     version: '0.4.6',
     date: '2026-12-19',
     title: 'Two domains for every site',
