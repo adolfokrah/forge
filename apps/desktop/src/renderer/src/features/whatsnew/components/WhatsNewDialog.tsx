@@ -29,7 +29,7 @@ export function WhatsNewDialog(): React.JSX.Element | null {
           <DialogDescription className={SUBTITLE}>{w.slide.summary}</DialogDescription>
         </DialogHeader>
         <TourStepList steps={w.slides} index={w.index} played={1} onPick={w.goTo} />
-        <SlideStage id={w.slide.id} />
+        <SlideStage key={w.slide.id} id={w.slide.id} />
         <WhatsNewFooter
           index={w.index}
           count={w.slides.length}

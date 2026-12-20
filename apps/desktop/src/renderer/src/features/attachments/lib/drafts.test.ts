@@ -10,6 +10,7 @@ import {
   figmaLabel,
   fileIcon,
   isFigma,
+  MARKED_UP_NAME,
   normalizeUrl,
   toInputs,
   toSent
@@ -73,6 +74,29 @@ describe('toInputs and toSent', () => {
     expect(toSent([file, link])).toEqual([
       { kind: 'file', name: 'a.png', preview: 'p' },
       { kind: 'link', url: 'https://a.io/' }
+    ])
+  })
+  it('sends a marked-up preview and a preview pick as chips, like the composer shows them', () => {
+    const drawing: Draft = { ...file, id: '3', name: MARKED_UP_NAME, preview: 'd' } as Draft
+    const pick = {
+      id: '4',
+      kind: 'element',
+      preview: 'e',
+      selector: 'h1',
+      tag: 'h1',
+      text: 'Menu',
+      html: '<h1>Menu</h1>',
+      image: new Uint8Array()
+    } as Draft
+    expect(toSent([drawing, pick])).toEqual([
+      {
+        kind: 'pick',
+        name: 'Marked-up preview',
+        meta: 'From the preview',
+        preview: 'd',
+        from: 'drawing'
+      },
+      { kind: 'pick', name: 'h1 “Menu”', meta: 'From the preview', preview: 'e', from: 'element' }
     ])
   })
 })

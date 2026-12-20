@@ -24,13 +24,13 @@ export function createWindow(): void {
           titleBarStyle: 'hiddenInset' as const,
           trafficLightPosition: { x: 14, y: 14 },
           // Solid, like Antigravity: no blur of the desktop behind the sidebar.
-          backgroundColor: '#070708'
+          backgroundColor: '#2a2a2a'
         }
       : {
           titleBarStyle: 'hidden' as const,
           titleBarOverlay: { color: '#111114', symbolColor: '#888889', height: 35 },
           // Solid, like Antigravity (no acrylic showing the wallpaper through the sidebar).
-          backgroundColor: '#070708'
+          backgroundColor: '#2a2a2a'
         }),
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {

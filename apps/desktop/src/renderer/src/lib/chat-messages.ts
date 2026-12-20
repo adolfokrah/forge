@@ -15,8 +15,14 @@ import type {
 export type SentAttachment =
   | { kind: 'file'; name: string; preview: string | null }
   | { kind: 'link'; url: string }
-  /** A frame or element picked in Design, or a layer in Motion: shown as a tag, not a picture. */
-  | { kind: 'pick'; name: string; from: 'frame' | 'element' | 'motion' }
+  /** A frame or element picked in Design or the preview, a layer in Motion, or a marked-up preview: shown as a chip with its small picture; `meta` is its small line ("From Design"). */
+  | {
+      kind: 'pick'
+      name: string
+      meta: string
+      preview: string | null
+      from: 'frame' | 'element' | 'motion' | 'drawing'
+    }
 
 export type Part =
   | { kind: 'text'; text: string }

@@ -15,3 +15,7 @@ html[data-panels='flat'] .panel-sash {
   width: 5px;
   margin-inline: -2px;
 }
+/* The lines under the chat's title and the tab row belong to flat panels; rounded cards have none. */
+html:not([data-panels='flat']) .panel-line {
+  border-bottom-width: 0;
+}

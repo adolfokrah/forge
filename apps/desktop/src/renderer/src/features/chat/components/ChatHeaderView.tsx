@@ -38,7 +38,7 @@ export function ChatHeaderView({
   return (
     <header
       className={cn(
-        'app-drag flex h-[42px] flex-none items-center gap-[10px] pl-[calc(14px+var(--shell-inset))]',
+        'app-drag flex h-[42px] flex-none items-center gap-[10px] panel-line border-b border-line-faint pl-[calc(14px+var(--shell-inset))]',
         // With the pane closed the chat reaches the window's right edge: Windows' and
         // Linux's window buttons sit there, so the header's own buttons stay clear of them.
         wide ? 'pr-[calc(14px+var(--window-controls))]' : 'pr-[14px]'

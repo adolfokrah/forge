@@ -63,6 +63,15 @@ export interface PreviewViewState {
   scope: string
 }
 
+/**
+ * A tab's page while it's alive. A page that crashed or is closing can leave its view with no
+ * page at all (Electron hands back undefined), which the checks below must not trip over.
+ */
+function livePage(t: Tab | undefined): WebContents | null {
+  const wc = t?.view.webContents as WebContents | undefined
+  return wc && !wc.isDestroyed() ? wc : null
+}
+
 const activeTab = (): Tab | undefined => tabs.find((t) => t.id === active)
 const siteTab = (): Tab | undefined => tabs.find((t) => t.id === siteId)
 
@@ -71,16 +80,16 @@ export function previewTabState(): { tabs: PreviewTab[]; active: number } {
   return {
     active,
     tabs: tabs.map((t) => {
-      const wc = t.view.webContents
-      const url = wc.isDestroyed() ? '' : wc.getURL()
+      const wc = livePage(t)
+      const url = wc ? wc.getURL() : ''
       return {
         id: t.id,
         site: t.id === siteId,
-        title: (wc.isDestroyed() ? '' : wc.getTitle()) || url,
+        title: (wc ? wc.getTitle() : '') || url,
         url,
-        loading: !wc.isDestroyed() && wc.isLoading(),
-        canGoBack: !wc.isDestroyed() && wc.navigationHistory.canGoBack(),
-        canGoForward: !wc.isDestroyed() && wc.navigationHistory.canGoForward()
+        loading: !!wc && wc.isLoading(),
+        canGoBack: !!wc && wc.navigationHistory.canGoBack(),
+        canGoForward: !!wc && wc.navigationHistory.canGoForward()
       }
     })
   }
@@ -173,7 +182,7 @@ function openView(url: string | null, made?: WebContentsViewConstructorOptions):
 
 function closeView(t: Tab): void {
   getMainWindow()?.contentView.removeChildView(t.view)
-  if (!t.view.webContents.isDestroyed()) t.view.webContents.close()
+  livePage(t)?.close()
 }
 
 /** Adds a tab (loading `url`, or a window.open's page) and shows it (unless `behind`). */
@@ -203,7 +212,7 @@ function addTab(
  */
 export function openTab(url: string, behind = false): number | null {
   if (!previewMayOpen(url) || !hookWindow()) return null
-  const open = tabs.find((t) => sameAddress(t.view.webContents.getURL(), url))
+  const open = tabs.find((t) => sameAddress(livePage(t)?.getURL() ?? '', url))
   if (open) {
     if (!behind) switchTab(open.id)
     return open.id
@@ -346,14 +355,12 @@ export function setPreviewView(s: PreviewViewState): void {
 
 /** The active tab's page, or null when there's no preview yet. */
 export function previewContents(): WebContents | null {
-  const wc = activeTab()?.view.webContents
-  return wc && !wc.isDestroyed() ? wc : null
+  return livePage(activeTab())
 }
 
 /** The person's site's tab, or null while it isn't running. */
 export function siteContents(): WebContents | null {
-  const wc = siteTab()?.view.webContents
-  return wc && !wc.isDestroyed() ? wc : null
+  return livePage(siteTab())
 }
 
 /** Shows the site's tab (Select and page tools work on the site). */
@@ -368,7 +375,7 @@ export function showSiteTab(): void {
  */
 export function showTabOnSite(siteUrl: string): WebContents | null {
   const on = (t: Tab | undefined): boolean =>
-    !!t && !t.view.webContents.isDestroyed() && onPreviewSite(t.view.webContents.getURL(), siteUrl)
+    !!t && !!livePage(t) && onPreviewSite(livePage(t)!.getURL(), siteUrl)
   const shownTab = activeTab()
   const site = siteTab()
   const t = on(shownTab) ? shownTab : on(site) ? site : tabs.find(on)

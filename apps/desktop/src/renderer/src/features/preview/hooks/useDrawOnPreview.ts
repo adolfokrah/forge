@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { MARKED_UP_NAME } from '@renderer/features/attachments/lib/drafts'
 import { addImage } from '@renderer/features/attachments/useAttachments'
 import { capturePreview } from '@renderer/queries/preview'
 import { rectOf } from '../lib/frame-rect'
@@ -23,7 +24,7 @@ export function useDrawOnPreview(
     if (!res.success) return flash(res.error.message)
     await addImage(
       projectId,
-      'Marked-up preview.png',
+      MARKED_UP_NAME,
       new Blob([res.data as BlobPart], { type: 'image/png' })
     )
     flash('Added to your message. Now say what to change.')

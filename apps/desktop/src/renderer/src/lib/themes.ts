@@ -1,5 +1,6 @@
 /** A colour theme the person can pick in Settings › Appearance. "system" follows the OS. */
-export type ThemeId = 'dark' | 'light' | 'system' | 'orca-dark' | 'orca-light' | 'ember' | 'moss'
+export type ThemeId =
+  'dark' | 'light' | 'system' | 'graphite-dark' | 'graphite-light' | 'ember' | 'moss'
 
 /** How a theme draws: dark or light underneath, and the palette that re-colours it (if any). */
 export interface ThemeLook {
@@ -12,10 +13,16 @@ export interface ThemeLook {
 export const THEME_LOOKS: Record<Exclude<ThemeId, 'system'>, ThemeLook> = {
   dark: { mode: 'dark', palette: null },
   light: { mode: 'light', palette: null },
-  'orca-dark': { mode: 'dark', palette: 'orca' },
-  'orca-light': { mode: 'light', palette: 'orca' },
+  'graphite-dark': { mode: 'dark', palette: 'graphite' },
+  'graphite-light': { mode: 'light', palette: 'graphite' },
   ember: { mode: 'dark', palette: 'ember' },
   moss: { mode: 'light', palette: 'moss' }
+}
+
+/** Theme ids saved before they were renamed, and what they became. */
+export const RENAMED_THEMES: Record<string, ThemeId> = {
+  'orca-dark': 'graphite-dark',
+  'orca-light': 'graphite-light'
 }
 
 /** The look a theme has right now: "system" picks Forge's dark or light by the OS. */

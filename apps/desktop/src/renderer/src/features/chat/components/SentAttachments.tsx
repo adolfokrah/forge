@@ -1,6 +1,6 @@
 import type { SentAttachment } from '@renderer/lib/chat-messages'
-import { Icon } from '@renderer/components/ui/Icon'
-import { chipIcon, chipLabel, splitSent } from '../lib/sent'
+import { ChipCard } from '@renderer/features/attachments/components/ChipCard'
+import { chipIcon, chipLabel, chipMeta, splitSent } from '../lib/sent'
 
 /** What the user sent with a message, above the bubble: pictures (+N more), then file and link chips. */
 export function SentAttachments({
@@ -32,14 +32,14 @@ export function SentAttachments({
       {chips.length > 0 && (
         <div className="flex flex-wrap justify-end gap-[6px]">
           {chips.map((a, i) => (
-            <span
+            <ChipCard
               key={i}
               title={a.kind === 'link' ? a.url : a.name}
-              className="inline-flex h-[26px] max-w-full items-center gap-[6px] rounded-full border border-line bg-ink-2 px-[10px] text-[12.5px] text-text-muted"
-            >
-              <Icon name={chipIcon(a)} size={12} />
-              <span className="truncate">{chipLabel(a)}</span>
-            </span>
+              label={chipLabel(a)}
+              meta={chipMeta(a)}
+              icon={chipIcon(a)}
+              preview={a.kind === 'pick' ? a.preview : null}
+            />
           ))}
         </div>
       )}

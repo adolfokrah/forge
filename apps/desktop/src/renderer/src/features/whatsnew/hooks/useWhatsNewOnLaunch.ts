@@ -23,8 +23,8 @@ export function useWhatsNewOnLaunch(): void {
           : info.version
         const usedBefore = wasOnboarded()
         if (!usedBefore) rememberSeen(version)
-        // A dev build offers the card at every launch, seen or not.
-        else if (import.meta.env.DEV || shouldShowWhatsNew(version, lastSeenVersion(), usedBefore))
+        // A dev build offers the card at every launch, seen or not, set up or not.
+        if (import.meta.env.DEV || shouldShowWhatsNew(version, lastSeenVersion(), usedBefore))
           setPending(version)
       })
       .catch(() => {

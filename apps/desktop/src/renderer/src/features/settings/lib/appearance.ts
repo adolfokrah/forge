@@ -35,16 +35,9 @@ export const LIGHT_ART: ThemeArt = {
 
 /** The themes in Settings › Appearance, each with the colours of its little window picture. */
 export const THEMES: { id: ThemeId; label: string; art: ThemeArt | null }[] = [
-  { id: 'dark', label: 'Dark Modern', art: DARK_ART },
-  { id: 'light', label: 'Light Modern', art: LIGHT_ART },
   {
-    id: 'system',
-    label: `Match ${OS_NAME === 'your system' ? 'system' : OS_NAME}`,
-    art: null
-  },
-  {
-    id: 'orca-dark',
-    label: 'Orca Dark',
+    id: 'graphite-dark',
+    label: 'Graphite Dark',
     art: {
       page: '#151515',
       side: '#2a2a2a',
@@ -56,8 +49,8 @@ export const THEMES: { id: ThemeId; label: string; art: ThemeArt | null }[] = [
     }
   },
   {
-    id: 'orca-light',
-    label: 'Orca Light',
+    id: 'graphite-light',
+    label: 'Graphite Light',
     art: {
       page: '#ffffff',
       side: '#fafafa',
@@ -67,6 +60,13 @@ export const THEMES: { id: ThemeId; label: string; art: ThemeArt | null }[] = [
       text: 'rgb(0 0 0 / 0.15)',
       brand: '#1447e6'
     }
+  },
+  { id: 'dark', label: 'Dark Modern', art: DARK_ART },
+  { id: 'light', label: 'Light Modern', art: LIGHT_ART },
+  {
+    id: 'system',
+    label: `Match ${OS_NAME === 'your system' ? 'system' : OS_NAME}`,
+    art: null
   },
   {
     id: 'ember',

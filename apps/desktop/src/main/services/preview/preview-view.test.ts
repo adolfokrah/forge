@@ -219,6 +219,17 @@ describe('the preview’s browser tabs', () => {
     expect(lastTabs().tabs).toHaveLength(2)
   })
 
+  it('lists a tab whose page is gone instead of throwing', () => {
+    show()
+    pv.openTab('https://example.com/1')
+    // A crashed or closing page leaves its view with no page at all.
+    ;(views[1] as { webContents: unknown }).webContents = undefined
+    const state = pv.previewTabState()
+    expect(state.tabs).toHaveLength(2)
+    expect(state.tabs[1]).toMatchObject({ url: '', loading: false, canGoBack: false })
+    expect(pv.openTab('https://example.com/2')).not.toBeNull()
+  })
+
   it('returns the current tabs without needing a new event', () => {
     show()
     const id = pv.openTab('https://example.com/1')!

@@ -70,14 +70,14 @@ export function ProjectTabBar({
   const keyOf = (t: (typeof siteTabs)[number]): string =>
     !t || t.site ? 'site-main' : `site-${t.id}`
   const termKeys = terminals.sessions.map((t) => `term-${t.id}`)
-  const order = useTabOrder([...siteTabs.map(keyOf), ...termKeys, ...toolKeys])
+  const order = useTabOrder([...siteTabs.map(keyOf), ...termKeys, ...toolKeys], 'artifacts')
   // Too many tabs to fit: the row scrolls sideways, keeping the one showing in view.
   const rowRef = useTabRowScroll(value)
 
   return (
     <div
       className={cn(
-        'app-drag flex h-[42px] min-w-0 flex-none items-center gap-2 pr-[calc(10px+var(--window-controls))]',
+        'app-drag flex h-[42px] min-w-0 flex-none items-center gap-2 panel-line border-b border-line-faint pr-[calc(10px+var(--window-controls))]',
         // Leftmost once the chat is hidden: room for the sidebar button too.
         chatHidden ? 'pl-[calc(10px+var(--shell-inset))]' : 'pl-[10px]'
       )}

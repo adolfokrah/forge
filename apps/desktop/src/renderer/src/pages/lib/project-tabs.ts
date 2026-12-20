@@ -14,9 +14,9 @@ export type ProjectPage = 'connectors' | 'neon'
  * live. Terminals aren't here: each is a tab of its own (see useProjectTerminals).
  */
 export const TOOL_TABS: { id: ToolTab; icon: IconName; label: string }[] = [
+  { id: 'artifacts', icon: 'layout', label: 'Design' },
   { id: 'code', icon: 'code', label: 'Code' },
   { id: 'history', icon: 'clock', label: 'History' },
-  { id: 'artifacts', icon: 'layout', label: 'Design' },
   { id: 'motion', icon: 'film', label: 'Motion' },
   { id: 'analytics', icon: 'graph', label: 'Analytics' }
 ]
