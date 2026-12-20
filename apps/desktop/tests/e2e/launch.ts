@@ -22,6 +22,11 @@ export async function launch(): Promise<{ app: ElectronApplication; win: Page; h
     env: { ...process.env, FORGE_E2E: '1', FORGE_E2E_HOME: home }
   })
   const win = await app.firstWindow()
+  // The app's own default size, whatever the screen: the board lays frames out by the pane's
+  // width, so a narrower window (a small CI screen) moves frames under the chat.
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0].setContentSize(1440, 900)
+  )
   return { app, win, home }
 }
 
