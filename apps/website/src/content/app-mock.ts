@@ -13,6 +13,8 @@ export type MockItem =
   | { kind: 'todo'; list: string[]; done: number }
   | { kind: 'card'; title: string; sub: string; tab: MockTab; page?: StradaPageId }
   | { kind: 'acts' }
+  /** A finished reply's work, folded under "Worked for 48s" like the app's; clicking opens it. */
+  | { kind: 'worked'; time: string; items: MockItem[] }
 
 /** A chat in the sidebar. Each keeps its own AI plan and model, like the app's chats. */
 export type MockChat = {
@@ -32,27 +34,81 @@ export const MOCK_CHATS: MockChat[] = [
     model: 'Opus 5.5',
     items: [
       { kind: 'me', text: 'Sketch the whole Strada website: home, shop, product page and bag' },
-      { kind: 'steps', list: ['Sketching “Home”', 'Sketching “Shop”', 'Sketching “Product”', 'Sketching “Bag”'] },
-      { kind: 'ai', text: 'The whole Strada site is on the board: **home, shop, product page and bag**.' },
+      {
+        kind: 'worked',
+        time: '48s',
+        items: [{ kind: 'steps', list: ['Sketching “Home”', 'Sketching “Shop”', 'Sketching “Product”', 'Sketching “Bag”'] }]
+      },
       { kind: 'card', title: 'Home', sub: 'Design', tab: 'design' },
+      { kind: 'ai', text: 'The whole Strada site is on the board: **home, shop, product page and bag**.' },
       { kind: 'acts' }
     ]
   },
   {
-    title: 'Build the Strada shop',
+    title: 'Build the Strada home page',
     tab: 'preview',
     age: '2h',
     plan: 'Grok',
     model: 'Grok 4.7',
     items: [
+      {
+        kind: 'me',
+        text: 'Build the home page for Strada, my running and sneaker brand: a big running photo with a headline, the summer drop, and a free returns line.'
+      },
+      { kind: 'worked', time: '48s', items: [{ kind: 'steps', list: ['Read the project', 'Wrote Home.astro'] }] },
+      {
+        kind: 'ai',
+        text: 'The home page is up. I added a **full-width running photo** with the headline and a Shop now button, the summer drop card, and the free returns line.'
+      },
+      { kind: 'ai', text: 'The delivery note and bag count sit in the header, so they stay in view while people scroll.' },
+      { kind: 'card', title: 'Strada home', sub: 'Preview · just now', tab: 'preview', page: 'home' },
+      { kind: 'me', text: 'Add the best sellers under the photo: four pairs, each with its price and an Add to bag button.' },
+      {
+        kind: 'worked',
+        time: '36s',
+        items: [{ kind: 'steps', list: ['Read Home.astro', 'Added the best sellers row', 'Connected Add to bag to the bag count'] }]
+      },
+      {
+        kind: 'ai',
+        text: 'The **best sellers** row is in: Strada Court, Strada 02, Strada Low and Strada Pace, each with its price. Add to bag raises the count in the header.'
+      },
+      { kind: 'me', text: 'Make the free returns line yellow, so people notice it.' },
+      { kind: 'worked', time: '12s', items: [{ kind: 'steps', list: ['Edited Home.astro'] }] },
+      { kind: 'ai', text: 'Done. The **free returns line** is now yellow, full width, right under the photo.' },
+      { kind: 'me', text: 'Add a short story section about how every pair is tested for 600 km.' },
+      {
+        kind: 'worked',
+        time: '41s',
+        items: [{ kind: 'steps', list: ['Read the project', 'Added the Our story section', 'Added the three facts'] }]
+      },
+      {
+        kind: 'ai',
+        text: 'Added **Our story**: a photo, two lines about the 600 km club runs in Lisbon, and three facts (212 g, 600 km, 30 days).'
+      },
+      { kind: 'live', text: 'Checking it on a phone…' }
+    ]
+  },
+  {
+    title: 'Build the Strada shop',
+    tab: 'preview',
+    age: '4h',
+    plan: 'Grok',
+    model: 'Grok 4.7',
+    items: [
       { kind: 'me', text: 'Build these as the website’s pages: Home, Shop, Product, Bag.' },
       {
-        kind: 'todo',
-        list: ['Home page', 'Shop and product pages', 'Bag and checkout', 'Check it in the browser'],
-        done: 4
+        kind: 'worked',
+        time: '2m 05s',
+        items: [
+          {
+            kind: 'todo',
+            list: ['Home page', 'Shop and product pages', 'Bag and checkout', 'Check it in the browser'],
+            done: 4
+          }
+        ]
       },
       { kind: 'ai', text: 'Your Strada shop is live in the preview, built from those pages. Try adding a pair to the bag.' },
-      { kind: 'card', title: 'Shop', sub: '/shop', tab: 'preview', page: 'shop' },
+      { kind: 'ai', text: 'Want me to add filters for size, colour and price next?' },
       { kind: 'acts' }
     ]
   },
@@ -64,8 +120,8 @@ export const MOCK_CHATS: MockChat[] = [
     model: 'Muse Spark 1.3',
     items: [
       { kind: 'me', text: 'Tell people returns are free, right under the hero.' },
+      { kind: 'worked', time: '14s', items: [{ kind: 'steps', list: ['Read the project', 'Edited Home.astro'] }] },
       { kind: 'ai', text: 'Added **Free returns within 30 days** under the hero.' },
-      { kind: 'card', title: 'Home', sub: '/', tab: 'preview' },
       { kind: 'acts' }
     ]
   },
@@ -77,8 +133,10 @@ export const MOCK_CHATS: MockChat[] = [
     model: 'GPT-5.5',
     items: [
       { kind: 'me', text: 'Add a size guide to the product page, with a table in EU and US sizes.' },
-      { kind: 'ai', text: 'Added a **Size guide** link under the sizes that opens a table with EU, US and foot length in cm.' },
+      { kind: 'worked', time: '31s', items: [{ kind: 'steps', list: ['Read the product page', 'Edited Product.astro', 'Added the size table'] }] },
       { kind: 'card', title: 'Product', sub: '/product', tab: 'preview', page: 'product' },
+      { kind: 'ai', text: 'Added a **Size guide** link under the sizes that opens a table with EU, US and foot length in cm.' },
+      { kind: 'ai', text: 'I can add the same link to the bag page if you like.' },
       { kind: 'acts' }
     ]
   },
@@ -90,8 +148,9 @@ export const MOCK_CHATS: MockChat[] = [
     model: 'Gemini 3 Pro',
     items: [
       { kind: 'me', text: 'Sketch filters for the shop page: size, colour and price.' },
-      { kind: 'ai', text: 'Sketched **filters** for the shop: size, colour and price, on a side panel that folds away on phones.' },
+      { kind: 'worked', time: '22s', items: [{ kind: 'steps', list: ['Sketching “Shop · Filters”'] }] },
       { kind: 'card', title: 'Shop', sub: 'Design', tab: 'design', page: 'shop' },
+      { kind: 'ai', text: 'Sketched **filters** for the shop: size, colour and price, on a side panel that folds away on phones.' },
       { kind: 'acts' }
     ]
   },
@@ -103,8 +162,8 @@ export const MOCK_CHATS: MockChat[] = [
     model: 'Sonnet 5.5',
     items: [
       { kind: 'me', text: 'The bag total ignores the free-delivery threshold. Can you fix it?' },
+      { kind: 'worked', time: '19s', items: [{ kind: 'steps', list: ['Read the bag page', 'Edited Bag.astro', 'Checked the total in the browser'] }] },
       { kind: 'ai', text: 'Fixed. Delivery now shows **Free** once the bag reaches €100, and the total updates with it.' },
-      { kind: 'card', title: 'Bag', sub: '/bag', tab: 'preview', page: 'bag' },
       { kind: 'acts' }
     ]
   },
@@ -116,9 +175,9 @@ export const MOCK_CHATS: MockChat[] = [
     model: 'DeepSeek V4 Pro',
     items: [
       { kind: 'me', text: 'Add a Portuguese version of the shop, with a language switch in the header.' },
+      { kind: 'worked', time: '1m 12s', items: [{ kind: 'steps', list: ['Read the project', 'Added the Portuguese pages', 'Edited the header'] }] },
       { kind: 'ai', text: 'Done. The header has a **PT / EN** switch, and every page now reads in Portuguese.' },
-      { kind: 'card', title: 'Home', sub: '/pt', tab: 'preview' },
-      { kind: 'acts' }
+      { kind: 'live', text: 'Translating the footer…' }
     ]
   },
   {
@@ -129,12 +188,18 @@ export const MOCK_CHATS: MockChat[] = [
     model: 'Big Pickle',
     items: [
       { kind: 'me', text: 'Add short alt text to every photo on the product page.' },
+      { kind: 'worked', time: '26s', items: [{ kind: 'steps', list: ['Read the product page', 'Edited Product.astro'] }] },
       { kind: 'ai', text: 'Added alt text to all **6 product photos**, like “Strada 02 in road blue, side view”.' },
-      { kind: 'card', title: 'Product', sub: '/product', tab: 'preview', page: 'product' },
       { kind: 'acts' }
     ]
   }
 ]
+
+/** The shop page a chat is about: the one its card opens, or the home page. */
+export function chatPage(chat: MockChat): StradaPageId {
+  for (const item of chat.items) if (item.kind === 'card' && item.tab === 'preview' && item.page) return item.page
+  return 'home'
+}
 
 export type MockPlan = {
   name: string
@@ -353,7 +418,7 @@ export const BOARD_PAGES: {
     id: 'home',
     name: 'Homepage',
     forge: false,
-    zoom: 0.15,
+    zoom: 0.2,
     pan: { x: 30, y: 92 },
     frames: [
       { body: 'home', name: 'Home', kind: 'page', x: 0, y: 0, w: 1280, h: 2878 },
@@ -361,7 +426,7 @@ export const BOARD_PAGES: {
       { body: 'shop', name: 'Shop', kind: 'page', x: 2030, y: 0, w: 1280, h: 1485 },
       { body: 'shop', name: 'Shop · Phone', kind: 'page', x: 3430, y: 0, w: 390, h: 1924 },
       { body: 'product', name: 'Product', kind: 'page', x: 0, y: 3860, w: 1280, h: 1256 },
-      { body: 'product', name: 'Product · Phone', kind: 'page', x: 1400, y: 3860, w: 390, h: 1676 },
+      { body: 'product', name: 'Product · Phone', kind: 'page', x: 1400, y: 3860, w: 390, h: 1830 },
       { body: 'bag', name: 'Bag', kind: 'page', x: 2030, y: 3860, w: 1280, h: 814 },
       { body: 'bag', name: 'Bag · Phone', kind: 'page', x: 3430, y: 3860, w: 390, h: 1049 }
     ]

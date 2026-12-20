@@ -30,6 +30,11 @@
     var(--paper) 10%,
     var(--line)
   ); /* tree guides, outlined New chat */
+  --line-faint: color-mix(
+    in srgb,
+    var(--line) 50%,
+    var(--ink-2)
+  ); /* the lines under the chat title and tab row: barely there */
   --ink-hover: #18181c;
   --window: var(--ink); /* the window itself and the sidebar: the chat and panel float on it */
   --row-field: var(--ink-2); /* the sidebar's Search row */
@@ -144,8 +149,8 @@
   color-scheme: light;
 }
 
-/* Orca: neutral greys, hairline borders. Colours sampled from Orca's own window: the sidebar sits much lighter (#2a2a2a) than the chat (#151515), the browser is #0a0a0a, selected rows #3c3c3c. */
-[data-theme='dark'][data-palette='orca'] {
+/* Graphite: neutral greys, hairline borders. The default look: the sidebar sits much lighter (#2a2a2a) than the chat (#151515), the browser is #0a0a0a, selected rows #3c3c3c. */
+[data-theme='dark'][data-palette='graphite'] {
   --strip: #262626;
   --strip-on: #3c3c3c;
   --font: 'Geist Variable', 'Google Sans Flex Variable', system-ui, -apple-system, sans-serif;
@@ -169,7 +174,7 @@
   --brand-hover: #6b92ff;
   --link: #7c9dff;
 }
-[data-theme='light'][data-palette='orca'] {
+[data-theme='light'][data-palette='graphite'] {
   --strip: #ebebeb;
   --strip-on: #ffffff;
   --font: 'Geist Variable', 'Google Sans Flex Variable', system-ui, -apple-system, sans-serif;

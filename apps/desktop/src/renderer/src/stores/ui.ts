@@ -1,4 +1,4 @@
-import type { ThemeId } from '@renderer/lib/themes'
+import { RENAMED_THEMES, type ThemeId } from '@renderer/lib/themes'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
@@ -107,14 +107,14 @@ export const useUi = create<UiState>()(
       settingsSection: null,
       settingsPick: null,
       projectsLayout: 'grid',
-      panels: 'flat',
+      panels: 'rounded',
       connectorsRequest: { n: 0, id: null },
       draft: { n: 0, text: '' },
       palette: false,
       tourOpen: false,
       whatsNewOpen: false,
       whatsNewPending: null,
-      theme: 'dark',
+      theme: 'graphite-dark',
       billing: null,
       projectAction: null,
       tabRequest: { n: 0, tab: 'preview' },
@@ -189,10 +189,14 @@ export const useUi = create<UiState>()(
     {
       name: 'forge.ui',
       // 2: Flat panels became the default, so the 'rounded' every earlier launch saved by default is dropped.
-      version: 2,
+      // 3: The Orca themes were renamed Graphite.
+      // 4: Rounded panels are the default again, so the 'flat' every launch since 2 saved by default is dropped.
+      version: 4,
       migrate: (state) => {
         const rest = { ...(state as Record<string, unknown>) }
         delete rest.panels
+        const renamed = RENAMED_THEMES[rest.theme as string]
+        if (renamed) rest.theme = renamed
         return rest as never
       },
       partialize: (s) => ({

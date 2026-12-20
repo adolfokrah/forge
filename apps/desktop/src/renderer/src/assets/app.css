@@ -67,6 +67,7 @@
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-line-soft: var(--line-soft);
+  --color-line-faint: var(--line-faint);
   --color-ink-hover: var(--ink-hover);
   --color-window: var(--window);
   --color-row-field: var(--row-field);

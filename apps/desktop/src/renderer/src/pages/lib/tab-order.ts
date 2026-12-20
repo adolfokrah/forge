@@ -1,11 +1,16 @@
 // The pane's tab order: the person's own arrangement, with tabs that newly appear added
 // at the end and tabs that are gone dropped.
 
-/** The order to show `keys` in: as arranged before, new ones last. */
-export function arrange(order: string[], keys: string[]): string[] {
+/**
+ * The order to show `keys` in: as arranged before, new ones last, except `first` (when given
+ * and new), which leads the row.
+ */
+export function arrange(order: string[], keys: string[], first?: string): string[] {
   const present = new Set(keys)
   const kept = order.filter((k) => present.has(k))
-  return [...kept, ...keys.filter((k) => !kept.includes(k))]
+  const added = keys.filter((k) => !kept.includes(k))
+  const lead = added.filter((k) => k === first)
+  return [...lead, ...kept, ...added.filter((k) => k !== first)]
 }
 
 /** `order` with `moved` placed where `target` is (before it when moving left, after when right). */

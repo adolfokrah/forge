@@ -48,3 +48,15 @@ describe('Settings navigation', () => {
     expect(useUi.getState().page).toBe('onboarding')
   })
 })
+
+describe('Saved theme', () => {
+  it('opens on Graphite Dark by default', () => {
+    expect(useUi.getInitialState().theme).toBe('graphite-dark')
+  })
+
+  it('carries a theme saved under its old Orca name over to Graphite', async () => {
+    localStorage.setItem('forge.ui', JSON.stringify({ state: { theme: 'orca-light' }, version: 2 }))
+    await useUi.persist.rehydrate()
+    expect(useUi.getState().theme).toBe('graphite-light')
+  })
+})

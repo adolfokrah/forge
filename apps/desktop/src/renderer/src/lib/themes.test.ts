@@ -13,8 +13,8 @@ describe('lookOf', () => {
   })
 
   it('draws each palette on its own mode', () => {
-    expect(lookOf('orca-dark', false)).toEqual({ mode: 'dark', palette: 'orca' })
-    expect(lookOf('orca-light', true)).toEqual({ mode: 'light', palette: 'orca' })
+    expect(lookOf('graphite-dark', false)).toEqual({ mode: 'dark', palette: 'graphite' })
+    expect(lookOf('graphite-light', true)).toEqual({ mode: 'light', palette: 'graphite' })
     expect(lookOf('ember', false)).toEqual({ mode: 'dark', palette: 'ember' })
     expect(lookOf('moss', true)).toEqual({ mode: 'light', palette: 'moss' })
   })

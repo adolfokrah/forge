@@ -202,16 +202,16 @@ export function useCommands(): Command[] {
         run: () => ui.setTheme('light')
       },
       {
-        id: 'theme-orca-dark',
+        id: 'theme-graphite-dark',
         icon: 'color-mode',
-        label: 'Preferences: Color Theme: Orca Dark',
-        run: () => ui.setTheme('orca-dark')
+        label: 'Preferences: Color Theme: Graphite Dark',
+        run: () => ui.setTheme('graphite-dark')
       },
       {
-        id: 'theme-orca-light',
+        id: 'theme-graphite-light',
         icon: 'color-mode',
-        label: 'Preferences: Color Theme: Orca Light',
-        run: () => ui.setTheme('orca-light')
+        label: 'Preferences: Color Theme: Graphite Light',
+        run: () => ui.setTheme('graphite-light')
       },
       {
         id: 'theme-ember',

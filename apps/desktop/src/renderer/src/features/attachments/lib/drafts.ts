@@ -25,10 +25,21 @@ export function normalizeUrl(raw: string): string | null {
   }
 }
 
+/** The name of the marked-up screenshot the preview's drawing tool attaches. */
+export const MARKED_UP_NAME = 'Marked-up preview.png'
+
 /** A picked page element in a few words: its tag and the start of its text. */
 export function describeElement(d: { tag: string; text: string }): string {
   const text = d.text.trim().replace(/\s+/g, ' ')
   return text ? `${d.tag} “${text.slice(0, 32)}${text.length > 32 ? '…' : ''}”` : `<${d.tag}>`
+}
+
+/** The name of a picked frame, Design element or Motion layer, for its tag. */
+export function pickName(d: { tag: string; text: string; html: string; motion?: unknown }): string {
+  if (d.motion) return d.html
+  // A whole frame from Design: its name (or names), not the element words.
+  if (d.tag === 'frame' && d.text.trim()) return d.text.trim()
+  return describeElement(d)
 }
 
 /** A Figma attachment's name: the file and its one screen, or how many screens. */
@@ -62,9 +73,7 @@ export function draftLabel(d: Draft): string {
       ? d.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
       : d.kind === 'figma'
         ? figmaLabel(d)
-        : d.motion
-          ? d.html
-          : describeElement(d)
+        : pickName(d)
 }
 
 /** What gets sent to main for each draft. */
@@ -91,10 +100,25 @@ export function toInputs(drafts: Draft[]): AttachmentInput[] {
 /** What the sent message shows for each draft. */
 export function toSent(drafts: Draft[]): SentAttachment[] {
   return drafts.map((d): SentAttachment => {
-    if (d.kind === 'file') return { kind: 'file', name: d.name, preview: d.preview }
     if (d.kind === 'link') return { kind: 'link', url: d.url }
     if (d.kind === 'figma') return { kind: 'file', name: figmaLabel(d), preview: d.preview }
-    return { kind: 'file', name: d.motion ? d.html : describeElement(d), preview: d.preview }
+    // A marked-up preview and a pick in Design, Motion or the preview show as chips with their picture.
+    if (d.kind === 'file' && d.name === MARKED_UP_NAME)
+      return {
+        kind: 'pick',
+        name: 'Marked-up preview',
+        meta: 'From the preview',
+        preview: d.preview,
+        from: 'drawing'
+      }
+    if (d.kind === 'file') return { kind: 'file', name: d.name, preview: d.preview }
+    return {
+      kind: 'pick',
+      name: pickName(d),
+      meta: draftMeta(d),
+      preview: d.preview ?? null,
+      from: d.motion ? 'motion' : d.frame && d.tag === 'frame' ? 'frame' : 'element'
+    }
   })
 }
 
@@ -106,7 +130,7 @@ export function fileSize(bytes: number): string {
 }
 
 /** What kind of file it is, in a word, by its type or extension. */
-function fileKind(name: string, mime: string): string {
+export function fileKind(name: string, mime: string): string {
   if (mime.startsWith('image/')) return 'Image'
   if (mime.startsWith('video/')) return 'Video'
   if (mime.startsWith('audio/')) return 'Sound'

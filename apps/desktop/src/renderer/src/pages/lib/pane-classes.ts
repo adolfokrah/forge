@@ -4,8 +4,8 @@
 export const ROW_ICON_BUTTON =
   'size-7 rounded-[7px] text-text-faint hover:bg-ink-3 hover:text-paper [&_svg:not([class*=size-])]:size-[15px]'
 
-/** The content well every tab's view sits in: the rest of the panel, under its tab row. */
-export const WELL = 'flex min-h-0 flex-1 flex-col overflow-hidden border-t border-line bg-ink'
+/** The content well every tab's view sits in: the rest of the panel, under its tab row (the row's own line separates them). */
+export const WELL = 'flex min-h-0 flex-1 flex-col overflow-hidden bg-ink'
 
 /** The chat and the panel: cards floating on the window, a gap apart (see SASH). */
 export const CARD = 'panel-card h-full overflow-hidden rounded-xl border border-line bg-ink-2'

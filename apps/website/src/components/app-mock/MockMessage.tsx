@@ -2,6 +2,7 @@ import { CaretRight, CircleNotch, Sparkle } from '@phosphor-icons/react'
 import { useState } from 'react'
 import type { MockItem, MockTab, StradaPageId } from '../../content/app-mock'
 import { FrameShot } from './FrameShot'
+import { MockWorked } from './MockWorked'
 
 /** Text with **bold** highlights, as the AI writes it. */
 function Rich({ text }: { text: string }): React.JSX.Element {
@@ -60,7 +61,7 @@ export function MockMessage({
   switch (item.kind) {
     case 'me':
       return (
-        <div className="ml-auto max-w-[85%] rounded-[14px] border border-(--am-line-strong) bg-(--am-ink-2) px-4 py-2.5 leading-[1.45]">
+        <div className="ml-auto max-w-[85%] rounded-[14px] bg-(--am-ink-3) px-4 py-2.5 leading-[1.45]">
           {item.text}
         </div>
       )
@@ -75,6 +76,8 @@ export function MockMessage({
           ))}
         </div>
       )
+    case 'worked':
+      return <MockWorked time={item.time} items={item.items} onOpen={onOpen} />
     case 'todo':
       return <Todo list={item.list} done={item.done} />
     case 'ai':
@@ -109,7 +112,7 @@ export function MockMessage({
             className="absolute inset-0 z-10 cursor-pointer rounded-[12px]"
           />
           <div className="h-[176px] overflow-hidden border-b border-(--am-line)" aria-hidden="true">
-            <FrameShot page={item.page ?? 'home'} scale={378 / 1280} height={176 / (378 / 1280)} />
+            <FrameShot page={item.page ?? 'home'} height={176} />
           </div>
           <span className="flex items-center gap-2 px-3.5 py-2.5">
             <span className="min-w-0 flex-1">

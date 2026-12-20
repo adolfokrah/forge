@@ -302,11 +302,20 @@ test('a layout the AI writes is applied to the board and removed', async () => {
   await app.close()
 })
 
+/** Opens a sync pill's menu, by the pill's state: a menu still closing can swallow a click. */
+async function openSync(win: Page, pill: Locator): Promise<Locator> {
+  const menu = win.getByTestId('sync-menu')
+  await expect(async () => {
+    if ((await pill.getAttribute('aria-expanded')) !== 'true') await pill.click()
+    await expect(menu).toBeVisible({ timeout: 1_000 })
+  }).toPass({ timeout: 10_000 })
+  return menu
+}
+
 test('the style and components sync either way with the site', async () => {
   const { app, win, root } = await openBoard()
   // Style: none yet, so only matching from the site is offered.
-  await win.getByTestId('sync-style').click()
-  const menu = win.getByTestId('sync-menu')
+  const menu = await openSync(win, win.getByTestId('sync-style'))
   await expect(menu.getByRole('menuitem')).toHaveCount(1)
   await expect(menu).toContainText("Match my site's style")
   await win.keyboard.press('Escape')
@@ -316,7 +325,7 @@ test('the style and components sync either way with the site', async () => {
   const comps = win.getByTestId('sync-components')
   await expect(comps).toContainText('Components · 1')
   await expect(comps.getByTestId('sync-count')).toHaveCount(0)
-  await comps.click()
+  await openSync(win, comps)
   await expect(menu.getByRole('menuitem', { name: /Update from my site/ })).toBeEnabled()
   await expect(menu.getByRole('menuitem', { name: /Apply to my site/ })).toBeDisabled()
   await win.keyboard.press('Escape')
@@ -327,7 +336,7 @@ test('the style and components sync either way with the site', async () => {
     '<!-- component name="Button" kind="primitive" defaults="label=Buy" -->\n<template variant="primary"><a class="btn round">{label}</a></template>\n'
   )
   await expect(comps.getByTestId('sync-count')).toHaveText('1', { timeout: 10_000 })
-  await comps.click()
+  await openSync(win, comps)
   const apply = menu.getByRole('menuitem', { name: /Apply to my site/ })
   await expect(apply).toBeEnabled()
   // Chosen with the keyboard: the menu may still be opening, which a click can miss.

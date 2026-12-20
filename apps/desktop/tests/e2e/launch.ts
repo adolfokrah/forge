@@ -22,6 +22,11 @@ export async function launch(): Promise<{ app: ElectronApplication; win: Page; h
     env: { ...process.env, FORGE_E2E: '1', FORGE_E2E_HOME: home }
   })
   const win = await app.firstWindow()
+  // The app's own default size, whatever the screen: the board lays frames out by the pane's
+  // width, so a narrower window (a small CI screen) moves frames under the chat.
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0].setContentSize(1440, 900)
+  )
   return { app, win, home }
 }
 
@@ -55,9 +60,17 @@ export async function openSample(win: Page): Promise<void> {
   await toHome(win)
   await openProject(win, SAMPLE)
   await showTabs(win)
-  // A pane with nothing open lists the tabs to open.
+  // A project opens on Design, so the pane already has a tab: add a browser tab from the "+" menu.
+  // (A pane with nothing open lists the tabs to open instead.)
   const browserTab = win.getByRole('tab', { name: 'New tab' })
-  if (!(await browserTab.isVisible())) await openFromEmptyPane(win, 'Browser tab')
+  if (!(await browserTab.isVisible())) {
+    const list = win.getByRole('navigation', { name: 'Open a tab' })
+    if (await list.isVisible()) await openFromEmptyPane(win, 'Browser tab')
+    else {
+      await win.locator('[aria-label="New tab"][data-slot="dropdown-menu-trigger"]').click()
+      await win.getByRole('menuitem', { name: 'Browser tab' }).click()
+    }
+  }
   await expect(browserTab).toBeVisible({ timeout: 15_000 })
 }
 

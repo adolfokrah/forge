@@ -29,13 +29,14 @@ export const RELEASES: Release[] = [
         id: 'themes',
         label: 'New looks',
         title: 'Four new themes',
-        summary: 'Orca Dark, Orca Light, Ember and Moss. Pick one in Settings › Appearance.'
+        summary: 'Graphite Dark, Graphite Light, Ember and Moss. Pick one in Settings › Appearance.'
       },
       {
         id: 'panels',
-        label: 'Flat panels',
-        title: 'Flat or rounded panels',
-        summary: 'Panels now sit flat against each other. Bring the rounded corners back any time.'
+        label: 'Panel style',
+        title: 'Rounded or flat panels',
+        summary:
+          'New flat panels sit edge to edge, split by a line. Rounded cards are still the default.'
       },
       {
         id: 'projects',

@@ -5,6 +5,7 @@ import { useProjectTabsStore } from '@renderer/stores/project-tabs'
 import { previewTab } from '@renderer/queries/preview'
 import {
   FRESH_PANE,
+  hasOpenTabs,
   paneClosingSite,
   paneShowing,
   withoutToolTab,
@@ -80,12 +81,14 @@ export function useProjectTabs(
     return () => clearTimeout(t)
   }, [connectorsRequest])
 
-  // A video project's pane shows Motion the first time (also right after Home makes it), a
-  // design project's Design; after that it keeps the tabs it had. The pane itself stays
+  // A video project's pane shows Motion the first time (also right after Home makes it), any
+  // other project's Design; after that it keeps the tabs it had (a project the person already
+  // set up with tabs stays as they left it). The pane itself stays
   // closed until the person opens it (a project opens with the chat alone).
   useEffect(() => {
     // (A video project left on its empty Preview goes back to Motion too.)
-    if (opensOn === 'preview' || (saved && saved.tab !== 'preview')) return
+    if (saved && (saved.tab !== 'preview' || (opensOn === 'artifacts' && hasOpenTabs(saved))))
+      return
     const t = setTimeout(() => show(opensOn, false), 0)
     return () => clearTimeout(t)
   }, [projectId, opensOn]) // eslint-disable-line react-hooks/exhaustive-deps

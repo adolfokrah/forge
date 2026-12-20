@@ -28,9 +28,24 @@ export function MockChat({
   onOpen: (tab: MockTab, page?: StradaPageId) => void
 }): React.JSX.Element {
   const log = useRef<HTMLDivElement>(null)
-  useEffect(() => {
+  const inner = useRef<HTMLDivElement>(null)
+  // The log stays on the newest message, also while a card's picture grows it, until the
+  // visitor scrolls up to read.
+  const pinned = useRef(true)
+  const toEnd = (): void => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight
+  }
+  useEffect(() => {
+    pinned.current = true
+    toEnd()
   }, [items])
+  useEffect(() => {
+    const box = inner.current
+    if (!box || typeof ResizeObserver === 'undefined') return
+    const watch = new ResizeObserver(() => pinned.current && toEnd())
+    watch.observe(box)
+    return () => watch.disconnect()
+  }, [])
 
   const submit = (e?: React.FormEvent | React.KeyboardEvent): void => {
     e?.preventDefault()
@@ -42,7 +57,7 @@ export function MockChat({
 
   return (
     <aside className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
-      <header className="flex h-[48px] flex-none items-center gap-2 pr-2.5 pl-4">
+      <header className="flex h-[42px] flex-none items-center gap-2 pr-2.5 pl-4">
         <b className="min-w-0 flex-1 truncate text-[15px] font-medium">{title}</b>
         <span className={ICON_BUTTON}>
           <DotsThree weight="bold" />
@@ -51,15 +66,22 @@ export function MockChat({
           <SidebarSimple />
         </span>
       </header>
-      <div ref={log} className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
-        <div className="flex min-h-full flex-col justify-end gap-[14px] px-[22px] py-[18px]">
+      <div
+        ref={log}
+        onScroll={(e) => {
+          const el = e.currentTarget
+          pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
+        }}
+        className="no-scrollbar min-h-0 flex-1 overflow-y-auto"
+      >
+        <div ref={inner} className="flex min-h-full flex-col justify-end gap-[14px] px-[22px] py-[18px]">
           {items.map((item, i) => (
             <MockMessage key={`${title}-${i}`} item={item} onOpen={onOpen} />
           ))}
         </div>
       </div>
       <form className="flex-none px-3 pb-3" onSubmit={submit}>
-        <div className="rounded-[16px] border border-(--am-line-strong) bg-(--am-ink-2) px-3 pt-3 pb-2 shadow-[0_-20px_40px_-20px_#000] focus-within:border-white/30">
+        <div className="rounded-[16px] border border-(--am-line-strong) bg-(--am-composer) px-3 pt-3 pb-2 focus-within:border-white/30">
           <textarea
             ref={input}
             rows={2}

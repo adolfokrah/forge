@@ -292,7 +292,7 @@
 }
 .sd-product {
   display: grid;
-  grid-template-columns: 1.15fr 1fr;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: 40px;
 }
 .sd-product-photo {
@@ -331,6 +331,18 @@
 .sd-details span {
   color: var(--sd-soft);
 }
+.sd-rating { font-size: 13px; color: var(--sd-soft); display: flex; align-items: center; gap: 8px; margin-top: -8px; }
+.sd-rating b { color: var(--sd-ink); letter-spacing: 0.08em; font-weight: 600; }
+.sd-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 600; }
+.sd-label small { font-size: 12px; font-weight: 400; color: var(--sd-soft); }
+.sd-label u { font-size: 12px; font-weight: 500; text-underline-offset: 3px; }
+.sd-swatches { display: flex; gap: 8px; margin-top: -6px; }
+.sd-swatches i { width: 28px; height: 28px; border-radius: 999px; border: 1px solid #d9d9d9; }
+.sd-swatches i.on { box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--sd-ink); }
+.sd-guide { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid #ececec; font-size: 12px; text-align: center; }
+.sd-guide span { padding: 8px 0; border-bottom: 1px solid #ececec; }
+.sd-guide span:nth-last-child(-n + 4) { border-bottom: 0; }
+.sd-guide .head { font-weight: 600; background: var(--sd-grey); }
 .sd-sizes {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -354,7 +366,7 @@
 }
 .sd-bagpage {
   display: grid;
-  grid-template-columns: 1.6fr 1fr;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   gap: 40px;
 }
 .sd-bag-line {

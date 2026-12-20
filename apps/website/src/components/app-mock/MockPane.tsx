@@ -58,7 +58,7 @@ export function MockPane({
         <MockPublishMenu />
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-b-xl">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {tab === 'design' ? <MockBoard onBuild={onBuild} onAsk={onAsk} /> : <MockPreview shop={shop} />}
       </div>
     </main>

@@ -58,7 +58,7 @@ test('the chat can take the whole width, and the pane comes back', async () => {
   await app.close()
 })
 
-test('a new project opens with the chat alone, and showing its pane lists the tabs to open', async () => {
+test('a new project opens with the chat alone, and showing its pane opens Design', async () => {
   const { app, win } = await launch()
   await toHome(win)
   await openProject(win, SAMPLE)
@@ -67,15 +67,16 @@ test('a new project opens with the chat alone, and showing its pane lists the ta
   const composer = win.getByRole('textbox').first()
   const wide = (await composer.boundingBox())!.width
   await showTabs(win)
-  const list = win.getByRole('navigation', { name: 'Open a tab' })
-  for (const name of ['Browser tab', 'Terminal', 'Code', 'History', 'Design', 'Motion'])
-    await expect(list.getByRole('button', { name, exact: true })).toBeVisible()
+  // Design leads the row; the other tabs are one click away in the "+" menu.
+  await expect(win.getByRole('tab', { name: 'Design', exact: true })).toBeVisible()
   await expect.poll(async () => (await composer.boundingBox())!.width).toBeLessThan(wide - 200)
+  await win.locator('[aria-label="New tab"][data-slot="dropdown-menu-trigger"]').click()
+  for (const name of ['Browser tab', 'Terminal', 'Code', 'History', 'Motion'])
+    await expect(win.getByRole('menuitem', { name: new RegExp(`^${name}`) })).toBeVisible()
   // A browser tab is a new tab to type an address into.
-  await openFromEmptyPane(win, 'Browser tab')
+  await win.getByRole('menuitem', { name: /^Browser tab/ }).click()
   await expect(win.getByRole('tab', { name: 'New tab' })).toBeVisible()
   await expect(win.getByRole('textbox', { name: 'Address' })).toBeEditable()
-  await expect(list).toHaveCount(0)
   await app.close()
 })
 

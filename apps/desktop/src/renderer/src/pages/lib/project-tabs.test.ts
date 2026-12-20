@@ -35,7 +35,7 @@ describe('shouldMarkFramesSeen', () => {
 
 describe('tool tabs', () => {
   it('opens a tab in the row order, once', () => {
-    expect(withToolTab(['code', 'history'], 'artifacts')).toEqual(['code', 'history', 'artifacts'])
+    expect(withToolTab(['code', 'history'], 'artifacts')).toEqual(['artifacts', 'code', 'history'])
     expect(withToolTab(['history'], 'code')).toEqual(['code', 'history'])
     expect(withToolTab(['code'], 'code')).toEqual(['code'])
   })
@@ -43,8 +43,8 @@ describe('tool tabs', () => {
     expect(withoutToolTab(['code', 'history'], 'code')).toEqual(['history'])
   })
   it('offers closed tabs, Analytics only while live', () => {
-    expect(closedToolTabs(['code'], false)).toEqual(['history', 'artifacts', 'motion'])
-    expect(closedToolTabs(['code'], true)).toEqual(['history', 'artifacts', 'motion', 'analytics'])
+    expect(closedToolTabs(['code'], false)).toEqual(['artifacts', 'history', 'motion'])
+    expect(closedToolTabs(['code'], true)).toEqual(['artifacts', 'history', 'motion', 'analytics'])
   })
   it('hides Analytics once the site is offline', () => {
     expect(shownToolTabs(['code', 'analytics'], false)).toEqual(['code'])

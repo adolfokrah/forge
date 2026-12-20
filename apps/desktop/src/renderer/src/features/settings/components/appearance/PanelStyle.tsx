@@ -1,6 +1,6 @@
 import { ToggleGroup, ToggleGroupItem } from '@renderer/components/ui/toggle-group'
 
-/** Rounded cards a gap apart, or flat columns split by a line (like Orca). */
+/** Rounded cards a gap apart, or flat columns split by a line (like Graphite). */
 export function PanelStyle({
   panels,
   onChange

@@ -4,19 +4,24 @@
  * values like bg-(--am-ink-2).
  */
 .am {
-  --am-ink: #070708;
-  --am-ink-2: #111114;
-  --am-ink-3: #1f1f24;
-  --am-hover: #18181c;
-  --am-line: #1f1f24;
-  --am-line-strong: #2a2a30;
-  --am-card: #15151a;
-  --am-paper: #ffffff;
-  --am-muted: #bcbdc6;
-  --am-faint: #888889;
+  /* Graphite · Dark · Flat, like the app's Settings › Appearance default: grey sidebar, darker columns edge to edge. */
+  --am-window: #2a2a2a;
+  --am-ink: #0a0a0a;
+  --am-ink-2: #151515;
+  --am-ink-3: #3c3c3c;
+  --am-hover: #333333;
+  --am-line: #393939;
+  --am-line-soft: #1c1c1c;
+  --am-edge: #323232;
+  --am-line-strong: #434343;
+  --am-card: #1f1f1f;
+  --am-composer: #1e1e1e;
+  --am-paper: #f0f0f0;
+  --am-muted: #acacac;
+  --am-faint: #9a9a9a;
   --am-warning: #eab308;
-  --am-dim: #5d5d63;
-  --am-brand: #2f71e3;
+  --am-dim: #5a5a5a;
+  --am-brand: #4d7cff;
   --am-canvas: #2e2e30;
   font-family: system-ui, -apple-system, sans-serif;
   font-size: 14px;
@@ -24,9 +29,9 @@
   text-align: left;
   -webkit-font-smoothing: antialiased;
 }
-/* The app's font, only on drawings already running in the browser: text in the page's
-   first HTML then never downloads it before the first paint (font loaded by AppMock). */
-.am.am-font { font-family: "Google Sans Flex Variable", "Google Sans Flex", "Google Sans", system-ui, -apple-system, sans-serif; }
+/* The app's font (Geist, already on the page), only on drawings already running in the browser:
+   the first HTML then keeps the system font until they start. */
+.am.am-font { font-family: "Geist Variable", "Geist", system-ui, -apple-system, sans-serif; }
 .am button { cursor: pointer; }
 .am :focus-visible { outline: 2px solid var(--am-brand); outline-offset: 1px; }
 .am textarea:focus-visible { outline: none; }

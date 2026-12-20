@@ -22,7 +22,7 @@ export function DemoTabBar({
   tabs: DemoTabId[]
 }): React.JSX.Element {
   return (
-    <div className="flex h-[42px] min-w-0 flex-none items-center gap-2 px-[10px]">
+    <div className="flex h-[42px] min-w-0 flex-none items-center gap-2 panel-line border-b border-line-faint px-[10px]">
       <TabRowDnd>
         <Tabs value={tab} className="min-w-0 flex-[0_1_auto] flex-row gap-0 overflow-hidden">
           <TabsList

@@ -43,9 +43,10 @@ export function MockPreview({ shop }: { shop: StradaShop }): React.JSX.Element {
         </span>
         <span className={ICON_BUTTON}><ArrowSquareOut /></span>
       </div>
-      <div className="mx-2 mb-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-(--am-line) bg-(--am-ink)">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden border-t border-(--am-line) bg-(--am-ink)">
         <div ref={page} className={`no-scrollbar min-h-0 flex-1 overflow-y-auto ${annotate ? 'cursor-crosshair' : ''}`}>
-          <div className={phone ? 'mx-auto w-[390px]' : ''}>
+          {/* The shop is drawn a little zoomed out on desktop size, so more of the page shows. */}
+          <div className={phone ? 'mx-auto w-[390px]' : ''} style={phone ? undefined : { zoom: 0.8 }}>
             <StradaPage page={shop.page} bag={shop.bag} added={shop.added} go={shop.go} add={shop.add} />
           </div>
         </div>
