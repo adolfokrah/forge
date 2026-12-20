@@ -30,6 +30,12 @@ describe('Settings navigation', () => {
     expect(useUi.getState().settingsPick).toEqual({ id: 'appearance', request: null })
   })
 
+  it('saves the picked page without its request number, so a new launch can’t match an old one', () => {
+    useUi.getState().pickSettingsPage('appearance', 1)
+    const saved = JSON.parse(localStorage.getItem('forge.ui') ?? '{}')
+    expect(saved.state.settingsPick).toEqual({ id: 'appearance', request: null })
+  })
+
   it('remembers where it came from when opened again from Settings', () => {
     useUi.getState().openAppSettings()
     useUi.getState().openAppSettings('notes')

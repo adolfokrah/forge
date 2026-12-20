@@ -201,7 +201,9 @@ export const useUi = create<UiState>()(
         paneHidden: s.paneHidden,
         logsOpen: s.logsOpen,
         theme: s.theme,
-        settingsPick: s.settingsPick,
+        // Saved without its request number: those restart at 1 every launch, so an old one could
+        // match a new request and hide it. Null matches "no request yet", the state at launch.
+        settingsPick: s.settingsPick ? { id: s.settingsPick.id, request: null } : null,
         projectsLayout: s.projectsLayout,
         panels: s.panels,
         historySeen: s.historySeen
