@@ -5,6 +5,7 @@ import { rememberEmail } from './alerts'
 import { HttpError } from './cf'
 import type { AppEnv, Env, User } from './env'
 import { sha256 } from './hash'
+import { networkOf, within } from './rate-limit'
 
 /** The Forge Desktop GitHub App, which signs people in (apps/desktop/src/main/services/github/auth.ts). */
 const GITHUB_CLIENT_ID = 'Iv23lifZhnNgATyt20Pj'
@@ -45,6 +46,10 @@ export const requireGitHubUser: MiddlewareHandler<AppEnv> = async (c, next) => {
         503,
         'Forge hosting isn’t set up to check sign-ins right now. Try again later.'
       )
+    // Each sign-in Forge doesn't know yet costs a call to GitHub from the app's own hourly
+    // allowance: made-up tokens from one network must not use it up for everyone.
+    if (!(await within(c.env.SIGNIN_LIMIT, networkOf(c.req.raw))))
+      throw new HttpError(429, 'Too many sign-ins from this network. Try again in a minute.')
     if (!(await issuedToForge(c.env, token)))
       throw new HttpError(401, 'Your GitHub sign-in expired. Connect GitHub again in Forge.')
     const res = await fetch('https://api.github.com/user', {

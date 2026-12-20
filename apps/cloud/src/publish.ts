@@ -8,7 +8,8 @@ import { FORGE_ENTRY, type FinishRequest, type Manifest } from './deploy-request
 import { liveHosts, pairRedirects, removeDomain, removeSiteDomains } from './domains'
 import type { Env, User } from './env'
 import { siteSalt } from './hash'
-import { checkNewSite, notePeakSites } from './limits'
+import { holdNewSite, notePeakSites } from './limits'
+import { dropSlot, settleSlot, withOwnerLock } from './owner-gate'
 import { checkName, workerName } from './names'
 import { ensureSiteRoute, ownSuffixes, removeSiteRoute, siteHost } from './site-address'
 import { envRecord } from './site-env'
@@ -34,6 +35,7 @@ import {
   pausedOwner,
   recordScriptUse
 } from './usage'
+import { notePro } from './usage/pro-months'
 import {
   PRIMARY_HOST_BINDING,
   staticModule,
@@ -234,10 +236,17 @@ export async function goLive(
   worker: Worker,
   form: FormData
 ): Promise<void> {
-  if (!existing) await checkNewSite(env, user.id, (await planFor(env, user, true)).plan)
+  // A new site takes one of the owner's slots first, so publishes sent at once can't all
+  // fit under the plan's limit. The slot is this publish's own: a second first publish of
+  // the same site is refused meanwhile, so one failing can't free what the other holds.
+  const holder = crypto.randomUUID()
+  if (!existing)
+    await holdNewSite(env, user.id, name, (await planFor(env, user, true)).plan, holder)
   // A new name: hold it while the upload runs, so two first publishes can't both take it.
-  if (!existing && !(await reserveName(env, name, user.id)))
+  if (!existing && !(await reserveName(env, name, user.id))) {
+    await dropSlot(env, user.id, name, holder)
     throw new HttpError(409, `${name} is being taken by someone else right now. Try another name.`)
+  }
   // Before uploading, so usage is counted even if the owner deletes the site later; a site
   // that already ran server code counts from when it went live (or the 1st).
   const wasRunning = worker ? await openScriptUse(env, user.id, script) : null
@@ -264,9 +273,14 @@ export async function goLive(
       const opened = await openScriptUse(env, user.id, script)
       if (opened) await dropScriptUse(env, user.id, script, opened)
     }
-    if (!existing) await releaseName(env, name, user.id)
+    if (!existing) {
+      await releaseName(env, name, user.id)
+      await dropSlot(env, user.id, name, holder)
+    }
     throw e
   }
+  // Live: the slot is the site's from here on. (If this fails the publish still stands.)
+  if (!existing) await settleSlot(env, user.id, name, holder).catch(() => undefined)
 }
 
 /**
@@ -299,23 +313,42 @@ export async function saveSite(
   routeId?: string
 ): Promise<SiteRecord> {
   const now = new Date().toISOString()
-  const record: SiteRecord = {
-    name,
-    owner: user.id,
-    ownerLogin: user.login,
-    projectId: body.data.projectId ?? existing?.projectId ?? null,
-    serverBytes,
-    domains: existing?.domains ?? [],
-    visitTagSince: existing?.visitTagSince ?? now,
-    env: await envRecord(body.data.secrets, body.data.bindings.vars),
-    ...(routeId ? { routeId } : {}),
-    createdAt: existing?.createdAt ?? now,
-    updatedAt: now
-  }
-  await putSite(env, record)
+  const siteEnv = await envRecord(body.data.secrets, body.data.bindings.vars)
+  // A domain connected or removed while this publish ran is on the record by now: read it
+  // and save under the lock domain changes take, so neither writes over the other. The
+  // site is already live, so this waits for its turn rather than give up.
+  const record = await withOwnerLock(
+    env,
+    user.id,
+    async () => {
+      const latest = await getSite(env, name)
+      const domains = (latest?.owner === user.id ? latest.domains : undefined) ?? existing?.domains
+      const next: SiteRecord = {
+        name,
+        owner: user.id,
+        ownerLogin: user.login,
+        projectId: body.data.projectId ?? existing?.projectId ?? null,
+        serverBytes,
+        domains: domains ?? [],
+        visitTagSince: existing?.visitTagSince ?? now,
+        env: siteEnv,
+        ...(routeId ? { routeId } : {}),
+        createdAt: existing?.createdAt ?? now,
+        updatedAt: now
+      }
+      await putSite(env, next)
+      return next
+    },
+    { wait: true }
+  )
   await env.SITES.put(ownerKey(user.id, name), '1')
   // Pro's extra sites are billed on the month's highest count.
   if (!existing) await notePeakSites(env, user.id)
+  // A new site or server code can end up on the bill for this month. The daily job only
+  // sees what is still there when it runs, so remember now that they were on Pro (the
+  // plan was asked afresh a moment ago, so this reads the saved answer).
+  if ((!existing || serverBytes > 0) && (await planFor(env, user)).plan === 'pro')
+    await notePro(env, user.id, monthOf(new Date()))
   return record
 }
 
@@ -345,4 +378,5 @@ export async function removeSite(
     isBillable(site) ? site.createdAt : undefined
   )
   await freeName(env, name, user.id)
+  await dropSlot(env, user.id, name)
 }

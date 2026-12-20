@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import worker, { type Env } from './index'
 import { fakeDO, fakeKV } from './fake-kv'
 import { NameLock } from './name-lock'
+import { OwnerGate } from './owner-gate'
 import type { SiteRecord } from './sites'
 import { monthOf } from './usage'
 
@@ -113,6 +114,7 @@ const env = (seed: Record<string, unknown> = {}): Env =>
   ({
     SITES: fakeKV(seed),
     NAMES: fakeDO((state) => new NameLock(state)),
+    OWNERS: fakeDO((state) => new OwnerGate(state)),
     VISIT_SALT: 'salt',
     ACCOUNT_ID: 'acc',
     SUBDOMAIN: 'forge-live',
@@ -874,8 +876,8 @@ describe('plan limits', () => {
     expect((await call(e, 'DELETE', '/v1/sites/site-f')).status).toBe(200)
     expect(await e.SITES.get(`peak-sites:${month}:1`)).toBe('6')
     const { billExtraSites } = await import('./limits')
-    await billExtraSites(e, 1, month)
-    await billExtraSites(e, 1, month)
+    await billExtraSites(e, 1, month, async () => true)
+    await billExtraSites(e, 1, month, async () => true)
     expect(invoiceItems).toHaveLength(1)
     expect(new URLSearchParams(invoiceItems[0]).get('amount')).toBe('300')
   })
@@ -1002,5 +1004,281 @@ describe('Store installer links', () => {
     )
     expect(odd.status).toBe(404)
     expect(calls.some((c) => c.url.endsWith('.dmg'))).toBe(false)
+  })
+})
+
+describe('what one person can make Forge Cloud do', () => {
+  const staticSite = { jwt: 'jwtjwtjwtjwt', worker: null }
+  const onPro = (): void => {
+    const orig = globalThis.fetch
+    vi.stubGlobal('fetch', async (i: RequestInfo | URL, init?: RequestInit) => {
+      if (!String(i).includes('api.stripe.com')) return orig(i, init)
+      return Response.json({
+        data: [
+          {
+            status: 'active',
+            cancel_at_period_end: false,
+            items: { data: [{ price: { lookup_key: 'forge_pro_monthly' } }] }
+          }
+        ]
+      })
+    })
+  }
+
+  it('keeps a freed name’s kept logs from whoever takes the name next', async () => {
+    const createdAt = new Date(Date.now() - 10 * 60_000).toISOString()
+    const e = env({ 'site:shop': site({ createdAt }), 'owner:1:shop': '1' })
+    const res = await call(e, 'GET', `/v1/sites/shop/logs?from=${Date.now() - 3 * 86_400_000}`)
+    expect(res.status).toBe(200)
+    const query = JSON.parse(sent.find((b) => b.includes('cloudflare-workers')) ?? '{}') as {
+      timeframe: { from: number }
+    }
+    expect(query.timeframe.from).toBe(Date.parse(createdAt))
+  })
+
+  it('fits only one of two first publishes sent at once under Free', async () => {
+    const e = env()
+    const both = await Promise.all(
+      ['one', 'two'].map((n) =>
+        call(e, 'POST', `/v1/sites/${n}/deploy/finish`, 'ghu_owner', staticSite)
+      )
+    )
+    expect(both.map((r) => r.status).sort()).toEqual([200, 402])
+    // Deleting the site gives its slot back.
+    const kept = both[0].status === 200 ? 'one' : 'two'
+    expect((await call(e, 'DELETE', `/v1/sites/${kept}`)).status).toBe(200)
+    expect(
+      (await call(e, 'POST', '/v1/sites/three/deploy/finish', 'ghu_owner', staticSite)).status
+    ).toBe(200)
+  })
+
+  it('gives the slot back when the upload fails', async () => {
+    const e = env()
+    uploadFails = true
+    expect(
+      (await call(e, 'POST', '/v1/sites/one/deploy/finish', 'ghu_owner', staticSite)).status
+    ).toBe(502)
+    uploadFails = false
+    expect(
+      (await call(e, 'POST', '/v1/sites/two/deploy/finish', 'ghu_owner', staticSite)).status
+    ).toBe(200)
+  })
+
+  it('lets one first publish of a new site run at a time', async () => {
+    const e = env()
+    // The first publish is held at its upload until the second one has been answered.
+    let reached = (): void => undefined
+    let release = (): void => undefined
+    const uploading = new Promise<void>((r) => (reached = r))
+    const held = new Promise<void>((r) => (release = r))
+    const orig = globalThis.fetch
+    vi.stubGlobal('fetch', async (i: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'PUT' && /\/workers\/scripts\/[^/]+$/.test(String(i))) {
+        reached()
+        await held
+      }
+      return orig(i, init)
+    })
+    const publish = async (): Promise<Response> =>
+      call(e, 'POST', '/v1/sites/one/deploy/finish', 'ghu_owner', staticSite)
+    const first = publish()
+    await uploading
+    const second = await publish()
+    expect(second.status).toBe(409)
+    expect(((await second.json()) as { code: string }).code).toBe('busy')
+    release()
+    expect((await first).status).toBe(200)
+    vi.stubGlobal('fetch', orig)
+    // The refused one freed nothing: the slot is still taken, and the site publishes again.
+    expect(
+      (await call(e, 'POST', '/v1/sites/two/deploy/finish', 'ghu_owner', staticSite)).status
+    ).toBe(402)
+    expect(
+      (await call(e, 'POST', '/v1/sites/one/deploy/finish', 'ghu_owner', staticSite)).status
+    ).toBe(200)
+  })
+
+  it('counts a new site named "constructor" against the Free limit', async () => {
+    const e = env({ 'site:shop': site(), 'owner:1:shop': '1' })
+    expect(
+      (await call(e, 'POST', '/v1/sites/constructor/deploy/finish', 'ghu_owner', staticSite)).status
+    ).toBe(402)
+  })
+
+  it('remembers a Pro month when a publish can end up on the bill', async () => {
+    const month = new Date().toISOString().slice(0, 7)
+    onPro()
+    const pro = env({ 'customer:1': 'cus_1' })
+    expect(
+      (await call(pro, 'POST', '/v1/sites/one/deploy/finish', 'ghu_owner', staticSite)).status
+    ).toBe(200)
+    expect(await pro.SITES.get(`pro-month:1:${month}`)).toBe('1')
+  })
+
+  it('remembers no Pro month for someone on Free', async () => {
+    const month = new Date().toISOString().slice(0, 7)
+    const free = env()
+    expect(
+      (await call(free, 'POST', '/v1/sites/one/deploy/finish', 'ghu_owner', staticSite)).status
+    ).toBe(200)
+    expect(await free.SITES.get(`pro-month:1:${month}`)).toBeNull()
+  })
+
+  it('saves a publish after a domain change that is still being saved, keeping both', async () => {
+    onPro()
+    const e = env({ 'customer:1': 'cus_1', 'site:shop': site(), 'owner:1:shop': '1' })
+    // The domain change is held at its DNS lookup, with the owner's lock taken.
+    let reached = (): void => undefined
+    let release = (): void => undefined
+    const lookingUp = new Promise<void>((r) => (reached = r))
+    const held = new Promise<void>((r) => (release = r))
+    const orig = globalThis.fetch
+    vi.stubGlobal('fetch', async (i: RequestInfo | URL, init?: RequestInit) => {
+      if (String(i).includes('_forge-verify.www.a.test')) {
+        reached()
+        await held
+      }
+      return orig(i, init)
+    })
+    // Tells when the publish has asked for the lock and found it taken.
+    let refused = (): void => undefined
+    const waiting = new Promise<void>((r) => (refused = r))
+    const gate = e.OWNERS
+    e.OWNERS = {
+      idFromName: gate.idFromName,
+      get: (id: DurableObjectId) => {
+        const stub = gate.get(id)
+        return {
+          fetch: async (input: string, init: RequestInit) => {
+            const res = await stub.fetch(input, init)
+            const { op } = JSON.parse(String(init.body)) as { op: string }
+            if (op === 'lock' && !(await res.clone().json())) refused()
+            return res
+          }
+        }
+      }
+    } as unknown as DurableObjectNamespace
+    const domain = call(e, 'POST', '/v1/sites/shop/domains', 'ghu_owner', {
+      hostname: 'www.a.test'
+    })
+    await lookingUp
+    const publish = call(e, 'POST', '/v1/sites/shop/deploy/finish', 'ghu_owner', {
+      ...staticSite,
+      projectId: 'p-new'
+    })
+    await waiting
+    release()
+    expect((await domain).status).toBe(200)
+    expect((await publish).status).toBe(200)
+    const saved = await e.SITES.get<SiteRecord>('site:shop', 'json')
+    // Both are there: the domain that was being saved, and what the publish changed.
+    expect(saved?.domains).toEqual(['www.a.test', 'a.test'])
+    expect(saved?.projectId).toBe('p-new')
+  })
+
+  it('saves one change to a site’s domains at a time', async () => {
+    onPro()
+    const e = env({ 'customer:1': 'cus_1', 'site:shop': site(), 'owner:1:shop': '1' })
+    // The first change is held at its DNS lookup until the second one has been answered.
+    let reached = (): void => undefined
+    let release = (): void => undefined
+    const lookingUp = new Promise<void>((r) => (reached = r))
+    const held = new Promise<void>((r) => (release = r))
+    const orig = globalThis.fetch
+    vi.stubGlobal('fetch', async (i: RequestInfo | URL, init?: RequestInit) => {
+      if (String(i).includes('_forge-verify.www.a.test')) {
+        reached()
+        await held
+      }
+      return orig(i, init)
+    })
+    const add = async (hostname: string): Promise<Response> =>
+      call(e, 'POST', '/v1/sites/shop/domains', 'ghu_owner', { hostname })
+    const first = add('www.a.test')
+    await lookingUp
+    const second = await add('www.b.test')
+    expect(second.status).toBe(409)
+    expect(((await second.json()) as { code: string }).code).toBe('busy')
+    release()
+    expect((await first).status).toBe(200)
+    // The one that went through is saved whole (the domain and its pair).
+    expect((await e.SITES.get<SiteRecord>('site:shop', 'json'))?.domains).toEqual([
+      'www.a.test',
+      'a.test'
+    ])
+    // With the first one saved, the next change goes through.
+    expect((await add('www.b.test')).status).toBe(200)
+  })
+
+  it('keeps a domain that was connected while a publish ran', async () => {
+    const e = env({ 'site:shop': site(), 'owner:1:shop': '1' })
+    const orig = globalThis.fetch
+    vi.stubGlobal('fetch', async (i: RequestInfo | URL, init?: RequestInit) => {
+      // While the script uploads, a domain lands on the record.
+      if (init?.method === 'PUT' && /\/workers\/scripts\/[^/]+$/.test(String(i)))
+        await e.SITES.put('site:shop', JSON.stringify(site({ domains: ['www.shop.test'] })))
+      return orig(i, init)
+    })
+    expect(
+      (await call(e, 'POST', '/v1/sites/shop/deploy/finish', 'ghu_owner', staticSite)).status
+    ).toBe(200)
+    expect((await e.SITES.get<SiteRecord>('site:shop', 'json'))?.domains).toEqual(['www.shop.test'])
+  })
+
+  it('stops asking GitHub about sign-ins from a network over its limit', async () => {
+    let allowed = true
+    const e = {
+      ...env(),
+      SIGNIN_LIMIT: { limit: async () => ({ success: allowed }) }
+    } as unknown as Env
+    expect((await call(e, 'GET', '/v1/sites')).status).toBe(200)
+    allowed = false
+    const before = calls.length
+    expect((await call(e, 'GET', '/v1/sites', 'ghu_made_up')).status).toBe(429)
+    expect(calls.slice(before).some((c) => c.url.includes('api.github.com'))).toBe(false)
+    // A sign-in Forge already knows needs no check, so it still works.
+    expect((await call(e, 'GET', '/v1/sites')).status).toBe(200)
+  })
+
+  it('counts nothing from a network over its limit, and answers the same', async () => {
+    let allowed = false
+    const rows: unknown[] = []
+    const e = {
+      ...env(),
+      COUNT_LIMIT: { limit: async () => ({ success: allowed }) },
+      FORGE_USAGE: { writeDataPoint: (p: unknown) => void rows.push(p) }
+    } as unknown as Env
+    const beat = {
+      id: '11111111-1111-4111-8111-111111111111',
+      version: '0.4.7',
+      os: 'mac',
+      arch: 'arm64',
+      aiReady: true,
+      agent: 'claude',
+      published: false
+    }
+    expect((await call(e, 'POST', '/v1/heartbeat', 'ghu_owner', beat)).status).toBe(204)
+    expect(rows).toHaveLength(0)
+    allowed = true
+    expect((await call(e, 'POST', '/v1/heartbeat', 'ghu_owner', beat)).status).toBe(204)
+    expect(rows).toHaveLength(1)
+  })
+
+  it('answers 404 for a download named like something every object has', async () => {
+    const e = env()
+    for (const target of ['constructor', 'toString', 'hasOwnProperty'])
+      expect((await call(e, 'GET', `/download/${target}`)).status).toBe(404)
+  })
+
+  it('keeps Stripe’s own words out of the answer', async () => {
+    const orig = globalThis.fetch
+    vi.stubGlobal('fetch', async (i: RequestInfo | URL, init?: RequestInit) =>
+      String(i).includes('api.stripe.com')
+        ? Response.json({ error: { message: 'No such customer: cus_secret' } }, { status: 400 })
+        : orig(i, init)
+    )
+    const res = await call(env({ 'customer:1': 'cus_secret' }), 'GET', '/v1/billing?fresh=1')
+    expect(res.status).toBe(502)
+    expect(await res.text()).not.toContain('cus_secret')
   })
 })

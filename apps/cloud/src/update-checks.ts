@@ -21,7 +21,7 @@ const FEEDS: Record<string, string> = {
 
 /** The platform an update feed is for, or null for any other file. */
 export function updateCheckPlatform(file: string): string | null {
-  return FEEDS[file] ?? null
+  return Object.hasOwn(FEEDS, file) ? FEEDS[file] : null
 }
 
 async function sha256(text: string): Promise<string> {

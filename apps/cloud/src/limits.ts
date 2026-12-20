@@ -7,27 +7,57 @@ import {
   customerFor,
   EXTRA_SITE_CENTS,
   LIMITS,
-  planFor,
   stripe,
   type BillingEnv,
   type Plan
 } from './billing'
 import { HttpError } from './cf'
 import { domainUnits } from './domains'
+import { takeSlot, type OwnersEnv } from './owner-gate'
 import { sitesOf } from './sites'
 
 const peakKey = (month: string, owner: number): string => `peak-sites:${month}:${owner}`
 const monthOf = (d: Date): string => d.toISOString().slice(0, 7)
 
-/** Throws when a new site would go over the plan (Pro goes over and pays per extra site). */
+const overFree = (): HttpError =>
+  new HttpError(
+    402,
+    `Forge Free hosts ${LIMITS.free.sites} site. Upgrade to Pro to host up to ${LIMITS.pro.sites} (more for $${(EXTRA_SITE_CENTS / 100).toFixed(2)}/month each).`,
+    'upgrade'
+  )
+
+/**
+ * Throws when a new site would go over the plan (Pro goes over and pays per extra site).
+ * An early answer only: two publishes at once can both pass it. holdNewSite decides.
+ */
 export async function checkNewSite(env: BillingEnv, owner: number, plan: Plan): Promise<void> {
   if (plan === 'pro') return
   const sites = await sitesOf(env, owner)
-  if (sites.length >= LIMITS.free.sites)
+  if (sites.length >= LIMITS.free.sites) throw overFree()
+}
+
+/**
+ * Takes one of the owner's site slots for a new site, or throws when the plan has no room.
+ * The owner's gate counts the slots, so publishes sent at once can't all fit under the
+ * limit. Pro takes a slot too (with no limit), so the count is right after a move to Free.
+ */
+export async function holdNewSite(
+  env: BillingEnv & OwnersEnv,
+  owner: number,
+  name: string,
+  plan: Plan,
+  /** This publish, so only it can give the slot back if it fails. */
+  holder: string
+): Promise<void> {
+  const live = (await sitesOf(env, owner)).map((s) => s.name)
+  const max = plan === 'pro' ? null : LIMITS.free.sites
+  const answer = await takeSlot(env, owner, name, max, live, holder)
+  if (answer === 'full') throw overFree()
+  if (answer === 'busy')
     throw new HttpError(
-      402,
-      `Forge Free hosts ${LIMITS.free.sites} site. Upgrade to Pro to host up to ${LIMITS.pro.sites} (more for $${(EXTRA_SITE_CENTS / 100).toFixed(2)}/month each).`,
-      'upgrade'
+      409,
+      `${name} is already being published. Wait for it to finish, then try again.`,
+      'busy'
     )
 }
 
@@ -89,15 +119,23 @@ export async function ownersWithPeak(env: BillingEnv, month: string): Promise<nu
   return owners
 }
 
-/** Adds last month's extra Pro sites to the owner's next invoice, once. */
-export async function billExtraSites(env: BillingEnv, owner: number, month: string): Promise<void> {
+/**
+ * Adds last month's extra Pro sites to the owner's next invoice, once. Only Pro pays for
+ * extra sites: `onPro` says whether they were on Pro that month (asked only when there is
+ * something to bill). True when a line was added.
+ */
+export async function billExtraSites(
+  env: BillingEnv,
+  owner: number,
+  month: string,
+  onPro: () => Promise<boolean>
+): Promise<boolean> {
   const done = `billed-sites:${owner}:${month}`
-  if (await env.SITES.get(done)) return
+  if (await env.SITES.get(done)) return false
   const peak = Number((await env.SITES.get(peakKey(month, owner))) ?? 0)
   const extra = Math.max(0, peak - LIMITS.pro.sites)
-  // Only Pro pays for extra sites: someone back on Free keeps old sites without charges.
-  const pro = extra > 0 && (await planFor(env, { id: owner, login: '' }, true)).plan === 'pro'
-  const customer = pro ? await customerFor(env, { id: owner, login: '' }, false) : null
+  const customer =
+    extra > 0 && (await onPro()) ? await customerFor(env, { id: owner, login: '' }, false) : null
   if (customer)
     await stripe(
       env,
@@ -115,4 +153,5 @@ export async function billExtraSites(env: BillingEnv, owner: number, month: stri
       `forge-sites-${owner}-${month}`
     )
   await env.SITES.put(done, '1', { expirationTtl: 400 * 86_400 })
+  return !!customer
 }

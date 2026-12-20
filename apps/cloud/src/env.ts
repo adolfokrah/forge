@@ -1,10 +1,16 @@
 import type { Hono } from 'hono'
 import type { AlertEnv } from './alerts'
+import type { RateLimiter } from './rate-limit'
 
 export interface Env extends AlertEnv {
   SITES: KVNamespace
   /** Who holds each site name (name-lock.ts). */
   NAMES: DurableObjectNamespace
+  /** What each owner holds: site slots and a short lock (owner-gate.ts). */
+  OWNERS: DurableObjectNamespace
+  /** Per-network limits (rate-limit.ts): sign-in checks, and the public counters. */
+  SIGNIN_LIMIT?: RateLimiter
+  COUNT_LIMIT?: RateLimiter
   VISIT_SALT: string
   ACCOUNT_ID: string
   SUBDOMAIN: string

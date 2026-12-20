@@ -15,7 +15,8 @@ import {
   removeDomain,
   verifyDomain
 } from '../domains'
-import type { App, Env, User } from '../env'
+import type { App } from '../env'
+import { withOwnerLock } from '../owner-gate'
 import { putSite, type SiteRecord } from '../sites'
 import { ownedSite as owned } from './owned-site'
 
@@ -42,7 +43,7 @@ export function domainRoutes(app: App): void {
 
   app.post('/v1/sites/:name/domains', async (c) => {
     const user = c.get('user')
-    const site = await owned(c, c.req.param('name'), MISSING)
+    await owned(c, c.req.param('name'), MISSING)
     if (!domainsReady(c.env))
       throw new HttpError(
         503,
@@ -61,44 +62,49 @@ export function domainRoutes(app: App): void {
     if (!body.success) throw new HttpError(400, 'Type your domain, like www.bakery.com.')
     const checked = checkHostname(body.data.hostname, c.env)
     if ('problem' in checked) throw new HttpError(400, checked.problem)
-    const domains = site.domains ?? []
-    // A bare domain comes with its www (and back): both connect, and count as one.
-    const isNew = !countedIn(domains, checked.host)
-    // Pro's custom domains are per site: each site can have LIMITS.pro.domains of them.
-    if (isNew && domainUnits(domains) >= LIMITS.pro.domains)
-      throw new HttpError(
-        409,
-        `Forge Pro includes ${LIMITS.pro.domains} custom domains per site. Remove one to add another.`,
-        'domain-limit'
-      )
-    if (isNew && (await domainCount(c.env, user.id)) >= ACCOUNT_DOMAIN_CAP)
-      throw new HttpError(
-        409,
-        `Your account has ${ACCOUNT_DOMAIN_CAP} custom domains, the most one account can have. Remove one, or write to Forge support for more.`,
-        'domain-limit'
-      )
-    const status = await claimDomain(c.env, checked.host, site.name, user.id)
-    const added = [checked.host]
-    // Its partner too, unless it's invalid here or someone else holds it: the typed one
-    // still works on its own. Asked again even when listed, so a lapsed claim comes back
-    // (claiming a connected domain only reports its state).
-    const partner = partnerHost(checked.host)
-    if (partner && !('problem' in checkHostname(partner, c.env))) {
-      const ok = await claimDomain(c.env, partner, site.name, user.id).then(
-        () => true,
-        () => false
-      )
-      if (ok) added.push(partner)
-    }
-    const fresh = added.filter((h) => !domains.includes(h))
-    // The typed one first: the site's home is its first live domain.
-    if (fresh.length)
-      await putSite(c.env, {
-        ...site,
-        domains: [...domains, ...fresh],
-        updatedAt: new Date().toISOString()
-      })
-    return c.json(status)
+    // The site's domain list is read, added to and saved: one change at a time per owner,
+    // so two at once can't both pass the limits or save over each other.
+    return withOwnerLock(c.env, user.id, async () => {
+      const site = await owned(c, c.req.param('name'), MISSING)
+      const domains = site.domains ?? []
+      // A bare domain comes with its www (and back): both connect, and count as one.
+      const isNew = !countedIn(domains, checked.host)
+      // Pro's custom domains are per site: each site can have LIMITS.pro.domains of them.
+      if (isNew && domainUnits(domains) >= LIMITS.pro.domains)
+        throw new HttpError(
+          409,
+          `Forge Pro includes ${LIMITS.pro.domains} custom domains per site. Remove one to add another.`,
+          'domain-limit'
+        )
+      if (isNew && (await domainCount(c.env, user.id)) >= ACCOUNT_DOMAIN_CAP)
+        throw new HttpError(
+          409,
+          `Your account has ${ACCOUNT_DOMAIN_CAP} custom domains, the most one account can have. Remove one, or write to Forge support for more.`,
+          'domain-limit'
+        )
+      const status = await claimDomain(c.env, checked.host, site.name, user.id)
+      const added = [checked.host]
+      // Its partner too, unless it's invalid here or someone else holds it: the typed one
+      // still works on its own. Asked again even when listed, so a lapsed claim comes back
+      // (claiming a connected domain only reports its state).
+      const partner = partnerHost(checked.host)
+      if (partner && !('problem' in checkHostname(partner, c.env))) {
+        const ok = await claimDomain(c.env, partner, site.name, user.id).then(
+          () => true,
+          () => false
+        )
+        if (ok) added.push(partner)
+      }
+      const fresh = added.filter((h) => !domains.includes(h))
+      // The typed one first: the site's home is its first live domain.
+      if (fresh.length)
+        await putSite(c.env, {
+          ...site,
+          domains: [...domains, ...fresh],
+          updatedAt: new Date().toISOString()
+        })
+      return c.json(status)
+    })
   })
 
   /** Checks a domain's TXT proof now (the app also checks on its own every half minute). */
@@ -118,16 +124,19 @@ export function domainRoutes(app: App): void {
   })
 
   app.delete('/v1/sites/:name/domains/:host', async (c) => {
-    const site = await owned(c, c.req.param('name'), MISSING)
-    const host = c.req.param('host').toLowerCase()
-    // A bare domain and its www go together.
-    const partner = partnerHost(host)
-    const gone = [host, ...(partner && (site.domains ?? []).includes(partner) ? [partner] : [])]
-    for (const h of gone) await removeDomain(c.env, h, c.get('user').id, site.name)
-    await putSite(c.env, {
-      ...site,
-      domains: (site.domains ?? []).filter((h) => !gone.includes(h))
+    await owned(c, c.req.param('name'), MISSING)
+    return withOwnerLock(c.env, c.get('user').id, async () => {
+      const site = await owned(c, c.req.param('name'), MISSING)
+      const host = c.req.param('host').toLowerCase()
+      // A bare domain and its www go together.
+      const partner = partnerHost(host)
+      const gone = [host, ...(partner && (site.domains ?? []).includes(partner) ? [partner] : [])]
+      for (const h of gone) await removeDomain(c.env, h, c.get('user').id, site.name)
+      await putSite(c.env, {
+        ...site,
+        domains: (site.domains ?? []).filter((h) => !gone.includes(h))
+      })
+      return c.json({ ok: true })
     })
-    return c.json({ ok: true })
   })
 }

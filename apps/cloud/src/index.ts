@@ -42,12 +42,18 @@ domainRoutes(app)
 siteRemovalRoute(app)
 
 export { NameLock } from './name-lock'
+export { OwnerGate } from './owner-gate'
 
 export default {
   fetch: app.fetch,
   // Once a day: measure usage, pause free sites over the allowance, bill Pro's extra on
   // the 1st, then make sure the sites published since yesterday answer.
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(dailyUsageJob(env).then(() => checkRecentSites(env)))
+    // The health check runs even when the usage job stops on an error.
+    ctx.waitUntil(
+      dailyUsageJob(env)
+        .catch((e) => console.log('usage job stopped:', (e as Error).message))
+        .then(() => checkRecentSites(env))
+    )
   }
 } satisfies ExportedHandler<Env>

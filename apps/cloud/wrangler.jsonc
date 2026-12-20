@@ -7,8 +7,25 @@
   "workers_dev": true,
   "kv_namespaces": [{ "binding": "SITES", "id": "bac3981386fd4c5c93a2729193ff5d34" }],
   // Who holds each site name (src/name-lock.ts): one Durable Object per name.
-  "durable_objects": { "bindings": [{ "name": "NAMES", "class_name": "NameLock" }] },
-  "migrations": [{ "tag": "v1-name-lock", "new_sqlite_classes": ["NameLock"] }],
+  // What each owner holds (src/owner-gate.ts): site slots and a short lock, one Durable Object per owner.
+  "durable_objects": {
+    "bindings": [
+      { "name": "NAMES", "class_name": "NameLock" },
+      { "name": "OWNERS", "class_name": "OwnerGate" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1-name-lock", "new_sqlite_classes": ["NameLock"] },
+    { "tag": "v2-owner-gate", "new_sqlite_classes": ["OwnerGate"] }
+  ],
+  // Limits per network and Cloudflare location (src/rate-limit.ts). SIGNIN_LIMIT: sign-ins
+  // Forge hasn't seen in the last 5 minutes (each one asks GitHub). COUNT_LIMIT: the public
+  // counters (downloads, update fetches, heartbeats). namespace_id only has to be unique in
+  // the account.
+  "ratelimits": [
+    { "name": "SIGNIN_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "COUNT_LIMIT", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }
+  ],
   "vars": {
     "ACCOUNT_ID": "e4813c4e11263c512bf57000e4b72634",
     "SUBDOMAIN": "forge-live",
