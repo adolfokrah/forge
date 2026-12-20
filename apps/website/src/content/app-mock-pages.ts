@@ -4,7 +4,7 @@
  */
 
 /** What the window shows: Strada's chat and pane, or a page opened from the sidebar. */
-export type MockView = 'project' | 'projects' | 'connectors'
+export type MockView = 'project' | 'projects' | 'connectors' | 'neon'
 
 export type MockProject = {
   name: string

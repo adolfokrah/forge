@@ -8,6 +8,7 @@ import { useWindowScale } from '../../hooks/useWindowScale'
 import { CARD } from './classes'
 import { MockChat } from './MockChat'
 import { MockConnectors } from './MockConnectors'
+import { MockNeon } from './MockNeon'
 import { MockPane } from './MockPane'
 import { MockProjects } from './MockProjects'
 import { MockSidebar } from './MockSidebar'
@@ -63,6 +64,8 @@ export function AppMock(): React.JSX.Element {
                 <div className="min-w-0 flex-1">
                   <MockProjects onOpen={() => setView('project')} />
                 </div>
+              ) : view === 'neon' ? (
+                <MockNeon onBack={() => setView('project')} />
               ) : (
                 <MockConnectors onBack={() => setView('project')} />
               )}
