@@ -398,7 +398,7 @@ export const BOARD_PAGES: {
     id: 'home',
     name: 'Homepage',
     forge: false,
-    zoom: 0.15,
+    zoom: 0.2,
     pan: { x: 30, y: 92 },
     frames: [
       { body: 'home', name: 'Home', kind: 'page', x: 0, y: 0, w: 1280, h: 2878 },
