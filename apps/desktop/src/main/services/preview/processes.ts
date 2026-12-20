@@ -7,6 +7,7 @@ import { forget, remember } from './leftovers'
 import { emit } from '../../lib/events'
 import { localAddressIn, log, waitForAddress } from './dev-server'
 import { freePort, withPort } from './port'
+import { inProjectSandbox } from './project-sandbox'
 
 // The project's other processes, beside its website's server: a mobile app (`phone` in
 // .forge/start.json) and anything listed under `also` (a worker, a webhook listener).
@@ -46,7 +47,8 @@ export async function startProcess(
   if (existing && existing.status.state !== 'failed') return existing.status
   const env = await getUserEnv()
   const port = await freePort()
-  const [bin, args] = shellCommand(withPort(command, port))
+  const line = withPort(command, port)
+  const [bin, args] = await inProjectSandbox(projectId, dir, ...shellCommand(line))
   const proc = spawn(bin, args, {
     cwd: dir,
     env: { ...env, PORT: String(port), BROWSER: 'none' },
@@ -60,7 +62,7 @@ export async function startProcess(
   }
   const me: Running = { stop, status: { state: 'starting' } }
   mine.set(name, me)
-  log(projectId, `$ ${args[1]}`, name)
+  log(projectId, `$ ${line}`, name)
   let heard: string | null = null
   for (const stream of [proc.stdout, proc.stderr]) {
     if (stream)

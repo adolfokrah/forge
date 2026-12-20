@@ -1,3 +1,5 @@
+import { join } from 'path'
+import { pathToFileURL } from 'url'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({ ipcMain: {}, session: {} }))
@@ -14,7 +16,9 @@ describe('which pages are which', () => {
   })
 
   it('treats only the built files as Forge’s own page in production', () => {
-    expect(isAppPage('file:///Applications/Forge.app/index.html')).toBe(true)
+    const page = pathToFileURL(join(__dirname, '../renderer/index.html')).href
+    expect(isAppPage(`${page}#/settings`)).toBe(true)
+    expect(isAppPage('file:///Users/me/Downloads/index.html')).toBe(false)
     expect(isAppPage('http://127.0.0.1:5173/')).toBe(false)
     expect(isAppPage(undefined)).toBe(false)
   })

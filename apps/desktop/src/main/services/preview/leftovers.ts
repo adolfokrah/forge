@@ -57,7 +57,11 @@ function ancestors(): Set<number> {
   while (pid > 1 && !found.has(pid)) {
     found.add(pid)
     try {
-      pid = Number(execFileSync('ps', ['-o', 'ppid=', '-p', String(pid)]).toString().trim())
+      pid = Number(
+        execFileSync('ps', ['-o', 'ppid=', '-p', String(pid)])
+          .toString()
+          .trim()
+      )
     } catch {
       break
     }

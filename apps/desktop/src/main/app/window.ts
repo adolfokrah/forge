@@ -3,7 +3,7 @@ import { join } from 'path'
 import { is } from '@electron-toolkit/utils'
 import icon from '../../../resources/icon.png?asset'
 import { setMainWindow } from '../lib/main-window'
-import { isLocalOrigin } from './security'
+import { APP_FILE, isLocalOrigin } from './security'
 import { openLink } from '../services/system/open-link'
 import { isVideoEmbed } from '@shared/video-embed'
 
@@ -71,7 +71,7 @@ export function createWindow(): void {
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     win.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
-    win.loadFile(join(__dirname, '../renderer/index.html'))
+    win.loadFile(APP_FILE)
   }
 }
 

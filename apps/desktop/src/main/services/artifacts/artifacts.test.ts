@@ -67,7 +67,7 @@ describe('Artifacts frames', () => {
     await frame('hero-b', '<!-- frame name="B" size="desktop" group="Hero" -->')
     await frame('menu-phone', '<!-- frame name="Menu" size="phone" group="Menu" -->')
     const first = await a.listArtifacts('p1', dir)
-    expect(first.base).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/p1$/)
+    expect(first.base).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/[0-9a-f]{32}\/p1$/)
     const byId = Object.fromEntries(first.frames.map((f) => [f.id, f]))
     expect(byId['menu-phone']).toMatchObject({ name: 'Menu', size: 'phone', w: 390 })
     expect(byId['hero-b'].y).toBe(byId['hero-a'].y)
@@ -85,6 +85,9 @@ describe('Artifacts frames', () => {
     expect(styled.style).toBe(true)
     expect(styled.styleVersion).toBeGreaterThan(0)
     expect(await (await fetch(`${styled.base}/style.css`)).text()).toContain('--ink')
+    // Without the secret first part of the address, nothing is served.
+    const open = styled.base.replace(/\/[0-9a-f]{32}\//, '/')
+    expect((await fetch(`${open}/style.css`)).status).toBe(404)
     expect(styled.frames.map((f) => f.id).sort()).toEqual(['hero-a', 'menu-phone'])
     // .forge stays out of git.
     expect(await readFile(join(dir, '.gitignore'), 'utf-8')).toContain('.forge/')

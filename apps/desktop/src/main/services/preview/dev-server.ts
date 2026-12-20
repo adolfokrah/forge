@@ -9,6 +9,7 @@ import { forget, remember } from './leftovers'
 import { findRunningServer, stillRunsFrom } from './running-servers'
 import { choosePort, withPort } from './port'
 import { stopAllProcesses, stopProcesses } from './processes'
+import { inProjectSandbox } from './project-sandbox'
 
 interface Running {
   stop: () => void
@@ -129,7 +130,7 @@ export async function startPreview(
    * `attach`: show a server already running from `dir` if there is one (never for version
    * previews). `command`: what to run (the AI's run_server), instead of the start file.
    */
-  opts: { attach?: boolean; command?: string } = {}
+  opts: { attach?: boolean; command?: string; owner?: string } = {}
 ): Promise<PreviewStatus> {
   const existing = servers.get(projectId)
   if (existing && existing.status.state !== 'failed') return existing.status
@@ -150,9 +151,13 @@ export async function startPreview(
   const command = opts.command ?? commands.get(projectId)
   const cmd: DevCommand = command ? { kind: 'shell', command } : await devCommand(configDir, port)
   const pm = cmd.kind === 'vite' ? await findPackageManager(env, dir) : null
-  const [bin, args] = pm
+  const [plainBin, plainArgs] = pm
     ? [pm.bin, pm.run('dev', cmd.kind === 'vite' ? cmd.args : [])]
     : shellCommand(cmd.kind === 'shell' ? withPort(cmd.command, port) : '')
+  // It runs code the AI writes: shut out of keys, logins and personal folders.
+  // `owner`: the real project behind a saved version's preview (its permission level counts).
+  const owner = opts.owner ?? projectId
+  const [bin, args] = await inProjectSandbox(owner, dir, plainBin, plainArgs, configDir)
 
   // Started so that stopping it also stops the dev server's children (see killTree).
   const proc = spawn(bin, args, {
@@ -168,7 +173,7 @@ export async function startPreview(
   }
   servers.set(projectId, { stop, status: { state: 'starting' }, port })
   setStatus(projectId, { state: 'starting' })
-  log(projectId, pm ? `$ ${pm.name} ${args.join(' ')}` : `$ ${args[1]}`)
+  log(projectId, pm ? `$ ${pm.name} ${plainArgs.join(' ')}` : `$ ${plainArgs[1]}`)
 
   // Vite refuses to start a second server for the same project and names the one running
   // (a leftover from an earlier Forge, or one the person started): Forge shows that one.

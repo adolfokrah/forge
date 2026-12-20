@@ -22,6 +22,10 @@ vi.mock('../preview/dev-server', () => ({
   onAttachedStopped: () => undefined,
   startPreview: async () => ({ state: 'running', url: 'http://127.0.0.1:5173/' })
 }))
+// The sandbox is tested on its own (project-sandbox-profile.test.ts); here commands run as they are.
+vi.mock('../preview/project-sandbox', () => ({
+  inProjectSandbox: async (_id: string, _dir: string, bin: string, args: string[]) => [bin, args]
+}))
 vi.mock('./store', () => ({
   getProject: async (id: string) => {
     const p = projects.get(id)
@@ -38,6 +42,7 @@ const {
   afterReply,
   approveRun,
   approveStart,
+  askBeforeFirstRun,
   holdRunInputs,
   isRunInput,
   prepareProject,
@@ -274,6 +279,16 @@ describe('running a project’s own commands', () => {
     await writeFile(join(p.path, 'package.json'), '{"name":"x","scripts":{"dev":"pulled"}}')
     await afterReply(p, 'auto', [], true, { hidden: [], approvedBefore: false })
     expect(await runBlocked(p)).toMatch(/has changed/)
+  })
+
+  it('an opened folder runs nothing until the person checks how it starts', async () => {
+    const p = await repo({ approvedStart: '' })
+    // Without a start file, '' looks like an approval from before approvals existed.
+    await writeFile(join(p.path, '.forge/start.json'), '{}')
+    await askBeforeFirstRun(p)
+    expect(await runBlocked(p)).toBe('Check how this project starts before Forge runs it.')
+    await prepareProject(projects.get(p.id)!)
+    expect(await marker(p.path)).toBe(false)
   })
 
   it('a start file crafted to look like an old approval is not trusted', async () => {

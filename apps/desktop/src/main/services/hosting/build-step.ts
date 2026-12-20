@@ -1,6 +1,7 @@
 import { spawnTool as spawn } from '../../lib/spawn'
 import { emit } from '../../lib/events'
 import { getUserEnv } from '../agents/shell-env'
+import { inProjectSandbox } from '../preview/project-sandbox'
 
 /** Exit code and the last lines a command printed (for saying why it failed). */
 export interface Ran {
@@ -21,6 +22,8 @@ export async function runIn(
   args: string[]
 ): Promise<Ran> {
   const env = await getUserEnv()
+  // A build runs the project's own code: inside the project's sandbox.
+  const [file, list] = await inProjectSandbox(projectId, dir, bin, args)
   const tail: string[] = []
   const log = (line: string): void => {
     emit('preview:log', { projectId, line, stream: 'Publish' })
@@ -28,7 +31,7 @@ export async function runIn(
     if (tail.length > 40) tail.shift()
   }
   return new Promise<Ran>((resolve) => {
-    const proc = spawn(bin, args, { cwd: dir, env, stdio: 'pipe' })
+    const proc = spawn(file, list, { cwd: dir, env, stdio: 'pipe' })
     for (const st of [proc.stdout, proc.stderr])
       st.on('data', (d: Buffer) => {
         for (const line of d.toString().split(/\r?\n/)) if (line.trim()) log(line)

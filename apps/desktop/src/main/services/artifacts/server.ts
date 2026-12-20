@@ -1,10 +1,13 @@
+import { randomBytes } from 'crypto'
 import { createServer, type Server } from 'http'
+import type { AddressInfo } from 'net'
 import { readFile } from 'fs/promises'
 import { extname } from 'path'
 import { projectPath } from '../files/safe-write'
 import { LIVE_FRAME, withHelper } from './frame-helper'
 import { componentsScript, listComponents, registry } from './components'
 import { frameFile } from './paths'
+import { isLocalHost } from '../../lib/local-host'
 
 // Shows Artifacts frames to the board: a small local server (127.0.0.1 only) that
 // serves the files in a project's .forge/artifacts/frames folder and nothing else. The
@@ -36,17 +39,33 @@ export function serveFrames(projectId: string, dir: string): void {
   projects.set(projectId, dir)
 }
 
-/** The address frames of this project are served at, e.g. http://127.0.0.1:5123/<id>. */
+/**
+ * A secret first part of every address, new each time Forge starts: another page on this
+ * computer (a website in a browser) can't guess a frame's address, even knowing the port
+ * and the project's id. Frames only use relative links, so they keep it.
+ */
+const SECRET = randomBytes(16).toString('hex')
+
+/** The address frames of this project are served at, e.g. http://127.0.0.1:5123/<secret>/<id>. */
 export async function artifactsBase(projectId: string): Promise<string> {
   const { port } = await start()
-  return `http://127.0.0.1:${port}/${projectId}`
+  return `http://127.0.0.1:${port}/${SECRET}/${projectId}`
 }
 
 function start(): Promise<{ s: Server; port: number }> {
   server ??= new Promise((resolve, reject) => {
     const s = createServer((req, res) => {
+      // Only requests addressed to this computer (no DNS rebinding), at the secret address.
+      const url = req.url ?? '/'
+      if (
+        !isLocalHost(req.headers.host, (s.address() as AddressInfo).port) ||
+        !url.startsWith(`/${SECRET}/`)
+      ) {
+        res.writeHead(404).end()
+        return
+      }
       void (async () => {
-        const [pathname, search = ''] = (req.url ?? '/').split('?')
+        const [pathname, search = ''] = url.slice(SECRET.length + 1).split('?')
         const parts = pathname.split('/')
         // /<project>/__live/<frame>: the page a frame shows while it's being written.
         if (
@@ -81,8 +100,9 @@ function start(): Promise<{ s: Server; port: number }> {
               : 'application/json; charset=utf-8',
             'Cache-Control': 'no-store',
             'X-Content-Type-Options': 'nosniff',
-            // Frames are sandboxed (an opaque origin): they may read the definitions.
-            ...(js ? {} : { 'Access-Control-Allow-Origin': '*' })
+            // Frames are sandboxed (an opaque origin, "null"), so they need this to read
+            // the definitions. What keeps other pages out is the secret in the address.
+            ...(js ? {} : { 'Access-Control-Allow-Origin': 'null' })
           })
           res.end(js ? componentsScript(list) : JSON.stringify(registry(list)))
           return

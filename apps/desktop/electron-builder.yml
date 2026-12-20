@@ -20,6 +20,17 @@ asarUnpack:
   - '**/node_modules/transcribe-cpp/**'
   - '**/node_modules/@transcribe-cpp/**'
   - '**/node_modules/koffi/**'
+# Electron's fuses, switched in the packaged app: another program on the computer can't
+# run code as Forge (and so with its microphone permission) through ELECTRON_RUN_AS_NODE,
+# NODE_OPTIONS or --inspect, and Forge only loads its own code from its archive. Forge
+# itself never needs these (voice typing's worker is a utilityProcess, not a Node fork).
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+  # Unsigned Apple Silicon builds (dist:mac:unsigned) still open after the switch.
+  resetAdHocDarwinSignature: true
 extraResources:
   # Starter templates for new projects (see services/projects/paths.ts).
   - from: templates
