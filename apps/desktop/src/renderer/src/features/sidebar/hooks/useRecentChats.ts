@@ -19,6 +19,8 @@ export function useRecentChats(): {
   isOpen: (r: RecentChat) => boolean
   /** The AI that wrote the chat's latest reply, for its tile; null before a reply. */
   agentOf: (r: RecentChat) => string | null
+  /** The name of the model that wrote the chat's latest reply; null before a reply. */
+  modelOf: (r: RecentChat) => string | null
   /** Whether the AI is still writing a reply in this chat. */
   isWorking: (r: RecentChat) => boolean
   openChat: (r: RecentChat) => void
@@ -48,6 +50,8 @@ export function useRecentChats(): {
     projectId: project?.id ?? null,
     isOpen: (r) => r.chat.id === openId,
     agentOf: (r) => options?.find((m) => m.id === r.chat.model)?.agent ?? null,
+    modelOf: (r) =>
+      r.chat.model ? (options?.find((m) => m.id === r.chat.model)?.label ?? r.chat.model) : null,
     isWorking: (r) => {
       const last = messages[r.chat.id]?.at(-1)
       return last?.role === 'assistant' && last.status === 'working'

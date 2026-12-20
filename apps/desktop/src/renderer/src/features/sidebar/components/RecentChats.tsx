@@ -35,6 +35,7 @@ export function RecentChats(): React.JSX.Element {
               key={c.chat.id}
               r={c}
               agent={r.agentOf(c)}
+              model={r.modelOf(c)}
               active={r.isOpen(c)}
               working={r.isWorking(c)}
               onOpen={() => r.openChat(c)}

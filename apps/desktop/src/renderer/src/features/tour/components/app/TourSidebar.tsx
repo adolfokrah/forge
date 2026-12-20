@@ -1,13 +1,14 @@
 import { CaretUp as ChevronUp, Sidebar as PanelLeft } from '@phosphor-icons/react'
 import { Icon } from '@renderer/components/ui/Icon'
-import { RunningDot } from '@renderer/features/sidebar/components/RunningDot'
-import { ROW_TIME, TOP_BUTTON } from '@renderer/features/sidebar/lib/classes'
+import { RunningSpinner } from '@renderer/features/sidebar/components/RunningSpinner'
+import { ROW_TIME, SEARCH_ROW, TOP_BUTTON } from '@renderer/features/sidebar/lib/classes'
 import { DEMO_AGENT_TILE } from '../../lib/demo-agent'
 import { cn } from '@renderer/lib/cn'
+import { IS_MAC } from '@renderer/lib/osWords'
 import { SIDE_ROW } from '../../lib/classes'
 
 /**
- * The pretend window's sidebar, drawn with the app's rows: hide and search, New chat,
+ * The pretend window's sidebar, drawn with the app's rows: hide, Search, New chat,
  * Projects, the project's Connectors, its chats, and AI accounts at the bottom.
  */
 export function TourSidebar({
@@ -28,11 +29,12 @@ export function TourSidebar({
         <span className={cn(TOP_BUTTON, 'grid place-items-center')}>
           <PanelLeft />
         </span>
-        <span className={cn(TOP_BUTTON, 'grid place-items-center')}>
-          <Icon name="search" className="size-[15px]" />
-        </span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-0.5 px-2">
+        <span className={cn(SIDE_ROW, SEARCH_ROW)}>
+          <Icon name="search" /> Search
+          <span className={ROW_TIME}>{IS_MAC ? '⌘K' : 'Ctrl K'}</span>
+        </span>
         <span className={SIDE_ROW}>
           <Icon name="add" /> New chat
         </span>
@@ -50,7 +52,7 @@ export function TourSidebar({
         {project && chat ? (
           <span className={SIDE_ROW} data-active="true">
             <span className="truncate">{chat}</span>
-            {working ? <RunningDot title="Working" /> : <span className={ROW_TIME}>now</span>}
+            {working ? <RunningSpinner title="Working" /> : <span className={ROW_TIME}>now</span>}
           </span>
         ) : (
           <p className="px-[9px] text-[13px] leading-[1.55] text-text-faint">

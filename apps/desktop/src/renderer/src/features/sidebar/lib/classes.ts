@@ -5,6 +5,9 @@
 export const ROW =
   'h-auto gap-[9px] rounded-[7px] px-[9px] py-[7px] text-[14px] leading-[1.4] text-text-muted hover:bg-ink-hover hover:text-paper active:bg-ink-3 active:text-paper data-[active=true]:bg-ink-3 data-[active=true]:font-normal data-[active=true]:text-paper [&>svg]:size-[15px]'
 
+/** The Search row: a filled field, one step off the sidebar's own background. */
+export const SEARCH_ROW = 'mb-1 bg-ink-2 hover:bg-ink-hover'
+
 /** The faint small rows: "Show 6 more", "All projects". */
 export const MORE_ROW = 'text-[13px] text-text-faint'
 
