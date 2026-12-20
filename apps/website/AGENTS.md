@@ -3,7 +3,7 @@
 Dark, quiet, Linear/Resend-like. Keep new pages consistent with these.
 
 ## Name
-- The website calls the product Forgeai (exactly that spelling, also at the start of a sentence). Only what names the installed app keeps "Forge": installer files (Forge.dmg, Forge-Setup.exe), the app in Applications or the Start menu ("Open Forge"), app menu paths and button labels (Settings › Forge, "Let Forge fix it"), and everything inside the drawings of the app (the hero Forge window, feature cards, install art).
+- The website calls the product ForgeAi (exactly that spelling, also at the start of a sentence). Only what names the installed app keeps "Forge": installer files (Forge.dmg, Forge-Setup.exe), the app in Applications or the Start menu ("Open Forge"), app menu paths and button labels (Settings › Forge, "Let Forge fix it"), and everything inside the drawings of the app (the hero Forge window, feature cards, install art).
 
 ## Stack and speed
 - Astro, built to static pages (src/pages/*.astro, wrapped in src/layouts/Layout.astro with each page's title and description). Forge publishes dist/ as plain files: no server code.

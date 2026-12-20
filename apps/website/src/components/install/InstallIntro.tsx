@@ -41,7 +41,7 @@ export function InstallIntro({
           <i className="grid size-5 place-items-center rounded-full bg-brand/15 text-xs not-italic text-brand">
             ↓
           </i>
-          Download Forgeai for {OS_LABEL[os]}
+          Download ForgeAi for {OS_LABEL[os]}
         </a>
       )}
       <h1

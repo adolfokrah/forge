@@ -30,7 +30,7 @@ export function Statement(): React.JSX.Element {
           style={{ '--d': '400ms' } as React.CSSProperties}
           className="mt-10 max-w-[48ch] text-lg leading-relaxed text-muted text-pretty"
         >
-          There’s no mockup to hand over and rebuild later. What you see in Forgeai is what goes live,
+          There’s no mockup to hand over and rebuild later. What you see in ForgeAi is what goes live,
           and it’s yours to keep.
         </p>
       </div>

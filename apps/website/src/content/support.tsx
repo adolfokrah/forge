@@ -29,7 +29,7 @@ export const SECTIONS: DocSection[] = [
     title: 'Questions and ideas',
     body: (
       <p>
-        Ask in {link(DISCUSSIONS_URL, 'GitHub Discussions')}: how to do something, what Forgeai can
+        Ask in {link(DISCUSSIONS_URL, 'GitHub Discussions')}: how to do something, what ForgeAi can
         do, or what it should do next.
       </p>
     )
@@ -38,7 +38,7 @@ export const SECTIONS: DocSection[] = [
     title: 'Installing and updating',
     body: (
       <p>
-        The {link('/install', 'install steps')} cover Mac, Windows and Linux. Forgeai updates itself;
+        The {link('/install', 'install steps')} cover Mac, Windows and Linux. ForgeAi updates itself;
         a copy from the Microsoft Store is updated by the Store. The{' '}
         {link('/changelog', 'changelog')} lists what changed in each version.
       </p>
@@ -48,7 +48,7 @@ export const SECTIONS: DocSection[] = [
     title: 'Your data',
     body: (
       <p>
-        Your projects, code and chats stay on your computer. What Forgeai sends, and how to turn it
+        Your projects, code and chats stay on your computer. What ForgeAi sends, and how to turn it
         off, is in the {link('/privacy', 'privacy policy')}.
       </p>
     )
