@@ -9,7 +9,7 @@ export function AboutOpening(): React.JSX.Element {
         Our story
       </p>
       <h1 className="mx-auto mt-5 max-w-[14ch] text-5xl leading-none font-light tracking-[-0.045em] text-balance sm:text-7xl lg:text-[96px]">
-        <BlurWords text="A website should start with a sentence" start={100} />
+        <BlurWords text="An app could start with a sentence" start={100} />
       </h1>
       <p
         className="blur-in mx-auto mt-6 max-w-[52ch] text-lg leading-relaxed text-muted text-pretty"

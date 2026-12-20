@@ -29,7 +29,11 @@ export function DesignCard(): React.JSX.Element {
   const [tool, setTool] = useState<DockTool>('select')
 
   return (
-    <div ref={fit.ref} className="feature-card relative overflow-hidden rounded-xl" style={{ aspectRatio: '5 / 4' }}>
+    <div
+      ref={fit.ref}
+      className="feature-card relative overflow-hidden rounded-xl"
+      style={{ aspectRatio: '5 / 4' }}
+    >
       <div className="feature-card__media" data-fade="left">
         <div
           className="am relative"
@@ -41,9 +45,18 @@ export function DesignCard(): React.JSX.Element {
             className="absolute top-[60px] left-[110px] h-[800px] w-[960px] overflow-hidden"
             onClick={(e) => e.target === e.currentTarget && setPicked(null)}
           >
-            <div className="absolute top-0 left-0 origin-top-left" style={{ transform: `translate(-73px, 92px) scale(${ZOOM})` }}>
+            <div
+              className="absolute top-0 left-0 origin-top-left"
+              style={{ transform: `translate(-73px, 92px) scale(${ZOOM})` }}
+            >
               {FRAMES.map((f) => (
-                <BoardFrame key={f.name} frame={f} zoom={ZOOM} picked={picked === f.name} onPick={() => setPicked(f.name)} />
+                <BoardFrame
+                  key={f.name}
+                  frame={f}
+                  zoom={ZOOM}
+                  picked={picked === f.name}
+                  onPick={() => setPicked(f.name)}
+                />
               ))}
             </div>
             <PagePicker page="home" onPick={() => {}} />
@@ -52,11 +65,22 @@ export function DesignCard(): React.JSX.Element {
                 <div className="flex items-center gap-1 rounded-[10px] border border-(--am-line-strong) bg-(--am-ink-2) p-1 pl-3 whitespace-nowrap shadow-[0_16px_40px_-16px_#000]">
                   <Check className="size-3.5 text-(--am-muted)" />
                   <span className="mr-1 ml-1.5 text-[13px]">{picked}</span>
-                  <span className="rounded-[6px] px-2 py-1 text-[13px] text-(--am-muted)">Ask about it</span>
-                  <span className="h-7 rounded-[8px] bg-(--am-paper) px-3 text-[13px] leading-7 font-medium text-(--am-ink)">Build this</span>
+                  <span className="rounded-[6px] px-2 py-1 text-[13px] text-(--am-muted)">
+                    Ask about it
+                  </span>
+                  <span className="h-7 rounded-[8px] bg-(--am-paper) px-3 text-[13px] leading-7 font-medium text-(--am-ink)">
+                    Build this
+                  </span>
                 </div>
               )}
-              <MockDock tool={tool} setTool={setTool} zoom={ZOOM} onZoomIn={() => {}} onZoomOut={() => {}} onFit={() => {}} />
+              <MockDock
+                tool={tool}
+                setTool={setTool}
+                zoom={ZOOM}
+                onZoomIn={() => {}}
+                onZoomOut={() => {}}
+                onFit={() => {}}
+              />
             </div>
           </div>
         </div>

@@ -76,7 +76,7 @@ export function Hero(): React.JSX.Element {
         </div>
       </div>
 
-      <div className="mx-auto mt-20 max-w-6xl px-5 sm:px-8 xl:px-0">
+      <div className="mx-auto mt-20 max-w-6xl">
         <div className="blur-in" style={{ '--d': '1000ms' } as React.CSSProperties}>
           <AppMock />
         </div>
