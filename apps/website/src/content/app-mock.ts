@@ -39,8 +39,8 @@ export const MOCK_CHATS: MockChat[] = [
         time: '48s',
         items: [{ kind: 'steps', list: ['Sketching “Home”', 'Sketching “Shop”', 'Sketching “Product”', 'Sketching “Bag”'] }]
       },
-      { kind: 'ai', text: 'The whole Strada site is on the board: **home, shop, product page and bag**.' },
       { kind: 'card', title: 'Home', sub: 'Design', tab: 'design' },
+      { kind: 'ai', text: 'The whole Strada site is on the board: **home, shop, product page and bag**.' },
       { kind: 'acts' }
     ]
   },
@@ -61,6 +61,7 @@ export const MOCK_CHATS: MockChat[] = [
         text: 'The home page is up. I added a **full-width running photo** with the headline and a Shop now button, the summer drop card, and the free returns line.'
       },
       { kind: 'ai', text: 'The delivery note and bag count sit in the header, so they stay in view while people scroll.' },
+      { kind: 'card', title: 'Strada home', sub: 'Preview · just now', tab: 'preview', page: 'home' },
       { kind: 'me', text: 'Add the best sellers under the photo: four pairs, each with its price and an Add to bag button.' },
       {
         kind: 'worked',
@@ -84,7 +85,6 @@ export const MOCK_CHATS: MockChat[] = [
         kind: 'ai',
         text: 'Added **Our story**: a photo, two lines about the 600 km club runs in Lisbon, and three facts (212 g, 600 km, 30 days).'
       },
-      { kind: 'card', title: 'Strada home', sub: 'Preview · just now', tab: 'preview', page: 'home' },
       { kind: 'live', text: 'Checking it on a phone…' }
     ]
   },
@@ -108,7 +108,7 @@ export const MOCK_CHATS: MockChat[] = [
         ]
       },
       { kind: 'ai', text: 'Your Strada shop is live in the preview, built from those pages. Try adding a pair to the bag.' },
-      { kind: 'card', title: 'Shop', sub: '/shop', tab: 'preview', page: 'shop' },
+      { kind: 'ai', text: 'Want me to add filters for size, colour and price next?' },
       { kind: 'acts' }
     ]
   },
@@ -122,7 +122,6 @@ export const MOCK_CHATS: MockChat[] = [
       { kind: 'me', text: 'Tell people returns are free, right under the hero.' },
       { kind: 'worked', time: '14s', items: [{ kind: 'steps', list: ['Read the project', 'Edited Home.astro'] }] },
       { kind: 'ai', text: 'Added **Free returns within 30 days** under the hero.' },
-      { kind: 'card', title: 'Home', sub: '/', tab: 'preview' },
       { kind: 'acts' }
     ]
   },
@@ -135,8 +134,9 @@ export const MOCK_CHATS: MockChat[] = [
     items: [
       { kind: 'me', text: 'Add a size guide to the product page, with a table in EU and US sizes.' },
       { kind: 'worked', time: '31s', items: [{ kind: 'steps', list: ['Read the product page', 'Edited Product.astro', 'Added the size table'] }] },
-      { kind: 'ai', text: 'Added a **Size guide** link under the sizes that opens a table with EU, US and foot length in cm.' },
       { kind: 'card', title: 'Product', sub: '/product', tab: 'preview', page: 'product' },
+      { kind: 'ai', text: 'Added a **Size guide** link under the sizes that opens a table with EU, US and foot length in cm.' },
+      { kind: 'ai', text: 'I can add the same link to the bag page if you like.' },
       { kind: 'acts' }
     ]
   },
@@ -149,8 +149,8 @@ export const MOCK_CHATS: MockChat[] = [
     items: [
       { kind: 'me', text: 'Sketch filters for the shop page: size, colour and price.' },
       { kind: 'worked', time: '22s', items: [{ kind: 'steps', list: ['Sketching “Shop · Filters”'] }] },
-      { kind: 'ai', text: 'Sketched **filters** for the shop: size, colour and price, on a side panel that folds away on phones.' },
       { kind: 'card', title: 'Shop', sub: 'Design', tab: 'design', page: 'shop' },
+      { kind: 'ai', text: 'Sketched **filters** for the shop: size, colour and price, on a side panel that folds away on phones.' },
       { kind: 'acts' }
     ]
   },
@@ -164,7 +164,6 @@ export const MOCK_CHATS: MockChat[] = [
       { kind: 'me', text: 'The bag total ignores the free-delivery threshold. Can you fix it?' },
       { kind: 'worked', time: '19s', items: [{ kind: 'steps', list: ['Read the bag page', 'Edited Bag.astro', 'Checked the total in the browser'] }] },
       { kind: 'ai', text: 'Fixed. Delivery now shows **Free** once the bag reaches €100, and the total updates with it.' },
-      { kind: 'card', title: 'Bag', sub: '/bag', tab: 'preview', page: 'bag' },
       { kind: 'acts' }
     ]
   },
@@ -178,8 +177,7 @@ export const MOCK_CHATS: MockChat[] = [
       { kind: 'me', text: 'Add a Portuguese version of the shop, with a language switch in the header.' },
       { kind: 'worked', time: '1m 12s', items: [{ kind: 'steps', list: ['Read the project', 'Added the Portuguese pages', 'Edited the header'] }] },
       { kind: 'ai', text: 'Done. The header has a **PT / EN** switch, and every page now reads in Portuguese.' },
-      { kind: 'card', title: 'Home', sub: '/pt', tab: 'preview' },
-      { kind: 'acts' }
+      { kind: 'live', text: 'Translating the footer…' }
     ]
   },
   {
@@ -192,7 +190,6 @@ export const MOCK_CHATS: MockChat[] = [
       { kind: 'me', text: 'Add short alt text to every photo on the product page.' },
       { kind: 'worked', time: '26s', items: [{ kind: 'steps', list: ['Read the product page', 'Edited Product.astro'] }] },
       { kind: 'ai', text: 'Added alt text to all **6 product photos**, like “Strada 02 in road blue, side view”.' },
-      { kind: 'card', title: 'Product', sub: '/product', tab: 'preview', page: 'product' },
       { kind: 'acts' }
     ]
   }

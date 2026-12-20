@@ -28,9 +28,24 @@ export function MockChat({
   onOpen: (tab: MockTab, page?: StradaPageId) => void
 }): React.JSX.Element {
   const log = useRef<HTMLDivElement>(null)
-  useEffect(() => {
+  const inner = useRef<HTMLDivElement>(null)
+  // The log stays on the newest message, also while a card's picture grows it, until the
+  // visitor scrolls up to read.
+  const pinned = useRef(true)
+  const toEnd = (): void => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight
+  }
+  useEffect(() => {
+    pinned.current = true
+    toEnd()
   }, [items])
+  useEffect(() => {
+    const box = inner.current
+    if (!box || typeof ResizeObserver === 'undefined') return
+    const watch = new ResizeObserver(() => pinned.current && toEnd())
+    watch.observe(box)
+    return () => watch.disconnect()
+  }, [])
 
   const submit = (e?: React.FormEvent | React.KeyboardEvent): void => {
     e?.preventDefault()
@@ -51,8 +66,15 @@ export function MockChat({
           <SidebarSimple />
         </span>
       </header>
-      <div ref={log} className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
-        <div className="flex min-h-full flex-col justify-end gap-[14px] px-[22px] py-[18px]">
+      <div
+        ref={log}
+        onScroll={(e) => {
+          const el = e.currentTarget
+          pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
+        }}
+        className="no-scrollbar min-h-0 flex-1 overflow-y-auto"
+      >
+        <div ref={inner} className="flex min-h-full flex-col justify-end gap-[14px] px-[22px] py-[18px]">
           {items.map((item, i) => (
             <MockMessage key={`${title}-${i}`} item={item} onOpen={onOpen} />
           ))}
