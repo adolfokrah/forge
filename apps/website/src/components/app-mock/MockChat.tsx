@@ -44,8 +44,12 @@ export function MockChat({
     <aside className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
       <header className="flex h-[48px] flex-none items-center gap-2 pr-2.5 pl-4">
         <b className="min-w-0 flex-1 truncate text-[15px] font-medium">{title}</b>
-        <span className={ICON_BUTTON}><DotsThree weight="bold" /></span>
-        <span className={ICON_BUTTON}><SidebarSimple /></span>
+        <span className={ICON_BUTTON}>
+          <DotsThree weight="bold" />
+        </span>
+        <span className={ICON_BUTTON}>
+          <SidebarSimple />
+        </span>
       </header>
       <div ref={log} className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
         <div className="flex min-h-full flex-col justify-end gap-[14px] px-[22px] py-[18px]">
@@ -66,10 +70,12 @@ export function MockChat({
             }}
             placeholder="Ask for a change, / for actions"
             aria-label="Message Forge"
-            className="block min-h-[36px] w-full resize-none bg-transparent px-0.5 pb-2 text-[14px] leading-[1.5] text-(--am-paper) placeholder:text-(--am-muted)"
+            className="block min-h-[36px] w-full resize-none bg-transparent px-0.5 pb-0.5 text-[14px] leading-[1.5] text-(--am-paper) placeholder:text-(--am-muted)"
           />
-          <div className="flex items-center gap-1 text-[13px] text-(--am-faint)">
-            <span className={SELECT_ICON}><Plus /></span>
+          <div className="mt-1.5 flex items-center gap-1 text-[13px] text-(--am-faint)">
+            <span className={SELECT_ICON}>
+              <Plus />
+            </span>
             <ModelPicker choice={choice} />
             <span className="flex-1" />
             <PermissionMenu picked={choice.permission} onPick={choice.choosePermission} />

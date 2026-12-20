@@ -1,5 +1,4 @@
 import type { BoardFrameData } from '../../content/app-mock'
-import { clickable } from './clickable'
 import { StradaPage } from './strada/StradaPage'
 import { StradaSheet } from './strada/StradaSheet'
 import { StradaStyle } from './strada/StradaStyle'
@@ -44,18 +43,27 @@ export function BoardFrame({
         {name}
       </div>
       <div
-        {...clickable(onPick, `Frame: ${name}`)}
-        aria-pressed={picked}
-        className="absolute inset-0 cursor-default overflow-hidden bg-white"
+        className="absolute inset-0 overflow-hidden bg-white"
         style={{ outline: edge, boxShadow: `0 ${px(8)}px ${px(30)}px rgb(0 0 0 / 0.35)` }}
       >
         <div className="pointer-events-none" aria-hidden="true">
           <Body body={frame.body} />
         </div>
+        {/* Picks the frame. Laid over the page, so its name isn't mixed with the page's text. */}
+        <button
+          type="button"
+          aria-label={`Frame: ${name}`}
+          aria-pressed={picked}
+          onClick={onPick}
+          className="absolute inset-0 cursor-default"
+        />
       </div>
       {picked && (
         <>
-          <div className="pointer-events-none absolute" style={{ inset: 0, outline: `${px(1.5)}px solid var(--am-brand)` }} />
+          <div
+            className="pointer-events-none absolute"
+            style={{ inset: 0, outline: `${px(1.5)}px solid var(--am-brand)` }}
+          />
           {[
             [0, 0],
             [1, 0],
@@ -77,7 +85,12 @@ export function BoardFrame({
           ))}
           <span
             className="absolute -translate-x-1/2 rounded-[4px] bg-(--am-brand) whitespace-nowrap text-white"
-            style={{ left: w / 2, top: h + px(8), fontSize: px(11), padding: `${px(2)}px ${px(6)}px` }}
+            style={{
+              left: w / 2,
+              top: h + px(8),
+              fontSize: px(11),
+              padding: `${px(2)}px ${px(6)}px`
+            }}
           >
             {w} × {h}
           </span>
