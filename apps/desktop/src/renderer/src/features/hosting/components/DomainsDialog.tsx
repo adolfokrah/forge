@@ -10,6 +10,7 @@ import {
   DialogTitle
 } from '@renderer/components/ui/dialog'
 import { Spinner } from '@renderer/components/ui/spinner'
+import { groupDomains } from '@shared/domain-pairs'
 import { useOwnDomains } from '../hooks/useOwnDomains'
 import { DomainProgress } from './DomainProgress'
 import { DomainAddField } from './DomainAddField'
@@ -87,13 +88,12 @@ export function DomainsDialog({
                   add={() => void o.add()}
                 />
               )}
-              {info.domains.map((d) => (
+              {groupDomains(info.domains).map((members) => (
                 <DomainProgress
-                  key={d.hostname}
-                  d={d}
+                  key={members[0].hostname}
+                  members={members}
                   busy={busy}
                   removing={o.removing}
-                  partner={o.partnerOf(d)}
                   openSite={o.openDomain}
                   remove={o.remove}
                 />
@@ -131,11 +131,11 @@ export function DomainsDialog({
               See plans
             </Button>
           )}
-          {o.waiting && (
+          {o.waiting.length > 0 && (
             <Button
               size="sm"
               disabled={busy || o.checking}
-              onClick={() => o.waiting && o.checkNow(o.waiting)}
+              onClick={() => o.waiting.forEach(o.checkNow)}
             >
               {o.checking && <Spinner className="size-[14px]" />} Check now
             </Button>

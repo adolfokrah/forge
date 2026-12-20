@@ -15,16 +15,19 @@ export interface DomainStep {
 export const needsRecords = (d: SiteDomain): boolean =>
   d.state === 'verify' || d.state === 'dns' || d.state === 'failed'
 
-/** The three steps of connecting a domain, and where this one is up to. */
-export function domainSteps(d: SiteDomain): DomainStep[] {
-  const two = recordsOf(d).length > 1
+/** The three steps of connecting a domain, and where this one is up to. `names` is what "Domain added" lists. */
+export function domainSteps(d: SiteDomain, names: string = d.hostname): DomainStep[] {
+  const count = recordsOf(d).length
   return [
-    { title: 'Domain added', detail: d.hostname, state: 'done' },
+    { title: 'Domain added', detail: names, state: 'done' },
     {
       title: 'Point it to Forge',
-      detail: two
-        ? 'Add these two records where you bought the domain (its DNS settings). Forge checks them for you.'
-        : 'Add this record where you bought the domain (its DNS settings). Forge checks it for you.',
+      detail:
+        count > 2
+          ? 'Add these records where you bought the domain (its DNS settings). Forge checks them for you.'
+          : count === 2
+            ? 'Add these two records where you bought the domain (its DNS settings). Forge checks them for you.'
+            : 'Add this record where you bought the domain (its DNS settings). Forge checks it for you.',
       state: needsRecords(d) ? 'current' : 'done'
     },
     {

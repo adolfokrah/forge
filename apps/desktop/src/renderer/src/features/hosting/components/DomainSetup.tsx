@@ -42,7 +42,7 @@ export function DomainSetup({
       {steps.slice(0, 2).map((s, i) => (
         <DomainStepRow key={s.title} step={s} n={i + 1} />
       ))}
-      {needsRecords(d) && <DomainRecords d={d} />}
+      {needsRecords(d) && <DomainRecords domains={[d]} />}
       {(d.state === 'verify' || d.state === 'dns') && <CheckingCard />}
       <DomainStepRow step={steps[2]} n={3} />
       {error && (
