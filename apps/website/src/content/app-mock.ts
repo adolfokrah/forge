@@ -136,6 +136,12 @@ export const MOCK_CHATS: MockChat[] = [
   }
 ]
 
+/** The shop page a chat is about: the one its card opens, or the home page. */
+export function chatPage(chat: MockChat): StradaPageId {
+  for (const item of chat.items) if (item.kind === 'card' && item.tab === 'preview' && item.page) return item.page
+  return 'home'
+}
+
 export type MockPlan = {
   name: string
   tile: string

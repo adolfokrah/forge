@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { MOCK_CHATS } from '../../content/app-mock'
+import { MOCK_CHATS, chatPage } from '../../content/app-mock'
 import type { MockView } from '../../content/app-mock-pages'
 import { useMockChats } from '../../hooks/useMockChats'
 import { useStradaShop } from '../../hooks/useStradaShop'
@@ -51,6 +51,8 @@ export function AppMock(): React.JSX.Element {
           models={choice.models}
           onOpen={(i) => {
             chats.openChat(i)
+            // A chat about a page of the shop opens the preview on that page.
+            if (MOCK_CHATS[i].tab === 'preview') shop.go(chatPage(MOCK_CHATS[i]))
             setView('project')
           }}
         />
