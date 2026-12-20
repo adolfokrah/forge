@@ -49,7 +49,7 @@ F=/tmp/hero-frames && rm -rf $F
 R=26.2; LAST=1306
 ffmpeg -y -framerate $R -i $F/f%05d.jpg -vf "trim=end_frame=$((LAST+1)),fps=30,format=yuv420p" -c:v libx264 -preset slow -crf 24 -movflags +faststart -an ../public/hero/hero.mp4
 ffmpeg -y -framerate $R -i $F/f%05d.jpg -vf "trim=end_frame=$((LAST+1)),fps=30" -c:v libvpx-vp9 -b:v 0 -crf 40 -row-mt 1 -an ../public/hero/hero.webm
-ffmpeg -y -i $F/f0$LAST.jpg -q:v 3 ../public/hero/hero-poster.jpg
+ffmpeg -y -i $F/f0$LAST.jpg -quality 74 ../public/hero/hero-poster.webp
 rm -rf ../../desktop/out-hero
 ```
 
@@ -63,5 +63,5 @@ F=/tmp/hero-frames && rm -rf $F
 # It prints "frames N seconds S"; use N/S as the input rate.
 ffmpeg -y -framerate 20 -i $F/f%05d.jpg -vf "fps=30,format=yuv420p" -c:v libx264 -preset slow -crf 22 -movflags +faststart -an ../public/hero/hero.mp4
 ffmpeg -y -framerate 20 -i $F/f%05d.jpg -vf fps=30 -c:v libvpx-vp9 -b:v 0 -crf 38 -row-mt 1 -an ../public/hero/hero.webm
-ffmpeg -y -i "$F/$(ls $F | tail -1)" -q:v 3 ../public/hero/hero-poster.jpg
+ffmpeg -y -i "$F/$(ls $F | tail -1)" -quality 74 ../public/hero/hero-poster.webp
 ```

@@ -64,7 +64,7 @@ export function StradaSheet({ body }: { body: BoardFrameBody }): React.JSX.Eleme
         {body === 'cmp-promo' && (
           <Cell name="default">
             <div className="sd-promo" style={{ position: 'static', width: 460, border: '1px solid #ececec' }}>
-              <div style={{ backgroundImage: stradaPhoto('model-orange.jpg') }} />
+              <div style={{ backgroundImage: stradaPhoto('model-orange.webp') }} />
               <span>
                 <small>Summer drop</small>The Strada 02 collection<b>Explore collection →</b>
               </span>

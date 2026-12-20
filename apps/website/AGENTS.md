@@ -8,7 +8,7 @@ Dark, quiet, Linear/Resend-like. Keep new pages consistent with these.
 - A React component inside another React component can't be its own island, so sections holding a download button are .astro files (SiteNav, SiteFooter, Hero, Pricing, FinalCta, ClosingPanel).
 - The hero Forge window (AppMockLazy) loads after the page has finished loading, behind a placeholder of the same size. The feature cards draw their contents once their section's island starts (useMounted). Keep heavy photos and fonts out of the first load.
 - Fonts are self-hosted with Fontsource (Geist, Google Sans Flex, Instrument Serif, Archivo Black); no Google Fonts links. The Geist file is preloaded in the layout.
-- Photos: the site loads WebP copies (pnpm images makes them from the JPEGs in public/showcase, public/app-mock and public/about). Keep the JPEGs: the Design board frames use them.
+- Every image is WebP (the site and the Design board frames), except favicon.png and apple-touch-icon.png, which browsers and iPhones expect as PNG. Drop a new JPEG or PNG in public/, run pnpm images to make its WebP (photos are capped at the width the site needs), point the code at the .webp and delete the original.
 - Hero headline words start faint, not invisible (.blur-in--soft), so the browser counts the headline as painted at once (Largest Contentful Paint).
 - Check speed with Lighthouse (mobile) on a production build (pnpm build, then astro preview).
 
@@ -41,4 +41,4 @@ Dark, quiet, Linear/Resend-like. Keep new pages consistent with these.
 ## Inner pages
 - About (/about): centred opening (eyebrow, h1 96px max 14ch, lead 52ch); photo (560px, radius 12) beside the story at 5fr / 6fr with a 2px paper-coloured left-border pull quote at 30px light; three big facts (56px light) in a lined grid; ClosingPanel.
 - Install (/install?os=mac|windows|linux): centred title, system switch (rounded segmented control on ink-2), three step cards (260px drawing area on a soft radial ink gradient, then number, title, text), then "Download didn't start?" with every file.
-- Photos are saved in public/<page>/ with a CREDITS.md next to them; never hotlink.
+- Photos are saved as WebP in public/<page>/ with a CREDITS.md next to them; never hotlink.

@@ -18,7 +18,7 @@ export function StradaHome({
   return (
     <>
       <section className="sd-hero">
-        <div className="sd-hero-photo" style={{ backgroundImage: stradaPhoto('run-bridge.jpg') }} />
+        <div className="sd-hero-photo" style={{ backgroundImage: stradaPhoto('run-bridge.webp') }} />
         <div className="sd-hero-copy">
           <h1>
             Redefining footwear{' '}
@@ -31,7 +31,7 @@ export function StradaHome({
           </span>
         </div>
         <div className="sd-promo">
-          <div style={{ backgroundImage: stradaPhoto('model-orange.jpg') }} />
+          <div style={{ backgroundImage: stradaPhoto('model-orange.webp') }} />
           <span>
             <small>Summer drop</small>The Strada 02 collection<b>Explore collection →</b>
           </span>
