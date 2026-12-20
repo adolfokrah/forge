@@ -56,10 +56,10 @@ export function MockSidebar({
             aria-current={view === 'project' && i === current}
             onClick={() => onOpen(i)}
           >
-            <img src={tiles[i]} alt="" className="mt-0.5 size-[15px] self-start shrink-0 rounded-[4px]" />
-            <span className="flex min-w-0 flex-1 flex-col gap-px">
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="truncate">{chat.title}</span>
-              <span className="flex items-center gap-2 text-[12px] leading-[1.3] text-(--am-faint)">
+              <span className="flex items-center gap-1.5 text-[12px] leading-[1.3] text-(--am-faint)">
+                <img src={tiles[i]} alt="" className="size-[13px] shrink-0 rounded-[4px]" />
                 <span className="min-w-0 flex-1 truncate">{models[i]}</span>
                 {chat.age ? (
                   <span className="shrink-0">{chat.age}</span>
