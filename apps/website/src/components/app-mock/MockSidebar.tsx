@@ -40,7 +40,7 @@ export function MockSidebar({
         <span className={TOP_BUTTON}><Sidebar /></span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-0.5 px-2">
-        <span className={ROW}>
+        <span className={`${ROW} mb-1 bg-(--am-ink-3) hover:bg-(--am-line-strong)`}>
           <MagnifyingGlass /> Search
           <span className="ml-auto shrink-0 text-[13px] text-(--am-faint)">⌘K</span>
         </span>
