@@ -26,7 +26,7 @@ Dark, quiet, Linear/Resend-like. Keep new pages consistent with these.
 - Body 16 to 19px, muted colour, line-height ~1.6, max ~52ch.
 
 ## Layout and shape
-- Content width max-w-6xl (1152px), side padding 20px / 32px (sm+). Header uses the same width.
+- Content width max-w-6xl (1152px); the hero Forge window is wider, up to its own 1280px, side padding 20px / 32px (sm+). Header uses the same width.
 - Radii: buttons 8px, cards 12px, prompt box 16px, pills full.
 - Primary button: paper background, ink text, 44px tall. Secondary: 1px line border, paper text.
 
