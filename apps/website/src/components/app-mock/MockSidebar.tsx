@@ -56,7 +56,7 @@ export function MockSidebar({
             aria-current={view === 'project' && i === current}
             onClick={() => onOpen(i)}
           >
-            <img src={tiles[i]} alt="" className="size-[15px] shrink-0 rounded-[4px]" />
+            <img src={tiles[i]} alt="" className="mt-0.5 size-[15px] self-start shrink-0 rounded-[4px]" />
             <span className="flex min-w-0 flex-1 flex-col gap-px">
               <span className="truncate">{chat.title}</span>
               <span className="flex items-center gap-2 text-[12px] leading-[1.3] text-(--am-faint)">
