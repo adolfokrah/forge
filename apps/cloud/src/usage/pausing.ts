@@ -34,24 +34,29 @@ export async function setSpendingCap(
 ): Promise<void> {
   const month = monthOf(now)
   const sites = await sitesOf(env, owner)
+  // Sites the old limit paused come back when the new one (or none) no longer stops them.
+  const resume = async (): Promise<void> => {
+    for (const s of sites.filter((x) => x.pausedFor === 'cap')) await resumeSite(env, s)
+    // Only the limit's own mark: a free-plan pause is not this setting's to lift.
+    if ((await pausedOwner(env, owner, month)) === 'cap')
+      await env.SITES.delete(overKey(owner, month))
+  }
+  if (cents === null) {
+    // Without a limit nothing is owed less and nothing stays paused, so there is nothing
+    // to measure: removing it works even when the usage numbers can't be read.
+    await saveSpendingCap(env, owner, null)
+    return resume()
+  }
   const used = await usedIn(env, owner, sites, month, now)
-  if (cents !== null) {
-    // A new limit can't take back what the sites already used: note what is owed first.
-    await keepOwed(env, owner, month, used)
-    // On the 1st, last month may not be billed yet (the daily job does it): the same for it.
-    if (now.getUTCDate() === 1) {
-      const last = monthOf(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)))
-      await keepOwed(env, owner, last, await usedIn(env, owner, sites, last, now))
-    }
+  // A new limit can't take back what the sites already used: note what is owed first.
+  await keepOwed(env, owner, month, used)
+  // On the 1st, last month may not be billed yet (the daily job does it): the same for it.
+  if (now.getUTCDate() === 1) {
+    const last = monthOf(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)))
+    await keepOwed(env, owner, last, await usedIn(env, owner, sites, last, now))
   }
   await saveSpendingCap(env, owner, cents)
-  // Raised or removed: sites paused by the old limit come back if they're now under it.
-  const flagged = (await pausedOwner(env, owner, month)) === 'cap'
-  if (!flagged && !sites.some((s) => s.pausedFor === 'cap' && s.paused === month)) return
-  if (!capReached(used, cents)) {
-    for (const s of sites.filter((x) => x.pausedFor === 'cap')) await resumeSite(env, s)
-    if (flagged) await env.SITES.delete(overKey(owner, month))
-  }
+  if (!capReached(used, cents)) await resume()
 }
 
 /* ---------- pausing and resuming ---------- */

@@ -45,11 +45,20 @@ export async function holdNewSite(
   env: BillingEnv & OwnersEnv,
   owner: number,
   name: string,
-  plan: Plan
+  plan: Plan,
+  /** This publish, so only it can give the slot back if it fails. */
+  holder: string
 ): Promise<void> {
   const live = (await sitesOf(env, owner)).map((s) => s.name)
   const max = plan === 'pro' ? null : LIMITS.free.sites
-  if (!(await takeSlot(env, owner, name, max, live))) throw overFree()
+  const answer = await takeSlot(env, owner, name, max, live, holder)
+  if (answer === 'full') throw overFree()
+  if (answer === 'busy')
+    throw new HttpError(
+      409,
+      `${name} is already being published. Wait for it to finish, then try again.`,
+      'busy'
+    )
 }
 
 /** Remembers the most sites the owner had live this month (deleting one doesn't lower it). */

@@ -7,7 +7,13 @@ import { sendAlert } from '../alerts'
 import { ALLOWANCE, costOf, monthOf, monthRange, total, type Line } from './cost'
 import { measure } from './measure'
 import { pauseServerSites, resumeSites } from './pausing'
-import { billingRoute, invoicePending, notePro } from './pro-months'
+import {
+  billingRoute,
+  needFinalInvoice,
+  notePro,
+  sendFinalInvoices,
+  type FinalInvoice
+} from './pro-months'
 import { measuredSites, ownersWhoRan } from './script-use'
 import { billLimit, capReached, spendingCap } from './spending-cap'
 import type { UsageEnv } from './types'
@@ -154,18 +160,22 @@ export async function dailyUsageJob(env: UsageEnv, now = new Date()): Promise<vo
     ...(firstOfMonth ? await ownersWhoRan(env, lastMonth) : [])
   ])
   // Owners whose Pro ended before the 1st: their lines need an invoice Forge asks for.
-  const noSubscription = new Set<number>()
+  // Noted before the lines are added, and kept until Stripe takes the invoice.
+  const finals: FinalInvoice[] = []
+  const needFinal = async (owner: number): Promise<void> => {
+    await needFinalInvoice(env, owner, lastMonth)
+    finals.push({ owner, month: lastMonth })
+  }
   // Pro's sites beyond the included ones: billed on last month's highest count, and the
   // count kept up to date for owners who didn't publish anything this month.
   if (firstOfMonth)
     for (const owner of await ownersWithPeak(env, lastMonth))
       try {
-        const seen: { route: Awaited<ReturnType<typeof billingRoute>> } = { route: null }
-        const added = await billExtraSites(env, owner, lastMonth, async () => {
-          seen.route = await billingRoute(env, owner, lastMonth)
-          return seen.route !== null
+        await billExtraSites(env, owner, lastMonth, async () => {
+          const route = await billingRoute(env, owner, lastMonth)
+          if (route === 'invoice') await needFinal(owner)
+          return route !== null
         })
-        if (added && seen.route === 'invoice') noSubscription.add(owner)
       } catch (e) {
         console.log(`extra sites bill failed for ${owner}:`, (e as Error).message)
       }
@@ -186,8 +196,8 @@ export async function dailyUsageJob(env: UsageEnv, now = new Date()): Promise<vo
       if (firstOfMonth && route && last.some(isBillable)) {
         const r = monthRange(lastMonth)
         const { bySite } = await measure(env, last, r.start, r.end)
-        if ((await billMonth(env, owner, lastMonth, total(bySite, last))) && route === 'invoice')
-          noSubscription.add(owner)
+        if (route === 'invoice') await needFinal(owner)
+        await billMonth(env, owner, lastMonth, total(bySite, last))
       }
       await resumeSites(env, owner, plan, now)
       sites = await sitesOf(env, owner)
@@ -199,8 +209,7 @@ export async function dailyUsageJob(env: UsageEnv, now = new Date()): Promise<vo
       console.log(`usage job failed for ${owner}:`, (e as Error).message)
     }
   }
-  for (const owner of noSubscription)
-    await invoicePending(env, owner, lastMonth).catch((e) =>
-      console.log(`final invoice failed for ${owner}:`, (e as Error).message)
-    )
+  await sendFinalInvoices(env, finals, now).catch((e) =>
+    console.log('final invoices failed:', (e as Error).message)
+  )
 }

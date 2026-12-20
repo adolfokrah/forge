@@ -1064,6 +1064,118 @@ describe('what one person can make Forge Cloud do', () => {
     ).toBe(200)
   })
 
+  it('lets one first publish of a new site run at a time', async () => {
+    const e = env()
+    // The first publish is held at its upload until the second one has been answered.
+    let reached = (): void => undefined
+    let release = (): void => undefined
+    const uploading = new Promise<void>((r) => (reached = r))
+    const held = new Promise<void>((r) => (release = r))
+    const orig = globalThis.fetch
+    vi.stubGlobal('fetch', async (i: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'PUT' && /\/workers\/scripts\/[^/]+$/.test(String(i))) {
+        reached()
+        await held
+      }
+      return orig(i, init)
+    })
+    const publish = async (): Promise<Response> =>
+      call(e, 'POST', '/v1/sites/one/deploy/finish', 'ghu_owner', staticSite)
+    const first = publish()
+    await uploading
+    const second = await publish()
+    expect(second.status).toBe(409)
+    expect(((await second.json()) as { code: string }).code).toBe('busy')
+    release()
+    expect((await first).status).toBe(200)
+    vi.stubGlobal('fetch', orig)
+    // The refused one freed nothing: the slot is still taken, and the site publishes again.
+    expect(
+      (await call(e, 'POST', '/v1/sites/two/deploy/finish', 'ghu_owner', staticSite)).status
+    ).toBe(402)
+    expect(
+      (await call(e, 'POST', '/v1/sites/one/deploy/finish', 'ghu_owner', staticSite)).status
+    ).toBe(200)
+  })
+
+  it('counts a new site named "constructor" against the Free limit', async () => {
+    const e = env({ 'site:shop': site(), 'owner:1:shop': '1' })
+    expect(
+      (await call(e, 'POST', '/v1/sites/constructor/deploy/finish', 'ghu_owner', staticSite)).status
+    ).toBe(402)
+  })
+
+  it('remembers a Pro month when a publish can end up on the bill', async () => {
+    const month = new Date().toISOString().slice(0, 7)
+    onPro()
+    const pro = env({ 'customer:1': 'cus_1' })
+    expect(
+      (await call(pro, 'POST', '/v1/sites/one/deploy/finish', 'ghu_owner', staticSite)).status
+    ).toBe(200)
+    expect(await pro.SITES.get(`pro-month:1:${month}`)).toBe('1')
+  })
+
+  it('remembers no Pro month for someone on Free', async () => {
+    const month = new Date().toISOString().slice(0, 7)
+    const free = env()
+    expect(
+      (await call(free, 'POST', '/v1/sites/one/deploy/finish', 'ghu_owner', staticSite)).status
+    ).toBe(200)
+    expect(await free.SITES.get(`pro-month:1:${month}`)).toBeNull()
+  })
+
+  it('saves a publish after a domain change that is still being saved, keeping both', async () => {
+    onPro()
+    const e = env({ 'customer:1': 'cus_1', 'site:shop': site(), 'owner:1:shop': '1' })
+    // The domain change is held at its DNS lookup, with the owner's lock taken.
+    let reached = (): void => undefined
+    let release = (): void => undefined
+    const lookingUp = new Promise<void>((r) => (reached = r))
+    const held = new Promise<void>((r) => (release = r))
+    const orig = globalThis.fetch
+    vi.stubGlobal('fetch', async (i: RequestInfo | URL, init?: RequestInit) => {
+      if (String(i).includes('_forge-verify.www.a.test')) {
+        reached()
+        await held
+      }
+      return orig(i, init)
+    })
+    // Tells when the publish has asked for the lock and found it taken.
+    let refused = (): void => undefined
+    const waiting = new Promise<void>((r) => (refused = r))
+    const gate = e.OWNERS
+    e.OWNERS = {
+      idFromName: gate.idFromName,
+      get: (id: DurableObjectId) => {
+        const stub = gate.get(id)
+        return {
+          fetch: async (input: string, init: RequestInit) => {
+            const res = await stub.fetch(input, init)
+            const { op } = JSON.parse(String(init.body)) as { op: string }
+            if (op === 'lock' && !(await res.clone().json())) refused()
+            return res
+          }
+        }
+      }
+    } as unknown as DurableObjectNamespace
+    const domain = call(e, 'POST', '/v1/sites/shop/domains', 'ghu_owner', {
+      hostname: 'www.a.test'
+    })
+    await lookingUp
+    const publish = call(e, 'POST', '/v1/sites/shop/deploy/finish', 'ghu_owner', {
+      ...staticSite,
+      projectId: 'p-new'
+    })
+    await waiting
+    release()
+    expect((await domain).status).toBe(200)
+    expect((await publish).status).toBe(200)
+    const saved = await e.SITES.get<SiteRecord>('site:shop', 'json')
+    // Both are there: the domain that was being saved, and what the publish changed.
+    expect(saved?.domains).toEqual(['www.a.test', 'a.test'])
+    expect(saved?.projectId).toBe('p-new')
+  })
+
   it('saves one change to a site’s domains at a time', async () => {
     onPro()
     const e = env({ 'customer:1': 'cus_1', 'site:shop': site(), 'owner:1:shop': '1' })
