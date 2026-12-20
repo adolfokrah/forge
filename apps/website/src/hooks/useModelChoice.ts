@@ -22,6 +22,8 @@ export function useModelChoice(current: number): {
   permission: number
   /** Each chat's AI tile, for the sidebar. */
   tiles: string[]
+  /** Each chat's model name, for the sidebar's second line. */
+  models: string[]
   choosePlan: (plan: MockPlan) => void
   chooseModel: (model: string) => void
   chooseEffort: (effort: MockEffort) => void
@@ -35,6 +37,7 @@ export function useModelChoice(current: number): {
   return {
     ...now,
     tiles: choices.map((c) => c.plan.tile),
+    models: choices.map((c) => c.model),
     choosePlan: (next) => {
       if (next.signedIn) change({ plan: next, model: next.models[0].name })
     },

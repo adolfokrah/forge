@@ -1,6 +1,6 @@
 /**
  * What the Forge window on the homepage shows: the Strada sneaker shop (the same shop as the
- * desktop app's tour), its three chats, the AI plans in the model picker, and the shop's
+ * desktop app's tour), its chats, the AI plans in the model picker, and the shop's
  * pages on the Design board. **Bold** marks a highlight in a reply.
  */
 
@@ -11,7 +11,7 @@ export type MockItem =
   | { kind: 'me' | 'ai' | 'live'; text: string }
   | { kind: 'steps'; list: string[] }
   | { kind: 'todo'; list: string[]; done: number }
-  | { kind: 'card'; title: string; sub: string; tab: MockTab }
+  | { kind: 'card'; title: string; sub: string; tab: MockTab; page?: StradaPageId }
   | { kind: 'acts' }
 
 /** A chat in the sidebar. Each keeps its own AI plan and model, like the app's chats. */
@@ -52,7 +52,7 @@ export const MOCK_CHATS: MockChat[] = [
         done: 4
       },
       { kind: 'ai', text: 'Your Strada shop is live in the preview, built from those pages. Try adding a pair to the bag.' },
-      { kind: 'card', title: 'Home', sub: '/', tab: 'preview' },
+      { kind: 'card', title: 'Shop', sub: '/shop', tab: 'preview', page: 'shop' },
       { kind: 'acts' }
     ]
   },
@@ -66,6 +66,71 @@ export const MOCK_CHATS: MockChat[] = [
       { kind: 'me', text: 'Tell people returns are free, right under the hero.' },
       { kind: 'ai', text: 'Added **Free returns within 30 days** under the hero.' },
       { kind: 'card', title: 'Home', sub: '/', tab: 'preview' },
+      { kind: 'acts' }
+    ]
+  },
+  {
+    title: 'Size guide page',
+    tab: 'preview',
+    age: '2d',
+    plan: 'ChatGPT',
+    model: 'GPT-5.5',
+    items: [
+      { kind: 'me', text: 'Add a size guide to the product page, with a table in EU and US sizes.' },
+      { kind: 'ai', text: 'Added a **Size guide** link under the sizes that opens a table with EU, US and foot length in cm.' },
+      { kind: 'card', title: 'Product', sub: '/product', tab: 'preview', page: 'product' },
+      { kind: 'acts' }
+    ]
+  },
+  {
+    title: 'Shop filters',
+    tab: 'design',
+    age: '3d',
+    plan: 'Gemini',
+    model: 'Gemini 3 Pro',
+    items: [
+      { kind: 'me', text: 'Sketch filters for the shop page: size, colour and price.' },
+      { kind: 'ai', text: 'Sketched **filters** for the shop: size, colour and price, on a side panel that folds away on phones.' },
+      { kind: 'card', title: 'Shop', sub: 'Design', tab: 'design', page: 'shop' },
+      { kind: 'acts' }
+    ]
+  },
+  {
+    title: 'Fix the bag total',
+    tab: 'preview',
+    age: '5d',
+    plan: 'Claude',
+    model: 'Sonnet 5.5',
+    items: [
+      { kind: 'me', text: 'The bag total ignores the free-delivery threshold. Can you fix it?' },
+      { kind: 'ai', text: 'Fixed. Delivery now shows **Free** once the bag reaches €100, and the total updates with it.' },
+      { kind: 'card', title: 'Bag', sub: '/bag', tab: 'preview', page: 'bag' },
+      { kind: 'acts' }
+    ]
+  },
+  {
+    title: 'Translate to Portuguese',
+    tab: 'preview',
+    age: '1w',
+    plan: 'DeepSeek',
+    model: 'DeepSeek V4 Pro',
+    items: [
+      { kind: 'me', text: 'Add a Portuguese version of the shop, with a language switch in the header.' },
+      { kind: 'ai', text: 'Done. The header has a **PT / EN** switch, and every page now reads in Portuguese.' },
+      { kind: 'card', title: 'Home', sub: '/pt', tab: 'preview' },
+      { kind: 'acts' }
+    ]
+  },
+  {
+    title: 'Alt text for the photos',
+    tab: 'preview',
+    age: '2w',
+    plan: 'OpenCode',
+    model: 'Big Pickle',
+    items: [
+      { kind: 'me', text: 'Add short alt text to every photo on the product page.' },
+      { kind: 'ai', text: 'Added alt text to all **6 product photos**, like “Strada 02 in road blue, side view”.' },
+      { kind: 'card', title: 'Product', sub: '/product', tab: 'preview', page: 'product' },
       { kind: 'acts' }
     ]
   }

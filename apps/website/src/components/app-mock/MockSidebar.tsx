@@ -1,4 +1,4 @@
-import { Folder, MagnifyingGlass, Plug, Plus, Sidebar } from '@phosphor-icons/react'
+import { CircleNotch, Folder, MagnifyingGlass, Plug, Plus, Sidebar } from '@phosphor-icons/react'
 import { MOCK_CHATS } from '../../content/app-mock'
 import type { MockView } from '../../content/app-mock-pages'
 import { AiAccounts } from './AiAccounts'
@@ -10,6 +10,7 @@ export function MockSidebar({
   setView,
   current,
   tiles,
+  models,
   onOpen
 }: {
   view: MockView
@@ -17,6 +18,8 @@ export function MockSidebar({
   current: number
   /** Each chat's AI tile: the AI of its latest reply, like the app. */
   tiles: string[]
+  /** Each chat's model name, shown under its title. */
+  models: string[]
   onOpen: (i: number) => void
 }): React.JSX.Element {
   const page = (id: MockView) => ({
@@ -35,9 +38,12 @@ export function MockSidebar({
           <span className="size-3 rounded-full bg-[#28c840]" />
         </span>
         <span className={TOP_BUTTON}><Sidebar /></span>
-        <span className={TOP_BUTTON}><MagnifyingGlass /></span>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-0.5 px-2">
+      <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 [scrollbar-width:none]">
+        <span className={`${ROW} mb-1 bg-(--am-ink-2) hover:bg-(--am-hover)`}>
+          <MagnifyingGlass /> Search
+          <span className="ml-auto shrink-0 text-[13px] text-(--am-faint)">⌘K</span>
+        </span>
         <span className={ROW}><Plus /> New chat</span>
         <button {...page('projects')}><Folder /> Projects</button>
         <button {...page('connectors')}><Plug /> Connectors</button>
@@ -53,13 +59,18 @@ export function MockSidebar({
             aria-current={view === 'project' && i === current}
             onClick={() => onOpen(i)}
           >
-            <img src={tiles[i]} alt="" className="size-[15px] shrink-0 rounded-[4px]" />
-            <span className="min-w-0 flex-1 truncate">{chat.title}</span>
-            {chat.age ? (
-              <span className="ml-auto shrink-0 text-[13px] text-(--am-faint)">{chat.age}</span>
-            ) : (
-              <span className="size-[7px] shrink-0 rounded-full bg-(--am-brand)" title="Working" />
-            )}
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="truncate">{chat.title}</span>
+              <span className="flex items-center gap-1.5 text-[12px] leading-[1.3] text-(--am-faint)">
+                <img src={tiles[i]} alt="" className="size-[13px] shrink-0 rounded-[4px]" />
+                <span className="min-w-0 flex-1 truncate">{models[i]}</span>
+                {chat.age ? (
+                  <span className="shrink-0">{chat.age}</span>
+                ) : (
+                  <CircleNotch className="size-[12px] shrink-0" aria-label="Working" />
+                )}
+              </span>
+            </span>
           </button>
         ))}
       </div>

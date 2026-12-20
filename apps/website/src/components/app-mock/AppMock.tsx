@@ -48,6 +48,7 @@ export function AppMock(): React.JSX.Element {
           setView={setView}
           current={chats.current}
           tiles={choice.tiles}
+          models={choice.models}
           onOpen={(i) => {
             chats.openChat(i)
             setView('project')

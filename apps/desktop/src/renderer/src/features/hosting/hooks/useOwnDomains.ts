@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { UseMutationResult } from '@tanstack/react-query'
-import type { SiteDomain, SiteDomains } from '@shared/models'
+import type { SiteDomains } from '@shared/models'
 import {
   useDomainChange,
   useDomainCheck,
@@ -9,7 +9,7 @@ import {
   type HostingError
 } from '@renderer/queries/hosting'
 import { useUi } from '@renderer/stores/ui'
-import { domainUnits, pairedWith } from '@shared/domain-pairs'
+import { domainUnits } from '@shared/domain-pairs'
 import { needsRecords } from '../lib/domain-steps'
 
 /** The site's own domains (Pro): connecting, checking and removing them, and its per-site limit. */
@@ -34,11 +34,9 @@ export function useOwnDomains(
   used: number
   /** Pro's custom domains are per site: this site has used them all. */
   siteFull: boolean
-  /** The other half of a domain's pair (www or bare), which Remove takes too. */
-  partnerOf: (d: SiteDomain) => string | null
   canAdd: boolean
-  /** The first domain still waiting on its records: the footer's Check now checks it. */
-  waiting: string | null
+  /** The domains still waiting on their records (a pair's two halves): the footer's Check now checks them. */
+  waiting: string[]
   checking: boolean
   openDomain: (hostname: string) => void
   /** The site's name on Forge (forge-website), for the dialog's line. */
@@ -113,9 +111,10 @@ export function useOwnDomains(
     isPro,
     used,
     siteFull,
-    partnerOf: (d) => (info ? pairedWith(info.domains, d) : null),
     canAdd,
-    waiting: info?.domains.find((d) => needsRecords(d) && d.state !== 'failed')?.hostname ?? null,
+    waiting:
+      info?.domains.filter((d) => needsRecords(d) && d.state !== 'failed').map((d) => d.hostname) ??
+      [],
     checking: check.isPending,
     siteName: siteName ?? null,
     // The dialog closes first: the site may open in Forge's browser, behind it.

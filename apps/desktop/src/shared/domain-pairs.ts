@@ -17,3 +17,10 @@ export function domainUnits(domains: Domain[]): number {
 export function pairedWith(domains: Domain[], d: Domain): string | null {
   return domains.find((o) => o.hostname !== d.hostname && unitOf(o) === unitOf(d))?.hostname ?? null
 }
+
+/** The domains grouped by what they count as: a bare domain and its www are one group, in the order listed. */
+export function groupDomains<T extends Domain>(domains: T[]): T[][] {
+  const groups = new Map<string, T[]>()
+  for (const d of domains) groups.set(unitOf(d), [...(groups.get(unitOf(d)) ?? []), d])
+  return [...groups.values()]
+}
