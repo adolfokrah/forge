@@ -1,6 +1,3 @@
-// The app's own font (Google Sans Flex). Its CSS comes with this lazy chunk, after the first
-// paint; the feature cards on the home page use it from here too.
-import '@fontsource-variable/google-sans-flex'
 import { useRef, useState } from 'react'
 import { MOCK_CHATS } from '../../content/app-mock'
 import type { MockView } from '../../content/app-mock-pages'
@@ -41,7 +38,7 @@ export function AppMock(): React.JSX.Element {
       className="max-sm:-mx-5 max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:-my-10 max-sm:px-5 max-sm:py-10 max-sm:[scrollbar-width:none]"
     >
       <div
-        className="am am-font flex overflow-hidden rounded-[14px] border border-[#2c2c30] bg-(--am-ink) shadow-[0_-1px_0_rgb(255_255_255/0.25),0_-30px_120px_-40px_rgb(255_255_255/0.25),0_40px_120px_-40px_#000]"
+        className="am am-font flex overflow-hidden rounded-[14px] border border-[#2c2c30] bg-(--am-window) shadow-[0_-1px_0_rgb(255_255_255/0.25),0_-30px_120px_-40px_rgb(255_255_255/0.25),0_40px_120px_-40px_#000]"
         role="region"
         aria-label="Try Forge: a sample project, the Strada sneaker shop"
         style={{ width: WIDTH, height: HEIGHT, zoom: fit.scale }}
@@ -58,7 +55,7 @@ export function AppMock(): React.JSX.Element {
           }}
         />
         {view !== 'project' && (
-          <div className="flex min-w-0 flex-1 p-2">
+          <div className="flex min-w-0 flex-1">
             <div className={`${CARD} flex min-w-0 flex-1`}>
               {view === 'projects' ? (
                 <div className="min-w-0 flex-1">
@@ -70,8 +67,8 @@ export function AppMock(): React.JSX.Element {
             </div>
           </div>
         )}
-        <div className="flex min-w-0 flex-1 gap-2 p-2" hidden={view !== 'project'}>
-          <div className={`${CARD} relative z-10 flex w-[424px] shrink-0 overflow-visible!`}>
+        <div className="flex min-w-0 flex-1" hidden={view !== 'project'}>
+          <div className={`${CARD} relative z-10 flex w-[372px] shrink-0 overflow-visible!`}>
             <MockChat
               title={MOCK_CHATS[chats.current].title}
               items={chats.items}

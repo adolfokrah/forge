@@ -29,7 +29,7 @@ export function MockSidebar({
     onClick: () => setView(id)
   })
   return (
-    <aside className="flex h-full w-[216px] shrink-0 flex-col bg-(--am-ink)">
+    <aside className="flex h-full w-[248px] shrink-0 flex-col bg-(--am-window)">
       <div className="flex items-center gap-0.5 px-3 py-2.5">
         {/* The Mac window buttons: close, minimise, full screen. */}
         <span className="mr-3 ml-1 flex gap-2" aria-hidden="true">
@@ -37,10 +37,11 @@ export function MockSidebar({
           <span className="size-3 rounded-full bg-[#febc2e]" />
           <span className="size-3 rounded-full bg-[#28c840]" />
         </span>
+        <b className="mr-auto text-[14px] font-medium text-(--am-paper)">ForgeAi</b>
         <span className={TOP_BUTTON}><Sidebar /></span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 [scrollbar-width:none]">
-        <span className={`${ROW} mb-1 bg-(--am-ink-2) hover:bg-(--am-hover)`}>
+        <span className={`${ROW} mb-1 bg-(--am-ink-3) hover:bg-(--am-ink-3)`}>
           <MagnifyingGlass /> Search
           <span className="ml-auto shrink-0 text-[13px] text-(--am-faint)">⌘K</span>
         </span>

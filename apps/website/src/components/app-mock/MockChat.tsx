@@ -42,7 +42,7 @@ export function MockChat({
 
   return (
     <aside className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
-      <header className="flex h-[48px] flex-none items-center gap-2 pr-2.5 pl-4">
+      <header className="flex h-[42px] flex-none border-b border-(--am-line) items-center gap-2 pr-2.5 pl-4">
         <b className="min-w-0 flex-1 truncate text-[15px] font-medium">{title}</b>
         <span className={ICON_BUTTON}>
           <DotsThree weight="bold" />
@@ -59,7 +59,7 @@ export function MockChat({
         </div>
       </div>
       <form className="flex-none px-3 pb-3" onSubmit={submit}>
-        <div className="rounded-[16px] border border-(--am-line-strong) bg-(--am-ink-2) px-3 pt-3 pb-2 shadow-[0_-20px_40px_-20px_#000] focus-within:border-white/30">
+        <div className="rounded-[16px] border border-(--am-line-strong) bg-(--am-composer) px-3 pt-3 pb-2 focus-within:border-white/30">
           <textarea
             ref={input}
             rows={2}

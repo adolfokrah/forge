@@ -60,7 +60,7 @@ export function MockMessage({
   switch (item.kind) {
     case 'me':
       return (
-        <div className="ml-auto max-w-[85%] rounded-[14px] border border-(--am-line-strong) bg-(--am-ink-2) px-4 py-2.5 leading-[1.45]">
+        <div className="ml-auto max-w-[85%] rounded-[14px] bg-(--am-ink-3) px-4 py-2.5 leading-[1.45]">
           {item.text}
         </div>
       )
