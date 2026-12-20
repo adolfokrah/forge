@@ -1,10 +1,15 @@
-import { Link } from '@tanstack/react-router'
 import { ALL_OS, OS_LABEL, type Os } from '../../lib/os'
 import { d } from '../../lib/style'
 import { OS_ICON } from '../icons/os-icons'
 
 /** Switches the install steps between systems without downloading anything. */
-export function SystemSwitch({ os }: { os: Os }): React.JSX.Element {
+export function SystemSwitch({
+  os,
+  onPick
+}: {
+  os: Os
+  onPick: (os: Os) => void
+}): React.JSX.Element {
   return (
     <div
       className="blur-in mt-6 inline-flex gap-0.5 rounded-[10px] border border-line bg-ink-2 p-1"
@@ -16,11 +21,13 @@ export function SystemSwitch({ os }: { os: Os }): React.JSX.Element {
         const Icon = OS_ICON[o]
         const on = o === os
         return (
-          <Link
+          <a
             key={o}
-            to="/install"
-            search={{ os: o }}
-            replace
+            href={`/install?os=${o}`}
+            onClick={(e) => {
+              e.preventDefault()
+              onPick(o)
+            }}
             role="tab"
             aria-selected={on}
             className={`flex items-center gap-1.5 rounded-[7px] px-3.5 py-2 text-[13px] transition-colors ${
@@ -29,7 +36,7 @@ export function SystemSwitch({ os }: { os: Os }): React.JSX.Element {
           >
             <Icon className="size-3.5" />
             {OS_LABEL[o]}
-          </Link>
+          </a>
         )
       })}
     </div>

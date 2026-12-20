@@ -1,3 +1,4 @@
+import { IMG } from '../../../lib/showcase-image'
 import { Frame } from '../parts/Frame'
 import { Slides } from '../parts/Slides'
 import { Swap } from '../parts/Swap'
@@ -19,7 +20,7 @@ export function Bakery(): React.JSX.Element {
       <p className="ms-levain__kicker">Baked at 5am in small batches</p>
       <h3 className="ms-levain__name">Levain</h3>
       <div className="ms-levain__card ms-glass">
-        <div className="ms-levain__thumb" />
+        <img className="ms-levain__thumb" src={IMG('bakery-1')} alt="" loading="lazy" decoding="async" />
         <Swap
           n={2}
           items={[

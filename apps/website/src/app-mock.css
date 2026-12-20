@@ -18,12 +18,15 @@
   --am-dim: #5d5d63;
   --am-brand: #2f71e3;
   --am-canvas: #2e2e30;
-  font-family: "Google Sans Flex", "Google Sans", system-ui, -apple-system, sans-serif;
+  font-family: system-ui, -apple-system, sans-serif;
   font-size: 14px;
   color: var(--am-paper);
   text-align: left;
   -webkit-font-smoothing: antialiased;
 }
+/* The app's font, only on drawings already running in the browser: text in the page's
+   first HTML then never downloads it before the first paint (font loaded by AppMock). */
+.am.am-font { font-family: "Google Sans Flex Variable", "Google Sans Flex", "Google Sans", system-ui, -apple-system, sans-serif; }
 .am button { cursor: pointer; }
 .am :focus-visible { outline: 2px solid var(--am-brand); outline-offset: 1px; }
 .am textarea:focus-visible { outline: none; }

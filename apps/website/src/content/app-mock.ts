@@ -223,24 +223,24 @@ export const MOCK_PERMISSIONS = [
 export type StradaProduct = { photo: string; name: string; sub: string; price: string }
 
 export const STRADA_PRODUCTS: StradaProduct[] = [
-  { photo: 'model-grey.jpg', name: 'Strada Court – Everyday', sub: '3 colours', price: '€149' },
-  { photo: 'model-stool.jpg', name: 'Strada 02 – Road', sub: '4 colours', price: '€179' },
-  { photo: 'model-orange.jpg', name: 'Strada Low – Canvas', sub: '2 colours', price: '€99' },
-  { photo: 'pair-red.jpg', name: 'Strada Pace – Light', sub: '3 colours', price: '€169' }
+  { photo: 'model-grey.webp', name: 'Strada Court – Everyday', sub: '3 colours', price: '€149' },
+  { photo: 'model-stool.webp', name: 'Strada 02 – Road', sub: '4 colours', price: '€179' },
+  { photo: 'model-orange.webp', name: 'Strada Low – Canvas', sub: '2 colours', price: '€99' },
+  { photo: 'pair-red.webp', name: 'Strada Pace – Light', sub: '3 colours', price: '€169' }
 ]
 
 export const STRADA_MORE: StradaProduct[] = [
-  { photo: 'pair-dark.jpg', name: 'Strada Night – Trail', sub: '2 colours', price: '€189' },
-  { photo: 'pair-stripes.jpg', name: 'Strada Stripe – Retro', sub: '3 colours', price: '€119' },
-  { photo: 'model-white.jpg', name: 'Strada High – Leather', sub: '2 colours', price: '€129' },
-  { photo: 'run-sunset.jpg', name: 'Strada 02 – Night run', sub: '1 colour', price: '€179' }
+  { photo: 'pair-dark.webp', name: 'Strada Night – Trail', sub: '2 colours', price: '€189' },
+  { photo: 'pair-stripes.webp', name: 'Strada Stripe – Retro', sub: '3 colours', price: '€119' },
+  { photo: 'model-white.webp', name: 'Strada High – Leather', sub: '2 colours', price: '€129' },
+  { photo: 'run-sunset.webp', name: 'Strada 02 – Night run', sub: '1 colour', price: '€179' }
 ]
 
 /** The home page's "Shop by activity" tiles. */
 export const STRADA_TILES = [
-  { name: 'Road running', count: '14 pairs', photo: 'run-sunset.jpg' },
-  { name: 'Everyday', count: '22 pairs', photo: 'model-white.jpg' },
-  { name: 'Trail', count: '8 pairs', photo: 'pair-dark.jpg' }
+  { name: 'Road running', count: '14 pairs', photo: 'run-sunset.webp' },
+  { name: 'Everyday', count: '22 pairs', photo: 'model-white.webp' },
+  { name: 'Trail', count: '8 pairs', photo: 'pair-dark.webp' }
 ]
 
 export const STRADA_DETAILS: [string, string][] = [

@@ -55,7 +55,7 @@ function Home(): React.JSX.Element {
         </div>
         <div
           className="absolute top-0 right-0 bottom-0 left-[377px] bg-cover bg-center"
-          style={{ backgroundImage: stradaPhoto('run-bridge.jpg') }}
+          style={{ backgroundImage: stradaPhoto('run-bridge.webp') }}
         />
       </div>
       <div className="mt-[17px]">
@@ -70,7 +70,7 @@ function Product(): React.JSX.Element {
     <div className="grid grid-cols-[1.15fr_1fr] gap-[30px] px-[24px] pt-[20px]">
       <div
         className="h-[290px] rounded-[6px] bg-cover bg-center"
-        style={{ backgroundImage: stradaPhoto('pair-stripes.jpg') }}
+        style={{ backgroundImage: stradaPhoto('pair-stripes.webp') }}
       />
       <div className="pt-[40px]">
         <p className="text-[8px] text-[#6c6c6c]">Road running</p>

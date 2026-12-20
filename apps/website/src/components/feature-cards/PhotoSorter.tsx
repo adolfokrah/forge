@@ -7,12 +7,12 @@ const SORTED: [string, number][] = [
 ]
 
 const PHOTOS: [string, string][] = [
-  ['run-sunset.jpg', '2026-12-14 Evening run.jpg'],
-  ['run-bridge.jpg', '2026-12-14 Bridge.jpg'],
-  ['pair-red.jpg', '2026-12-12 Red pair.jpg'],
-  ['model-orange.jpg', '2026-12-12 Studio 1.jpg'],
-  ['pair-stripes.jpg', '2026-12-09 Stripes.jpg'],
-  ['model-white.jpg', '2026-12-09 Studio 2.jpg']
+  ['run-sunset.webp', '2026-12-14 Evening run.jpg'],
+  ['run-bridge.webp', '2026-12-14 Bridge.jpg'],
+  ['pair-red.webp', '2026-12-12 Red pair.jpg'],
+  ['model-orange.webp', '2026-12-12 Studio 1.jpg'],
+  ['pair-stripes.webp', '2026-12-09 Stripes.jpg'],
+  ['model-white.webp', '2026-12-09 Studio 2.jpg']
 ]
 
 const HEADING =

@@ -88,7 +88,7 @@ export function MockDock({
       </button>
       <button
         type="button"
-        aria-label="Fit everything"
+        aria-label={`${Math.round(zoom * 100)}%, fit everything`}
         className="h-8 rounded-[8px] px-1.5 text-[13px] text-(--am-muted) tabular-nums hover:bg-(--am-ink-3) hover:text-(--am-paper)"
         onClick={onFit}
       >

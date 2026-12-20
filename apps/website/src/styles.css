@@ -4,7 +4,7 @@
 @import "./strada.css";
 
 @theme {
-  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif;
 
   --color-ink: #070707;
   --color-ink-2: #0f0f0f;
@@ -234,8 +234,10 @@ details > summary::-webkit-details-marker {
   animation: blur-in 1000ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   animation-delay: var(--d, 0ms);
 }
+/* Starts faint, not invisible: the browser then counts the hero text as painted at once
+   (Largest Contentful Paint), instead of when its fade-in ends. */
 @keyframes blur-in {
-  from { opacity: 0; filter: blur(14px); transform: translateY(14px); }
+  from { opacity: 0.2; filter: blur(14px); transform: translateY(14px); }
 }
 
 [data-reveal] {

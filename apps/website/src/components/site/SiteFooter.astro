@@ -1,0 +1,44 @@
+---
+import { FOOTER_LINKS } from '../../content/site'
+
+/* The footer on every page. Its "Download" link starts Forge for this computer and opens
+   the install steps, like the buttons (set once the page knows the computer). */
+---
+
+<footer class="border-t border-line px-5 py-14 sm:px-8">
+  <div class="mx-auto flex max-w-6xl flex-col gap-10 sm:flex-row sm:items-start sm:justify-between">
+    <div>
+      <a href="/" class="flex items-center gap-2.5">
+        <img src="/logo.webp" alt="" width="20" height="20" class="size-5" loading="lazy" />
+        <span class="font-semibold tracking-tight">ForgeAi</span>
+      </a>
+      <p class="mt-3 max-w-[34ch] text-sm text-faint">Free website building by conversation.</p>
+    </div>
+    <div class="grid grid-cols-2 gap-x-16 gap-y-3 text-sm">
+      {
+        FOOTER_LINKS.map((l) =>
+          l.href === 'download' ? (
+            <a href="/#download" data-download-link class="text-muted transition-colors hover:text-paper">
+              {l.label}
+            </a>
+          ) : (
+            <a href={l.href} class="text-muted transition-colors hover:text-paper">
+              {l.label}
+            </a>
+          )
+        )
+      }
+    </div>
+  </div>
+  <p class="mx-auto mt-14 max-w-6xl text-[13px] text-faint">© {new Date().getFullYear()} ForgeAi</p>
+</footer>
+
+<script>
+  import { detectOs } from '../../lib/detect-os'
+  import { installHref } from '../../lib/install-links'
+
+  const os = detectOs()
+  if (os)
+    for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-download-link]'))
+      a.href = installHref(os)
+</script>

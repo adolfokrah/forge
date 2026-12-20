@@ -11,7 +11,7 @@ export function Gallery(): React.JSX.Element {
             data-reveal
             className="max-w-lg text-4xl leading-[1.1] font-light tracking-[-0.03em] text-balance sm:text-5xl"
           >
-            Sites you could finish this weekend
+            Apps you could finish this weekend
           </h2>
           <p
             data-reveal

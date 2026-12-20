@@ -10,7 +10,7 @@ export function StradaProduct({ add }: { add?: () => void }): React.JSX.Element 
     <section className="sd-page">
       <div className="sd-crumbs">Home / Running / Strada 02 – Road</div>
       <div className="sd-product">
-        <div className="sd-product-photo" style={{ backgroundImage: stradaPhoto('model-stool.jpg') }} />
+        <div className="sd-product-photo" style={{ backgroundImage: stradaPhoto('model-stool.webp') }} />
         <div className="sd-product-info">
           <h1>Strada 02 – Road</h1>
           <span className="sd-price">€179</span>

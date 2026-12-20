@@ -2,6 +2,19 @@
 
 Dark, quiet, Linear/Resend-like. Keep new pages consistent with these.
 
+## Name
+- The website calls the product ForgeAi (exactly that spelling, also at the start of a sentence). Only what names the installed app keeps "Forge": installer files (Forge.dmg, Forge-Setup.exe), the app in Applications or the Start menu ("Open Forge"), app menu paths and button labels (Settings › Forge, "Let Forge fix it"), and everything inside the drawings of the app (the hero Forge window, feature cards, install art).
+
+## Stack and speed
+- Astro, built to static pages (src/pages/*.astro, wrapped in src/layouts/Layout.astro with each page's title and description). Forge publishes dist/ as plain files: no server code.
+- Sections are React components rendered to HTML at build time. Only parts people interact with load React, as islands: download buttons (client:afterpaint in the nav and hero, client:visible lower down), the feature showcase (client:visible), the hero tower (client:media, desktop only), the install page (client:only) and the hero Forge window (client:afterpaint). client:afterpaint is our own directive (src/directives/after-paint.ts, added in astro.config.mjs): the island's code is fetched only after the first paint, so React never competes with the hero on phones. Use it, not client:idle or client:load, for anything in the first screen.
+- A React component inside another React component can't be its own island, so sections holding a download button are .astro files (SiteNav, SiteFooter, Hero, Pricing, FinalCta, ClosingPanel).
+- The hero Forge window (AppMockLazy) is rendered as a same-size placeholder in the HTML; its island starts after the first paint (client:afterpaint, never client:only or client:idle, so React stays out of the first paint) and loads the real window once the page has loaded and it is near the screen. The feature cards draw their contents once their section's island starts (useMounted). Keep heavy photos and fonts out of the first load.
+- Fonts are self-hosted with Fontsource (Geist, Google Sans Flex, Instrument Serif, Archivo Black); no Google Fonts links. The Geist file is preloaded in the layout. Instrument Serif and Archivo Black (the example sites in the gallery) are only switched on when the gallery comes near (--ms-serif / --ms-display in showcase.css, .fonts-on set by src/scripts/gallery-fonts.ts), so they never load with the first screen; use those variables, not the font names, in showcase.css.
+- Every image is WebP (the site and the Design board frames), except favicon.png and apple-touch-icon.png, which browsers and iPhones expect as PNG. Drop a new JPEG or PNG in public/, run pnpm images to make its WebP (photos are capped at the width the site needs), point the code at the .webp and delete the original.
+- Every hero fade-in (.blur-in) starts faint (opacity 0.2), never invisible, so the browser counts the hero text as painted at once (Largest Contentful Paint). Text that starts at opacity 0 only counts when its fade ends, which cost about 3 seconds on phones.
+- Check speed with Lighthouse (mobile) on a production build (pnpm build, then astro preview). The home page scores 100 on phone and desktop; nothing may load before the first paint except the page, its inline CSS, the Geist font and the small hero logos.
+
 ## Colour (Tailwind theme tokens in src/styles.css)
 - ink #070707 (page), ink-2 #0f0f0f, ink-3 #171717 (raised surfaces), line #222222
 - paper #ededed (text), muted #a0a0a0, faint #858585 (small print)
@@ -26,9 +39,9 @@ Dark, quiet, Linear/Resend-like. Keep new pages consistent with these.
 - Every page uses SiteNav (Features, Pricing, About, GitHub stars, download button) and SiteFooter.
 - Download buttons never link to files directly: they go to /install?os=…&download=1, which starts the file and shows the install steps. Use installHref(os, file) (src/lib/install-links.ts) for new links. /install is only shown after a download click (remembered for the browser tab); opened on its own it redirects home, and it is noindex. The footer "Download" link works like the buttons (install page for this computer); only phones fall back to /#download.
 - ClosingPanel: the rounded ink-2 panel with "Bring the first sentence…" and both buttons, for the end of inner pages.
-- Motion helpers: BlurWords (src/components/BlurWords.tsx) and useReveal (src/hooks/useReveal.ts).
+- Motion helpers: BlurWords (src/components/BlurWords.tsx) and the scroll reveal (src/scripts/reveal.ts, started in the layout).
 
 ## Inner pages
 - About (/about): centred opening (eyebrow, h1 96px max 14ch, lead 52ch); photo (560px, radius 12) beside the story at 5fr / 6fr with a 2px paper-coloured left-border pull quote at 30px light; three big facts (56px light) in a lined grid; ClosingPanel.
 - Install (/install?os=mac|windows|linux): centred title, system switch (rounded segmented control on ink-2), three step cards (260px drawing area on a soft radial ink gradient, then number, title, text), then "Download didn't start?" with every file.
-- Photos are saved in public/<page>/ with a CREDITS.md next to them; never hotlink.
+- Photos are saved as WebP in public/<page>/ with a CREDITS.md next to them; never hotlink.

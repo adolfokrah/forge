@@ -20,7 +20,7 @@ export const DescribeCard = (): React.JSX.Element => (
       <div className="flex flex-col gap-[14px] px-[9px] text-[14px]">
         <div
           className="ml-auto h-[78px] w-[78px] rounded-[8px] border border-(--am-line-strong) bg-cover bg-center"
-          style={{ backgroundImage: stradaPhoto('run-sunset.jpg') }}
+          style={{ backgroundImage: stradaPhoto('run-sunset.webp') }}
         />
         <div className="-mt-[6px] ml-auto max-w-[300px] rounded-[14px] bg-(--am-ink-3) px-[12px] py-[9px] leading-[1.45]">
           Add a summer sale banner above the shoes, with this photo

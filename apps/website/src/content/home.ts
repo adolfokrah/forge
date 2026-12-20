@@ -47,20 +47,20 @@ export const showcase: {
   {
     id: 'describe',
     title: 'Describe it, and watch it get built',
-    body: 'Type what you want in the chat box, the way you’d explain it to a friend. Add a photo, a screenshot or a link to a site you like. Forge builds it while you watch, and when it’s done a card in the chat opens what it made.',
+    body: 'Type what you want in the chat box, the way you’d explain it to a friend. Add a photo, a screenshot or a link to a site you like. ForgeAi builds it while you watch, and when it’s done a card in the chat opens what it made.',
     image:
       'Chat box with a typed request and an attached screenshot, the preview updating beside it',
     points: [
       'Attach photos, screenshots and PDFs',
       'Paste a link to a site you like as a starting point',
-      'A card in the chat opens whatever Forge just made',
+      'A card in the chat opens whatever ForgeAi just made',
       'Switch between Claude, ChatGPT, DeepSeek, Gemini, Grok and Muse models, or choose from OpenCode’s wide range, including free options'
     ]
   },
   {
     id: 'design',
     title: 'Try ideas side by side',
-    body: 'Not sure what you want yet? Ask for a few options. Forge sketches them on the Design board, next to each other, without touching your site. Change any of them by pointing and asking, then build the one you like.',
+    body: 'Not sure what you want yet? Ask for a few options. ForgeAi sketches them on the Design board, next to each other, without touching your site. Change any of them by pointing and asking, then build the one you like.',
     image: 'The Design board with three layouts side by side, one picked',
     points: [
       'Several options side by side, in your own style',
@@ -71,11 +71,11 @@ export const showcase: {
   {
     id: 'phone',
     title: 'Make a mobile app, and try it on your phone',
-    body: 'Describe an app for iPhone and Android. Forge builds it and shows a QR code: scan it and the app opens on your own phone, then updates by itself as Forge works. Need a website for it too? Both can live in one project.',
+    body: 'Describe an app for iPhone and Android. ForgeAi builds it and shows a QR code: scan it and the app opens on your own phone, then updates by itself as ForgeAi works. Need a website for it too? Both can live in one project.',
     image: 'A QR code that opens the app, beside a phone showing it',
     points: [
       'Scan a QR code to try it on your own phone',
-      'It updates by itself while Forge works',
+      'It updates by itself while ForgeAi works',
       'Get it ready for the App Store and Google Play',
       'A website and a mobile app in one project'
     ]
@@ -83,7 +83,7 @@ export const showcase: {
   {
     id: 'publish',
     title: 'Publish with one click',
-    body: 'Press Publish and your site is online at a free Forge address. Phone and desktop apps go to the App Store, Google Play and the Microsoft Store from the same place. Change something later, publish again, and everyone gets the new version.',
+    body: 'Press Publish and your site is online at a free ForgeAi address. Phone and desktop apps go to the App Store, Google Play and the Microsoft Store from the same place. Change something later, publish again, and everyone gets the new version.',
     image: 'Publish button open, showing the live address of the site',
     stores: true
   }
@@ -105,11 +105,11 @@ export const features = [
   ],
   [
     'Big jobs, step by step',
-    'For a big request, Forge writes a short to-do list first, then works through it one step at a time so you can follow along.'
+    'For a big request, ForgeAi writes a short to-do list first, then works through it one step at a time so you can follow along.'
   ],
   [
     'Tells you when it’s done',
-    'Working in another app or another chat? Forge sends a notification when a reply finishes. Click it to go straight back.'
+    'Working in another app or another chat? ForgeAi sends a notification when a reply finishes. Click it to go straight back.'
   ],
   [
     'Every change is kept',
@@ -168,7 +168,7 @@ export const hostingPlans = [
     price: '$0',
     note: 'per month',
     items: [
-      'Publish 1 site to a free Forge address',
+      'Publish 1 site to a free ForgeAi address',
       'Visitor analytics',
       'Server code up to 3 MB per site',
       '100,000 server requests a month',
@@ -193,36 +193,36 @@ export const hostingPlans = [
 
 export const faqs = [
   [
-    'Is Forge really free?',
-    'Yes. Forge is free for Mac, Windows and Linux, and its source is on GitHub. It works with your Claude, ChatGPT, DeepSeek, Gemini, Grok or Muse plan, or you can choose from OpenCode’s models, including free options. Some models have their own usage limits or costs. Forge hosting is an optional extra for when you want your site online without setting it up yourself.'
+    'Is ForgeAi really free?',
+    'Yes. ForgeAi is free for Mac, Windows and Linux, and its source is on GitHub. It works with your Claude, ChatGPT, DeepSeek, Gemini, Grok or Muse plan, or you can choose from OpenCode’s models, including free options. Some models have their own usage limits or costs. ForgeAi hosting is an optional extra for when you want your site online without setting it up yourself.'
   ],
   [
     'Do I need to know how to code?',
-    'No. Forge is made for people with ideas, not code. You describe what you want in plain words and Forge picks sensible choices for you. The code is there if you’re curious, and you can steer the details if you know them, but you never have to.'
+    'No. ForgeAi is made for people with ideas, not code. You describe what you want in plain words and ForgeAi picks sensible choices for you. The code is there if you’re curious, and you can steer the details if you know them, but you never have to.'
   ],
   [
-    'What do I need to run Forge?',
+    'What do I need to run ForgeAi?',
     'A Mac, Windows or Linux computer and a Claude, ChatGPT, DeepSeek, Gemini, Grok or Muse account (or API key), or OpenCode for access to a wide range of models, including free options.'
   ],
   [
-    'Does Forge charge for the AI?',
-    'Forge does not charge for AI use. You can use your existing Claude, ChatGPT, DeepSeek, Gemini, Grok or Muse plan, or choose a model through OpenCode, including free options. Limits or costs depend on the plan or model you choose.'
+    'Does ForgeAi charge for the AI?',
+    'ForgeAi does not charge for AI use. You can use your existing Claude, ChatGPT, DeepSeek, Gemini, Grok or Muse plan, or choose a model through OpenCode, including free options. Limits or costs depend on the plan or model you choose.'
   ],
   [
-    'What can I make with Forge?',
+    'What can I make with ForgeAi?',
     'Websites and web apps, mobile apps for iPhone and Android, desktop apps for Mac, Windows and Linux, designs to compare before you build, and videos like launch films and promos. A website and a mobile app can share one project.'
   ],
   [
     'How do I try a mobile app?',
-    'Forge shows a QR code. Install the free Expo Go app on your phone, scan the code, and your app opens on the phone. It updates by itself as Forge works. When it’s ready, Forge helps you get it onto the App Store and Google Play.'
+    'ForgeAi shows a QR code. Install the free Expo Go app on your phone, scan the code, and your app opens on the phone. It updates by itself as ForgeAi works. When it’s ready, ForgeAi helps you get it onto the App Store and Google Play.'
   ],
   [
     'How do I share a desktop app?',
-    'Ask Forge for installers. It makes one for the computer you’re on: a .dmg on a Mac, an .exe on Windows, an AppImage on Linux. Send it to anyone and they install your app like any other.'
+    'Ask ForgeAi for installers. It makes one for the computer you’re on: a .dmg on a Mac, an .exe on Windows, an AppImage on Linux. Send it to anyone and they install your app like any other.'
   ],
   [
     'Who owns what I make?',
-    'You do. Every project is a folder of ordinary code on your computer. Save it to GitHub, host it with Forge, or host it anywhere else.'
+    'You do. Every project is a folder of ordinary code on your computer. Save it to GitHub, host it with ForgeAi, or host it anywhere else.'
   ],
   [
     'Can my site take payments or have accounts?',
@@ -230,6 +230,6 @@ export const faqs = [
   ],
   [
     'Can I open a project I already have?',
-    'Yes. Open any project from GitHub and Forge works out how to run it, then shows it in the preview like any other site.'
+    'Yes. Open any project from GitHub and ForgeAi works out how to run it, then shows it in the preview like any other site.'
   ]
 ]

@@ -1,3 +1,4 @@
+import { useMounted } from '../../hooks/useMounted'
 import { useWindowScale } from '../../hooks/useWindowScale'
 
 /** The stage's size in the app's own pixels; it's shrunk to fit the showcase column. */
@@ -6,7 +7,8 @@ const H = 800
 
 /**
  * One feature visual: pieces of the Forge app drawn in HTML on a 1000x800 stage, shrunk to
- * fit the card. A still picture: nothing inside can be clicked or focused.
+ * fit the card. A still picture: nothing inside can be clicked or focused. Its pieces are
+ * drawn once the section's island starts, so their photos don't load with the page.
  */
 export function CardStage({
   label,
@@ -29,6 +31,7 @@ export function CardStage({
   children: React.ReactNode
 }): React.JSX.Element {
   const fit = useWindowScale<HTMLDivElement>(W, false)
+  const mounted = useMounted()
   return (
     <div
       ref={fit.ref}
@@ -49,8 +52,8 @@ export function CardStage({
         }
       >
         <div role="img" aria-label={label} style={{ width: W, height: H, zoom: fit.scale }}>
-          <div inert className="am relative h-full w-full select-none">
-            {children}
+          <div inert className="am am-font relative h-full w-full select-none">
+            {mounted && children}
           </div>
         </div>
       </div>

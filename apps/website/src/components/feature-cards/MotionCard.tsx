@@ -13,7 +13,7 @@ export const MotionCard = (): React.JSX.Element => (
   >
     <div
       className="absolute top-[100px] left-[180px] h-[360px] w-[640px] overflow-hidden rounded-[10px] bg-cover bg-center"
-      style={{ backgroundImage: stradaPhoto('run-bridge.jpg') }}
+      style={{ backgroundImage: stradaPhoto('run-bridge.webp') }}
     >
       <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(0_0_0/0.55),rgb(0_0_0/0.1)_70%)]" />
       <div className="absolute top-[200px] left-[40px] text-white">

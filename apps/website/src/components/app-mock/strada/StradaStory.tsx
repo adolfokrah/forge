@@ -4,7 +4,7 @@ import { stradaPhoto } from '../../../content/app-mock'
 export function StradaStory(): React.JSX.Element {
   return (
     <section className="sd-story">
-      <div className="sd-story-photo" style={{ backgroundImage: stradaPhoto('pair-stripes.jpg') }} />
+      <div className="sd-story-photo" style={{ backgroundImage: stradaPhoto('pair-stripes.webp') }} />
       <div className="sd-story-copy">
         <small>Our story</small>
         <h2>Tested on the streets before they reach yours.</h2>

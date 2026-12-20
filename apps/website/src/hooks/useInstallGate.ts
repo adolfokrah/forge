@@ -1,4 +1,3 @@
-import type { UseNavigateResult } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { fileUrl } from '../lib/install-links'
 import type { Search } from '../lib/install-search'
@@ -12,7 +11,7 @@ const DOWNLOADED = 'forge-downloaded'
  */
 export function useInstallGate(
   search: Search,
-  navigate: UseNavigateResult<'/install'>
+  replace: (next: Search) => void
 ): { started: boolean; allowed: boolean } {
   // This page is only for people who just clicked a download button. Arriving from one
   // starts that file once, notes it for this browser tab (so switching systems or a
@@ -33,7 +32,7 @@ export function useInstallGate(
         // storage blocked: the page still shows this time
       }
       startDownload(fileUrl(search.os, search.file))
-      void navigate({ search: { os: search.os, file: search.file }, replace: true })
+      replace({ os: search.os, file: search.file })
       return
     }
     let downloaded = false
@@ -43,8 +42,8 @@ export function useInstallGate(
       // storage blocked: treat as a direct visit
     }
     if (downloaded) setAllowed(true)
-    else void navigate({ to: '/', replace: true })
-  }, [search.download, search.os, search.file, navigate])
+    else location.replace('/')
+  }, [search.download, search.os, search.file, replace])
 
   return { started, allowed }
 }

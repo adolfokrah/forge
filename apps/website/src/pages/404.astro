@@ -1,0 +1,27 @@
+---
+import Layout from '../layouts/Layout.astro'
+import SiteFooter from '../components/site/SiteFooter.astro'
+import SiteNav from '../components/site/SiteNav.astro'
+---
+
+<Layout title="Page not found · ForgeAi" description="This page doesn’t exist." noindex>
+  <SiteNav />
+  <main class="px-5 sm:px-8">
+    <div class="mx-auto flex min-h-[60vh] max-w-6xl flex-col items-center justify-center text-center">
+      <p class="text-xs font-medium tracking-[0.12em] text-faint uppercase">404</p>
+      <h1 class="mt-5 text-5xl leading-[1.02] font-light tracking-[-0.04em] sm:text-7xl">
+        Nothing here
+      </h1>
+      <p class="mt-5 max-w-[40ch] text-lg text-muted text-pretty">
+        The page may have moved. Everything about ForgeAi starts on the homepage.
+      </p>
+      <a
+        href="/"
+        class="mt-9 inline-flex h-11 items-center rounded-lg bg-paper px-5 text-[15px] font-medium text-ink transition-colors hover:bg-white"
+      >
+        Go to the homepage
+      </a>
+    </div>
+  </main>
+  <SiteFooter />
+</Layout>
