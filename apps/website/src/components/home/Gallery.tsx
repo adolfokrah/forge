@@ -4,7 +4,7 @@ import { MarqueeRow } from './MarqueeRow'
 /** Example sites scrolling past in two rows. */
 export function Gallery(): React.JSX.Element {
   return (
-    <section className="pt-36 sm:pt-48">
+    <section id="examples" className="scroll-mt-16 pt-36 sm:pt-48">
       <div className="px-5 sm:px-8">
         <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-6">
           <h2

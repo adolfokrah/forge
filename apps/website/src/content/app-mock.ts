@@ -4,6 +4,9 @@
  * pages on the Design board. **Bold** marks a highlight in a reply.
  */
 
+import { STRADA_ART } from '../art/strada'
+import { dataUri } from '../art/svg'
+
 export type MockTab = 'design' | 'preview'
 export type StradaPageId = 'home' | 'shop' | 'product' | 'bag'
 
@@ -219,7 +222,7 @@ export const MOCK_PERMISSIONS = [
   { name: 'Skip all permissions', note: 'Never asks. Only if you know what you’re doing.' }
 ] as const
 
-/** A pair in the Strada shop: its photo (in public/app-mock/) and copy. */
+/** A pair in the Strada shop: its picture (a drawing, by name in art/strada) and copy. */
 export type StradaProduct = { photo: string; name: string; sub: string; price: string }
 
 export const STRADA_PRODUCTS: StradaProduct[] = [
@@ -250,8 +253,8 @@ export const STRADA_DETAILS: [string, string][] = [
   ['Delivery', 'Free next-day delivery and 30-day returns.']
 ]
 
-/** A photo's CSS background value. */
-export const stradaPhoto = (photo: string): string => `url("/app-mock/${photo}")`
+/** A shop picture's CSS background value: the drawing named by its photo file name. */
+export const stradaPhoto = (photo: string): string => `url("${dataUri(STRADA_ART[photo] ?? '')}")`
 
 /** What a frame on the board shows: a shop page, Strada's site style, or a component sheet. */
 export type BoardFrameBody = StradaPageId | 'style' | `cmp-${'button' | 'card' | 'header' | 'promo' | 'sizes' | 'footer' | 'news' | 'tile'}`
