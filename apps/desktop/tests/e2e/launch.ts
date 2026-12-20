@@ -55,9 +55,17 @@ export async function openSample(win: Page): Promise<void> {
   await toHome(win)
   await openProject(win, SAMPLE)
   await showTabs(win)
-  // A pane with nothing open lists the tabs to open.
+  // A project opens on Design, so the pane already has a tab: add a browser tab from the "+" menu.
+  // (A pane with nothing open lists the tabs to open instead.)
   const browserTab = win.getByRole('tab', { name: 'New tab' })
-  if (!(await browserTab.isVisible())) await openFromEmptyPane(win, 'Browser tab')
+  if (!(await browserTab.isVisible())) {
+    const list = win.getByRole('navigation', { name: 'Open a tab' })
+    if (await list.isVisible()) await openFromEmptyPane(win, 'Browser tab')
+    else {
+      await win.locator('[aria-label="New tab"][data-slot="dropdown-menu-trigger"]').click()
+      await win.getByRole('menuitem', { name: 'Browser tab' }).click()
+    }
+  }
   await expect(browserTab).toBeVisible({ timeout: 15_000 })
 }
 

@@ -12,9 +12,10 @@ test('a project opens without starting its preview, and has no Neon tab until Ne
   await expect(win.getByRole('button', { name: /Start preview/ })).toHaveCount(0)
   await expect(win.getByRole('textbox', { name: 'Address' })).toBeEditable()
   await expect(win.getByRole('tab', { name: /^Neon/ })).toHaveCount(0)
-  // Only the browser tab: tool tabs join the row when they're opened.
+  // A project opens on Design; the other tool tabs join the row when they're opened.
   await expect(win.getByRole('tab', { name: 'New tab' })).toBeVisible()
-  for (const name of [/^History/, /^Code/, /^Design$/, /^Motion$/])
+  await expect(win.getByRole('tab', { name: 'Design', exact: true })).toBeVisible()
+  for (const name of [/^History/, /^Code/, /^Motion$/])
     await expect(win.getByRole('tab', { name })).toHaveCount(0)
   await app.close()
 })
