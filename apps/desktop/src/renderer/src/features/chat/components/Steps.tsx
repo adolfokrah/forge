@@ -15,19 +15,23 @@ export function Steps({
   steps,
   open,
   lastPart,
-  replyFailed
+  replyFailed,
+  editsOnly = false
 }: {
   steps: AgentStep[]
   open: boolean
   /** These are the reply's last actions. */
   lastPart: boolean
   replyFailed: boolean
+  /** Only the changed files (the reply's other work is folded away). */
+  editsOnly?: boolean
 }): React.JSX.Element {
   const others = steps.filter((s) => !isFileEdit(s))
   const edits = steps.filter(isFileEdit)
   const lines = others.map((s, i) => (
     <StepRow key={s.id} step={s} loud={failureIsLoud(others, i, lastPart, replyFailed)} />
   ))
+  if (editsOnly) return <>{edits.length > 0 && <EditsCard steps={edits} />}</>
   return (
     <>
       {open || others.length <= 3 ? (
