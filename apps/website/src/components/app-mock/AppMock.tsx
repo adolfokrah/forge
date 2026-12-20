@@ -14,8 +14,8 @@ import { MockProjects } from './MockProjects'
 import { MockSidebar } from './MockSidebar'
 
 /** The window's size in the app's own pixels; it's shrunk to fit the page (only a little on phones). */
-const WIDTH = 1440
-const HEIGHT = 860
+const WIDTH = 1760
+const HEIGHT = 1050
 
 /**
  * The Forge app drawn in HTML for the homepage hero, like the desktop app: the Strada shop
@@ -73,7 +73,7 @@ export function AppMock(): React.JSX.Element {
           </div>
         )}
         <div className="flex min-w-0 flex-1" hidden={view !== 'project'}>
-          <div className={`${CARD} relative z-10 flex w-[420px] shrink-0 overflow-visible!`}>
+          <div className={`${CARD} relative z-10 flex w-[460px] shrink-0 overflow-visible!`}>
             <MockChat
               title={MOCK_CHATS[chats.current].title}
               items={chats.items}
