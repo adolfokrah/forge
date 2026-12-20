@@ -42,7 +42,7 @@ export function MockChat({
 
   return (
     <aside className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
-      <header className="flex h-[42px] flex-none border-b border-(--am-line) items-center gap-2 pr-2.5 pl-4">
+      <header className="flex h-[42px] flex-none items-center border-b border-(--am-line-soft) gap-2 pr-2.5 pl-4">
         <b className="min-w-0 flex-1 truncate text-[15px] font-medium">{title}</b>
         <span className={ICON_BUTTON}>
           <DotsThree weight="bold" />
