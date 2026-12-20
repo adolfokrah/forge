@@ -18,8 +18,21 @@ export function useBoardView({ shown }: { shown: ArtifactFrame[] }): {
 
   /* ---------- view: fit, zoom, pan ---------- */
   const fit = (list = shown): void => {
-    const r = board.current?.getBoundingClientRect()
-    if (!r || !list.length) return
+    const el = board.current
+    const r = el?.getBoundingClientRect()
+    if (!el || !r || !list.length) return
+    // The pane is still opening (a project opens on Design): fit once it has its size,
+    // or the frames are fitted into nothing and end up under the chat.
+    if (r.width < 200 || r.height < 200) {
+      const sized = new ResizeObserver(() => {
+        const now = el.getBoundingClientRect()
+        if (now.width < 200 || now.height < 200) return
+        sized.disconnect()
+        fit(list)
+      })
+      sized.observe(el)
+      return
+    }
     const x0 = Math.min(...list.map((f) => f.x)),
       y0 = Math.min(...list.map((f) => f.y))
     const x1 = Math.max(...list.map((f) => f.x + f.w)),
