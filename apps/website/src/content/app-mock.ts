@@ -61,8 +61,31 @@ export const MOCK_CHATS: MockChat[] = [
         text: 'The home page is up. I added a **full-width running photo** with the headline and a Shop now button, the summer drop card, and the free returns line.'
       },
       { kind: 'ai', text: 'The delivery note and bag count sit in the header, so they stay in view while people scroll.' },
+      { kind: 'me', text: 'Add the best sellers under the photo: four pairs, each with its price and an Add to bag button.' },
+      {
+        kind: 'worked',
+        time: '36s',
+        items: [{ kind: 'steps', list: ['Read Home.astro', 'Added the best sellers row', 'Connected Add to bag to the bag count'] }]
+      },
+      {
+        kind: 'ai',
+        text: 'The **best sellers** row is in: Strada Court, Strada 02, Strada Low and Strada Pace, each with its price. Add to bag raises the count in the header.'
+      },
+      { kind: 'me', text: 'Make the free returns line yellow, so people notice it.' },
+      { kind: 'worked', time: '12s', items: [{ kind: 'steps', list: ['Edited Home.astro'] }] },
+      { kind: 'ai', text: 'Done. The **free returns line** is now yellow, full width, right under the photo.' },
+      { kind: 'me', text: 'Add a short story section about how every pair is tested for 600 km.' },
+      {
+        kind: 'worked',
+        time: '41s',
+        items: [{ kind: 'steps', list: ['Read the project', 'Added the Our story section', 'Added the three facts'] }]
+      },
+      {
+        kind: 'ai',
+        text: 'Added **Our story**: a photo, two lines about the 600 km club runs in Lisbon, and three facts (212 g, 600 km, 30 days).'
+      },
       { kind: 'card', title: 'Strada home', sub: 'Preview · just now', tab: 'preview', page: 'home' },
-      { kind: 'live', text: 'Adding the best sellers…' }
+      { kind: 'live', text: 'Checking it on a phone…' }
     ]
   },
   {
