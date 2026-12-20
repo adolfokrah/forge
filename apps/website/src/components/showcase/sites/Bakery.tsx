@@ -4,7 +4,6 @@ import { Swap } from '../parts/Swap'
 import { Dashes } from '../parts/Dashes'
 import { Nav } from '../parts/Nav'
 import { Plus } from '../parts/Plus'
-import { IMG } from '../../../lib/showcase-image'
 
 /** 1. Bakery: dark, full-bleed bread, giant serif name, product card */
 export function Bakery(): React.JSX.Element {
@@ -20,7 +19,7 @@ export function Bakery(): React.JSX.Element {
       <p className="ms-levain__kicker">Baked at 5am in small batches</p>
       <h3 className="ms-levain__name">Levain</h3>
       <div className="ms-levain__card ms-glass">
-        <div className="ms-levain__thumb" style={{ backgroundImage: `url("${IMG('bakery-1')}")` }} />
+        <div className="ms-levain__thumb" />
         <Swap
           n={2}
           items={[
