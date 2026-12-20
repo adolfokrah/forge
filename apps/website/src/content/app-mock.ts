@@ -385,7 +385,7 @@ export const BOARD_PAGES: {
       { body: 'shop', name: 'Shop', kind: 'page', x: 2030, y: 0, w: 1280, h: 1485 },
       { body: 'shop', name: 'Shop · Phone', kind: 'page', x: 3430, y: 0, w: 390, h: 1924 },
       { body: 'product', name: 'Product', kind: 'page', x: 0, y: 3860, w: 1280, h: 1256 },
-      { body: 'product', name: 'Product · Phone', kind: 'page', x: 1400, y: 3860, w: 390, h: 1676 },
+      { body: 'product', name: 'Product · Phone', kind: 'page', x: 1400, y: 3860, w: 390, h: 1830 },
       { body: 'bag', name: 'Bag', kind: 'page', x: 2030, y: 3860, w: 1280, h: 814 },
       { body: 'bag', name: 'Bag · Phone', kind: 'page', x: 3430, y: 3860, w: 390, h: 1049 }
     ]
