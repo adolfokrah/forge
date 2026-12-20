@@ -5,6 +5,13 @@
 export const ROW =
   'h-auto gap-[9px] rounded-[7px] px-[9px] py-[7px] text-[14px] leading-[1.4] text-text-muted hover:bg-ink-hover hover:text-paper active:bg-ink-3 active:text-paper data-[active=true]:bg-ink-3 data-[active=true]:font-normal data-[active=true]:text-paper [&>svg]:size-[15px]'
 
+/** Takes back the right padding the menu keeps for its action button, so a chat row uses its full width. */
+export const FULL_WIDTH = 'group-has-data-[sidebar=menu-action]/menu-item:pr-[9px]'
+
+/** A title's right end fades out while the delete button lies over it (hover or keyboard focus). */
+export const FADE_FOR_DELETE =
+  'group-hover/chat:[mask-image:linear-gradient(to_right,#000_calc(100%-28px),transparent_calc(100%-12px))] group-focus-within/chat:[mask-image:linear-gradient(to_right,#000_calc(100%-28px),transparent_calc(100%-12px))]'
+
 /** The Search row: a filled field, one step off the sidebar's own background. */
 export const SEARCH_ROW = 'mb-1 bg-ink-2 hover:bg-ink-hover'
 

@@ -5,7 +5,8 @@ import {
   SidebarMenuButton,
   SidebarMenuItem
 } from '@renderer/components/ui/sidebar'
-import { ROW } from '../lib/classes'
+import { cn } from '@renderer/lib/cn'
+import { FADE_FOR_DELETE, FULL_WIDTH, ROW } from '../lib/classes'
 import type { RecentChat } from '../lib/recent-chats'
 import { shortAgo } from '../lib/short-ago'
 import { RunningSpinner } from './RunningSpinner'
@@ -32,9 +33,14 @@ export function RecentChatRow({
 }): React.JSX.Element {
   return (
     <SidebarMenuItem className="group/chat">
-      <SidebarMenuButton isActive={active} title={r.chat.title} className={ROW} onClick={onOpen}>
+      <SidebarMenuButton
+        isActive={active}
+        title={r.chat.title}
+        className={cn(ROW, FULL_WIDTH)}
+        onClick={onOpen}
+      >
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="truncate group-hover/chat:pr-5">{r.chat.title}</span>
+          <span className={cn('truncate', FADE_FOR_DELETE)}>{r.chat.title}</span>
           <span className="flex items-center gap-1.5 text-[12px] leading-[1.3] text-text-faint">
             {agent && (
               <AgentTile id={agent} alt="" className="size-[13px] shrink-0 rounded-[4px]" />
