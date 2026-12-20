@@ -1,6 +1,5 @@
 import { homedir } from 'os'
-import { join } from 'path'
-import { READ, blockedFor } from '../agents/sandbox-paths'
+import { CACHES, READ, blockedFor } from '../agents/sandbox-paths'
 import { real, subpaths } from '../agents/opencode/sandbox'
 
 // The macOS sandbox (Seatbelt) for the commands Forge itself runs in a project: its
@@ -8,13 +7,24 @@ import { real, subpaths } from '../agents/opencode/sandbox'
 // writes (scripts, config files, server code), so in "Always ask" and "Auto" they get
 // the same shut-out folders as the AI's own commands (sandbox-paths.ts): keys, logins,
 // personal folders, shell start-up files and other projects can't be read or changed.
-// Writing anywhere else stays allowed, because dev tools keep their state in many places
-// (~/.expo, ~/Library/Preferences, the system temp folder…). Pure: no Electron, no disk.
+// Writes are an allow-list, as in the AI's own sandbox: the project, package caches,
+// the system temp folder and the few folders dev tools keep their state in. Forge's own
+// files (its database holds every chat and each project's permission level) can't be
+// read or written. Pure: no Electron, no disk.
 
-/** Where Electron apps keep their data on macOS (inside a shut-out folder). */
-const APP_SUPPORT = '~/Library/Application Support'
-/** macOS starts what is in here at login: never written by a project's commands. */
-const LOGIN_ITEMS = ['~/Library/LaunchAgents']
+/**
+ * Where dev servers and builds keep their own state: Expo, Cloudflare's tools (logs and
+ * the local dev registry), Next.js and Astro settings, Electron's downloads.
+ */
+export const DEV_STATE = [
+  '~/.expo',
+  '~/Library/Preferences/.wrangler',
+  '~/Library/Preferences/cloudflare',
+  '~/Library/Preferences/nextjs-nodejs',
+  '~/Library/Preferences/astro',
+  '~/Library/Caches/electron',
+  '~/Library/Caches/electron-builder'
+]
 
 export interface ProjectSandboxPlaces {
   /** The folder the command runs in (the project, or a saved version of it). */
@@ -23,10 +33,12 @@ export interface ProjectSandboxPlaces {
   keep: string[]
   otherProjects: string[]
   /**
-   * The project's app names (package.json `productName` and `name`): a desktop app run
-   * in development keeps its data in ~/Library/Application Support/<name>.
+   * Data folders Forge checked are this project's own (a desktop app run in development
+   * keeps its data in ~/Library/Application Support/<name>): read and written.
    */
-  appNames: string[]
+  appData: string[]
+  /** Forge's own files (database, project index): never read or written. */
+  forgeFiles: string[]
   home?: string
 }
 
@@ -35,16 +47,24 @@ export function projectSandboxProfile(p: ProjectSandboxPlaces): string {
   const home = p.home ?? homedir()
   const r = (list: string[]): string[] => list.map((x) => real(x, home))
   const cwd = real(p.cwd, home)
-  const keep = r(p.keep)
   const blocked = r(blockedFor(p.cwd, p.otherProjects, p.keep, home))
-  const names = p.appNames.filter((n) => /^[\w .@()-]{1,100}$/.test(n) && !/^\.+$/.test(n))
-  const appData = r([...names, 'Electron'].map((n) => join(APP_SUPPORT, n)))
+  const appData = r(p.appData)
+  const writable = [
+    cwd,
+    ...r(CACHES),
+    ...r(DEV_STATE),
+    ...appData,
+    '/private/tmp',
+    '/private/var/folders',
+    '/dev'
+  ]
   const lines = ['(version 1)', '(allow default)']
   if (blocked.length) lines.push(`(deny file-read* file-write* ${subpaths(blocked)})`)
   lines.push(
-    `(allow file-read* ${subpaths([...keep, ...r(READ)])})`,
-    `(allow file-read* file-write* ${subpaths([cwd, ...appData])})`,
-    `(deny file-write* ${subpaths(r(LOGIN_ITEMS))})`
+    `(allow file-read* ${subpaths([cwd, ...r(p.keep), ...r(READ), ...appData])})`,
+    '(deny file-write*)',
+    `(allow file-write* ${subpaths(writable)})`
   )
+  if (p.forgeFiles.length) lines.push(`(deny file-read* file-write* ${subpaths(r(p.forgeFiles))})`)
   return lines.join('\n')
 }

@@ -54,7 +54,7 @@ export async function startVersionPreview(
     await stopVersionPreview(projectId, projectDir, hash)
     throw new Error('This version starts differently. Preview it after approving how it starts.')
   }
-  return startPreview(versionKey(projectId, hash), dir, projectDir)
+  return startPreview(versionKey(projectId, hash), dir, projectDir, { owner: projectId })
 }
 
 export async function stopVersionPreview(

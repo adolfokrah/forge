@@ -130,7 +130,7 @@ export async function startPreview(
    * `attach`: show a server already running from `dir` if there is one (never for version
    * previews). `command`: what to run (the AI's run_server), instead of the start file.
    */
-  opts: { attach?: boolean; command?: string } = {}
+  opts: { attach?: boolean; command?: string; owner?: string } = {}
 ): Promise<PreviewStatus> {
   const existing = servers.get(projectId)
   if (existing && existing.status.state !== 'failed') return existing.status
@@ -155,7 +155,9 @@ export async function startPreview(
     ? [pm.bin, pm.run('dev', cmd.kind === 'vite' ? cmd.args : [])]
     : shellCommand(cmd.kind === 'shell' ? withPort(cmd.command, port) : '')
   // It runs code the AI writes: shut out of keys, logins and personal folders.
-  const [bin, args] = await inProjectSandbox(projectId, dir, plainBin, plainArgs, configDir)
+  // `owner`: the real project behind a saved version's preview (its permission level counts).
+  const owner = opts.owner ?? projectId
+  const [bin, args] = await inProjectSandbox(owner, dir, plainBin, plainArgs, configDir)
 
   // Started so that stopping it also stops the dev server's children (see killTree).
   const proc = spawn(bin, args, {

@@ -1,8 +1,10 @@
-import { readFile } from 'fs/promises'
+import { homedir } from 'os'
 import { join } from 'path'
 import { SANDBOX_EXEC } from '../agents/opencode/sandbox'
 import { getPermissionLevel } from '../settings/permissions'
+import { dbFile, indexFile } from '../projects/paths'
 import { listProjects } from '../projects/store'
+import { ownAppData } from './project-app-data'
 import { projectSandboxProfile } from './project-sandbox-profile'
 
 // Starts a project's own commands inside the macOS sandbox (project-sandbox-profile.ts)
@@ -14,23 +16,17 @@ export function projectSandboxOn(projectId: string, platform = process.platform)
   return platform === 'darwin' && getPermissionLevel(projectId) !== 'skip'
 }
 
-/** package.json's productName and name, the folders a desktop app keeps its data in. */
-async function appNames(dir: string): Promise<string[]> {
-  try {
-    const pkg = JSON.parse(await readFile(join(dir, 'package.json'), 'utf-8')) as {
-      name?: unknown
-      productName?: unknown
-    }
-    return [pkg.productName, pkg.name].filter((n): n is string => typeof n === 'string')
-  } catch {
-    return []
-  }
+/** Forge's database (with SQLite's side files) and project index. */
+function forgeFiles(): string[] {
+  const db = dbFile()
+  return [db, `${db}-wal`, `${db}-shm`, `${db}-journal`, indexFile()]
 }
 
 /**
  * The program and arguments that run `bin args` for a project: inside the sandbox when
- * it is on, else unchanged. `dir` is where it runs; `projectDir` the project itself
- * (different for a saved version's preview).
+ * it is on, else unchanged. `projectId` is the real project (its permission level counts,
+ * also for a saved version's preview); `dir` is where it runs; `projectDir` the project
+ * itself (different for a saved version's preview).
  */
 export async function inProjectSandbox(
   projectId: string,
@@ -47,7 +43,8 @@ export async function inProjectSandbox(
     cwd: dir,
     keep: projectDir === dir ? [] : [projectDir],
     otherProjects: others,
-    appNames: await appNames(dir)
+    appData: await ownAppData(projectId, dir, join(homedir(), 'Library/Application Support')),
+    forgeFiles: forgeFiles()
   })
   return [SANDBOX_EXEC, ['-p', profile, bin, ...args]]
 }

@@ -6,13 +6,16 @@ const profile = projectSandboxProfile({
   cwd: '/Users/me/Desktop/shop',
   keep: [],
   otherProjects: ['/Users/me/Forge/projects/blog'],
-  appNames: ['shop', '../escape'],
+  appData: ['/Users/me/Library/Application Support/shop'],
+  forgeFiles: ['/Users/me/Forge/forge.db', '/Users/me/Forge/forge.json'],
   home
 })
+const lines = profile.split('\n')
+const line = (start: string): string => lines.find((l) => l.startsWith(start)) ?? ''
 
 describe('projectSandboxProfile', () => {
   it('shuts out keys, logins, shell files and other projects, for reading and writing', () => {
-    const deny = profile.split('\n').find((l) => l.startsWith('(deny file-read* file-write*'))!
+    const deny = line('(deny file-read* file-write*')
     for (const p of [
       '/Users/me/.ssh',
       '/Users/me/.zshrc',
@@ -26,14 +29,20 @@ describe('projectSandboxProfile', () => {
     expect(profile).not.toContain('(subpath "/Users/me/Desktop")')
   })
 
-  it('opens the project and its own app data folder, nothing else there', () => {
-    const allow = profile.split('\n').find((l) => l.startsWith('(allow file-read* file-write*'))!
+  it('writes only to the project, caches, temp, dev tools and its own app data', () => {
+    expect(lines).toContain('(deny file-write*)')
+    const allow = line('(allow file-write*')
     expect(allow).toContain('"/Users/me/Desktop/shop"')
+    expect(allow).toContain('"/Users/me/.npm"')
+    expect(allow).toContain('"/private/tmp"')
     expect(allow).toContain('"/Users/me/Library/Application Support/shop"')
-    expect(allow).not.toContain('escape')
+    expect(allow).not.toContain('.gitconfig')
+    expect(allow).not.toContain('"/Users/me/Library/Preferences"')
   })
 
-  it('never lets a command add a login item', () => {
-    expect(profile.trim().split('\n').at(-1)).toContain('/Users/me/Library/LaunchAgents')
+  it("never reads or writes Forge's own database and project index, last so nothing reopens them", () => {
+    expect(lines.at(-1)).toBe(
+      '(deny file-read* file-write* (subpath "/Users/me/Forge/forge.db") (subpath "/Users/me/Forge/forge.json"))'
+    )
   })
 })
