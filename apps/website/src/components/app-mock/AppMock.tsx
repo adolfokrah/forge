@@ -58,7 +58,7 @@ export function AppMock(): React.JSX.Element {
           }}
         />
         {view !== 'project' && (
-          <div className="flex min-w-0 flex-1">
+          <div className="flex min-w-0 flex-1 p-2">
             <div className={`${CARD} flex min-w-0 flex-1`}>
               {view === 'projects' ? (
                 <div className="min-w-0 flex-1">
@@ -72,7 +72,7 @@ export function AppMock(): React.JSX.Element {
             </div>
           </div>
         )}
-        <div className="flex min-w-0 flex-1" hidden={view !== 'project'}>
+        <div className="flex min-w-0 flex-1 gap-2 p-2" hidden={view !== 'project'}>
           <div className={`${CARD} relative z-10 flex w-[460px] shrink-0 overflow-visible!`}>
             <MockChat
               title={MOCK_CHATS[chats.current].title}

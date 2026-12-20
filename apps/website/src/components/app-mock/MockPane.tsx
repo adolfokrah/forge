@@ -30,7 +30,7 @@ export function MockPane({
     <main
       className={`${CARD} relative flex min-h-0 min-w-0 flex-1 flex-col overflow-visible! has-[[data-submenu]]:z-20`}
     >
-      <div className="flex h-[42px] flex-none items-center gap-2 border-b border-(--am-line-soft) px-2.5">
+      <div className="flex h-[42px] flex-none items-center gap-2 px-2.5">
         <div className="flex items-center gap-2" role="tablist" aria-label="Open tabs">
           {TABS.map((t) => (
             <button

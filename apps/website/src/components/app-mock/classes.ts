@@ -3,8 +3,8 @@
  * (sidebar rows, the chat box's buttons, pane cards and menus) with its colours as --am-*.
  */
 
-/** A flat column: edge to edge, split from its neighbour by a hairline. */
-export const CARD = 'h-full overflow-hidden border-l border-(--am-line-soft) bg-(--am-ink-2)'
+/** A rounded card floating on the window, a gap apart from the next (the app's default panels). */
+export const CARD = 'h-full overflow-hidden rounded-xl border border-(--am-edge) bg-(--am-ink-2)'
 
 export const ROW =
   'flex w-full items-center gap-[9px] overflow-hidden rounded-[7px] px-[9px] py-[7px] text-left text-[14px] leading-[1.4] text-(--am-muted) hover:bg-(--am-hover) hover:text-(--am-paper) [&>svg]:size-[15px] [&>svg]:shrink-0'
