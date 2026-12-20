@@ -4,26 +4,23 @@
  * values like bg-(--am-ink-2).
  */
 .am {
-  /* Dark Modern · Dark, like the app's Settings › Appearance: near-black window, blue-grey greys.
-     (Graphite · Dark was: window #2a2a2a, ink #0a0a0a, ink-2 #151515, ink-3 #3c3c3c, hover #333333,
-     line #393939, line-strong #434343, card #1f1f1f, composer #1e1e1e, paper #f0f0f0, muted #acacac,
-     faint #7d7d7d, dim #5a5a5a, brand #4d7cff.) */
-  --am-window: #070708;
-  --am-ink: #070708;
-  --am-ink-2: #111114;
-  --am-ink-3: #1f1f24;
-  --am-hover: #18181c;
-  --am-line: #1f1f24;
-  --am-line-soft: #17171a;
-  --am-line-strong: #2a2a30;
-  --am-card: #15151a;
-  --am-composer: #18181c;
-  --am-paper: #ffffff;
-  --am-muted: #bcbdc6;
-  --am-faint: #888889;
+  /* Graphite · Dark · Flat, like the app's Settings › Appearance default: grey sidebar, darker columns edge to edge. */
+  --am-window: #2a2a2a;
+  --am-ink: #0a0a0a;
+  --am-ink-2: #151515;
+  --am-ink-3: #3c3c3c;
+  --am-hover: #333333;
+  --am-line: #393939;
+  --am-line-soft: #1c1c1c;
+  --am-line-strong: #434343;
+  --am-card: #1f1f1f;
+  --am-composer: #1e1e1e;
+  --am-paper: #f0f0f0;
+  --am-muted: #acacac;
+  --am-faint: #7d7d7d;
   --am-warning: #eab308;
-  --am-dim: #5d5d63;
-  --am-brand: #2f71e3;
+  --am-dim: #5a5a5a;
+  --am-brand: #4d7cff;
   --am-canvas: #2e2e30;
   font-family: system-ui, -apple-system, sans-serif;
   font-size: 14px;
