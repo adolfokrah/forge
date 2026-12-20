@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { MOCK_CHATS, type MockItem, type MockTab } from '../content/app-mock'
 
-/** The chat open first: Build the Strada home page, with its preview. */
+/** The chat open first: Build the Strada home page, with the Design board showing (the window's first tab). */
 const START = 1
 
 /**
@@ -17,7 +17,7 @@ export function useMockChats(): {
   send: (text: string, model: string, chat?: number) => void
 } {
   const [current, setCurrent] = useState(START)
-  const [tab, setTab] = useState<MockTab>(MOCK_CHATS[START].tab)
+  const [tab, setTab] = useState<MockTab>('design')
   const [sent, setSent] = useState<MockItem[][]>(() => MOCK_CHATS.map(() => []))
 
   const openChat = (i: number): void => {
