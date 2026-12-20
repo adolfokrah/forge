@@ -67,10 +67,10 @@ import { OtherPlatforms } from '../site/OtherPlatforms'
       </p>
 
       <div class="blur-in mt-9" style="--d: 760ms">
-        <DownloadButton client:idle />
+        <DownloadButton client:afterpaint />
       </div>
       <div class="blur-in" style="--d: 840ms">
-        <OtherPlatforms client:idle className="mt-5 lg:justify-start" />
+        <OtherPlatforms client:afterpaint className="mt-5 lg:justify-start" />
       </div>
     </div>
 
@@ -81,7 +81,7 @@ import { OtherPlatforms } from '../site/OtherPlatforms'
 
   <div class="mx-auto mt-20 max-w-6xl">
     <div class="blur-in" style="--d: 1000ms">
-      <AppMockLazy client:idle />
+      <AppMockLazy client:afterpaint />
     </div>
   </div>
 </section>

@@ -1,3 +1,8 @@
+/* The example sites' display fonts load only once the gallery comes near the screen
+   (.fonts-on, set by src/scripts/gallery-fonts.ts), so they stay out of the first load. */
+#examples { --ms-serif: serif; --ms-display: sans-serif; }
+#examples.fonts-on { --ms-serif: "Instrument Serif", serif; --ms-display: "Archivo Black", sans-serif; }
+
 /* Live example websites in the showcase marquee (see components/showcase/MiniSites.tsx).
    Each is drawn at 1280 x 800 and scaled to the card width (340px, or 520px from sm). */
 
@@ -69,9 +74,9 @@
 
 /* ---------- 1. Levain bakery ---------- */
 .ms-levain { color: #fbf4ea; background: #1a120c; }
-.ms-levain .ms-brand { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 36px; }
+.ms-levain .ms-brand { font-family: var(--ms-serif); font-weight: 400; font-size: 36px; }
 .ms-levain__kicker { position: absolute; z-index: 3; left: 56px; bottom: 268px; font-size: 22px; opacity: 0.85; }
-.ms-levain__name { position: absolute; z-index: 3; left: 44px; bottom: 40px; font-family: "Instrument Serif", serif; font-weight: 400; font-size: 260px; line-height: 0.85; letter-spacing: -0.03em; }
+.ms-levain__name { position: absolute; z-index: 3; left: 44px; bottom: 40px; font-family: var(--ms-serif); font-weight: 400; font-size: 260px; line-height: 0.85; letter-spacing: -0.03em; }
 .ms-levain__card { position: absolute; z-index: 3; right: 56px; bottom: 64px; display: flex; align-items: center; gap: 20px; width: 430px; padding: 16px; border-radius: 22px; background: rgb(30 20 12 / 0.55); }
 .ms-levain__thumb { width: 84px; height: 84px; border-radius: 14px; object-fit: cover; flex: none; }
 .ms-levain__swap { flex: 1; }
@@ -82,12 +87,12 @@
 
 /* ---------- 2. Kiln ceramics ---------- */
 .ms-kiln { background: #efe8de; color: #2a2119; }
-.ms-kiln .ms-brand { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 40px; }
+.ms-kiln .ms-brand { font-family: var(--ms-serif); font-weight: 400; font-size: 40px; }
 .ms-kiln .ms-links { margin-left: 64px; margin-right: auto; }
 .ms-kiln__bag { padding: 12px 22px; border-radius: 999px; background: #2a2119; color: #efe8de; position: relative; z-index: 6; }
 .ms-kiln__panel { position: absolute; left: 56px; top: 170px; bottom: 56px; width: 440px; display: flex; flex-direction: column; }
 .ms-kiln__kicker { font-size: 20px; text-transform: uppercase; letter-spacing: 0.14em; opacity: 0.6; }
-.ms-kiln__title { margin-top: 22px; font-family: "Instrument Serif", serif; font-weight: 400; font-size: 92px; line-height: 0.98; letter-spacing: -0.02em; }
+.ms-kiln__title { margin-top: 22px; font-family: var(--ms-serif); font-weight: 400; font-size: 92px; line-height: 0.98; letter-spacing: -0.02em; }
 .ms-kiln__product { margin-top: auto; padding-top: 24px; border-top: 1.5px solid rgb(42 33 25 / 0.2); font-size: 26px; }
 .ms-kiln__product .ms-swap__item { display: flex; justify-content: space-between; }
 .ms-kiln__btn { margin-top: 22px; padding: 22px; text-align: center; border-radius: 999px; background: #2a2119; color: #efe8de; font-size: 22px; font-weight: 600; }
@@ -99,7 +104,7 @@
 .ms-halo { color: #fff; background: #2a1d1a; }
 .ms-halo .ms-brand { letter-spacing: 0.3em; font-weight: 600; font-size: 24px; }
 .ms-halo__cta { padding: 13px 24px; border-radius: 999px; background: #fff; color: #201513; font-weight: 600; }
-.ms-halo__title { position: absolute; z-index: 3; left: 56px; top: 200px; font-family: "Instrument Serif", serif; font-weight: 400; font-size: 112px; line-height: 0.95; letter-spacing: -0.02em; }
+.ms-halo__title { position: absolute; z-index: 3; left: 56px; top: 200px; font-family: var(--ms-serif); font-weight: 400; font-size: 112px; line-height: 0.95; letter-spacing: -0.02em; }
 .ms-halo__sub { position: absolute; z-index: 3; left: 60px; top: 440px; max-width: 420px; font-size: 24px; line-height: 1.4; opacity: 0.85; }
 .ms-halo__card { position: absolute; z-index: 3; right: 56px; bottom: 56px; width: 440px; padding: 30px; border-radius: 24px; background: #fffaf7; color: #201513; box-shadow: 0 40px 80px -30px rgb(0 0 0 / 0.6); }
 .ms-halo__head { display: flex; justify-content: space-between; font-size: 21px; font-weight: 600; }
@@ -115,13 +120,13 @@
 
 /* ---------- 4. Osteria ---------- */
 .ms-osteria { color: #fff7ec; background: #241710; }
-.ms-osteria .ms-brand { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 32px; font-style: italic; }
+.ms-osteria .ms-brand { font-family: var(--ms-serif); font-weight: 400; font-size: 32px; font-style: italic; }
 .ms-osteria__cta { padding: 13px 24px; border-radius: 999px; background: #fff7ec; color: #241710; font-weight: 600; }
-.ms-osteria__giant { position: absolute; z-index: 2; left: 0; right: 0; top: 88px; text-align: center; font-family: "Archivo Black", sans-serif; font-size: 200px; line-height: 1; letter-spacing: -0.01em; color: rgb(255 247 236 / 0.9); }
+.ms-osteria__giant { position: absolute; z-index: 2; left: 0; right: 0; top: 88px; text-align: center; font-family: var(--ms-display); font-size: 200px; line-height: 1; letter-spacing: -0.01em; color: rgb(255 247 236 / 0.9); }
 .ms-osteria__dish { position: absolute; z-index: 3; left: 56px; bottom: 96px; }
 .ms-osteria__dish .ms-swap__item { display: grid; gap: 8px; }
 .ms-osteria__dish em { font-style: normal; font-size: 18px; text-transform: uppercase; letter-spacing: 0.16em; opacity: 0.7; }
-.ms-osteria__dish strong { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 78px; line-height: 1; }
+.ms-osteria__dish strong { font-family: var(--ms-serif); font-weight: 400; font-size: 78px; line-height: 1; }
 .ms-osteria__dish span { font-size: 22px; opacity: 0.85; }
 .ms-osteria__dashes { left: 56px; bottom: 56px; color: #fff; }
 
@@ -130,7 +135,7 @@
 .ms-north .ms-brand { letter-spacing: 0.32em; font-weight: 500; font-size: 20px; }
 .ms-north__caption { position: absolute; z-index: 3; left: 56px; bottom: 92px; }
 .ms-north__caption .ms-swap__item { display: grid; gap: 10px; }
-.ms-north__caption strong { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 96px; line-height: 1; }
+.ms-north__caption strong { font-family: var(--ms-serif); font-weight: 400; font-size: 96px; line-height: 1; }
 .ms-north__caption span { font-size: 22px; opacity: 0.75; }
 .ms-north__count { position: absolute; z-index: 3; right: 56px; bottom: 56px; font-size: 22px; letter-spacing: 0.1em; font-variant-numeric: tabular-nums; }
 .ms-north__dashes { left: 56px; bottom: 56px; color: #fff; }
@@ -146,16 +151,16 @@
 .ms-arc__list li span:last-child { font-size: 18px; }
 .ms-arc__item { animation: ms-hl 10s linear infinite; animation-delay: calc(var(--i) * 5s); }
 @keyframes ms-hl { 0%, 50% { color: #151515; } 50.01%, 100% { color: rgb(21 21 21 / 0.4); } }
-.ms-arc__note { margin-top: auto; font-family: "Instrument Serif", serif; font-size: 40px; line-height: 1.1; }
+.ms-arc__note { margin-top: auto; font-family: var(--ms-serif); font-size: 40px; line-height: 1.1; }
 
 /* ---------- 7. Pace run club ---------- */
 .ms-pace { color: #fff; background: #0f1a24; }
-.ms-pace .ms-brand { font-family: "Archivo Black", sans-serif; font-size: 30px; letter-spacing: 0.06em; }
+.ms-pace .ms-brand { font-family: var(--ms-display); font-size: 30px; letter-spacing: 0.06em; }
 .ms-pace__cta { padding: 13px 24px; border-radius: 999px; background: #e4ff3a; color: #0f1a24; font-weight: 700; }
-.ms-pace__big { position: absolute; z-index: 3; left: 50px; top: 150px; font-family: "Archivo Black", sans-serif; font-size: 190px; line-height: 0.88; letter-spacing: -0.03em; font-style: italic; }
+.ms-pace__big { position: absolute; z-index: 3; left: 50px; top: 150px; font-family: var(--ms-display); font-size: 190px; line-height: 0.88; letter-spacing: -0.03em; font-style: italic; }
 .ms-pace__card { position: absolute; z-index: 3; right: 56px; bottom: 56px; width: 380px; padding: 28px; border-radius: 22px; background: #e4ff3a; color: #0f1a24; }
 .ms-pace__label { font-size: 17px; text-transform: uppercase; letter-spacing: 0.14em; font-weight: 600; opacity: 0.7; }
-.ms-pace__when { margin-top: 8px; font-family: "Archivo Black", sans-serif; font-size: 44px; line-height: 1.05; }
+.ms-pace__when { margin-top: 8px; font-family: var(--ms-display); font-size: 44px; line-height: 1.05; }
 .ms-pace__what { margin-top: 6px; font-size: 21px; }
 .ms-pace__going { display: flex; align-items: center; gap: 12px; margin-top: 22px; font-size: 20px; font-weight: 600; }
 .ms-pace__dots { display: flex; }
@@ -172,13 +177,13 @@
 
 /* ---------- 8. Daybreak coffee ---------- */
 .ms-day { background: #1e1410; color: #f6ebdd; }
-.ms-day .ms-brand { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 36px; }
+.ms-day .ms-brand { font-family: var(--ms-serif); font-weight: 400; font-size: 36px; }
 .ms-day .ms-links { margin-left: 64px; margin-right: auto; }
 .ms-day__bag { position: relative; z-index: 6; padding: 12px 22px; border-radius: 999px; background: #f6ebdd; color: #1e1410; }
 .ms-day__photo { inset: 0 0 0 640px; }
 .ms-day__panel { position: absolute; left: 56px; top: 160px; width: 520px; }
 .ms-day__kicker { font-size: 19px; opacity: 0.65; }
-.ms-day__title { margin-top: 18px; font-family: "Instrument Serif", serif; font-weight: 400; font-size: 84px; line-height: 0.98; }
+.ms-day__title { margin-top: 18px; font-family: var(--ms-serif); font-weight: 400; font-size: 84px; line-height: 0.98; }
 .ms-day__toggle { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin-top: 40px; padding: 6px; border-radius: 999px; background: rgb(246 235 221 / 0.1); font-size: 20px; text-align: center; }
 .ms-day__toggle span:not(.ms-day__knob) { position: relative; padding: 14px 0; }
 .ms-day__knob { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc(50% - 6px); border-radius: 999px; background: #f6ebdd; animation: ms-knob 8s cubic-bezier(0.7, 0, 0.2, 1) infinite; }

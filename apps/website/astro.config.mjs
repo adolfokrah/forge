@@ -5,8 +5,21 @@ import tailwindcss from '@tailwindcss/vite'
 
 // Static pages: every page is plain HTML, and only the parts people click (the Forge
 // window, download menus, the install page) load React, as islands.
+/**
+ * Adds client:afterpaint: islands that start after the first paint (src/directives).
+ * @type {import('astro').AstroIntegration}
+ */
+const afterPaint = {
+  name: 'after-paint-directive',
+  hooks: {
+    'astro:config:setup': ({ addClientDirective }) => {
+      addClientDirective({ name: 'afterpaint', entrypoint: './src/directives/after-paint.ts' })
+    }
+  }
+}
+
 export default defineConfig({
-  integrations: [react()],
+  integrations: [react(), afterPaint],
   // about.html instead of about/index.html, so /about is served without a redirect.
   // The CSS goes into each page, so the first paint doesn't wait for a separate file.
   build: { format: 'file', inlineStylesheets: 'always' },
