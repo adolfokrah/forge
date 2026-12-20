@@ -31,6 +31,14 @@ export function describeElement(d: { tag: string; text: string }): string {
   return text ? `${d.tag} “${text.slice(0, 32)}${text.length > 32 ? '…' : ''}”` : `<${d.tag}>`
 }
 
+/** The name of a picked frame, Design element or Motion layer, for its tag. */
+export function pickName(d: { tag: string; text: string; html: string; motion?: unknown }): string {
+  if (d.motion) return d.html
+  // A whole frame from Design: its name (or names), not the element words.
+  if (d.tag === 'frame' && d.text.trim()) return d.text.trim()
+  return describeElement(d)
+}
+
 /** A Figma attachment's name: the file and its one screen, or how many screens. */
 export function figmaLabel(d: { name: string; screens: { name: string }[] }): string {
   return d.screens.length === 1
@@ -62,9 +70,7 @@ export function draftLabel(d: Draft): string {
       ? d.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
       : d.kind === 'figma'
         ? figmaLabel(d)
-        : d.motion
-          ? d.html
-          : describeElement(d)
+        : pickName(d)
 }
 
 /** What gets sent to main for each draft. */
@@ -94,7 +100,14 @@ export function toSent(drafts: Draft[]): SentAttachment[] {
     if (d.kind === 'file') return { kind: 'file', name: d.name, preview: d.preview }
     if (d.kind === 'link') return { kind: 'link', url: d.url }
     if (d.kind === 'figma') return { kind: 'file', name: figmaLabel(d), preview: d.preview }
-    return { kind: 'file', name: d.motion ? d.html : describeElement(d), preview: d.preview }
+    // Design and Motion picks show as tags; a picture of the live site keeps its picture.
+    if (d.frame || d.motion)
+      return {
+        kind: 'pick',
+        name: pickName(d),
+        from: d.motion ? 'motion' : d.tag === 'frame' ? 'frame' : 'element'
+      }
+    return { kind: 'file', name: describeElement(d), preview: d.preview }
   })
 }
 

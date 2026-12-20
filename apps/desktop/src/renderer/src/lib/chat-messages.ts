@@ -13,7 +13,10 @@ import type {
 
 /** How an attachment shows in the sent message. */
 export type SentAttachment =
-  { kind: 'file'; name: string; preview: string | null } | { kind: 'link'; url: string }
+  | { kind: 'file'; name: string; preview: string | null }
+  | { kind: 'link'; url: string }
+  /** A frame or element picked in Design, or a layer in Motion: shown as a tag, not a picture. */
+  | { kind: 'pick'; name: string; from: 'frame' | 'element' | 'motion' }
 
 export type Part =
   | { kind: 'text'; text: string }
