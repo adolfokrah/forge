@@ -12,6 +12,43 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.4.8',
+    date: '2026-12-20',
+    title: 'A new look',
+    summary:
+      'Four new themes, a choice of rounded or flat panels, a new Home and Projects, and back and forward everywhere. After an update, What’s new shows short clips of what changed.',
+    sections: [
+      {
+        heading: 'New',
+        items: [
+          'Four new themes: Graphite Dark, Graphite Light, Ember and Moss. Pick one in Settings › Appearance.',
+          'Panels can be rounded cards or flat, edge to edge and split by a line. Rounded is the default.',
+          'Home and Projects have a new look, and Projects shows as a grid or a list.',
+          'Back and forward arrows in the sidebar take you between screens, and the address bar remembers the pages you visited.',
+          'After an update, a What’s new card in the sidebar plays short clips of the new features.'
+        ]
+      },
+      {
+        heading: 'Improved',
+        items: [
+          'A project opens on Design, and Design is the first tab.',
+          'Chat rows show the AI, the model and the time, and a Search row sits above New chat.',
+          'Frames and elements you pick in Design or the preview show as tags in your messages.',
+          'A domain and its www version show as one domain in the Own domain dialog.',
+          'Settings opens on the page you had open last.',
+          'Project commands (dev servers, installs, publish builds) run in ForgeAi’s macOS sandbox in Always ask and Auto, and an opened folder asks before running its scripts.'
+        ]
+      },
+      {
+        heading: 'Fixed',
+        items: [
+          'The Design board waits for its pane to open before fitting the frames, so they no longer land under the chat.',
+          'A preview tab whose page is gone no longer breaks the tab list after a reload.'
+        ]
+      }
+    ]
+  },
+  {
     version: '0.4.7',
     date: '2026-12-20',
     title: 'Talk to your AI',
