@@ -38,9 +38,12 @@ export function MockSidebar({
           <span className="size-3 rounded-full bg-[#28c840]" />
         </span>
         <span className={TOP_BUTTON}><Sidebar /></span>
-        <span className={TOP_BUTTON}><MagnifyingGlass /></span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-0.5 px-2">
+        <span className={ROW}>
+          <MagnifyingGlass /> Search
+          <span className="ml-auto shrink-0 text-[13px] text-(--am-faint)">⌘K</span>
+        </span>
         <span className={ROW}><Plus /> New chat</span>
         <button {...page('projects')}><Folder /> Projects</button>
         <button {...page('connectors')}><Plug /> Connectors</button>
